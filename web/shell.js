@@ -316,6 +316,14 @@ function mount(pkApp) {
   // an experiment is saved into its own file: no unsaved change of the page's project file (its "●", the question
   // when the page is closed)
   if (app && app.S) app.S.savedElsewhere = ds => !!expOf(ds);
+  // and whether one has changes that are not in its experiment (closing several datasets at once names them), as the
+  // close button of one asks (guardClose)
+  if (app && app.S) app.S.unsavedElsewhere = ds => {
+    const x = expOf(ds);
+    if (!x) return false;
+    const st = sync.status(x, ds.id);
+    return st.state === 'local' || (st.state === 'newer' && sync.changedHere(x, ds.id));
+  };
   // the plate layouts the page saves and applies (its menu "Layouts"): the program's own library (/api/layouts, the one
   // the next experiment of an instrument uses); the online view does not reach it: the page keeps them in the browser,
   // and saves them for one who is signed in for editing only

@@ -27,7 +27,7 @@
 <meta name="description" content="Plate Kinetics Analysis: kinetic curves from 96- and 384-well plates. Import with automatic layout recognition, grouping, curve parameters, statistics, figures and reports. Runs in the browser, online or offline.">
 <meta name="author" content="hx_mao">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 26 26'%3E%3Crect width='26' height='26' rx='6' fill='%23077682'/%3E%3Cg fill='%23fff'%3E%3Ccircle cx='7' cy='9' r='2.7' fill-opacity='.45'/%3E%3Ccircle cx='13' cy='9' r='2.7' fill-opacity='.45'/%3E%3Ccircle cx='19' cy='9' r='2.7'/%3E%3Ccircle cx='7' cy='17' r='2.7' fill-opacity='.45'/%3E%3Ccircle cx='13' cy='17' r='2.7'/%3E%3Ccircle cx='19' cy='17' r='2.7' fill-opacity='.45'/%3E%3C/g%3E%3C/svg%3E">
-<title>孔板动力学分析 · v3.20.0</title>
+<title>孔板动力学分析 · v3.21.0</title>
 <script>
 /* A light / dark choice made in this browser is applied before the first paint (the rest lives at the end of the page). */
 try { var pkUi = JSON.parse(localStorage.getItem('pk.ui.v1') || 'null'); if (pkUi && (pkUi.theme === 'light' || pkUi.theme === 'dark')) document.documentElement.setAttribute('data-theme', pkUi.theme); } catch (e) { /* storage unavailable */ }
@@ -47,8 +47,8 @@ try { var pkUi = JSON.parse(localStorage.getItem('pk.ui.v1') || 'null'); if (pkU
   setTimeout(function () { root.className = root.className.replace(/\s*\bpk-wait\b/, ''); }, 3000);
 })();
 </script>
-<meta name="application-version" content="v3.20.0">
-<meta name="application-build" content="pk-v3-20-0-505d2d53084c">
+<meta name="application-version" content="v3.21.0">
+<meta name="application-build" content="pk-v3-21-0-fc8cb824df57">
 <style>
 :root {
   /* Layout idea: inputs on the left (plate, groups, settings), outputs on the right (curves, results).
@@ -200,6 +200,17 @@ h1, h2, h3 { text-wrap: balance; }
 .save-split #btnSave { border-top-right-radius: 0; border-bottom-right-radius: 0; }
 .save-split .save-more { width: 22px; padding: 0; margin-left: -1px; border-top-left-radius: 0; border-bottom-left-radius: 0; color: var(--ink-2); }
 .save-split .save-more svg { width: 12px; height: 12px; }
+/* Save says where the work is: highlighted while there are changes that are not in the file, "Saved ✓" when all of it is */
+#btnSave .l-saved { display: none; }
+#btnSave.is-saved .l-saved { display: inline; }
+#btnSave.is-saved .l-narrow, #btnSave.is-saved .l-wide { display: none !important; }
+#btnSave.is-saved { color: var(--ink-2); }
+.save-split.need-save #btnSave, .save-split.need-save .save-more { background: var(--accent); border-color: var(--accent); color: var(--accent-ink); }
+.save-split.need-save #btnSave:hover, .save-split.need-save .save-more:hover { background: var(--accent-strong); border-color: var(--accent-strong); }
+.save-split.need-save #btnSave::before, .btn.need-save::before { content: '●'; margin-right: 5px; font-size: 9px; line-height: 1; }
+.btn.need-save:not(.primary) { border-color: var(--accent); color: var(--accent-strong); box-shadow: inset 0 0 0 1px var(--accent); }
+@keyframes pk-saved { 0% { box-shadow: 0 0 0 0 color-mix(in srgb, var(--accent) 55%, transparent); } 100% { box-shadow: 0 0 0 8px transparent; } }
+#btnSave.just-saved { animation: pk-saved 0.9s ease-out; }
 .save-split #btnSave[hidden] + .save-more { display: none; }
 .pop.save-menu .mi { display: flex; align-items: baseline; gap: 14px; }
 .pop.save-menu .kb { margin-left: auto; font: 11px var(--font-mono); color: var(--muted); }
@@ -547,7 +558,7 @@ body.ds-side-on.ds-rail > .topbar { margin-left: calc(-1 * var(--rail-w)); }
 /* closed: a narrow rail with the button that opens the list and how many datasets there are */
 .ds-side.rail { width: var(--rail-w); }
 .ds-side.rail .ds-side-head { flex-direction: column; padding: 8px 0; border-bottom: 0; }
-.ds-side.rail :is(.ds-side-title, .ds-side-add, .ds-tabs, .ds-side-foot) { display: none; }
+.ds-side.rail :is(.ds-side-title, .ds-side-add, .ds-side-more, .ds-tabs, .ds-side-foot) { display: none; }
 .ds-side.rail .ds-side-tg svg { transform: scaleX(-1); }
 /* a narrow window: the open list lies over the page */
 @media (max-width: 900px) {
@@ -560,7 +571,9 @@ html.saa-mode-shell #dsSide, html.saa-mode-shell #btnSettings { display: none !i
 body.layout-ds #chartCard, body.layout-ds #resultsCard, body.layout-ds #plateMode { display: none !important; }
 #layoutCard .lay-card { padding: 4px 18px 18px; }
 #layoutCard .lay-card > p { margin: 0 0 12px; color: var(--ink-2); line-height: 1.6; }
-#layoutCard .lay-acts { display: flex; flex-wrap: wrap; gap: 8px; margin: 0 0 14px; }
+#layoutCard .lay-acts { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin: 0 0 14px; }
+#layoutCard .lay-state { font-size: 12px; color: var(--muted); }
+#layoutCard .lay-state[data-state="changed"], #layoutCard .lay-state[data-state="new"] { color: var(--accent-strong); }
 #layoutCard .lay-steps { margin: 0; padding-left: 18px; color: var(--ink-2); font-size: 12.5px; line-height: 1.65; }
 #layoutCard .lay-steps b { color: var(--ink); font-weight: 600; }
 .ds-tab .demo.lay { background: var(--accent-soft, rgba(37, 99, 235, .12)); color: var(--accent); }
@@ -671,6 +684,9 @@ input[type="checkbox"], input[type="radio"] { accent-color: var(--accent); margi
 /* 384 wells as a heat map: the value is written into the well while the wells are wide enough for it (fitPlate) */
 .plate.p384.vals .well .wv { display: grid; font: 600 var(--wv, 8px)/1 var(--font-sans); font-variant-numeric: tabular-nums; letter-spacing: -0.02em; }
 .plate-foot { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; margin-top: 8px; min-height: 22px; color: var(--muted); font-size: 11.5px; }
+/* the switches under the plate: "Skip empty wells", "Data range only" */
+.plate-opts { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 4px 18px; margin-top: 8px; font-size: 12px; color: var(--ink-2); }
+.plate-opts[hidden] { display: none; }
 .ramp { width: 150px; height: 8px; border-radius: 3px; }
 .plate-foot .mono { font-size: 11px; }
 .plate-foot .inwells { display: none; }
@@ -1158,7 +1174,7 @@ html.pk-wait body { visibility: hidden; }
       <circle cx="7" cy="17" r="2.6" fill="currentColor" fill-opacity=".22"/><circle cx="13" cy="17" r="2.6" fill="var(--accent)" fill-opacity=".55"/><circle cx="19" cy="17" r="2.6" fill="currentColor" fill-opacity=".22"/>
     </svg>
     <div class="brand-copy">
-      <div class="brand-name"><span>Plate Kinetics Analysis</span><span class="brand-author" translate="no">by hx_mao</span><span class="brand-version" id="brandVersion" role="button" tabindex="0" translate="no" aria-label="Version v3.20.0">v3.20.0</span></div>
+      <div class="brand-name"><span>Plate Kinetics Analysis</span><span class="brand-author" translate="no">by hx_mao</span><span class="brand-version" id="brandVersion" role="button" tabindex="0" translate="no" aria-label="Version v3.21.0">v3.21.0</span></div>
       <div class="brand-sub">PLATE KINETICS · 96 / 384</div>
     </div>
   </div>
@@ -1170,7 +1186,7 @@ html.pk-wait body { visibility: hidden; }
     <button class="btn" id="btnImport" type="button">
       <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><path d="M8 2v8m0 0L5 7m3 3 3-3M2.5 11v2.5h11V11"/></svg>Import data</button>
     <button class="btn" id="btnOpen" type="button" title="Open a saved project file (.json)"><span class="l-narrow">Open</span><span class="l-wide">Open project</span></button>
-    <span class="save-split"><button class="btn" id="btnSave" type="button" title="Save the data, names, groups and settings as a project file (Ctrl+S)"><span class="l-narrow">Save</span><span class="l-wide">Save project</span></button><button class="btn save-more" id="btnSaveMore" type="button" title="Save as… (Ctrl+Shift+S)" aria-label="More ways to save" aria-haspopup="menu"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4.5 6.5 8 10l3.5-3.5"/></svg></button></span>
+    <span class="save-split"><button class="btn" id="btnSave" type="button" title="Save the data, names, groups and settings as a project file (Ctrl+S)"><span class="l-narrow">Save</span><span class="l-wide">Save project</span><span class="l-saved">Saved ✓</span></button><button class="btn save-more" id="btnSaveMore" type="button" title="Save as… (Ctrl+Shift+S)" aria-label="More ways to save" aria-haspopup="menu"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4.5 6.5 8 10l3.5-3.5"/></svg></button></span>
     <button class="btn" id="btnShare" type="button">Share</button>
     <button class="btn primary" id="btnExport" type="button">Export data…</button>
     <button class="btn fold" id="btnOffline" type="button" title="Download the whole app (one HTML file) for offline use" aria-label="Download app" aria-haspopup="dialog"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round" aria-hidden="true"><path d="M2.5 9.5v-6h11v6M1.5 12.5h13M8 5v4.6m0 0L6.2 7.8M8 9.6l1.8-1.8"/></svg><span class="l-wide">Download app</span></button>
@@ -1186,6 +1202,7 @@ html.pk-wait body { visibility: hidden; }
     <button class="ds-side-btn ds-side-tg" id="dsSideToggle" type="button" aria-expanded="true" aria-controls="dsTabs" title="Hide the list of datasets" aria-label="Hide the list of datasets"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="2" y="2.5" width="12" height="11" rx="2"/><path d="M6 2.5v11M10.8 6.3 9.1 8l1.7 1.7"/></svg></button>
     <span class="ds-side-title">Datasets</span><span class="count" id="dsSideCount" translate="no"></span>
     <span class="spacer"></span>
+    <button class="ds-side-btn ds-side-more" id="dsSideMore" type="button" title="Close all datasets, or all but the one in view" aria-label="More" aria-haspopup="menu"><svg viewBox="0 0 16 16" fill="currentColor" aria-hidden="true"><circle cx="3.5" cy="8" r="1.4"/><circle cx="8" cy="8" r="1.4"/><circle cx="12.5" cy="8" r="1.4"/></svg></button>
     <button class="ds-side-btn ds-side-add" id="dsSideAdd" type="button" title="Import data" aria-label="Import data"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" aria-hidden="true"><path d="M8 3.5v9M3.5 8h9"/></svg></button>
   </div>
   <nav class="ds-tabs" id="dsTabs" aria-label="Loaded datasets"></nav>
@@ -1302,6 +1319,7 @@ html.pk-wait body { visibility: hidden; }
       <div class="plate-bar" id="plateBar" hidden></div>
       <div class="card-body">
         <div class="plate-wrap" id="plateWrap"><div class="plate" id="plate" tabindex="0" role="grid" aria-label="Plate: click or drag to select wells; click a row or column header to select it"></div><svg class="plate-blocks-svg" id="plateBlocksSvg" aria-hidden="true"></svg><svg class="plate-frames" id="plateFrames" aria-hidden="true"></svg><div class="plate-blocks" id="plateBlocks"></div><div class="split-plates" id="splitPlates" hidden></div></div>
+        <div class="plate-opts" id="plateOpts" hidden></div>
         <div class="plate-foot" id="plateFoot"></div>
       </div>
     </section>
@@ -1363,6 +1381,7 @@ html.pk-wait body { visibility: hidden; }
           <button class="btn primary" type="button" data-lc="import">Import data into this layout…</button>
           <button class="btn" type="button" data-lc="save">Save to layouts…</button>
           <button class="btn" type="button" data-lc="export">Export the layout…</button>
+          <span class="lay-state" id="layState" role="status"></span>
         </div>
         <ul class="lay-steps">
           <li><b>Import data into this layout</b>: the data get its names, groups, colours, frames and excluded wells, and take its place.</li>
@@ -4560,6 +4579,40 @@ const LOCALES = {
       'Show or hide dashed vertical lines at splice points on the chart': '显示或隐藏曲线图上的拼接点虚线',
       'Time window shading': '时间窗口阴影',
       'Chart overlays': '辅助线与显示',
+      'Ungrouped: {0:well}': '未分组：{0} 孔',
+      'All wells are grouped': '所有孔都已分组',
+      'shown: {0}–{1}': '显示 {0}–{1}',
+      'Dragging, a whole row or column, Shift and “Select all” take only the wells with data; a well clicked alone is taken as it is': '拖选、点整行或整列、Shift 和“全选”只选有数据的孔；单独点一个孔照样能选上',
+      'Skip empty wells': '跳过空孔',
+      'Show only the rows and columns that have data, with bigger wells. The screen only: the data, groups, exports and reports keep the whole plate': '只显示有数据的行和列，孔会变大。只改屏幕显示：数据、分组、导出和报告都还是整块板',
+      'Data range only': '只显示有数据的范围',
+      'Saved ✓': '已保存 ✓',
+      'Changes not saved yet: Save puts them into the file (Ctrl+S)': '有改动还没保存：点“保存”写进文件（Ctrl+S）',
+      'All changes are saved (Ctrl+S saves again)': '改动都已保存（Ctrl+S 可以再存一次）',
+      'Saved to the layouts ✓': '已保存到布局 ✓',
+      'Changes not saved to the layouts yet': '有改动还没保存到布局',
+      'Not in the layouts yet': '还没保存到布局',
+      'Export all layouts to a file…': '把全部布局导出成文件…',
+      'Import layouts from a file…': '从文件导入布局…',
+      'Layouts of the same name': '有同名的布局',
+      'A layout called “{0}” is there already. Replace it with the one in the file, or keep both?': '已经有一个叫“{0}”的布局。用文件里的替换它，还是两个都留着？',
+      '{0} layouts in the file have the names of layouts that are there already. Replace those, or keep both?': '文件里有 {0} 个布局和已有的布局同名。替换它们，还是都留着？',
+      'Keep both': '都留着',
+      'Close all datasets, or all but the one in view': '关闭全部数据集，或只留下当前这个',
+      'More': '更多',
+      'Closed {0:dataset}': '已关闭 {0} 个数据集',
+      'Close all {0:dataset}?': '关闭全部 {0} 个数据集？',
+      'Close {0:dataset} (all but the one in view)?': '关闭其他 {0} 个数据集（只留下当前这个）？',
+      'The project file keeps them until you save.': '项目文件里还有它们，直到你再次保存。',
+      'Close datasets': '关闭数据集',
+      '{0} have names, groups or notes that are not saved in a project file.': '{0} 有命名、分组或备注还没保存到项目文件里。',
+      '{0} have changes that are not saved to the experiment yet: they are lost.': '{0} 有改动还没保存到实验里，关闭后会丢失。',
+      'Save first': '先保存',
+      'Close without saving': '不保存，直接关闭',
+      'Close anyway': '仍然关闭',
+      'Was “{0}” downloaded and kept? Closing removes the datasets from this page.': '“{0}”已经下载并保存好了吗？关闭会把这些数据集从页面上移走。',
+      'Close the other datasets': '关闭其他数据集',
+      'Close all datasets': '关闭全部数据集',
       'Add to current workspace (keep existing)': '添加到当前工作区（保留已有数据）',
       'Replace all current datasets': '替换当前全部数据集',
       'Added {0:dataset} from “{1}” (existing datasets kept)': '已从“{1}”添加 {0} 个数据集（原有数据已保留）',
@@ -8786,8 +8839,11 @@ function classifyLayerGeo(ds, M) {
 }
 /** Build outer margin grid cells for any set of tracks { left, right, top, bot } around a plate grid.
     Returns { nL, nR, nT, nB, C_RH, C_W0, R_CH, R_W0, colTpl, cells, rmw }. */
-function buildMarginGrid(ds, tracks, dark, big, mini) {
-  const { rows, cols } = ds.plate;
+function buildMarginGrid(ds, tracks, dark, big, mini, W) {
+  // (W: the part of the plate shown - plateWin; the runs of a track are cut to it, and placed from its first row and column)
+  W = W || { r0: 0, r1: ds.plate.rows - 1, c0: 0, c1: ds.plate.cols - 1, nr: ds.plate.rows, nc: ds.plate.cols, crop: false };
+  const rows = W.nr, cols = W.nc;
+  const runsIn = (v, lo, hi) => lineRuns(v).map(([a, b, g]) => [Math.max(a, lo), Math.min(b, hi), g]).filter(([a, b]) => a <= b).map(([a, b, g]) => [a, b, g, a - lo, b - lo]);
   const nL = tracks.left.length, nR = tracks.right.length, nT = tracks.top.length, nB = tracks.bot.length;
   // When no left track exists, top/bottom tracks get a slim caption row each so wells keep 100% width
   const capTop = nL === 0 && nT > 0, capBot = nL === 0 && nB > 0;
@@ -8795,7 +8851,7 @@ function buildMarginGrid(ds, tracks, dark, big, mini) {
   const C_RH = nL + 1, C_W0 = nL + 2;
   const R_CH = topRows + 1, R_W0 = topRows + 2;
   const rhW = mini ? (big ? '12px' : '15px') : (big ? '16px' : '20px');
-  const colTpl = [...tracks.left.map(() => 'fit-content(var(--rmw))'), rhW, `repeat(${cols}, minmax(0, 1fr))`, ...tracks.right.map(() => 'fit-content(var(--rmw))')].join(' ');
+  const colTpl = [...tracks.left.map(() => 'fit-content(var(--rmw))'), rhW, `repeat(${cols}, ${wellTrack(W)})`, ...tracks.right.map(() => 'fit-content(var(--rmw))')].join(' ');
   const sideN = nL + nR;
   const rmw = mini ? (big ? '46px' : '58px') : sideN >= 3 ? (big ? '58px' : '72px') : sideN === 2 ? (big ? '72px' : '88px') : (big ? '86px' : '112px');
   const cells = [];
@@ -8811,10 +8867,10 @@ function buildMarginGrid(ds, tracks, dark, big, mini) {
     const rCap = capTop ? 1 + ti * 2 : 0, rBr = capTop ? 2 + ti * 2 : 1 + ti;
     if (capTop) cells.push(headHtml(M, scope, ' top', `grid-row:${rCap};grid-column:1 / -1`));
     else cells.push(headHtml(M, scope, '', `grid-row:${rBr};grid-column:1 / ${C_W0}`));
-    for (const [a, b, g] of lineRuns(tr.v)) {
+    for (const [a, b, g, pa, pb] of runsIn(tr.v, W.c0, W.c1)) {
       const ids = g ? hids(M, w => w.c >= a && w.c <= b && w.r >= tr.b0 && w.r <= tr.b1 && M.of.get(w.id) === g) : '';
       const tip = g ? (scope ? `${scope}, ` : '') + (a === b ? L('Column {0}', a + 1) : L('Columns {0}–{1}', a + 1, b + 1)) + what(M, g) : '';
-      cells.push(`<div class="mgb${g ? '' : ' e'}" style="grid-row:${rBr};grid-column:${C_W0 + a} / ${C_W0 + b + 1}"${ids ? ` data-hids="${ids}" title="${esc(tip)}"` : ''} translate="no">${g ? label(g) : ''}</div>`);
+      cells.push(`<div class="mgb${g ? '' : ' e'}" style="grid-row:${rBr};grid-column:${C_W0 + pa} / ${C_W0 + pb + 1}"${ids ? ` data-hids="${ids}" title="${esc(tip)}"` : ''} translate="no">${g ? label(g) : ''}</div>`);
     }
   });
 
@@ -8822,10 +8878,10 @@ function buildMarginGrid(ds, tracks, dark, big, mini) {
   tracks.left.forEach((tr, li) => {
     const M = tr.M, scope = tr.scope || '', col = 1 + li;
     cells.push(headHtml(M, scope, '', `grid-row:${R_CH};grid-column:${col}`));
-    for (const [a, b, g] of lineRuns(tr.v)) {
+    for (const [a, b, g, pa, pb] of runsIn(tr.v, W.r0, W.r1)) {
       const ids = g ? hids(M, w => w.r >= a && w.r <= b && w.c >= tr.b0 && w.c <= tr.b1 && M.of.get(w.id) === g) : '';
       const tip = g ? (a === b ? L('Row {0}', C.LETTERS[a]) : L('Rows {0}–{1}', C.LETTERS[a], C.LETTERS[b])) + (scope ? ` (${scope})` : '') + what(M, g) : '';
-      cells.push(`<div class="mg${g && b > a ? ' run' : ''}" style="grid-row:${R_W0 + a} / ${R_W0 + b + 1};grid-column:${col}"${ids ? ` data-hids="${ids}" title="${esc(tip)}"` : ''} translate="no">${g ? label(g) : ''}</div>`);
+      cells.push(`<div class="mg${g && pb > pa ? ' run' : ''}" style="grid-row:${R_W0 + pa} / ${R_W0 + pb + 1};grid-column:${col}"${ids ? ` data-hids="${ids}" title="${esc(tip)}"` : ''} translate="no">${g ? label(g) : ''}</div>`);
     }
   });
 
@@ -8833,10 +8889,10 @@ function buildMarginGrid(ds, tracks, dark, big, mini) {
   tracks.right.forEach((tr, ri) => {
     const M = tr.M, scope = tr.scope || '', col = C_W0 + cols + ri;
     cells.push(headHtml(M, scope, ' right', `grid-row:${R_CH};grid-column:${col}`));
-    for (const [a, b, g] of lineRuns(tr.v)) {
+    for (const [a, b, g, pa, pb] of runsIn(tr.v, W.r0, W.r1)) {
       const ids = g ? hids(M, w => w.r >= a && w.r <= b && w.c >= tr.b0 && w.c <= tr.b1 && M.of.get(w.id) === g) : '';
       const tip = g ? (a === b ? L('Row {0}', C.LETTERS[a]) : L('Rows {0}–{1}', C.LETTERS[a], C.LETTERS[b])) + (scope ? ` (${scope})` : '') + what(M, g) : '';
-      cells.push(`<div class="mg right${g && b > a ? ' run' : ''}" style="grid-row:${R_W0 + a} / ${R_W0 + b + 1};grid-column:${col}"${ids ? ` data-hids="${ids}" title="${esc(tip)}"` : ''} translate="no">${g ? label(g) : ''}</div>`);
+      cells.push(`<div class="mg right${g && pb > pa ? ' run' : ''}" style="grid-row:${R_W0 + pa} / ${R_W0 + pb + 1};grid-column:${col}"${ids ? ` data-hids="${ids}" title="${esc(tip)}"` : ''} translate="no">${g ? label(g) : ''}</div>`);
     }
   });
 
@@ -8846,10 +8902,10 @@ function buildMarginGrid(ds, tracks, dark, big, mini) {
     const rBr = R_W0 + rows + bi * (capBot ? 2 : 1), rCap = capBot ? rBr + 1 : 0;
     if (capBot) cells.push(headHtml(M, scope, ' bot', `grid-row:${rCap};grid-column:1 / -1`));
     else cells.push(headHtml(M, scope, '', `grid-row:${rBr};grid-column:1 / ${C_W0}`));
-    for (const [a, b, g] of lineRuns(tr.v)) {
+    for (const [a, b, g, pa, pb] of runsIn(tr.v, W.c0, W.c1)) {
       const ids = g ? hids(M, w => w.c >= a && w.c <= b && w.r >= tr.b0 && w.r <= tr.b1 && M.of.get(w.id) === g) : '';
       const tip = g ? (scope ? `${scope}, ` : '') + (a === b ? L('Column {0}', a + 1) : L('Columns {0}–{1}', a + 1, b + 1)) + what(M, g) : '';
-      cells.push(`<div class="mgb bot${g ? '' : ' e'}" style="grid-row:${rBr};grid-column:${C_W0 + a} / ${C_W0 + b + 1}"${ids ? ` data-hids="${ids}" title="${esc(tip)}"` : ''} translate="no">${g ? label(g) : ''}</div>`);
+      cells.push(`<div class="mgb bot${g ? '' : ' e'}" style="grid-row:${rBr};grid-column:${C_W0 + pa} / ${C_W0 + pb + 1}"${ids ? ` data-hids="${ids}" title="${esc(tip)}"` : ''} translate="no">${g ? label(g) : ''}</div>`);
     }
   });
 
@@ -8859,7 +8915,7 @@ function buildMarginGrid(ds, tracks, dark, big, mini) {
 let CUR_PA = null;
 /** Compute full plate annotations for the current mode (Single or Stack, also supporting heat maps for outer margins). */
 function plateAnnot(ds, hk) {
-  const lv = lvOf(ds), stack = layerStack(ds), maps = layerMaps(ds), gs = ds.gs, dark = isDark(), big = ds.plate.cols > 12;
+  const W = plateWin(ds), lv = lvOf(ds), stack = layerStack(ds), maps = layerMaps(ds), gs = ds.gs, dark = isDark(), big = W.nc > 12;
   // (the active layer is always shown: a view saved before may have hidden it)
   const hidSet = new Set((lv.pHid || []).filter(id => !ds.sets[gs] || id !== ds.sets[gs].id));
   const visMaps = stack ? maps.filter(M => !hidSet.has(M.s.id)) : [maps[gs]];
@@ -8899,7 +8955,7 @@ function plateAnnot(ds, hk) {
       margPlace.set(M.si, { kind: 'blocks', full: true });
     }
   }
-  const mg = buildMarginGrid(ds, tracks, dark, big, false);
+  const mg = buildMarginGrid(ds, tracks, dark, big, false, W);
   const showStackInWell = stack && !hk;
   const oth = visMaps.filter(M => M.si !== gs);
   const sqL = showStackInWell ? oth.filter(M => layerValues(ds, M).length) : [];
@@ -8929,18 +8985,15 @@ function layerPlate(ds, hk) {
 function drawBlockOverlay() {
   const svg = $('#plateBlocksSvg'), box = $('#plateBlocks'), ds = curDS(), PA = CUR_PA;
   if (!svg || !box) return;
-  if (!ds || !PA || !PA.blockLayers.length || layerSplit(ds) || !wellEls.get(C.wellId(0, 0))) {
+  const P = ds && PA && PA.blockLayers.length && !layerSplit(ds) ? plateLines(ds) : null;
+  if (!P) {
     if (svg.firstChild) svg.textContent = '';
     if (box.firstChild) box.textContent = '';
     return;
   }
-  const { rows, cols } = ds.plate, at = (r, c) => wellEls.get(C.wellId(r, c)), dark = isDark(), big = cols > 12;
-  const xs = [], ys = [];
-  for (let c = 0; c < cols; c++) { const e = at(0, c); xs.push([e.offsetLeft, e.offsetLeft + e.offsetWidth]); }
-  for (let r = 0; r < rows; r++) { const e = at(r, 0); ys.push([e.offsetTop, e.offsetTop + e.offsetHeight]); }
-  const gx = cols > 1 ? xs[1][0] - xs[0][1] : 4, gy = rows > 1 ? ys[1][0] - ys[0][1] : 4;
-  const xb = c => (c <= 0 ? xs[0][0] - gx / 2 : c >= cols ? xs[cols - 1][1] + gx / 2 : (xs[c - 1][1] + xs[c][0]) / 2);
-  const yb = r => (r <= 0 ? ys[0][0] - gy / 2 : r >= rows ? ys[rows - 1][1] + gy / 2 : (ys[r - 1][1] + ys[r][0]) / 2);
+  const W = P.W, dark = isDark(), big = W.nc > 12, { xb, yb } = P;
+  // (the part of the plate shown: the edges and the badges of what lies outside it are not drawn)
+  const edgeIn = (m, r, c) => (m === 'h' ? r >= W.r0 && r <= W.r1 + 1 && c >= W.c0 && c <= W.c1 : r >= W.r0 && r <= W.r1 && c >= W.c0 && c <= W.c1 + 1);
   const n1 = x => x.toFixed(1), wrap = svg.parentElement;
   let paths = '';
   const tags = [], usedAnchors = new Map();
@@ -8952,15 +9005,17 @@ function drawBlockOverlay() {
       const edges = outlineEdges(ds, new Set(comp.ids));
       for (const [m, k] of edges) {
         const [r, c] = k.split(':').map(Number);
+        if (!edgeIn(m, r, c)) continue;
         if (m === 'h') addP(col, `M${n1(xb(c))} ${n1(yb(r))}H${n1(xb(c + 1))}`);
         else addP(col, `M${n1(xb(c))} ${n1(yb(r))}V${n1(yb(r + 1))}`);
       }
+      if (!inWin(W, { r: comp.anchorR, c: comp.anchorC })) continue;
       const akey = comp.anchorR + ':' + comp.anchorC;
       const slot = usedAnchors.get(akey) || 0;
       usedAnchors.set(akey, slot + 1);
-      const x = Math.max(2, xs[comp.anchorC][0] + 2);
-      const y = Math.max(1, ys[comp.anchorR][0] - 7 + slot * 16);
-      const maxW = Math.max(46, Math.min(150, xs[comp.c1][1] - xs[comp.anchorC][0] - 2));
+      const x = Math.max(2, P.x0(comp.anchorC) + 2);
+      const y = Math.max(1, P.y0(comp.anchorR) - 7 + slot * 16);
+      const maxW = Math.max(46, Math.min(150, P.x1(Math.min(comp.c1, W.c1)) - P.x0(comp.anchorC) - 2));
       const tip = `${bl.M.name} · ${gName(comp.g)} (${L('{0:well}', comp.ids.length)})`;
       tags.push(`<button class="btag" type="button" data-hids="${comp.ids.join(' ')}" style="left:${n1(x)}px;top:${n1(y)}px;max-width:${n1(maxW)}px;--c:${col}" title="${esc(tip)}" translate="no">${vqHtml(comp.g.color, dark)}<span>${esc(gName(comp.g))}</span></button>`);
     }
@@ -9262,18 +9317,13 @@ function layerFrameWidth(li, n, big, width) {
     middle of the gaps between the wells, in its own colours, the thickest; each later one a step further into its wells
     (into the smaller of the two parts of the plate a line parts, into both when they are as large), thinner, grey. */
 function drawLayerFrames(svg, ds) {
-  const { rows, cols } = ds.plate, at = (r, c) => wellEls.get(C.wellId(r, c)), dark = isDark();
-  if (!at(0, 0)) { svg.textContent = ''; return; }
-  const xs = [], ys = [];
-  for (let c = 0; c < cols; c++) { const e = at(0, c); xs.push([e.offsetLeft, e.offsetLeft + e.offsetWidth]); }
-  for (let r = 0; r < rows; r++) { const e = at(r, 0); ys.push([e.offsetTop, e.offsetTop + e.offsetHeight]); }
-  const gx = cols > 1 ? xs[1][0] - xs[0][1] : 4, gy = rows > 1 ? ys[1][0] - ys[0][1] : 4;
-  const xb = c => (c <= 0 ? xs[0][0] - gx / 2 : c >= cols ? xs[cols - 1][1] + gx / 2 : (xs[c - 1][1] + xs[c][0]) / 2);
-  const yb = r => (r <= 0 ? ys[0][0] - gy / 2 : r >= rows ? ys[rows - 1][1] + gy / 2 : (ys[r - 1][1] + ys[r][0]) / 2);
-  const list = framedLayers(ds), big = cols > 12, step = big ? 1.1 : 2.4, grey = MARK_INK[dark ? 'dark' : 'light'];
+  const P = plateLines(ds), dark = isDark();
+  if (!P) { svg.textContent = ''; return; }
+  const { xb, yb } = P;
+  const list = framedLayers(ds), big = P.W.nc > 12, step = big ? 1.1 : 2.4, grey = MARK_INK[dark ? 'dark' : 'light'];
   let out = '';
   list.forEach((si, li) => {
-    const fl = frameLines(ds, dark, si), sw = layerFrameWidth(li, list.length, big, fl.width);
+    const fl = winFrameLines(frameLines(ds, dark, si), P.W), sw = layerFrameWidth(li, list.length, big, fl.width);
     out += li ? insetFramePaths(ds.plate, fl, xb, yb, li * step, sw, grey) : centreFramePaths(ds.plate, fl, xb, yb, sw);
   });
   const box = svg.parentElement;
@@ -9991,9 +10041,9 @@ function setupLayers() {
       const hd = e.target.closest('.mp-hd');
       if (hd) {
         e.preventDefault();
-        if (hd.dataset.all) { selectIds(ds.sel.size === ds.order.length ? [] : ds.order, false); return; }
+        if (hd.dataset.all) { const all = pickWells(ds, ds.order); selectIds(all.length && all.every(id => ds.sel.has(id)) && ds.sel.size === all.length ? [] : all, false); return; }
         const axis = hd.dataset.row != null ? 'r' : 'c', idx = +(axis === 'r' ? hd.dataset.row : hd.dataset.col);
-        selectIds(ds.order.filter(id => ds.wells[id][axis] === idx), add);
+        selectIds(pickWells(ds, ds.order.filter(id => ds.wells[id][axis] === idx)), add);
         return;
       }
       const cell = e.target.closest('.mp-well');
@@ -10001,7 +10051,7 @@ function setupLayers() {
       e.preventDefault();
       const id = cell.dataset.w;
       if (e.shiftKey && ds.anchor) {
-        const rect = rectIds(ds, ds.anchor, id);
+        const all = rectIds(ds, ds.anchor, id), rect = all.length > 1 ? pickWells(ds, all) : all;
         ds.sel = add ? new Set([...ds.sel, ...rect]) : new Set(rect);
         ds.cursor = id;
         afterSel();
@@ -10021,8 +10071,8 @@ function setupLayers() {
         const n = document.elementFromPoint(e.clientX, e.clientY), cell = n && n.closest ? n.closest('.mp-well') : null;
         if (cell && cell.dataset.w !== mpDrag.last) {
           mpDrag.last = cell.dataset.w; mpDrag.moved = true;
-          const next = new Set(mpDrag.base);
-          for (const x of rectIds(ds, mpDrag.start, mpDrag.last)) next.add(x);
+          const next = new Set(mpDrag.base), rect = rectIds(ds, mpDrag.start, mpDrag.last);
+          for (const x of rect.length > 1 ? pickWells(ds, rect) : rect) next.add(x);
           ds.sel = next;
           updatePlateSel(); renderSelInfo();
         }
@@ -10317,8 +10367,7 @@ function flush() {
   document.body.classList.toggle('layout-ds', lay);          // (a plate layout: the card in place of the curves and results)
   if ($('#layoutCard')) {
     $('#layoutCard').hidden = !lay;
-    const sb = $('#layoutCard [data-lc="save"]');                // (one of the layouts: saved back there)
-    if (lay && sb) sb.textContent = ds.libId ? L('Save the layout') : L('Save to layouts…');
+    if (lay) layoutCardState(ds);
   }
   $('#btnSettings').disabled = !ds;
   try {
@@ -10850,15 +10899,9 @@ function drawFrames() {
   const svg = $('#plateFrames'), ds = curDS();
   if (!svg) return;
   if (ds && layerStack(ds) && lvOf(ds).allFr && otherFramed(ds) && !S.view.plateMode.startsWith('heat:')) { drawLayerFrames(svg, ds); return; }
-  const fl = ds && ds.frames ? frameLines(ds, isDark()) : null;
-  if (!fl || !(fl.h.size + fl.v.size) || !wellEls.get(C.wellId(0, 0))) { if (svg.firstChild) svg.textContent = ''; return; }
-  const { rows, cols } = ds.plate, at = (r, c) => wellEls.get(C.wellId(r, c));
-  const xs = [], ys = [];
-  for (let c = 0; c < cols; c++) { const e = at(0, c); xs.push([e.offsetLeft, e.offsetLeft + e.offsetWidth]); }
-  for (let r = 0; r < rows; r++) { const e = at(r, 0); ys.push([e.offsetTop, e.offsetTop + e.offsetHeight]); }
-  const gx = cols > 1 ? xs[1][0] - xs[0][1] : 4, gy = rows > 1 ? ys[1][0] - ys[0][1] : 4;
-  const xb = c => (c <= 0 ? xs[0][0] - gx / 2 : c >= cols ? xs[cols - 1][1] + gx / 2 : (xs[c - 1][1] + xs[c][0]) / 2);
-  const yb = r => (r <= 0 ? ys[0][0] - gy / 2 : r >= rows ? ys[rows - 1][1] + gy / 2 : (ys[r - 1][1] + ys[r][0]) / 2);
+  const P = ds && ds.frames ? plateLines(ds) : null, fl = P ? winFrameLines(frameLines(ds, isDark()), P.W) : null;
+  if (!fl || !(fl.h.size + fl.v.size)) { if (svg.firstChild) svg.textContent = ''; return; }
+  const { rows, cols } = ds.plate, { xb, yb } = P;
   const paths = new Map(), add = (col, d) => paths.set(col, (paths.get(col) || '') + d), n1 = x => x.toFixed(1);
   // a line runs on while the next stretch has the same colour
   for (let r = 0; r <= rows; r++) for (let c = 0; c < cols;) {
@@ -10877,7 +10920,7 @@ function drawFrames() {
     add(col, `M${n1(xb(c))} ${n1(yb(r))}V${n1(yb(e))}`);
     r = e;
   }
-  const big = cols > 12, sw = fl.width === 'thick' ? (big ? 2.6 : 3.6) : (big ? 1.7 : 2.3), box = svg.parentElement;
+  const big = P.W.nc > 12, sw = fl.width === 'thick' ? (big ? 2.6 : 3.6) : (big ? 1.7 : 2.3), box = svg.parentElement;
   svg.setAttribute('width', box.clientWidth);
   svg.setAttribute('height', box.clientHeight);
   svg.innerHTML = [...paths].map(([col, d]) => `<path d="${d}" fill="none" stroke="${col}" stroke-width="${sw}" stroke-linecap="square"/>`).join('');
@@ -11071,7 +11114,7 @@ function renderPlate() {
   const ds = curDS();
   renderPlateBar(ds);
   const { rows, cols } = ds.plate;
-  const big = cols > 12, dark = isDark();
+  const W = plateWin(ds), big = W.nc > 12, dark = isDark();      // (the part shown: as wide as a 96-well plate or less → the wells of a 96-well plate)
   const mode = ds.layout ? 'spark' : S.view.plateMode, res = ds.res || {};          // (a plate layout: names and groups)
   const hk = mode.startsWith('heat:') ? mode.slice(5) : null;
   const split = layerSplit(ds);
@@ -11082,7 +11125,9 @@ function renderPlate() {
   if (bBox) bBox.hidden = split;
   if (spEl) spEl.hidden = !split;
   const nData = dataWells(ds).length;
-  const head = (ds.layout ? L('{0}-well plate', rows * cols) : L('{0} wells · {1} with data', rows * cols, nData)) + layerPlateInfo(ds, hk);
+  renderPlateOpts(ds, split, nData);
+  const head = (ds.layout ? L('{0}-well plate', rows * cols) : L('{0} wells · {1} with data', rows * cols, nData))
+    + (W.crop && !split ? ' · ' + L('shown: {0}–{1}', C.wellId(W.r0, W.c0), C.wellId(W.r1, W.c1)) : '') + layerPlateInfo(ds, hk);
   if (ds.sets.length > 1) $('#plateInfo').innerHTML = headParts(head); else $('#plateInfo').textContent = head;
   fitHeads();
   $$('#plateFmt button').forEach(b => b.classList.toggle('on', +b.dataset.v === rows * cols));
@@ -11097,7 +11142,7 @@ function renderPlate() {
     return;
   }
   el.classList.toggle('p384', big);
-  el.style.setProperty('--cols', cols);
+  el.style.setProperty('--cols', W.nc);
   // the positive/negative view follows a line of the chart while it moves (or replays)
   const st = tbT(), pv = mode === 'call' && (TB.xOn || TB.yv != null);
   let gmin = Infinity, gmax = -Infinity, hmin = Infinity, hmax = -Infinity;
@@ -11114,10 +11159,10 @@ function renderPlate() {
   const LP = PA.stack ? PA : null, mg = PA.mg, hasM = mg.hasAny;
   const place = (r, c) => (hasM ? `grid-row:${r};grid-column:${c};` : '');
   const parts = [`<div class="hd corner" data-all="1" style="${place(mg.R_CH, mg.C_RH)}" title="Select all / none">⊞</div>`];
-  for (let c = 0; c < cols; c++) parts.push(`<div class="hd" data-col="${c}" style="${place(mg.R_CH, mg.C_W0 + c)}" title="${L('Select column {0}', c + 1)}">${c + 1}</div>`);
-  for (let r = 0; r < rows; r++) {
-    parts.push(`<div class="hd" data-row="${r}" style="${place(mg.R_W0 + r, mg.C_RH)}" title="${L('Select row {0}', C.LETTERS[r])}">${C.LETTERS[r]}</div>`);
-    for (let c = 0; c < cols; c++) {
+  for (let c = W.c0; c <= W.c1; c++) parts.push(`<div class="hd" data-col="${c}" style="${place(mg.R_CH, mg.C_W0 + c - W.c0)}" title="${L('Select column {0}', c + 1)}">${c + 1}</div>`);
+  for (let r = W.r0; r <= W.r1; r++) {
+    parts.push(`<div class="hd" data-row="${r}" style="${place(mg.R_W0 + r - W.r0, mg.C_RH)}" title="${L('Select row {0}', C.LETTERS[r])}">${C.LETTERS[r]}</div>`);
+    for (let c = W.c0; c <= W.c1; c++) {
       const w = ds.wells[C.wellId(r, c)];
       const cls = ['well'];
       if (!w.y) cls.push('nodata');
@@ -11127,7 +11172,7 @@ function renderPlate() {
       const col = PA.activeShown ? wellColorHex(ds, w, dark) : (w.color ? resolveColor(w.color, dark) : null);
       const mk = !PA.activeShown || w.color ? null : markOf((gById(ds, w.group) || {}).color);
       if (mk && mk !== 'f') cls.push('m-' + mk);
-      let style = place(mg.R_W0 + r, mg.C_W0 + c), inner = '', label = '';
+      let style = place(mg.R_W0 + r - W.r0, mg.C_W0 + c - W.c0), inner = '', label = '';
       const rr = res[w.id];
       if (hk) {
         const v = pval(rr, hk);
@@ -11142,7 +11187,7 @@ function renderPlate() {
         if (col && LP && !w.y) { style += `--gx:${rgba(col, 0.5)};`; cls.push('gx'); }
         else if (col) { style += `--wbg:${mk ? 'var(--surface)' : rgba(col, dark ? 0.2 : 0.13)};--gc:${col};`; cls.push('gc'); }
         const pz = pv ? previewPos(ds, w.id, rr, st) : !!(rr && !rr.excluded && rr.n && rr.positive);
-        if (mode === 'call' && pz) style = place(mg.R_W0 + r, mg.C_W0 + c) + `--wbg:${rgba(posC, dark ? 0.2 : 0.13)};--wbd:${rgba(posC, 0.55)};` + (col ? `--gc:${col};` : '');
+        if (mode === 'call' && pz) style = place(mg.R_W0 + r - W.r0, mg.C_W0 + c - W.c0) + `--wbg:${rgba(posC, dark ? 0.2 : 0.13)};--wbd:${rgba(posC, 0.55)};` + (col ? `--gc:${col};` : '');
         if (w.y) inner = sparkSvg(ds.t, w.y, gmin, gmax, col || 'var(--ink-2)', !big);
         if (mode === 'call' && pz && !big) inner += '<span class="wcall" aria-label="Positive">+</span>';
         const wn = wellLabelName(ds, w), lx = ds.sets.length > 1 && !!wn[0];
@@ -11158,7 +11203,7 @@ function renderPlate() {
   el.classList.toggle('mrow', mg.nL > 0);
   el.classList.toggle('frall', !!LP && lvOf(ds).allFr && otherFramed(ds));
   el.classList.remove('nm-2', 'nm-1', 'nm-0', 'sqe', 'sqsm', 'sq-0', 'sq-1', 'sq-2', 'sq-3', 'sq-4', 'sq-5');
-  el.style.gridTemplateColumns = hasM ? mg.colTpl : '';
+  el.style.gridTemplateColumns = hasM ? mg.colTpl : W.crop && W.nc < 12 ? `20px repeat(${W.nc}, ${wellTrack(W)})` : '';
   if (hasM) el.style.setProperty('--rmw', mg.rmw);
   if (LP) el.classList.add('nm-2');
   el.innerHTML = parts.join('');
@@ -11185,6 +11230,20 @@ function renderPlate() {
   if (LP) { foot.innerHTML = layerKeyHtml(ds, LP, STACK_FIT) + (mode === 'spark' ? '' : foot.innerHTML) + layerFootHtml(ds); fitStack(); }
   tbPlateMarks(true);
 }
+/** The switches under the plate: "Skip empty wells" and "Data range only" - shown while some wells have data and some
+    have none (a plate layout has none: every well is for its layout). */
+function renderPlateOpts(ds, split, nData) {
+  const box = $('#plateOpts');
+  if (!box) return;
+  const on = !ds.layout && nData > 0 && nData < ds.order.length;
+  box.hidden = !on;
+  if (!on) return;
+  const sig = [UI.skipEmpty !== false, !!UI.plateCrop, split, S.lang].join('|');
+  if (box.dataset.sig === sig) return;
+  box.dataset.sig = sig;
+  box.innerHTML = `<label class="chk" title="${esc(L('Dragging, a whole row or column, Shift and “Select all” take only the wells with data; a well clicked alone is taken as it is'))}"><input type="checkbox" data-pswitch="skip"${UI.skipEmpty !== false ? ' checked' : ''}> ${esc(L('Skip empty wells'))}</label>`
+    + (split ? '' : `<label class="chk" title="${esc(L('Show only the rows and columns that have data, with bigger wells. The screen only: the data, groups, exports and reports keep the whole plate'))}"><input type="checkbox" data-pswitch="crop"${UI.plateCrop ? ' checked' : ''}> ${esc(L('Data range only'))}</label>`);
+}
 function updatePlateSel() {
   const ds = curDS();
   wellEls.forEach((el, id) => {
@@ -11196,6 +11255,54 @@ function updatePlateSel() {
   if (layerSplit(ds)) {
     $$('#splitPlates .mp-well').forEach(el => el.classList.toggle('sel', ds.sel.has(el.dataset.w)));
   }
+}
+/* ---------- the part of the plate shown, and the wells a selection takes ----------
+   "Data range only" (UI.plateCrop): the main plate shows the rows and columns from the first to the last that have data
+   (the empty wells inside stay, dashed); the screen only - the data, groups, exports and reports keep the whole plate. A
+   plate layout (no data), a dataset without data and the split view show the whole plate. "Skip empty wells"
+   (UI.skipEmpty): a selection of several wells - dragged, a row or column, Shift, all - takes only the wells with data;
+   a well clicked alone is taken as it is (so an empty well can still be named or grouped). */
+function plateWin(ds) {
+  const full = { r0: 0, r1: ds.plate.rows - 1, c0: 0, c1: ds.plate.cols - 1, nr: ds.plate.rows, nc: ds.plate.cols, crop: false };
+  if (!UI.plateCrop || ds.layout || layerSplit(ds)) return full;
+  let r0 = Infinity, r1 = -1, c0 = Infinity, c1 = -1;
+  for (const id of ds.order) {
+    const w = ds.wells[id];
+    if (!w.y) continue;
+    if (w.r < r0) r0 = w.r; if (w.r > r1) r1 = w.r; if (w.c < c0) c0 = w.c; if (w.c > c1) c1 = w.c;
+  }
+  if (r1 < 0 || (r0 === 0 && c0 === 0 && r1 === full.r1 && c1 === full.c1)) return full;
+  return { r0, r1, c0, c1, nr: r1 - r0 + 1, nc: c1 - c0 + 1, crop: true };
+}
+const wellTrack = W => (W && W.crop && W.nc < 12 ? 'minmax(0, calc((100% - 20px) / 12))' : 'minmax(0, 1fr)');
+const inWin = (W, w) => w.r >= W.r0 && w.r <= W.r1 && w.c >= W.c0 && w.c <= W.c1;
+/** Whether "Skip empty wells" works on ds: switched on, and ds has data (a plate layout has none). */
+const skipEmptyOn = ds => UI.skipEmpty !== false && !ds.layout && ds.order.some(id => ds.wells[id].y);
+/** The wells of a selection of several wells: those shown, and with "Skip empty wells" those with data. */
+function pickWells(ds, ids) {
+  const W = plateWin(ds), skip = skipEmptyOn(ds);
+  if (!W.crop && !skip) return ids;
+  return ids.filter(id => { const w = ds.wells[id]; return !!w && (!W.crop || inWin(W, w)) && (!skip || !!w.y); });
+}
+/** Where the lines between the wells of the main plate are: xb(c) the x of the line left of column c (c1 + 1: right of
+    the last column shown), yb(r) the y of the line above row r, x0(c) / x1(c) the left / right of column c, y0(r) the
+    top of row r; W the part shown. null when the plate is not drawn. */
+function plateLines(ds) {
+  const W = plateWin(ds), at = (r, c) => wellEls.get(C.wellId(r, c));
+  if (!at(W.r0, W.c0)) return null;
+  const xs = [], ys = [];
+  for (let c = W.c0; c <= W.c1; c++) { const e = at(W.r0, c); if (!e) return null; xs.push([e.offsetLeft, e.offsetLeft + e.offsetWidth]); }
+  for (let r = W.r0; r <= W.r1; r++) { const e = at(r, W.c0); if (!e) return null; ys.push([e.offsetTop, e.offsetTop + e.offsetHeight]); }
+  const nc = xs.length, nr = ys.length, gx = nc > 1 ? xs[1][0] - xs[0][1] : 4, gy = nr > 1 ? ys[1][0] - ys[0][1] : 4;
+  const xb = c0 => { const c = c0 - W.c0; return c <= 0 ? xs[0][0] - gx / 2 : c >= nc ? xs[nc - 1][1] + gx / 2 : (xs[c - 1][1] + xs[c][0]) / 2; };
+  const yb = r0 => { const r = r0 - W.r0; return r <= 0 ? ys[0][0] - gy / 2 : r >= nr ? ys[nr - 1][1] + gy / 2 : (ys[r - 1][1] + ys[r][0]) / 2; };
+  return { W, xb, yb, x0: c => xs[c - W.c0][0], x1: c => xs[c - W.c0][1], y0: r => ys[r - W.r0][0] };
+}
+/** The frame lines of frameLines that lie on the part of the plate shown (all of them when it is the whole plate). */
+function winFrameLines(fl, W) {
+  if (!fl || !W.crop) return fl;
+  const on = (key, h) => { const [r, c] = key.split(':').map(Number); return h ? r >= W.r0 && r <= W.r1 + 1 && c >= W.c0 && c <= W.c1 : r >= W.r0 && r <= W.r1 && c >= W.c0 && c <= W.c1 + 1; };
+  return Object.assign({}, fl, { h: new Map([...fl.h].filter(([k]) => on(k, true))), v: new Map([...fl.v].filter(([k]) => on(k, false))) });
 }
 function rectIds(ds, a, b) {
   const A = ds.wells[a], B = ds.wells[b];
@@ -11272,6 +11379,22 @@ function setPlateHover(id, e) {
 function setupPlate() {
   const el = $('#plate');
   let drag = null, hdrag = null, hdAnchor = null;
+  const opts = $('#plateOpts');
+  if (opts) opts.addEventListener('change', e => {
+    const k = e.target && e.target.dataset ? e.target.dataset.pswitch : null, ds = curDS();
+    if (!k) return;
+    if (k === 'skip') UI.skipEmpty = !!e.target.checked;
+    else {
+      UI.plateCrop = !!e.target.checked;
+      // the wells no longer shown leave the selection (a key 1-9 would put them into a group unseen)
+      if (ds && UI.plateCrop) {
+        const W = plateWin(ds), kept = [...ds.sel].filter(id => ds.wells[id] && inWin(W, ds.wells[id]));
+        if (kept.length !== ds.sel.size) { ds.sel = new Set(kept); afterSel(); }
+      }
+    }
+    saveUi();
+    inv('plate');
+  });
   el.addEventListener('pointerdown', e => {
     if (e.button !== 0) return;
     const ds = curDS();
@@ -11280,12 +11403,12 @@ function setupPlate() {
     const hd = e.target.closest('.hd');
     if (hd) {
       e.preventDefault();
-      if (hd.dataset.all) { const all = ds.order; selectIds(ds.sel.size === all.length ? [] : all, false); return; }
+      if (hd.dataset.all) { const all = pickWells(ds, ds.order); selectIds(all.length && all.every(id => ds.sel.has(id)) && ds.sel.size === all.length ? [] : all, false); return; }
       // a row or column header: the whole line; dragging along the headers takes every line passed over; with Ctrl/⌘
       // they are added to the selection (taken out when the first one was in already), with Shift they run from the
       // header clicked before
       const axis = hd.dataset.row != null ? 'r' : 'c', i = +(axis === 'r' ? hd.dataset.row : hd.dataset.col);
-      const line = ds.order.filter(id => ds.wells[id][axis] === i);
+      const line = pickWells(ds, ds.order.filter(id => ds.wells[id][axis] === i));
       const from = e.shiftKey && hdAnchor && hdAnchor.ds === ds && hdAnchor.axis === axis ? hdAnchor.i : i;
       if (!e.shiftKey) hdAnchor = { ds, axis, i };
       hdrag = { axis, from, to: i, base: add ? new Set(ds.sel) : new Set(), off: add && !e.shiftKey && line.length > 0 && line.every(id => ds.sel.has(id)) };
@@ -11300,7 +11423,7 @@ function setupPlate() {
     try { el.focus({ preventScroll: true }); } catch (err) { /* ignore */ }
     const id = cell.dataset.w;
     if (e.shiftKey && ds.anchor) {
-      const rect = rectIds(ds, ds.anchor, id);
+      const all = rectIds(ds, ds.anchor, id), rect = all.length > 1 ? pickWells(ds, all) : all;
       ds.sel = add ? new Set([...ds.sel, ...rect]) : new Set(rect);
       ds.cursor = id;
       afterSel();
@@ -11314,7 +11437,7 @@ function setupPlate() {
   });
   function applyHd() {
     const ds = curDS(), lo = Math.min(hdrag.from, hdrag.to), hi = Math.max(hdrag.from, hdrag.to), next = new Set(hdrag.base);
-    for (const id of ds.order) { const k = ds.wells[id][hdrag.axis]; if (k >= lo && k <= hi) { if (hdrag.off) next.delete(id); else next.add(id); } }
+    for (const id of pickWells(ds, ds.order.filter(x => { const k = ds.wells[x][hdrag.axis]; return k >= lo && k <= hi; }))) { if (hdrag.off) next.delete(id); else next.add(id); }
     ds.sel = next;
     COLLAB.selectionChanged();
     updatePlateSel();
@@ -11322,8 +11445,8 @@ function setupPlate() {
   }
   function applyDrag(id) {
     const ds = curDS();
-    const next = new Set(drag.base);
-    for (const x of rectIds(ds, drag.start, id)) next.add(x);
+    const next = new Set(drag.base), rect = rectIds(ds, drag.start, id);
+    for (const x of rect.length > 1 ? pickWells(ds, rect) : rect) next.add(x);
     ds.sel = next;
     COLLAB.selectionChanged();
     updatePlateSel();
@@ -11368,7 +11491,7 @@ function setupPlate() {
     if (cell && !ds.sel.has(cell.dataset.w)) { ds.sel = new Set([cell.dataset.w]); ds.anchor = ds.cursor = cell.dataset.w; afterSel(); }
     else if (hd) {
       const axis = hd.dataset.row != null ? 'r' : 'c', i = +(axis === 'r' ? hd.dataset.row : hd.dataset.col);
-      const line = ds.order.filter(id => ds.wells[id][axis] === i);
+      const line = pickWells(ds, ds.order.filter(id => ds.wells[id][axis] === i));
       if (!line.every(id => ds.sel.has(id))) { ds.sel = new Set(line); afterSel(); }
     }
     hideTip();
@@ -11383,9 +11506,9 @@ function setupPlate() {
     if (e.key === 'ArrowUp') dr = -1; else if (e.key === 'ArrowDown') dr = 1; else if (e.key === 'ArrowLeft') dc = -1; else if (e.key === 'ArrowRight') dc = 1;
     if (dr || dc) {
       e.preventDefault();
-      const id = C.wellId(clamp(cur.r + dr, 0, ds.plate.rows - 1), clamp(cur.c + dc, 0, ds.plate.cols - 1));
+      const W = plateWin(ds), id = C.wellId(clamp(cur.r + dr, W.r0, W.r1), clamp(cur.c + dc, W.c0, W.c1));
       ds.cursor = id;
-      if (e.shiftKey) { if (!ds.anchor) ds.anchor = cur.id; ds.sel = new Set(rectIds(ds, ds.anchor, id)); afterSel(); }
+      if (e.shiftKey) { if (!ds.anchor) ds.anchor = cur.id; const rect = rectIds(ds, ds.anchor, id); ds.sel = new Set(rect.length > 1 ? pickWells(ds, rect) : rect); afterSel(); }
       else { ds.anchor = id; updatePlateSel(); }
       return;
     }
@@ -11811,7 +11934,8 @@ function renderGroups() {
   if (stackL) {
     $('#groupFoot').innerHTML = `${restoreBtn}<span class="hint">${esc(L('Combinations come from the layers by themselves; groups made here go into “{0}”', ds.sets[ds.gs].name))}</span>`;
   } else {
-    $('#groupFoot').innerHTML = `${restoreBtn}<span>${ung ? L('Ungrouped: {0:well} with data', ung) : (usedCount ? L('All wells with data are grouped') : '')}</span>${hidden ? `<button class="btn sm ghost" type="button" data-act="showall">${L('Show all ({0} hidden)', hidden)}</button>` : ''}${ds.groups.length ? '<span class="spacer"></span>' + clearAllButton(ds) : ''}`;
+    // (a plate layout has no data: its wells as they are)
+    $('#groupFoot').innerHTML = `${restoreBtn}<span>${ung ? (ds.layout ? L('Ungrouped: {0:well}', ung) : L('Ungrouped: {0:well} with data', ung)) : (usedCount ? (ds.layout ? L('All wells are grouped') : L('All wells with data are grouped')) : '')}</span>${hidden ? `<button class="btn sm ghost" type="button" data-act="showall">${L('Show all ({0} hidden)', hidden)}</button>` : ''}${ds.groups.length ? '<span class="spacer"></span>' + clearAllButton(ds) : ''}`;
   }
   syncGroupTicks(ds);
   if (S.focusGroup) {
@@ -12141,6 +12265,8 @@ function setupSide() {
   if (!side || !box) return;
   $('#dsSideToggle').addEventListener('click', () => { UI.side = sideOpen() ? 'closed' : 'open'; saveUi(); renderSide(); });
   $('#dsSideAdd').addEventListener('click', () => openImport());
+  const more = $('#dsSideMore');
+  if (more) more.addEventListener('click', () => sideMenu(more));
   window.addEventListener('scroll', placeSide, { passive: true });
   window.addEventListener('resize', placeSide);
   if (typeof ResizeObserver === 'function') new ResizeObserver(placeSide).observe($('header.topbar'));
@@ -12217,6 +12343,65 @@ function switchDS(i) {
   S.cur = i; S.zoom = null; S.sort = { key: null, dir: 1 };
   invAll();
 }
+/** Whether closing ds would lose work: groups, colours and exclusions also when no step of this session made them (a
+    restored session); a dataset that came from a project or a session (names typed here and settings changed are steps
+    of this session or the settings strip's: the names a file brings and each-dataset mode alone are no work); notes; an
+    example only when it was edited. */
+function dsHasWork(ds) {
+  if (ds.notes || dsEdited(ds)) return true;
+  if (ds.isDemo) return false;
+  return hasAssignedGroups(ds) || ds.order.some(id => { const w = ds.wells[id]; return !!(w && (w.color || w.excluded)); }) || hasFrames(ds)
+    || ds.sets.some(s => (Array.isArray(s.excl) && s.excl.length > 0) || (s.frames && hasFrames({ frames: s.frames }))) || !!ds.loaded;
+}
+/** Closes several datasets at once (the side bar's "⋯": all, or all but the one in view). Asked first: Save / Close
+    without saving / Cancel while work of them is not in the project's file; an experiment of an instrument program with
+    changes that are not in the experiment yet (S.unsavedElsewhere, set by the program) is named in the question. */
+function closeMany(list) {
+  list = list.filter(d => S.ds.includes(d));
+  if (!list.length) return;
+  const go = () => {
+    const was = curDS(), keep = S.ds.filter(d => !list.includes(d));
+    S.ds = keep;
+    S.cur = keep.includes(was) ? keep.indexOf(was) : keep.length ? 0 : -1;
+    S.zoom = null; S.sort = { key: null, dir: 1 };
+    if (!S.ds.some(projCounted)) projForget();
+    invAll();
+    toast(L('Closed {0:dataset}', list.length));
+  };
+  const elsewhere = ds => { try { return typeof S.savedElsewhere === 'function' && !!S.savedElsewhere(ds); } catch (e) { return false; } };
+  const notIn = ds => { try { return typeof S.unsavedElsewhere === 'function' && !!S.unsavedElsewhere(ds); } catch (e) { return false; } };
+  const saved = !!PROJ.name && !PROJ.dl && projClean();
+  const work = saved ? [] : list.filter(ds => !elsewhere(ds) && dsHasWork(ds)), exps = list.filter(ds => elsewhere(ds) && notIn(ds));
+  const what = list.length === S.ds.length ? L('Close all {0:dataset}?', list.length) : L('Close {0:dataset} (all but the one in view)?', list.length);
+  if (!work.length && !exps.length) {
+    confirmBox('Close datasets', esc(what) + (saved && list.some(projCounted) ? ' ' + esc(L('The project file keeps them until you save.')) : ''), 'Close', go, true);
+    return;
+  }
+  const names = ds => ds.map(d => '“' + d.name + '”').slice(0, 4).join(', ') + (ds.length > 4 ? ' …' : '');
+  const msg = [what, work.length ? L('{0} have names, groups or notes that are not saved in a project file.', names(work)) : '',
+    exps.length ? L('{0} have changes that are not saved to the experiment yet: they are lost.', names(exps)) : ''].filter(Boolean).join(' ');
+  askBox(L('Close datasets'), msg, work.length ? [['save', L('Save first'), true], ['close', L('Close without saving')], ['cancel', L('Cancel')]] : [['close', L('Close anyway'), true], ['cancel', L('Cancel')]]).then(async a => {
+    if (a === 'close') { go(); return; }
+    if (a !== 'save') return;
+    const ok = await saveProject();
+    if (ok === true) go();
+    else if (ok === 'download') confirmBox('Close datasets', esc(L('Was “{0}” downloaded and kept? Closing removes the datasets from this page.', PROJ.name + '.pkd')), 'Close', go, true);
+  });
+}
+/** The side bar's "⋯": close all the datasets, or all but the one in view. */
+function sideMenu(anchor) {
+  if (popEl && popEl.classList.contains('side-menu')) { closePop(); return; }
+  const n = S.ds.length;
+  const el = openPop(anchor, `<button class="mi" type="button" role="menuitem" data-sm="others"${n < 2 ? ' disabled' : ''}>${esc(L('Close the other datasets'))}</button>`
+    + `<button class="mi" type="button" role="menuitem" data-sm="all"${n < 1 ? ' disabled' : ''}>${esc(L('Close all datasets'))}</button>`, p => { p.classList.add('lay-menu', 'side-menu'); p.setAttribute('role', 'menu'); });
+  el.addEventListener('click', e => {
+    const b = e.target.closest('[data-sm]');
+    if (!b || b.disabled) return;
+    closePop();
+    const cur = curDS();
+    closeMany(b.dataset.sm === 'all' ? S.ds.slice() : S.ds.filter(d => d !== cur));
+  });
+}
 function closeDS(i) {
   const ds = S.ds[i];
   if (!ds) return;
@@ -12235,13 +12420,7 @@ function closeDS(i) {
   let elsewhere = false;
   try { elsewhere = typeof S.savedElsewhere === 'function' && !!S.savedElsewhere(ds); } catch (e) { elsewhere = false; }
   if (elsewhere) { go(); return; }
-  // groups, colours and exclusions are work to lose also when no step of this session made them (a restored session);
-  // so is a dataset that came from a project or a session (names typed here and settings changed are steps of this
-  // session or the settings strip's: the names a file brings and each-dataset mode alone are no work); an example
-  // only when it was edited
-  const laidOut = () => hasAssignedGroups(ds) || ds.order.some(id => { const w = ds.wells[id]; return !!(w && (w.color || w.excluded)); }) || hasFrames(ds)
-    || ds.sets.some(s => (Array.isArray(s.excl) && s.excl.length > 0) || (s.frames && hasFrames({ frames: s.frames }))) || !!ds.loaded;
-  if (!ds.notes && !dsEdited(ds) && (ds.isDemo || !laidOut())) { go(); return; }
+  if (!dsHasWork(ds)) { go(); return; }
   // "unsaved" only when the project's file does not hold the page as it is now
   const saved = !!PROJ.name && !PROJ.dl && projClean();       // (a download that is not confirmed is no file that keeps it)
   confirmBox('Close dataset', saved ? L('Close “{0}”? It is removed from the workspace; the project file keeps it until you save.', esc(ds.name))
@@ -17029,6 +17208,7 @@ function editLayout(l) {
   S.cur = S.ds.indexOf(ds);
   applyLayout(ds, c, { names: true, groups: true, frames: true, excl: true });
   ds.undo = []; ds.redo = [];             // (what it was when opened: nothing to undo)
+  try { ds.libFp = layoutFp(layoutAnalysisOf(ds)); } catch (e) { ds.libFp = ''; }      // (as it is among the layouts)
   S.zoom = null; S.dirty = true;
   invAll();
   return ds;
@@ -17047,6 +17227,7 @@ async function saveLayoutBack(ds) {
     else id = await layoutSaveAs(ds, name, async old => (await askBox(L('A layout of this name exists'), L('Replace the layout “{0}”?', old.name), [['replace', L('Replace'), true], ['cancel', L('Cancel')]])) === 'replace');
     if (id === null) return null;
     ds.libId = id;
+    ds.libFp = layoutFp(l.analysis);
     inv('tabs');
     toast(L('Layout “{0}” saved', name) + ' · ' + layoutWhere(), 5000);
     return id;
@@ -17089,6 +17270,29 @@ function cleanDsNames(n) {
 function setupDsNames() {
   const box = $('#dsNames');
   if (box) box.addEventListener('click', e => { const b = e.target.closest('[data-dsn]'); if (b) dsNamesShow(b.dataset.dsn); });
+}
+/** What a plate layout holds, as a string to compare (its names, excluded wells, colours and every grouping layer;
+    which layer is active, and how the layers are shown, are no change). a: layoutAnalysisOf. */
+function layoutFp(a) {
+  const p = a.page;
+  return JSON.stringify([a.samples, p.excluded, p.colors, p.groupingSets.map(s => Object.assign({}, s, { active: undefined }))]);
+}
+/** The layout card says whether the layout is in the layouts as it is now; its Save is highlighted while it is not
+    (saved back to its place among the layouts: ds.libId, as it was then: ds.libFp). */
+function layoutCardState(ds) {
+  const sb = $('#layoutCard [data-lc="save"]'), st = $('#layState');
+  if (!sb) return;
+  let l = null;
+  try { l = layoutOf(ds, ''); } catch (e) { l = null; }
+  const any = !!l && Object.values(layoutParts(l)).some(Boolean);
+  const state = !l ? '' : !ds.libId ? (any ? 'new' : '') : ds.libFp === layoutFp(l.analysis) ? 'saved' : 'changed';
+  const text = ds.libId ? L('Save the layout') : L('Save to layouts…');
+  if (sb.textContent !== text) sb.textContent = text;
+  sb.classList.toggle('need-save', state === 'new' || state === 'changed');
+  if (st) {
+    st.dataset.state = state;
+    st.textContent = state === 'saved' ? L('Saved to the layouts ✓') : state === 'changed' ? L('Changes not saved to the layouts yet') : state === 'new' ? L('Not in the layouts yet') : '';
+  }
 }
 function setupLayoutCard() {
   const card = $('#layoutCard');
@@ -17300,7 +17504,7 @@ function applyLayoutLayers(ds, l, parts) {
 function layoutMenu(anchor) {
   const ds = curDS();
   if (!ds) return;
-  if (popEl && popEl.classList.contains('lay-menu')) { closePop(); return; }
+  if (popEl && popEl.classList.contains('lay-menu') && !popEl.classList.contains('side-menu')) { closePop(); return; }
   const noSave = layoutNoSave();
   let shown = [];
   const main = () => (COLLAB.active ? '' : '<button class="mi" type="button" role="menuitem" data-lm="new">New plate layout…</button><div class="lm-sep"></div>') +
@@ -17308,6 +17512,8 @@ function layoutMenu(anchor) {
     (noSave ? `<p class="hint mi-note" translate="no">${esc(noSave)}</p>` : '') +
     `<button class="mi" type="button" role="menuitem" data-lm="apply" aria-haspopup="true">Apply a layout<span class="lm-arr" aria-hidden="true">▸</span></button>` +
     `<button class="mi" type="button" role="menuitem" data-lm="manage">Manage layouts…</button>` +
+    `<div class="lm-sep"></div><button class="mi" type="button" role="menuitem" data-lm="exportAll">Export all layouts to a file…</button>` +
+    `<button class="mi" type="button" role="menuitem" data-lm="import"${noSave ? ' disabled' : ''}>Import layouts from a file…</button>` +
     `<div class="lm-sep"></div><p class="hint mi-note" translate="no">${esc(layoutWhere())}</p>`;
   const el = openPop(anchor, main(), p => { p.classList.add('lay-menu'); p.setAttribute('role', 'menu'); });
   const list = async () => {
@@ -17332,6 +17538,8 @@ function layoutMenu(anchor) {
     if (k === 'save') openSaveLayout(curDS());
     else if (k === 'new') openNewLayout(curDS() ? curDS().plate.rows : 8);
     else if (k === 'manage') openManageLayouts();
+    else if (k === 'exportAll') exportAllLayouts();
+    else if (k === 'import') importLayoutsFile();
     else if (k === 'use') openApplyLayout(curDS(), shown[+b.dataset.i]);
   });
 }
@@ -17361,7 +17569,7 @@ function openSaveLayout(ds) {
     try {
       const id = await layoutSaveAs(ds, name, async old => (await askBox(L('A layout of this name exists'), L('Replace the layout “{0}”?', old.name), [['replace', L('Replace'), true], ['cancel', L('Cancel')]])) === 'replace');
       if (id === null) { ok.disabled = false; inp.focus(); return; }
-      if (ds.layout) { ds.libId = id; inv('tabs'); }          // (a plate layout: its Save writes this one from now on)
+      if (ds.layout) { ds.libId = id; try { ds.libFp = layoutFp(layoutAnalysisOf(ds)); } catch (e) { ds.libFp = ''; } inv('tabs'); }          // (a plate layout: its Save writes this one from now on)
       m.close();
       toast(L('Layout “{0}” saved', name) + ' · ' + layoutWhere(), 5000);
     } catch (e) { ok.disabled = false; toast(L('The layout could not be saved: {~0}', e.message), 8000); }
@@ -17423,6 +17631,44 @@ function openApplyLayout(ds, l) {
     toast(rolesGoneText(gone, L('Layout “{0}” applied (undo available)', l.name)), gone.length ? 7000 : undefined);
   };
 }
+/** All the saved layouts into one file (list: as they are listed; else they are read). */
+async function exportAllLayouts(list) {
+  try { list = list || await layoutsList(); }
+  catch (e) { toast(L('The layouts could not be loaded: {~0}', e.message), 8000); return; }
+  if (!list.length) { toast(L('No layout has been saved yet')); return; }
+  saveFile(safeName(L('plate-layouts_') + dateTag()) + '.json', JSON.stringify(layoutFile(list), null, 1));
+}
+/** "Import layouts from a file…": the layouts of a file of "Export" (or one layout of the programs) are kept with the
+    others; those with the name of a layout that is there replace it, or are kept beside it, as the user answers. after:
+    called when something was kept. */
+function importLayoutsFile(after) {
+  const why = layoutNoSave();
+  if (why) { toast(why, 6000); return; }
+  const fi = document.createElement('input');
+  fi.type = 'file'; fi.accept = '.json,application/json';
+  fi.onchange = async () => {
+    const f = fi.files[0];
+    if (!f) return;
+    let got, have;
+    try { got = layoutsFromFile(JSON.parse(await f.text())); } catch (e) { toast(L('Could not read the file: {~0}', e.message)); return; }
+    if (!got.length) { toast(L('No layout was found in the file')); return; }
+    try { have = await layoutsList(); } catch (e) { have = []; }
+    const byName = new Map(have.map(l => [l.name, l])), same = got.filter(l => byName.has(l.name));
+    let replace = false;
+    if (same.length) {
+      const a = await askBox(L('Layouts of the same name'), same.length === 1 ? L('A layout called “{0}” is there already. Replace it with the one in the file, or keep both?', same[0].name)
+        : L('{0} layouts in the file have the names of layouts that are there already. Replace those, or keep both?', same.length), [['replace', L('Replace'), true], ['both', L('Keep both')], ['cancel', L('Cancel')]]);
+      if (a !== 'replace' && a !== 'both') return;
+      replace = a === 'replace';
+    }
+    let n = 0;
+    try { for (const l of got) { if (replace && byName.has(l.name)) l.id = byName.get(l.name).id; await layoutKeep(l); n++; } }
+    catch (e) { toast(L('The layout could not be saved: {~0}', e.message), 8000); }
+    if (n) toast(L('Imported {0:layout}', n) + ' · ' + layoutWhere(), 5000);
+    if (n && typeof after === 'function') await after();
+  };
+  fi.click();
+}
 /** "Manage layouts…": rename, delete, export one or all to a file, import from a file. */
 function openManageLayouts() {
   const noSave = layoutNoSave();
@@ -17464,29 +17710,13 @@ function openManageLayouts() {
     try { if (name !== l.name) await layoutKeep(Object.assign({}, l, { name })); editing = -1; await reload(); }
     catch (e) { toast(L('The layout could not be saved: {~0}', e.message), 8000); }
   };
-  const importFile = () => {
-    const fi = document.createElement('input');
-    fi.type = 'file'; fi.accept = '.json,application/json';
-    fi.onchange = async () => {
-      const f = fi.files[0];
-      if (!f) return;
-      let got;
-      try { got = layoutsFromFile(JSON.parse(await f.text())); } catch (e) { toast(L('Could not read the file: {~0}', e.message)); return; }
-      if (!got.length) { toast(L('No layout was found in the file')); return; }
-      let n = 0;
-      try { for (const l of got) { await layoutKeep(l); n++; } }
-      catch (e) { toast(L('The layout could not be saved: {~0}', e.message), 8000); }
-      if (n) toast(L('Imported {0:layout}', n));
-      await reload();
-    };
-    fi.click();
-  };
+  const importFile = () => importLayoutsFile(reload);
   m.el.addEventListener('click', async e => {
     const b = e.target.closest('[data-mg]');
     if (!b || b.disabled) return;
     const k = b.dataset.mg, row = b.closest('.lm-row'), l = row && list ? list[+row.dataset.i] : null;
     if (k === 'import') importFile();
-    else if (k === 'all') saveFile(safeName(L('plate-layouts_') + dateTag()) + '.json', JSON.stringify(layoutFile(list), null, 1));
+    else if (k === 'all') exportAllLayouts(list);
     else if (k === 'export' && l) saveFile(safeName(l.name + L('_layout')) + '.json', JSON.stringify(layoutFile([l]), null, 1));
     else if (k === 'rename' && l) { editing = +row.dataset.i; render(); }
     else if (k === 'edit' && l) { m.close(); editLayout(l); }          // (on the plate, as a plate layout: its Save writes it back)
@@ -18624,7 +18854,27 @@ function projShow() {
     el.title = exp ? L('An experiment file: Save writes the analysis into it (the measured data are not changed)') + (dirty ? ' · ' + L('Changes not saved yet') : '') : dirty ? L('Changes not saved yet') : PROJ.dl ? L('Downloaded as {0} (not confirmed)', PROJ.dl) : PROJ.name ? L('All changes are saved') : L('Not saved as a project file yet');
   }
   document.title = (on ? (dirty ? '● ' : '') + name + ' · ' : '') + L('Plate Kinetics Analysis') + ' · ' + APP.version;
+  // Save itself says it: highlighted while there are changes that are not in the file, "Saved ✓" when all of it is in
+  // a file (a download that is not confirmed is no file that keeps it)
+  const sb = $('#btnSave'), sp = sb ? sb.parentElement : null;
+  if (sb && sb.classList) {
+    const kept = on && !dirty && !PROJ.dl && (!!PROJ.name || !!exp);
+    sb.classList.toggle('is-saved', kept);
+    if (sp && sp.classList && sp.classList.contains('save-split')) sp.classList.toggle('need-save', dirty);
+    sb.title = dirty ? L('Changes not saved yet: Save puts them into the file (Ctrl+S)') : kept ? L('All changes are saved (Ctrl+S saves again)') : L('Save the data, names, groups and settings as a project file (Ctrl+S)');
+  }
   if (typeof fitTabs === 'function') fitTabs();
+}
+/** A short glow of Save after it saved. */
+function projFlash() {
+  try {
+    const b = $('#btnSave');
+    if (!b || !b.classList) return;
+    b.classList.remove('just-saved');
+    void b.offsetWidth;
+    b.classList.add('just-saved');
+    setTimeout(() => b.classList.remove('just-saved'), 1000);
+  } catch (e) { /* no button */ }
 }
 /** Whether a file picker of the File System Access API can be used here (not in a frame of another site). */
 function fsPicker(name) {
@@ -18712,7 +18962,7 @@ async function saveProject(as) {
     projCommit();
     // one experiment alone: its own file (saveExperiment); anything else: a project .pkd
     const exp = projExperiment();
-    if (exp) return await saveExperiment(exp, as);
+    if (exp) { const ok = await saveExperiment(exp, as); if (ok) projFlash(); return ok; }
     const fp = projFp(), data = await projectPk(JSON.stringify(projectObj()), S.ds.length);
     if (typeof DESK !== 'undefined' && DESK.active() && window.PKHost && window.PKHost.standalone) {
       // the desktop program: its window writes the file (the one it knows for this project, else it asks where), and
@@ -18723,6 +18973,7 @@ async function saveProject(as) {
       PROJ.base = fp; S.dirty = false;
       projKeep();
       projCheck();
+      projFlash();
       toast(L('Saved to {0}', r.name || r.path));
       return true;
     }
@@ -18769,6 +19020,7 @@ async function saveProject(as) {
     PROJ.base = fp; S.dirty = false;
     projKeep();
     projCheck();
+    projFlash();
     return h ? true : 'download';
   } finally { PROJ.busy = false; }
 }
@@ -19214,7 +19466,7 @@ function loadDemo(grouped) {
 
 /* ===================== this browser: theme, autosave, help ===================== */
 /* Choices that belong to the browser rather than to a project, so they are kept out of S.view and of project files. */
-const UI = { theme: 'auto', autosave: true, told: false, themeApplied: false, autoGroup: false, frameColor: FRAME_DEFAULT, frameWidth: 'medium', chartShape: 'wide', dsNames: 'file', settingsOpen: false, side: 'auto' };
+const UI = { theme: 'auto', autosave: true, told: false, themeApplied: false, autoGroup: false, frameColor: FRAME_DEFAULT, frameWidth: 'medium', chartShape: 'wide', dsNames: 'file', settingsOpen: false, side: 'auto', skipEmpty: true, plateCrop: false };
 function loadUi() {
   try {
     const o = JSON.parse(localStorage.getItem('pk.ui.v1') || 'null');
@@ -19228,11 +19480,13 @@ function loadUi() {
     if (typeof o.settingsOpen === 'boolean') UI.settingsOpen = o.settingsOpen;
     if (o.dsNames === 'inner' || o.dsNames === 'file') UI.dsNames = o.dsNames;
     if (['auto', 'open', 'closed'].includes(o.side)) UI.side = o.side;
+    if (typeof o.skipEmpty === 'boolean') UI.skipEmpty = o.skipEmpty;
+    if (typeof o.plateCrop === 'boolean') UI.plateCrop = o.plateCrop;
     UI.told = !!o.told;
   } catch (e) { /* storage unavailable */ }
 }
 function saveUi() {
-  try { localStorage.setItem('pk.ui.v1', JSON.stringify({ theme: UI.theme, autosave: UI.autosave, told: UI.told, autoGroup: UI.autoGroup, frameColor: UI.frameColor, frameWidth: UI.frameWidth, chartShape: UI.chartShape, dsNames: UI.dsNames, settingsOpen: UI.settingsOpen, side: UI.side })); } catch (e) { /* storage unavailable */ }
+  try { localStorage.setItem('pk.ui.v1', JSON.stringify({ theme: UI.theme, autosave: UI.autosave, told: UI.told, autoGroup: UI.autoGroup, frameColor: UI.frameColor, frameWidth: UI.frameWidth, chartShape: UI.chartShape, dsNames: UI.dsNames, settingsOpen: UI.settingsOpen, side: UI.side, skipEmpty: UI.skipEmpty, plateCrop: UI.plateCrop })); } catch (e) { /* storage unavailable */ }
 }
 /** 'auto' follows the system (and leaves alone a data-theme set by a host page); 'light' / 'dark' pin it. */
 function applyTheme() {
@@ -19737,7 +19991,7 @@ const PKCollabCore = (() => {
 })();
 
 const COLLAB = (() => {
-  const K = PKCollabCore, BUILD = 'pk-v3-20-0-505d2d53084c', API = '/api/collab/rooms';
+  const K = PKCollabCore, BUILD = 'pk-v3-21-0-fc8cb824df57', API = '/api/collab/rooms';
   const route = /^\/share\/([A-Za-z0-9_-]{20,128})\/?$/.exec(typeof location === 'undefined' ? '' : location.pathname);
   const c = { active: !!route, roomId: route ? route[1] : null, state: null, connected: false, closed: false,
     intents: [], conflicts: [], inFlight: null, undoStack: [], redoStack: [], seen: new Set(), deferred: [],
@@ -20458,9 +20712,9 @@ function init() {
   $('#btnUndo').addEventListener('click', undo);
   $('#btnRedo').addEventListener('click', redo);
 
-  $('#btnSelAll').addEventListener('click', () => selectIds(curDS().order, false));
+  $('#btnSelAll').addEventListener('click', () => selectIds(pickWells(curDS(), curDS().order), false));
   $('#btnSelNone').addEventListener('click', () => selectIds([], false));
-  $('#btnSelInv').addEventListener('click', () => { const ds = curDS(); selectIds(ds.order.filter(id => !ds.sel.has(id)), false); });
+  $('#btnSelInv').addEventListener('click', () => { const ds = curDS(); selectIds(pickWells(ds, ds.order.filter(id => !ds.sel.has(id))), false); });
   $('#btnNamePop').addEventListener('click', e => openNamePop(e.currentTarget));
   $('#btnSelColor').addEventListener('click', e => {
     const ds = curDS();
