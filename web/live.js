@@ -3,7 +3,7 @@
    problems, notifications, plate layouts, settings. Nothing here touches the DOM, so all of it runs under Node
    (tests/frontend); in the browser it is handed to the shell as window.SAALogic.
 
-   One file for both programs: BMG\web\live.js and Archimed\web\live.js are the same but for the line PROGRAM below,
+   One file for both programs: the Archimed program's web\live.js is made from this one (make-web.ps1), the same but for the line PROGRAM below,
    and web/shell.js and web/shell.css are the same in both (tests/frontend/test_page_contract.js checks it).
 
    The page's own code is reached only through window.PKApp, a line the server inserts before the page's boot().

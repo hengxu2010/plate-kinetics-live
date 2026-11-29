@@ -1192,7 +1192,7 @@ const pageError = e => (/newer version of Plate Kinetics Live/.test(String(e && 
 
 /* ---------- how a run was set up: protocolDetails, as the program hands it over ---------- */
 /* The program reads the settings of a run from the instrument software's files and gives them ready to show
-   (web/live.js protocolView) with the run of /api/run, /api/pk and /api/pk-file (dotnet/protocol-details-contract.md;
+   (web/live.js protocolView) with the run of /api/run, /api/pk and /api/pk-file (docs/protocol-details-contract.md of the lab's folder;
    a run summary of /api/state or an experiment of /api/experiments that carries it is taken too). They are kept here
    by run id (null: the program knows nothing of it); shown collapsed under "Protocol details" beside the run's other
    information: on its tile (once known) and above its analysis ("No record" when nothing is known). */
