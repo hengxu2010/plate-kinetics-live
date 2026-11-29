@@ -48,7 +48,7 @@ try { var pkUi = JSON.parse(localStorage.getItem('pk.ui.v1') || 'null'); if (pkU
 })();
 </script>
 <meta name="application-version" content="v3.20.0">
-<meta name="application-build" content="pk-v3-20-0-87ad5c05a573">
+<meta name="application-build" content="pk-v3-20-0-505d2d53084c">
 <style>
 :root {
   /* Layout idea: inputs on the left (plate, groups, settings), outputs on the right (curves, results).
@@ -539,6 +539,9 @@ body.ds-side-on.ds-rail > .topbar { margin-left: calc(-1 * var(--rail-w)); }
 .ds-side .ds-tab .mb { grid-column: 4; grid-row: 2; margin: 2px 0 0 4px; }
 .ds-side .ds-tab .mb ~ .x { grid-row: 1; }
 .ds-side-foot { flex: none; padding: 8px 12px 10px; font-size: 11px; line-height: 1.4; color: var(--muted); border-top: 1px solid var(--hair); }
+.ds-names { display: flex; align-items: center; flex-wrap: wrap; gap: 6px 8px; color: var(--ink-2); }
+.ds-names[hidden], .ds-side-hint[hidden] { display: none; }
+.ds-names:not([hidden]) + .ds-side-hint { margin-top: 8px; }
 /* closed: a narrow rail with the button that opens the list and how many datasets there are */
 .ds-side.rail { width: var(--rail-w); }
 .ds-side.rail .ds-side-head { flex-direction: column; padding: 8px 0; border-bottom: 0; }
@@ -1184,7 +1187,10 @@ html.pk-wait body { visibility: hidden; }
     <button class="ds-side-btn ds-side-add" id="dsSideAdd" type="button" title="Import data" aria-label="Import data"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" aria-hidden="true"><path d="M8 3.5v9M3.5 8h9"/></svg></button>
   </div>
   <nav class="ds-tabs" id="dsTabs" aria-label="Loaded datasets"></nav>
-  <div class="ds-side-foot" id="dsSideFoot">Drag a row by its grip to change the order</div>
+  <div class="ds-side-foot" id="dsSideFoot">
+    <div class="ds-names" id="dsNames" hidden title="A dataset that came alone in its own file: named after the file, or as the file names it inside"><span>Dataset names</span><div class="seg sm" role="group" aria-label="Dataset names"><button type="button" data-dsn="file">File name</button><button type="button" data-dsn="inner">Name in the file</button></div></div>
+    <div class="ds-side-hint" id="dsSideHint">Drag a row by its grip to change the order</div>
+  </div>
 </aside>
 <div class="notice" id="notice" hidden></div>
 <main class="workspace" id="workspace">
@@ -2640,6 +2646,9 @@ const LOCALES = {
       'Save the layout': '保存排版',
       'No measurement data yet?': '还没有测量数据？',
       'Name and group the wells first, import the data later.': '先给孔命名、分组，以后再导入数据。',
+      'Dataset names': '数据集名称',
+      'Name in the file': '文件里的名称',
+      'A dataset that came alone in its own file: named after the file, or as the file names it inside': '单独存在一个文件里的数据集：用文件名，或用文件里存的名称',
       'Plate Kinetics file': 'Plate Kinetics 文件',
       'This experiment file is in the data folder of an instrument program, which writes it: save the analysis as a new file': '这个实验文件在仪器程序的数据文件夹里，由仪器程序负责写入：请把分析另存为一个新文件',
       'An experiment file: Save writes the analysis into it (the measured data are not changed)': '实验文件：保存时把分析写进这个文件（测得的数据不会改动）',
@@ -12095,8 +12104,14 @@ function renderSide() {
   }
   const n = $('#dsSideCount');
   if (n) n.textContent = S.ds.length ? String(S.ds.length) : '';
-  const foot = $('#dsSideFoot');
-  if (foot) foot.hidden = S.ds.length < 2 || COLLAB.active;
+  const foot = $('#dsSideFoot'), hint = $('#dsSideHint'), names = $('#dsNames');
+  const showHint = S.ds.length > 1 && !COLLAB.active, showNames = !COLLAB.active && S.ds.some(d => d.names);
+  if (hint) hint.hidden = !showHint;
+  if (names) {
+    names.hidden = !showNames;
+    $$('[data-dsn]', names).forEach(b => b.classList.toggle('on', b.dataset.dsn === (UI.dsNames === 'inner' ? 'inner' : 'file')));
+  }
+  if (foot) foot.hidden = !showHint && !showNames;
   placeSide();
 }
 /** The side bar starts under the top bar (where that bar is not sticky, a narrow window, it scrolls away); with the
@@ -12250,7 +12265,7 @@ function setupTabs() {
     inp.type = 'text'; inp.value = ds.name; inp.style.width = '160px'; inp.setAttribute('aria-label', 'Dataset name');
     nm.replaceWith(inp);
     inp.focus(); inp.select();
-    const done = () => { const v = inp.value.trim(); if (v) ds.name = v; inv('tabs'); };
+    const done = () => { const v = inp.value.trim(); if (v) { ds.name = v; if (ds.names && v !== ds.names.file && v !== ds.names.inner) delete ds.names; } inv('tabs'); };
     inp.addEventListener('blur', done);
     inp.addEventListener('keydown', ev => { if (ev.key === 'Enter') inp.blur(); if (ev.key === 'Escape') { inp.value = ds.name; inp.blur(); } });
   });
@@ -17035,7 +17050,44 @@ async function saveLayoutBack(ds) {
     return id;
   } catch (e) { toast(L('The layout could not be saved: {~0}', e.message), 8000); return null; }
 }
+/* ---------- the name of a dataset that came alone in its own project file ----------
+   It is named after the file (the user named the file); the name saved in the file is kept beside it (ds.names: { file,
+   inner }; project files keep them, "datasetNames"), and the switch at the foot of the side bar shows either for all such
+   datasets (UI.dsNames: 'file' | 'inner'). A dataset renamed by hand keeps its own name (and has one name from then on). */
+function nameFromFile(list, fileName) {
+  if (!Array.isArray(list) || list.length !== 1) return;
+  const ds = list[0], file = String(fileName || '').replace(/\.(?:pkd|json|pkproj|pka)$/i, '').replace(/[\u0000-\u001f\u007f]/g, ' ').trim().slice(0, 200);
+  const inner = (ds.names && ds.names.inner) || ds.name;
+  if (!file || file === inner) { delete ds.names; return; }
+  ds.names = { file, inner };
+  ds.name = UI.dsNames === 'inner' ? inner : file;
+}
+/** The switch: every dataset with both names shows the one chosen (a name given by hand is left as it is). */
+function dsNamesShow(which) {
+  UI.dsNames = which === 'inner' ? 'inner' : 'file';
+  saveUi();
+  let changed = false;
+  for (const ds of S.ds) {
+    const n = ds.names;
+    if (!n) continue;
+    if (ds.name !== n.file && ds.name !== n.inner) { delete ds.names; continue; }
+    const want = UI.dsNames === 'inner' ? n.inner : n.file;
+    if (ds.name !== want) { ds.name = want; changed = true; }
+  }
+  if (changed) { S.dirty = true; if (typeof AUTOSAVE !== 'undefined') AUTOSAVE.touch(); }
+  inv('tabs');
+}
+/** A dataset's two names as a project file keeps them; null when they are not two names. */
+function cleanDsNames(n) {
+  if (!isObj(n)) return null;
+  const file = okText(n.file, '').slice(0, 200), inner = okText(n.inner, '').slice(0, 300);
+  return file && inner && file !== inner ? { file, inner } : null;
+}
 /** The buttons of the layout's card. */
+function setupDsNames() {
+  const box = $('#dsNames');
+  if (box) box.addEventListener('click', e => { const b = e.target.closest('[data-dsn]'); if (b) dsNamesShow(b.dataset.dsn); });
+}
 function setupLayoutCard() {
   const card = $('#layoutCard');
   if (!card) return;
@@ -18278,7 +18330,7 @@ function projectObj(light) {
     if (z && z.groups[g.id]) z.groups[g.id].name = '';
   }
   return Object.assign(out, { saved: legacy.saved, appBuildId: COLLAB.buildId, appVersion: APP.version, view: PKCollabCore.clone(S.view), cur: S.cur,
-    activeSets: Object.fromEntries(S.ds.map(ds => [ds.id, ds.sets[ds.gs] && ds.sets[ds.gs].id])), notes: Object.fromEntries(S.ds.filter(ds => ds.notes).map(ds => [ds.id, ds.notes])), layouts: S.ds.some(ds => ds.layout) ? S.ds.filter(ds => ds.layout).map(ds => ds.id) : undefined, settingsPerDataset: S.each ? true : undefined, datasetSettings: S.each ? Object.fromEntries(S.ds.map(ds => [ds.id, ds.set || S.set])) : undefined,
+    activeSets: Object.fromEntries(S.ds.map(ds => [ds.id, ds.sets[ds.gs] && ds.sets[ds.gs].id])), notes: Object.fromEntries(S.ds.filter(ds => ds.notes).map(ds => [ds.id, ds.notes])), layouts: S.ds.some(ds => ds.layout) ? S.ds.filter(ds => ds.layout).map(ds => ds.id) : undefined, datasetNames: S.ds.some(ds => ds.names) ? Object.fromEntries(S.ds.filter(ds => ds.names).map(ds => [ds.id, ds.names])) : undefined, settingsPerDataset: S.each ? true : undefined, datasetSettings: S.each ? Object.fromEntries(S.ds.map(ds => [ds.id, ds.set || S.set])) : undefined,
     frames: S.ds.some(hasFrames) ? Object.fromEntries(S.ds.filter(hasFrames).map(ds => [ds.id, frameData(ds)])) : undefined,
     // each grouping layer's own frames, for the datasets whose layers differ in them (then every layer says its own,
     // null for none; where every layer has those of the active one the file says them once, as it always did: frames),
@@ -18361,6 +18413,7 @@ function projectDatasets(o) {
       timeInfo: typeof cleanTimeInfo === 'function' ? cleanTimeInfo(d.timeInfo) : isObj(d.timeInfo) ? d.timeInfo : {},
       sourceInfo: typeof cleanSourceInfo === 'function' ? cleanSourceInfo(d.sourceInfo) : isObj(d.sourceInfo) ? d.sourceInfo : null, isDemo: !!d.isDemo,
       layout: Array.isArray(o.layouts) && o.layouts.includes(d.id),          // (a plate layout: no measurement data)
+      names: (isObj(o.datasetNames) && cleanDsNames(o.datasetNames[d.id])) || undefined,          // (alone in its file: both names)
       sets: [], gs: 0,
       notes: isObj(o.notes) && typeof o.notes[d.id] === 'string' ? o.notes[d.id].slice(0, 50000) : '',
       set: o.settingsPerDataset && isObj(o.datasetSettings) && isObj(o.datasetSettings[d.id]) ? cleanSettings(o.datasetSettings[d.id]) : undefined
@@ -18905,6 +18958,7 @@ async function openProjectFile(f, handle, desk) {
     const goReplace = () => {
       try {
         loadProject(o);
+        nameFromFile(S.ds, f.name);          // (one dataset alone: the file's name)
         projOpened(f.name, handle, f);
         PROJ.old = !zip && !!handle;            // (a project file of before: Save makes a .pkd, where the user says)
         projKeep();
@@ -18915,6 +18969,7 @@ async function openProjectFile(f, handle, desk) {
     const goAdd = () => {
       try {
         const told = {}, n = appendProject(o, told);
+        if (n === 1) { nameFromFile(S.ds.slice(-1), f.name); inv('tabs'); }          // (one dataset alone: the file's name)
         toast(L('Added {0:dataset} from “{1}” (existing datasets kept)', n, shown) + (told.each ? L('. Its analysis settings differ from those in use, so every dataset keeps its own settings now (Analysis settings → Apply to: each dataset separately)') : ''), told.each ? 9000 : undefined);
       } catch (e) { toast(L('Cannot open: {~0}', e.message)); }
     };
@@ -19157,7 +19212,7 @@ function loadDemo(grouped) {
 
 /* ===================== this browser: theme, autosave, help ===================== */
 /* Choices that belong to the browser rather than to a project, so they are kept out of S.view and of project files. */
-const UI = { theme: 'auto', autosave: true, told: false, themeApplied: false, autoGroup: false, frameColor: FRAME_DEFAULT, frameWidth: 'medium', chartShape: 'wide', settingsOpen: false, side: 'auto' };
+const UI = { theme: 'auto', autosave: true, told: false, themeApplied: false, autoGroup: false, frameColor: FRAME_DEFAULT, frameWidth: 'medium', chartShape: 'wide', dsNames: 'file', settingsOpen: false, side: 'auto' };
 function loadUi() {
   try {
     const o = JSON.parse(localStorage.getItem('pk.ui.v1') || 'null');
@@ -19169,12 +19224,13 @@ function loadUi() {
     if (FRAME_WIDTHS.includes(o.frameWidth)) UI.frameWidth = o.frameWidth;
     if (['tall', 'wide', 'square'].includes(o.chartShape)) UI.chartShape = o.chartShape;
     if (typeof o.settingsOpen === 'boolean') UI.settingsOpen = o.settingsOpen;
+    if (o.dsNames === 'inner' || o.dsNames === 'file') UI.dsNames = o.dsNames;
     if (['auto', 'open', 'closed'].includes(o.side)) UI.side = o.side;
     UI.told = !!o.told;
   } catch (e) { /* storage unavailable */ }
 }
 function saveUi() {
-  try { localStorage.setItem('pk.ui.v1', JSON.stringify({ theme: UI.theme, autosave: UI.autosave, told: UI.told, autoGroup: UI.autoGroup, frameColor: UI.frameColor, frameWidth: UI.frameWidth, chartShape: UI.chartShape, settingsOpen: UI.settingsOpen, side: UI.side })); } catch (e) { /* storage unavailable */ }
+  try { localStorage.setItem('pk.ui.v1', JSON.stringify({ theme: UI.theme, autosave: UI.autosave, told: UI.told, autoGroup: UI.autoGroup, frameColor: UI.frameColor, frameWidth: UI.frameWidth, chartShape: UI.chartShape, dsNames: UI.dsNames, settingsOpen: UI.settingsOpen, side: UI.side })); } catch (e) { /* storage unavailable */ }
 }
 /** 'auto' follows the system (and leaves alone a data-theme set by a host page); 'light' / 'dark' pin it. */
 function applyTheme() {
@@ -19679,7 +19735,7 @@ const PKCollabCore = (() => {
 })();
 
 const COLLAB = (() => {
-  const K = PKCollabCore, BUILD = 'pk-v3-20-0-87ad5c05a573', API = '/api/collab/rooms';
+  const K = PKCollabCore, BUILD = 'pk-v3-20-0-505d2d53084c', API = '/api/collab/rooms';
   const route = /^\/share\/([A-Za-z0-9_-]{20,128})\/?$/.exec(typeof location === 'undefined' ? '' : location.pathname);
   const c = { active: !!route, roomId: route ? route[1] : null, state: null, connected: false, closed: false,
     intents: [], conflicts: [], inFlight: null, undoStack: [], redoStack: [], seen: new Set(), deferred: [],
@@ -20346,7 +20402,7 @@ function init() {
     if (COLLAB.active || !S.dirty || !S.ds.some(d => !d.isDemo) || AUTOSAVE.safe()) return;
     e.preventDefault(); e.returnValue = '';
   });
-  setupPlate(); setupSelBar(); setupGroups(); setupSettings(); setupTabs(); setupSplice(); setupSide(); setupLayoutCard(); setupChart(); setupTimeBar(); setupNotes(); setupResults(); setupLayers();
+  setupPlate(); setupSelBar(); setupGroups(); setupSettings(); setupTabs(); setupSplice(); setupSide(); setupDsNames(); setupLayoutCard(); setupChart(); setupTimeBar(); setupNotes(); setupResults(); setupLayers();
   // the analysis settings: a strip across the top of the analysis view, opened and closed from the top bar
   const showSettings = on => { $('#settingsCard').hidden = !on; $('#btnSettings').setAttribute('aria-pressed', String(on)); };
   showSettings(UI.settingsOpen === true);
