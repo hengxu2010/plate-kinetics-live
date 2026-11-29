@@ -604,6 +604,7 @@ namespace SAAControl
                 RegistryKey root = classes ?? own;
                 string progId = PkProgId(name);
                 DropOldExtension(root);
+                if (classes == null) DropOldExtensionOfUser();
                 // "plate kinetics file" in Chinese, then in English (an experiment or a project: both are .pkd)
                 string typeName = "\u5b54\u677f\u52a8\u529b\u5b66\u6587\u4ef6 / Plate Kinetics file";
                 using (RegistryKey type = root.CreateSubKey(progId))
@@ -676,9 +677,52 @@ namespace SAAControl
                     }
                 if (empty) root.DeleteSubKeyTree(PkExtension, false);
                 DropOldExtension(root);
+                if (classes == null) DropOldExtensionOfUser();
             }
             AssociationsChanged();
             return true;
+        }
+
+        /// <summary>What Explorer keeps for the user about .pk (HKCU ...\Explorer\FileExts\.pk: the "Open with" lists, a
+        /// program chosen for it): our programs leave it - our file types, our exe names, a choice of one of them; the key
+        /// goes when nothing else is left in it. user: HKEY_CURRENT_USER (tests give another key). Explorer's own record:
+        /// what cannot be changed stays as it is.</summary>
+        public static void DropOldExtensionOfUser(RegistryKey user = null)
+        {
+            const string where = @"Software\Microsoft\Windows\CurrentVersion\Explorer\FileExts\" + OldPkExtension;
+            string[] exes = { "PlateKineticsAnalysis.exe", "PlateKineticsLive.exe", "PlateKineticsLive-Archimed.exe" };
+            RegistryKey root = user ?? Registry.CurrentUser;
+            bool Ours(string value) => !string.IsNullOrEmpty(value) && (OurPkTypes.Contains(value, StringComparer.OrdinalIgnoreCase)
+                || exes.Any(e => value.Equals(e, StringComparison.OrdinalIgnoreCase) || value.EndsWith(@"\" + e, StringComparison.OrdinalIgnoreCase)));
+            try
+            {
+                using (RegistryKey key = root.OpenSubKey(where, true))
+                {
+                    if (key == null) return;
+                    using (RegistryKey with = key.OpenSubKey("OpenWithProgids", true))
+                        if (with != null) foreach (string ours in OurPkTypes) with.DeleteValue(ours, false);
+                    using (RegistryKey list = key.OpenSubKey("OpenWithList", true))
+                        if (list != null)
+                        {
+                            string mru = list.GetValue("MRUList") as string ?? "";
+                            foreach (string letter in list.GetValueNames().Where(n => n.Length == 1).ToList())
+                                if (Ours(list.GetValue(letter) as string)) { list.DeleteValue(letter, false); mru = mru.Replace(letter, ""); }
+                            if (mru.Length > 0) list.SetValue("MRUList", mru); else list.DeleteValue("MRUList", false);
+                        }
+                    // the user's choice for .pk, when it is one of ours ("Applications\<our exe>" or our file type)
+                    string choice;
+                    using (RegistryKey chosen = key.OpenSubKey("UserChoice")) choice = chosen?.GetValue("ProgId") as string;
+                    if (Ours(choice)) try { key.DeleteSubKeyTree("UserChoice", false); } catch (Exception) { }
+                }
+                bool empty;
+                using (RegistryKey key = root.OpenSubKey(where))
+                {
+                    if (key == null) return;
+                    empty = key.ValueCount == 0 && key.GetSubKeyNames().All(n => { using (RegistryKey s = key.OpenSubKey(n)) return s == null || (s.ValueCount == 0 && s.SubKeyCount == 0); });
+                }
+                if (empty) root.DeleteSubKeyTree(where, false);
+            }
+            catch (Exception) { }
         }
 
         /// <summary>The extension of the experiment files up to 2026-11 (2.10 and before; 3.20 of the analysis program

@@ -48,7 +48,7 @@ try { var pkUi = JSON.parse(localStorage.getItem('pk.ui.v1') || 'null'); if (pkU
 })();
 </script>
 <meta name="application-version" content="v3.20.0">
-<meta name="application-build" content="pk-v3-20-0-954bfb66fb60">
+<meta name="application-build" content="pk-v3-20-0-87ad5c05a573">
 <style>
 :root {
   /* Layout idea: inputs on the left (plate, groups, settings), outputs on the right (curves, results).
@@ -966,6 +966,9 @@ kbd { display: inline-block; min-width: 20px; padding: 0 5px; font: 11.5px/18px 
 .drop { border: 1.5px dashed var(--rule); border-radius: 11px; padding: 22px 16px; text-align: center; background: var(--surface-2); color: var(--ink-2); }
 .drop.over { border-color: var(--accent); background: var(--accent-wash); }
 .drop .big { font-size: 14px; color: var(--ink); margin-bottom: 4px; }
+/* the Import dialog: a plate layout for one who has no data yet */
+.imp-lay { display: flex; align-items: center; flex-wrap: wrap; gap: 6px 10px; margin: 12px 0 0; padding-top: 12px; border-top: 1px solid var(--hair); color: var(--ink-2); font-size: 12.5px; }
+.imp-lay > span:last-child { color: var(--muted, var(--ink-2)); }
 .flist { display: flex; flex-direction: column; gap: 6px; }
 .fitem { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 4px 10px; padding: 8px 10px; border: 1px solid var(--hair); border-radius: 8px; cursor: pointer; }
 .fitem > .hint { grid-column: 2; grid-row: 1; }
@@ -1178,7 +1181,7 @@ html.pk-wait body { visibility: hidden; }
     <button class="ds-side-btn ds-side-tg" id="dsSideToggle" type="button" aria-expanded="true" aria-controls="dsTabs" title="Hide the list of datasets" aria-label="Hide the list of datasets"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="2" y="2.5" width="12" height="11" rx="2"/><path d="M6 2.5v11M10.8 6.3 9.1 8l1.7 1.7"/></svg></button>
     <span class="ds-side-title">Datasets</span><span class="count" id="dsSideCount" translate="no"></span>
     <span class="spacer"></span>
-    <button class="ds-side-btn ds-side-add" id="dsSideAdd" type="button" title="Import data or make a plate layout" aria-label="Import data or make a plate layout"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" aria-hidden="true"><path d="M8 3.5v9M3.5 8h9"/></svg></button>
+    <button class="ds-side-btn ds-side-add" id="dsSideAdd" type="button" title="Import data" aria-label="Import data"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" aria-hidden="true"><path d="M8 3.5v9M3.5 8h9"/></svg></button>
   </div>
   <nav class="ds-tabs" id="dsTabs" aria-label="Loaded datasets"></nav>
   <div class="ds-side-foot" id="dsSideFoot">Drag a row by its grip to change the order</div>
@@ -2622,10 +2625,8 @@ const LOCALES = {
       ': kept with the saved plate layouts (Layouts ▾), to apply to any data later.': '：和保存的布局放在一起（“布局 ▾”），以后可以套用到任何数据上。',
       'Export the layout': '导出排版',
       ': the plate as an image, a PDF or an Excel sheet, to print for the bench.': '：把孔板导出成图片、PDF 或 Excel 表，打印出来放在实验台上。',
-      'Import data or make a plate layout': '导入数据或新建孔板排版',
       'New plate layout': '新建孔板排版',
       'New plate layout…': '新建孔板排版…',
-      'Import data…': '导入数据…',
       'layout': '排版',
       'A plate layout is made outside a shared room': '孔板排版要在共享房间以外新建',
       'Layout {0}': '排版 {0}',
@@ -2637,6 +2638,8 @@ const LOCALES = {
       'Groups: its {0} grouping layers (in place of those of the dataset)': '分组：它的 {0} 个分组层（替换数据集现有的分组层）',
       'Keeps the names of the wells, the excluded wells and every grouping layer with its groups, colours and frames.': '保存孔的名称、排除的孔，以及每个分组层的分组、颜色和框线。',
       'Save the layout': '保存排版',
+      'No measurement data yet?': '还没有测量数据？',
+      'Name and group the wells first, import the data later.': '先给孔命名、分组，以后再导入数据。',
       'Plate Kinetics file': 'Plate Kinetics 文件',
       'This experiment file is in the data folder of an instrument program, which writes it: save the analysis as a new file': '这个实验文件在仪器程序的数据文件夹里，由仪器程序负责写入：请把分析另存为一个新文件',
       'An experiment file: Save writes the analysis into it (the measured data are not changed)': '实验文件：保存时把分析写进这个文件（测得的数据不会改动）',
@@ -12120,7 +12123,7 @@ function setupSide() {
   const side = $('#dsSide'), box = $('#dsTabs');
   if (!side || !box) return;
   $('#dsSideToggle').addEventListener('click', () => { UI.side = sideOpen() ? 'closed' : 'open'; saveUi(); renderSide(); });
-  $('#dsSideAdd').addEventListener('click', e => sideAddMenu(e.currentTarget));
+  $('#dsSideAdd').addEventListener('click', () => openImport());
   window.addEventListener('scroll', placeSide, { passive: true });
   window.addEventListener('resize', placeSide);
   if (typeof ResizeObserver === 'function') new ResizeObserver(placeSide).observe($('header.topbar'));
@@ -15264,6 +15267,7 @@ function openImport(files, sorted) {
       <details id="impPasteBox"><summary style="cursor:pointer;color:var(--ink-2)">Or paste a table (in Excel select the data including the well headers and the time column, copy, then paste)</summary>
       <textarea id="impPaste" rows="6" placeholder="Time&#9;A1&#9;A2&#9;…" style="margin-top:8px"></textarea>
       <div style="margin-top:6px"><button class="btn sm" type="button" id="impPasteGo">Read pasted data</button></div></details>
+      ${COLLAB.active ? '' : '<p class="imp-lay"><span>No measurement data yet?</span><button class="btn sm" type="button" id="impNewLay">New plate layout…</button><span>Name and group the wells first, import the data later.</span></p>'}
       <div id="impRes"></div>`,
     foot: `<span class="left" id="impNote"></span><button class="btn" type="button" data-cancel>Cancel</button><button class="btn primary" type="button" data-go disabled>Import</button>`,
     keep: () => st.list.length > 0 || !!(($('#impPaste') || {}).value || '').trim(),
@@ -15275,6 +15279,7 @@ function openImport(files, sorted) {
   fi.type = 'file'; fi.multiple = true; fi.hidden = true; fi.accept = $('#fileInput').accept + (window.SAAShell ? '' : ',.pkd');
   m.el.appendChild(fi);
   q('#impPick').onclick = () => fi.click();
+  if (q('#impNewLay')) q('#impNewLay').onclick = () => { m.close(); if (!IMPORT) openNewLayout(prev ? prev.plate.rows : 8); };      // (closed: nothing chosen was lost)
   fi.onchange = () => { openImport([...fi.files]); fi.value = ''; };
   const drop = q('#impDrop');
   drop.addEventListener('dragover', e => { e.preventDefault(); drop.classList.add('over'); });
@@ -17029,19 +17034,6 @@ async function saveLayoutBack(ds) {
     toast(L('Layout “{0}” saved', name) + ' · ' + layoutWhere(), 5000);
     return id;
   } catch (e) { toast(L('The layout could not be saved: {~0}', e.message), 8000); return null; }
-}
-/** The side bar's "+": import data, or a new plate layout. */
-function sideAddMenu(anchor) {
-  if (COLLAB.active) { openImport(); return; }
-  if (popEl && popEl.classList.contains('side-add-menu')) { closePop(); return; }
-  const el = openPop(anchor, '<button class="mi" type="button" role="menuitem" data-sa="imp">Import data…</button>' +
-    '<button class="mi" type="button" role="menuitem" data-sa="lay">New plate layout…</button>', p => { p.classList.add('side-add-menu'); p.setAttribute('role', 'menu'); });
-  el.addEventListener('click', e => {
-    const b = e.target.closest('[data-sa]');
-    if (!b) return;
-    closePop();
-    if (b.dataset.sa === 'imp') openImport(); else openNewLayout(curDS() ? curDS().plate.rows : 8);
-  });
 }
 /** The buttons of the layout's card. */
 function setupLayoutCard() {
@@ -19687,7 +19679,7 @@ const PKCollabCore = (() => {
 })();
 
 const COLLAB = (() => {
-  const K = PKCollabCore, BUILD = 'pk-v3-20-0-954bfb66fb60', API = '/api/collab/rooms';
+  const K = PKCollabCore, BUILD = 'pk-v3-20-0-87ad5c05a573', API = '/api/collab/rooms';
   const route = /^\/share\/([A-Za-z0-9_-]{20,128})\/?$/.exec(typeof location === 'undefined' ? '' : location.pathname);
   const c = { active: !!route, roomId: route ? route[1] : null, state: null, connected: false, closed: false,
     intents: [], conflicts: [], inFlight: null, undoStack: [], redoStack: [], seen: new Set(), deferred: [],
