@@ -4,7 +4,7 @@
 
 Plate Kinetics Live is a Windows program for BMG LABTECH plate readers run by the Omega control software (verified:
 FLUOstar Omega with Omega 6.20 and 6.40). While the reader measures, it **reads** (never writes or locks) the files the
-Omega software writes, draws each well's kinetic curve live, and saves every run as a record (`.pk`) and an Excel
+Omega software writes, draws each well's kinetic curve live, and saves every run as a record (`.pkd`) and an Excel
 workbook. The analysis page is the same as the website [Plate Kinetics Analysis](https://tools.fow.mobi/kinetics/).
 
 ![Overview: three readers, one measuring, live curves and positive wells](docs/images/overview.png)
@@ -17,7 +17,7 @@ workbook. The analysis page is the same as the website [Plate Kinetics Analysis]
 
 - **Live curves** for every reader on the PC (Omega, Omega2, ...), updated as each cycle is read; positive wells,
   earliest rise and progress at a glance.
-- **Run records**: every run is saved as a `.pk` file and an Excel workbook in `PlateKineticsLive-data\Experiments\`,
+- **Run records**: every run is saved as a `.pkd` file and an Excel workbook in `PlateKineticsLive-data\Experiments\`,
   also when the PC restarted or the Omega software was closed during the run (gaps are filled from Omega's own files).
 - **Analysis**: sample names, groups, thresholds, lag time / T50 / max fluorescence per well, group statistics, export.
 - **Background service** (installed version): records from boot without a window or a login; tray notifications when a
@@ -43,7 +43,7 @@ Ready-made builds are on the [Releases](https://github.com/hengxu2010/plate-kine
 | `PlateKineticsLive-portable.zip` | Portable: unzip, run `PlateKineticsLive.exe`; records while its window is open |
 | `SHA256SUMS.txt` | SHA-256 of every file of the release (the in-program update checks the installer against it) |
 
-The installer also offers "Analysis only" (no service, no tray, no data folder: the window that opens .pk and .pkproj
+The installer also offers "Analysis only" (no service, no tray, no data folder: the window that opens .pkd and .pkproj
 files, for PCs without an instrument). The analysis page alone as a desktop program is Plate Kinetics Analysis,
 released with the website's page in [plate-kinetics-analysis](https://github.com/hengxu2010/plate-kinetics-analysis).
 
@@ -70,7 +70,7 @@ Output in `dist\`: `PlateKineticsLive-Setup.exe` and `PlateKineticsLive-portable
 | Folder | Contents |
 |---|---|
 | `src\Bmg\` | Reading Omega's data files and databases, building the run records |
-| `src\Common\` | Window (WebView2), local web server, service, tray, data folder, `.pk` and Excel files |
+| `src\Common\` | Window (WebView2), local web server, service, tray, data folder, `.pkd` and Excel files |
 | `src\Setup\` | The installer (install, update, move, uninstall) |
 | `web\` | The interface: the analysis page `PlateKineticsAnalysis.html` and its shell (`shell.js`, `shell.css`, `live.js`) |
 | `help\` | Manual and licence texts (installed as `Help\`) |
@@ -87,7 +87,7 @@ MIT, see [LICENSE](LICENSE). Third-party components (Microsoft WebView2 SDK, She
 ## 中文说明
 
 Plate Kinetics Live 是 Windows 程序，给用 Omega 控制软件的 BMG LABTECH 读板仪用（已验证 FLUOstar Omega，Omega 6.20 和 6.40）。
-测量时它**只读** Omega 写下的数据文件，实时画出每个孔的动力学曲线，并把每次实验自动存成 `.pk` 记录和 Excel 表。
+测量时它**只读** Omega 写下的数据文件，实时画出每个孔的动力学曲线，并把每次实验自动存成 `.pkd` 记录和 Excel 表。
 界面有中文和英文。
 
 ![总览（中文界面）](docs/images/overview-zh.png)

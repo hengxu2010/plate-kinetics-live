@@ -10,7 +10,7 @@
 // (exit code 7). It installs by default into C:\Program Files\Plate Kinetics Live (BMG) - or (Archimed) -, but an
 // installation stays where it is: where the program is installed already (under its name or its former one) it installs
 // there; another folder moves it (below). It registers the program for the whole machine: its entry in the list of
-// apps, shortcuts for all users (and one to its Experiments folder), the .pk experiment files (double-click: "<exe>
+// apps, shortcuts for all users (and one to its Experiments folder), the .pkd experiment files (double-click: "<exe>
 // --open <file>"), and its tray ("<exe> --tray" at every sign-in, for every user: notifications of finished and
 // stopped runs), which it also starts in the installing user's session.
 // The data folder PlateKineticsLive-data (SAAControl-data up to 2026-11-23) lives beside the program. The installer
@@ -1428,7 +1428,7 @@ namespace SAAControl.Setup
         }
 
         /// <summary>Once the program runs (on a first installation: once it is there): the rights on its folders, its
-        /// shortcuts, its entry in Windows' list of apps, the .pk/.pkproj files' type and its tray's start at sign-in, for every
+        /// shortcuts, its entry in Windows' list of apps, the .pkd/.pkproj files' type and its tray's start at sign-in, for every
         /// user of the PC. A step that fails is noted, not fatal: the program records all the same. (The service runs
         /// meanwhile: setting the rights on a large data folder takes a moment.)</summary>
         public static void Finish(SetupSettings settings, string folder, InstallResult result, Payload payload, DesktopChoice desktop,
@@ -1456,7 +1456,7 @@ namespace SAAControl.Setup
             try { WriteEntry(settings, folder, exe, payload.Size); }
             catch (Exception error) { result.Problems.Add("the entry in the list of apps: " + error.Message); }
             try { InstallShared.RegisterPk(settings.Name, exe); }
-            catch (Exception error) { result.Problems.Add("the .pk file type: " + error.Message); }
+            catch (Exception error) { result.Problems.Add("the .pkd file type: " + error.Message); }
             try { InstallShared.RegisterPkProj(settings.Name, exe); }
             catch (Exception error) { result.Problems.Add("the .pkproj file type: " + error.Message); }
             if (!result.AnalysisOnly)
@@ -2950,7 +2950,7 @@ namespace SAAControl.Setup
         public bool HadDesktopShortcut(string sourceName, string sourceFolder) => Installer.DesktopLinkInto(sourceName, sourceFolder) != null;
 
         /// <summary>What registers the program in the old folder goes - its shortcuts there, its entry in the list of
-        /// apps, its .pk file type, its tray's start at sign-in - and other shortcuts to it (on a desktop, pinned to the
+        /// apps, its .pkd file type, its tray's start at sign-in - and other shortcuts to it (on a desktop, pinned to the
         /// taskbar) start the program in the new folder. The old folder's files are not touched.</summary>
         public string RemoveRegistrations(SetupSettings s, string sourceName, string sourceFolder, string newExe, string newFolder)
         {
@@ -2967,7 +2967,7 @@ namespace SAAControl.Setup
             int moved = Installer.RepointLinks(sourceName, new List<string> { sourceFolder }, newExe, newFolder, s.DisplayName);
             if (moved > 0) done.Add(moved + " other shortcuts now start the new folder's program");
             try { if (InstallShared.RemoveEntry(sourceName, sourceFolder, oldExe)) done.Add("its entry in the list of apps removed"); } catch (Exception) { }
-            try { if (InstallShared.UnregisterPk(sourceName, oldExe)) done.Add("its .pk file type removed"); } catch (Exception) { }
+            try { if (InstallShared.UnregisterPk(sourceName, oldExe)) done.Add("its .pkd file type removed"); } catch (Exception) { }
             if (InstallShared.RemoveRunEntry(sourceName, oldExe)) done.Add("its tray's start at sign-in removed");
             return string.Join(", ", done);
         }
@@ -3461,8 +3461,8 @@ namespace SAAControl.Setup
         public const string ModeLabel = "\u5b89\u88c5\u6a21\u5f0f / Install mode:";
         public const string ModeFull = "\u5b8c\u6574\u5b89\u88c5\uff08\u4eea\u5668\u5b9e\u65f6\u76d1\u6d4b + \u5206\u6790\uff0c\u9ed8\u8ba4\uff09\nFull install (live instrument monitoring + analysis)";
         public const string ModeAnalysis = "\u4ec5\u5b89\u88c5\u5206\u6790\u8f6f\u4ef6\uff08\u65e0\u540e\u53f0\u670d\u52a1\uff0c\u9002\u5408\u975e\u4eea\u5668\u7535\u8111\uff09\nAnalysis software only (no background service)";
-        public const string AnalysisOnlyHintZh = "\u4ec5\u5b89\u88c5\u72ec\u7acb\u5206\u6790\u8f6f\u4ef6\uff08\u4e0d\u5b89\u88c5\u540e\u53f0\u670d\u52a1\u548c\u6258\u76d8\uff0c\u652f\u6301\u53cc\u51fb\u6253\u5f00 .pk / .pkproj \u6587\u4ef6\u4e0e GitHub \u81ea\u52a8\u66f4\u65b0\uff09\u3002";
-        public const string AnalysisOnlyHintEn = "Installs the standalone analysis window only (no background service or tray; registers .pk / .pkproj and GitHub auto-updates).";
+        public const string AnalysisOnlyHintZh = "\u4ec5\u5b89\u88c5\u72ec\u7acb\u5206\u6790\u8f6f\u4ef6\uff08\u4e0d\u5b89\u88c5\u540e\u53f0\u670d\u52a1\u548c\u6258\u76d8\uff0c\u652f\u6301\u53cc\u51fb\u6253\u5f00 .pkd / .pkproj \u6587\u4ef6\u4e0e GitHub \u81ea\u52a8\u66f4\u65b0\uff09\u3002";
+        public const string AnalysisOnlyHintEn = "Installs the standalone analysis window only (no background service or tray; registers .pkd / .pkproj and GitHub auto-updates).";
         public const string Install = "\u5b89\u88c5\nInstall";
         public const string Update = "\u66f4\u65b0\nUpdate";
         public const string MoveButton = "\u642c\u5230\u8fd9\u91cc\nMove here";

@@ -4,7 +4,7 @@
 // Omega's own database.
 //
 //   PlateKineticsLive.exe [--bmg-root <folder>]... [--assume-running] [--data-dir <folder>] [--port <n>] [--no-window]
-//   PlateKineticsLive.exe --open <file.pk>      (a double-click on an experiment file: shown in the window's page)
+//   PlateKineticsLive.exe --open <file.pkd>      (a double-click on an experiment file: shown in the window's page)
 //   (and --service, --install-service, --uninstall-service, --start-service, --uninstall: see Common/ServiceMode.cs)
 using System;
 using System.Collections.Generic;
@@ -34,7 +34,7 @@ namespace SAAControl
                     Health.Checks.Add(() => OmegaVersions.Checks(found));
                 }
                 foreach (Install install in installs) PcChecks.WatchDrive(install.Root, install.Key, "Omega");
-                // the records in System\runs, the experiment files (.pk, .xlsx) in the data folder's Experiments
+                // the records in System\runs, the experiment files (.pkd, .xlsx) in the data folder's Experiments
                 return new Watcher(installs, context.Layout.SystemDir, assumeRunning: context.Args.Has("--assume-running"), experiments: context.Experiments);
             },
             "Follows the BMG Omega plate readers' runs (it only reads Omega's own files) and keeps a record of every run; " +

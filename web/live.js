@@ -123,7 +123,7 @@ const ZH = {
     'The background program does not have this data': '后台没有这项数据',
     'The request failed ({0})': '请求失败（{0}）',
     // the online view: an experiment's files to download, and what needs a sign-in
-    'Download the experiment file (.pk)': '下载实验文件（.pk）',
+    'Download the experiment file (.pkd)': '下载实验文件（.pkd）',
     'Download the Excel file': '下载 Excel 文件',
     'The file could not be downloaded: {0}': '文件没能下载：{0}',
     'The file did not arrive in full: please try again': '文件没有完整下载下来，请再试一次',
@@ -219,7 +219,6 @@ const ZH = {
     'Saved into {0}': '已保存到 {0}',
     'Saved into this program\'s own file of the experiment: {0}': '已保存到本程序自己的实验文件：{0}',
     'Not saved: {0}': '没有保存：{0}',
-    'Unsaved changes': '有未保存的改动',
     'This version of the analysis page cannot save into the experiment': '这个版本的分析页面不能保存到实验',
     'This file lies outside the Experiments folder and was not recorded on this PC: it can only be saved into in the program\'s window':
       '这个文件不在 Experiments 文件夹里，也不是这台电脑记录的实验，只能在程序窗口里保存',
@@ -330,34 +329,9 @@ const ZH = {
     'Edit': '编辑',
     'Use for the next experiment…': '用于下一个实验…',
     'Delete': '删除',
-    'All layouts': '全部布局',
-    'Name of the layout': '布局名称',
-    'Plate': '孔板',
-    'Select all wells': '全选',
-    '{0:well} selected': '已选 {0} 孔',
-    'Select wells on the plate: drag, or click a row or column': '在孔板上选孔：拖动，或点击行号、列号',
-    'Sample name': '样品名称',
-    'Group': '分组',
-    'Name the wells': '给孔命名',
-    'Group the wells': '设为这个分组',
-    'Clear the selected wells': '清空选中的孔',
-    'Groups of this layout': '这个布局的分组',
-    'Tip: drag over the plate to select a block of wells, hold Shift to extend it, Ctrl to add single wells. Delete clears the selected wells.':
-      '提示：在孔板上拖动可选中一块孔，按住 Shift 可扩大选区，按住 Ctrl 可逐个加选；按 Delete 清空选中的孔。',
     'Saved': '已保存',
-    'Leave the layout': '离开这个布局',
-    'The changes to this layout are not saved.': '这个布局的改动还没有保存。',
-    'Leave without saving': '不保存，离开',
-    'Give the layout a name first': '请先给布局起个名字',
-    'Layout saved: {0}': '布局已保存：{0}',
-    'The layout could not be saved: {0}': '布局没能保存：{0}',
     'Delete the layout': '删除布局',
     'It is set for the next experiment of {0}: that choice is dropped.': '它已被设为 {0} 的下一个实验所用的布局：这个选择会作废。',
-    'Undo': '撤销',
-    'Undo the last change of the wells (Ctrl+Z)': '撤销对孔的上一次改动（Ctrl+Z）',
-    'Cleared {0:well}': '已清空 {0} 孔',
-    '{0} of the selected wells are in group {1}: take them out of it first (empty the Group box, then “Group the wells”).':
-      '选中的孔里有 {0} 个已在 {1} 组：请先把它们移出（清空“分组”框，再点“设为这个分组”）。',
     'The layout “{0}” is deleted. Experiments that were named with it keep their names.': '布局“{0}”会被删除。已经用它命名的实验，名字不变。',
     'Deleted: {0}': '已删除：{0}',
     'The layout could not be deleted: {0}': '布局没能删除：{0}',
@@ -531,7 +505,7 @@ const softwareOf = inst => (inst && inst.software) || kindOf(inst && inst.key).s
 
 const TYPING_IDLE_MS = 15000;      // a focused field counts as "typing" only this long after the last key or click
 const STATES = { idle: en('Idle'), measuring: en('Measuring'), finished: en('Finished'), unreadable: en('Cannot be read') };
-// how an experiment stands (the "status" of the server: /api/state runs, /api/experiments, the .pk)
+// how an experiment stands (the "status" of the server: /api/state runs, /api/experiments, the .pkd)
 const STATUS = { measuring: en('Measuring'), completed: en('Completed'), stopped: en('Stopped early'), interrupted: en('Interrupted'), unknown: en('End not seen') };
 // why new curves wait: the whole sentence for each reason
 const HOLD = { pointer: en('New data: the curves are updated once the mouse button is released'), dialog: en('New data: the curves are updated once the dialog is closed'),
@@ -712,7 +686,7 @@ function createFeed(env) {
     for (const j of jobs.values()) if (!live.has(j.id)) { j.live = false; j.measuring = false; }
   }
   /** The user asked for this run's curves: Reload, Load the latest curves, or a recorded run from the history.
-      source(key, id) -> Promise<run>: where the run comes from this once instead of env.fetchRun (a .pk file of the
+      source(key, id) -> Promise<run>: where the run comes from this once instead of env.fetchRun (a .pkd file of the
       Experiments folder, a run of Omega's database, a file the program's window was asked to open). */
   function load(key, id, info, shown, source) {
     const j = job(key, id);
@@ -1224,7 +1198,7 @@ function omegaMeta(r) {
 /** The name of the dataset of a run of Omega's database: "RT-QuIC 3 · FLUOstar Omega 415-0012 · 01-15 10:30". */
 const omegaName = r => [omegaTitle(r), instrumentText({ model: r.reader, serial: r.serial }), whenText(r.startedAt).slice(5)].filter(Boolean).join(' · ');
 
-/** A run that comes whole - the run.json of a .pk file (the body of /api/run, or a record of an older version:
+/** A run that comes whole - the run.json of a .pkd file (the body of /api/run, or a record of an older version:
     { summary, data, label, instrument }), the body of /api/run as Omega's database gives it, or either as a JSON text -
     as the feed's load() takes it: { run, info }; null when it holds no curves. extra = what a list knows ({ name,
     label, protocol, startedAt }); a name given there names the dataset. */
@@ -1325,7 +1299,7 @@ function wanted(e, settings) {
   return kinds.includes(e.kind) || !has(KINDS, e.kind);
 }
 
-/* ---------- the analysis of an experiment: saved into its .pk file, restored when it is opened ---------- */
+/* ---------- the analysis of an experiment: saved into its .pkd file, restored when it is opened ---------- */
 /** The run a dataset belongs to: { runId, channel } ("Omega2-20260120-093000-ch2" -> channel 1). */
 function runOfDataset(id) {
   const m = /^(.+)-ch(\d+)$/.exec(String(id || ''));
@@ -1466,7 +1440,7 @@ function xlsxText(xlsx) {
 }
 
 /* ---------- the annotation of an experiment, the same on every device that shows it ----------
-   An experiment has one annotation: analysis.json in its .pk on the instrument PC (GET/POST /api/analysis; online the
+   An experiment has one annotation: analysis.json in its .pkd on the instrument PC (GET/POST /api/analysis; online the
    same routes of the online server, which forwards the save of an annotation and nothing else). For each dataset of an
    experiment a device keeps the version of the instrument the dataset shows ("rev") and what the dataset said then (its
    signature, analysisSig): what differs from that is a change made on this device.
@@ -1535,7 +1509,7 @@ const sameAnnotation = (a, b) => (!isObj(a) && !isObj(b)) || (isObj(a) && isObj(
  *   apply(dsId, analysis, undo): puts an annotation into a dataset (throws for one it cannot take),
  *   datasets(runId) -> [dsId]: the datasets of the experiment on the page,
  *   online() -> bool, canSave(x) -> bool: this device may save into the experiment now,
- *   fileOnly(x) -> bool: a .pk outside the Experiments folder, saved by the program's window (no revs),
+ *   fileOnly(x) -> bool: a .pkd outside the Experiments folder, saved by the program's window (no revs),
  *   canBook(x) -> bool: its workbook can be made (the experiment's file is known),
  *   extra(x, dsId) -> { savedBy, operator, channel }: what goes with a save (analysisToSave),
  *   save(x, analysis, { xlsx: 'now' | 'leave' | '' (the workbook follows), keepalive, baseRev (the version it is made
@@ -1560,7 +1534,7 @@ function createSync(env) {
   const mayWrite = x => !!env.canSave(x) && !x.unreachable && !x.blocked && !x.denied;
   const canBook = x => !env.online() && !fileOnly(x) && !!(env.canBook && env.canBook(x));
   const message = e => String((e && e.message) || e || '');
-  /** What Save says when it is done (a .pk outside the Experiments folder names its file). */
+  /** What Save says when it is done (a .pkd outside the Experiments folder names its file). */
   const savedWord = x => (env.savedText && env.savedText(x)) || say('Saved to the experiment');
 
   /** The record of an experiment (extra: the shell's own fields, given when it is made). */

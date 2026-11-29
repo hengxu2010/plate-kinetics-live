@@ -1,6 +1,6 @@
 /* Plate Kinetics Live - the shell around the analysis page: the side bar (views, instruments, datasets), the overview
    with one live tile per instrument, the experiment strip above the analysis (status, operator, Save), the
-   Experiments view (the .pk and .xlsx files: search, open, rename, Excel, Recycle Bin, restore), all runs of Omega's
+   Experiments view (the .pkd and .xlsx files: search, open, rename, Excel, Recycle Bin, restore), all runs of Omega's
    own databases (BMG), plate layouts, Settings and About, the problems of the program as banners and the events of
    the runs as notifications. Its look is web/shell.css, its logic (the feed of live curves, texts, numbers) web/live.js.
    The same file serves both programs (BMG and Archimed); what differs is said by live.js (X.ME, X.PROGRAM).
@@ -15,7 +15,7 @@
    above it ("classic" mode), without live curves. In the online view (window.SAAOnline) only the annotation of an
    experiment can be changed (names, groups, notes, analysis settings: saved on the instrument PC for one who is signed
    in, kept in this browser for anyone else); nothing else is changed or set there. Everyone there can download each
-   experiment's .pk and Excel file; one who is signed in also has the Experiments view and all BMG experiments (to
+   experiment's .pkd and Excel file; one who is signed in also has the Experiments view and all BMG experiments (to
    search, open and download, nothing more) and the PC's status (problems, events, the checks of the PC).
 
    Languages: every text here is written in English; its Chinese is in web/live.js (ZH), which mount() adds to the
@@ -166,7 +166,7 @@ async function api(path, opt) {
   }
   return data;
 }
-/** Online: an experiment's complete file, its .pk (data, information, the saved annotation) or its Excel file (GET
+/** Online: an experiment's complete file, its .pkd (data, information, the saved annotation) or its Excel file (GET
     /api/download; while it is measuring, the data so far), saved as a download. Open to everyone who has the link, for
     the runs the view shows; the online server passes the program's file on. */
 async function download(runId, kind, b) {
@@ -177,7 +177,7 @@ async function download(runId, kind, b) {
   } catch (e) { toast(say('The file could not be downloaded: {0}', e.message), 8000); }
   if (b) b.disabled = false;
 }
-/** The online view's two buttons of an experiment: its .pk and its Excel file (for run ids the online server takes). */
+/** The online view's two buttons of an experiment: its .pkd and its Excel file (for run ids the online server takes). */
 function downloadButtons(runId) {
   if (!online || !downloadable(runId)) return null;
   // (the labels are names of file types: the same in every language; the tooltips are translated)
@@ -185,7 +185,7 @@ function downloadButtons(runId) {
     const b = h('button', { cls: 'btn sm ghost', type: 'button', title: hint, 'aria-label': hint, onclick: () => download(runId, kind, b) }, icon('download'), h('span', { translate: 'no' }, label));
     return b;
   };
-  return h('span', { cls: 'saa-dl' }, make('pk', PK, en('Download the experiment file (.pk)')), make('xlsx', EXCEL, en('Download the Excel file')));
+  return h('span', { cls: 'saa-dl' }, make('pk', PK, en('Download the experiment file (.pkd)')), make('xlsx', EXCEL, en('Download the Excel file')));
 }
 const downloadable = runId => /^[A-Za-z0-9_-]{1,80}$/.test(String(runId || ''));
 /** A file the program sends (an export, the support file) saved as a download; in the program's window a "Save as"
@@ -319,6 +319,15 @@ function mount(pkApp) {
   // the plate layouts the page saves and applies (its menu "Layouts"): the program's own library (/api/layouts, the one
   // the next experiment of an instrument uses); the online view does not reach it: the page keeps them in the browser,
   // and saves them for one who is signed in for editing only
+  // a plate layout of the page: its card can set it for the next experiment of an instrument (saved first)
+  const layCard = !online && document.querySelector('#layoutCard .lay-acts');
+  if (layCard && app && typeof app.saveLayoutBack === 'function')
+    layCard.appendChild(button(en('Use for the next experiment…'), async () => {
+      const ds = app.curDS();
+      if (!ds || !ds.layout) return;
+      const id = await app.saveLayoutBack(ds);
+      if (id) useLayout({ id, name: ds.name });
+    }, ''));
   if (app && app.S) app.S.layoutStore = online
     ? { note: en('Layouts are kept in this browser only: the online view does not reach the plate layouts of the program'),
       canSave: () => editor(), why: en('Saving layouts here needs an editor account: sign in first') }
@@ -1049,7 +1058,7 @@ function renderRecent() {
       recent.length > list.length ? dataButton(say('All {0} runs', recent.length), () => ((online && !editor()) || mode !== 'shell' ? openHistory() : go('experiments')), 'sm ghost') : null),
     h('div', { cls: 'saa-runs' }, list.map(r => runRow(r))));
 }
-/** A recorded run with its Open button (online also its .pk and Excel file). The analysis view comes to the front once
+/** A recorded run with its Open button (online also its .pkd and Excel file). The analysis view comes to the front once
     the run really is on the page (a run with fewer than two cycles cannot be shown: the feed says so and the view stays). */
 function runRow(r, close) {
   const open = button(en('Open'), () => {
@@ -1079,10 +1088,10 @@ async function openHistory() {
 }
 
 /* ===================== the experiment in the analysis view: status, operator, its annotation ===================== */
-/* Each run of an instrument is an experiment with a .pk file (and an .xlsx) in the Experiments folder. What the user
+/* Each run of an instrument is an experiment with a .pkd file (and an .xlsx) in the Experiments folder. What the user
    does to it in the analysis - names, groups, notes, settings, the operator - is its annotation, one for every device
    that shows the experiment. It is saved by itself a few seconds after a change (Save, Ctrl+S: at once): POST
-   /api/analysis, or, for a .pk opened from outside the Experiments folder, by the program's window itself ({cmd:
+   /api/analysis, or, for a .pkd opened from outside the Experiments folder, by the program's window itself ({cmd:
    'saveAnalysisTo'}). When an experiment is opened its saved annotation is put in (GET /api/analysis, or the one handed
    over with the file); without one, the sample names of Omega's plate layout ("omegaLayout"). The rules - when it is
    saved, what comes from the instrument, the status chip - are web/live.js's createSync(); here they are wired to the
@@ -1092,7 +1101,7 @@ async function openHistory() {
 const given = new Map();           // dataset id of a run that is being opened -> the analysis that came with its file (or null)
 /** Online: whether this device is signed in for changing annotations (online.js publishes it as window.SAAOnline.me). */
 const editor = () => !!(online && window.SAAOnline && window.SAAOnline.me && window.SAAOnline.me.editor === true);
-/** A .pk opened from outside the Experiments folder, saved by the program's window into that file. */
+/** A .pkd opened from outside the Experiments folder, saved by the program's window into that file. */
 const fileOnly = x => !online && !!host() && !!x.path && !X.inFolder(x.path, experimentsFolder());
 const sync = X.createSync({
   now: () => Date.now(),
@@ -1262,7 +1271,7 @@ function buildStrip() {
     s.undo = button(en('Undo last save'), () => undoLastSave(), 'sm ghost'),
     s.folder = button(en('Show in folder'), () => { const x = expOf(app.curDS()); if (x && x.file) openFolder(x.file); }, 'sm ghost'),
     s.export = button(en('Export current data'), () => { const x = expOf(app.curDS()); if (x) exportCurrent(x.runId, x.file, app.curDS().name); }, 'sm ghost'),
-    s.downloads = h('span', { cls: 'saa-exp-dl', hidden: true }),         // online: the experiment's .pk and Excel file
+    s.downloads = h('span', { cls: 'saa-exp-dl', hidden: true }),         // online: the experiment's .pkd and Excel file
     s.save = button(en('Save'), () => saveExperiment(), 'sm primary'));
   setAttr(s.save, 'title', en('Save the names, groups, notes and settings into the experiment file (Ctrl+S)'));
   setAttr(s.export, 'title', en('An Excel file of the data measured so far'));
@@ -1402,7 +1411,7 @@ async function undoLastSave() {
   if (await confirmDialog(en('Undo last save'), [say('The annotation goes back to how it was before the last save ({0}).', when)], en('Undo last save'))) sync.undoSave(x);
 }
 /** An annotation saved: into the program's file of the experiment (POST /api/analysis; xlsx=now or xlsx=leave asks for
-    its workbook too, an automatic save says nothing: the program makes it later), or, for a .pk opened from outside the
+    its workbook too, an automatic save says nothing: the program makes it later), or, for a .pkd opened from outside the
     Experiments folder, by the program's window into that file. A refusal that no second try would change carries the
     status 409. The save says the version it was made on ("baseRev", when known): the program (and the online server)
     refuse one made on another version with 409 and the version saved now; a program of before ignores it. */
@@ -1469,13 +1478,13 @@ function tellCurrent() {
 }
 
 /* ===================== the Experiments folder and all BMG experiments ===================== */
-/* Experiments: the .pk files the program writes for every run (GET /api/experiments: items and the "removed" ones whose
+/* Experiments: the .pkd files the program writes for every run (GET /api/experiments: items and the "removed" ones whose
    files the user deleted); one is opened (GET /api/pk) like a recorded run. All BMG experiments: every run of Omega's
-   own databases (GET /api/bmg/history); Open shows one (GET /api/bmg/run), Save writes its .pk and .xlsx into
+   own databases (GET /api/bmg/history); Open shows one (GET /api/bmg/run), Save writes its .pkd and .xlsx into
    Experiments (POST /api/bmg/save). */
 const LIMIT = 300;                 // rows drawn at most: a search finds the others
 const EXCEL = 'Excel';             // the tag of an experiment whose .xlsx is there: the same word in every language
-const PK = '.pk';                  // (a file type: the same in every language too)
+const PK = '.pkd';                  // (a file type: the same in every language too)
 const files = { list: null, removed: [], error: '', query: '', at: 0, loading: false, sig: '', body: null, foot: null, removedBox: null, filters: null };
 const omega = { list: null, error: '', query: '', loading: false, sig: '', body: null, foot: null, saved: new Map() };   // saved: key -> file
 let filesView = null, omegaView = null, layoutsView = null, settingsView = null, aboutView = null;
@@ -1688,7 +1697,7 @@ function removedRow(r) {
     again.disabled = true;
     try {
       const answer = await api('/api/experiments/restore?runId=' + enc(r.runId || ''), { method: 'POST', seconds: 120 });
-      toast(say('The experiment files were made again: {0}', String((answer && answer.file) || r.name || '').split('/').pop().replace(/\.pk$/i, '')));
+      toast(say('The experiment files were made again: {0}', String((answer && answer.file) || r.name || '').split('/').pop().replace(/\.pkd$/i, '')));
       loadFiles();
     } catch (err) { toast(say('The experiment could not be restored: {0}', err.message), 8000); again.disabled = false; }
   }, 'sm');
@@ -1722,12 +1731,12 @@ async function saveOmega(r, b) {
     const file = answer && answer.file ? String(answer.file) : '';
     omega.saved.set(r.key, file);
     files.at = 0;                                        // the Experiments folder has a new file
-    toast(say('Saved: {0}', file.split('/').pop().replace(/\.pk$/i, '') || X.omegaTitle(r)));
+    toast(say('Saved: {0}', file.split('/').pop().replace(/\.pkd$/i, '') || X.omegaTitle(r)));
     renderOmega();
   } catch (e) { toast(say('Saving failed: {0}', e.message)); b.disabled = false; }
 }
 
-/** Puts a run that came whole (a .pk file, a run of Omega's database, a file the window was asked to open) on the
+/** Puts a run that came whole (a .pkd file, a run of Omega's database, a file the window was asked to open) on the
     page as a dataset, as Open does with a recorded run of the history, and shows it in Analysis. analysis: the
     analysis that came with the file (null: none; undefined: ask the program for the saved one). */
 function showRun(json, extra, fallbackId, analysis) {
@@ -1775,8 +1784,9 @@ async function openHelp() {
 }
 
 /* ===================== plate layouts: prepared before a run, used by the next experiment of an instrument ===================== */
-const lay = { draft: null, saved: '', sel: new Set(), anchor: null, dragging: false, error: '', loading: false, list: null, body: null, editor: null };
-const GROUP_COLORS = ['--s1', '--s2', '--s3', '--s4', '--s5', '--s6', '--s7', '--s8'];
+// (a layout is made and changed on the analysis page - its plate layout: the plate, the groups, the grouping layers;
+// app.openNewLayout, app.editLayout, app.saveLayoutBack - and kept in the program's library, /api/layouts)
+const lay = { error: '', loading: false, list: null, body: null };
 function buildLayouts() {
   lay.file = h('input', { type: 'file', accept: '.xlsx', hidden: true, onchange: e => { const f = e.target.files[0]; e.target.value = ''; if (f) importLayout(f); } });
   lay.body = h('div', { cls: 'saa-runs' });
@@ -1784,11 +1794,10 @@ function buildLayouts() {
     h('div', { cls: 'saa-list-head' },
       h('p', { cls: 'hint saa-lay-intro' }, en('Names and groups of the wells, prepared before a run. Choose one for the next experiment of an instrument: its wells are named when the run starts.')),
       h('span', { cls: 'spacer' }),
-      button(en('New 96-well layout'), () => editNew(8, 12), 'sm'), button(en('New 384-well layout'), () => editNew(16, 24), 'sm'),
+      button(en('New 96-well layout'), () => newLayoutIn(8), 'sm'), button(en('New 384-well layout'), () => newLayoutIn(16), 'sm'),
       button(en('Import from Excel…'), () => lay.file.click(), 'sm'), lay.file),
     lay.body);
-  lay.editor = h('div', { cls: 'saa-lay-edit', hidden: true });
-  layoutsView = h('section', { cls: 'saa-view saa-list', 'data-saa': true, 'aria-label': en('Plate layouts'), hidden: true }, lay.listCard, lay.editor);
+  layoutsView = h('section', { cls: 'saa-view saa-list', 'data-saa': true, 'aria-label': en('Plate layouts'), hidden: true }, lay.listCard);
 }
 async function loadLayouts() {
   if (lay.loading) return;
@@ -1801,9 +1810,6 @@ async function loadLayouts() {
 }
 function renderLayouts() {
   if (!lay.body) return;
-  show(lay.listCard, !lay.draft);
-  show(lay.editor, !!lay.draft);
-  if (lay.draft) { renderEditor(); return; }
   if (!layoutList) { lay.body.replaceChildren(h('p', { cls: lay.error ? 'saa-err' : 'hint', translate: 'no' }, lay.error || say('Loading…'))); return; }
   if (!layoutList.length) { lay.body.replaceChildren(h('p', { cls: 'hint', translate: 'no' }, say('No plate layout has been saved yet'))); return; }
   lay.body.replaceChildren(...layoutList.map(l => {
@@ -1813,177 +1819,26 @@ function renderLayouts() {
       h('div', { cls: 'saa-file', translate: 'no' }, h('b', null, l.name || say('Unnamed')),
         h('span', { cls: 'hint' }, [X.layoutMeta(l), fin(changed) ? say('changed {0}', X.clockText(changed, Date.now())) : ''].filter(Boolean).join(' · ')),
         users.length ? h('span', { cls: 'saa-next-use' }, say('Next experiment of {0}', users.join(', '))) : null),
-      button(en('Edit'), () => editLayoutDraft(l), 'sm'),
+      button(en('Edit'), () => editInPage(l), 'sm'),
       button(en('Use for the next experiment…'), () => useLayout(l), 'sm ghost'),
       button(en('Delete'), () => deleteLayout(l), 'sm ghost'));
   }));
 }
 /** The analysis page saved, renamed or deleted a layout (its menu "Layouts"): this view and "next experiment" follow. */
 function layoutsChanged() {
-  if (lay.body && view === 'layouts' && !lay.draft) { loadLayouts(); return; }
+  if (lay.body && view === 'layouts') { loadLayouts(); return; }
   api('/api/layouts', { seconds: 30 }).then(l => { layoutList = Array.isArray(l) ? l : []; render(); }).catch(() => { /* looked at again later */ });
 }
-function editNew(rowsN, cols) { editLayoutDraft(X.newLayout(rowsN, cols)); }
-function editLayoutDraft(l) {
-  lay.draft = JSON.parse(JSON.stringify(l));
-  if (!lay.draft.wells || typeof lay.draft.wells !== 'object') lay.draft.wells = {};
-  if (!lay.draft.plate) lay.draft.plate = { rows: 8, cols: 12 };
-  lay.saved = l.id ? JSON.stringify(l) : '';
-  lay.sel = new Set(); lay.anchor = null;
-  lay.built = null;
-  lay.undo = null;
-  renderLayouts();
+/** A new layout: the page's "New plate layout" (its name and plate), shown in the analysis view. */
+function newLayoutIn(rowsN) {
+  if (app && typeof app.openNewLayout === 'function') app.openNewLayout(rowsN, () => go('analysis'));
 }
-const layDirty = () => !!lay.draft && JSON.stringify(lay.draft) !== lay.saved;
-async function leaveEditor() {
-  if (layDirty() && !(await confirmDialog(en('Leave the layout'), [say('The changes to this layout are not saved.')], en('Leave without saving')))) return;
-  lay.draft = null;
-  renderLayouts();
-  loadLayouts();
-}
-/** The editor of one layout: its name, the plate (click, drag, Shift for a block, Ctrl for single wells, a row or
-    column by its header), and the name and group for the selected wells. */
-function renderEditor() {
-  const d = lay.draft, plate = d.plate;
-  if (!lay.built || lay.built.rows !== plate.rows || lay.built.cols !== plate.cols) buildEditor();
-  const e = lay.built;
-  if (document.activeElement !== e.name) e.name.value = d.name || '';
-  setText(e.size, say('{0} wells', plate.rows * plate.cols));
-  const groups = X.layoutGroups(d), index = new Map(groups.map((g, i) => [g.name, i]));
-  for (const [id, cell] of e.cells) {
-    const w = d.wells[id] || {}, gi = w.group ? index.get(w.group) : -1;
-    setText(cell.firstChild, w.name || '');
-    cell.title = [id, w.name, w.group].filter(Boolean).join(' · ');
-    cell.classList.toggle('sel', lay.sel.has(id));
-    cell.style.setProperty('--saa-g', gi >= 0 ? 'var(' + GROUP_COLORS[gi % GROUP_COLORS.length] + ')' : 'transparent');
-    cell.classList.toggle('grouped', gi >= 0);
-  }
-  const ids = [...lay.sel];
-  setText(e.selected, ids.length ? say('{0:well} selected', ids.length) + (ids.length <= 6 ? ': ' + ids.join(', ') : '') : say('Select wells on the plate: drag, or click a row or column'));
-  const one = ids.length === 1 ? d.wells[ids[0]] || {} : null;
-  if (document.activeElement !== e.sample) e.sample.value = one ? one.name || '' : '';
-  if (document.activeElement !== e.group) e.group.value = one ? one.group || '' : '';
-  for (const b of [e.setName, e.setGroup, e.clear]) b.disabled = !ids.length;
-  e.list.replaceChildren(...groups.map(g => h('option', { value: g.name })));
-  e.legend.replaceChildren(...(groups.length ? groups.map((g, i) => h('span', { cls: 'saa-lay-chip', style: '--saa-g: var(' + GROUP_COLORS[i % GROUP_COLORS.length] + ')' }, g.name + ' (' + g.wells + ')'))
-    : [h('span', { cls: 'hint' }, say('No groups yet'))]));
-  setText(e.meta, X.layoutMeta(d));
-  e.save.disabled = !layDirty() && !!d.id;
-  show(e.del, !!d.id);
-  setText(e.state, lay.undo && lay.undo.cleared ? say('Cleared {0:well}', lay.undo.cleared) : layDirty() ? say('Unsaved changes') : d.id ? say('Saved') : '');
-  show(e.undo, !!lay.undo);
-}
-function buildEditor() {
-  const d = lay.draft, rowsN = d.plate.rows, cols = d.plate.cols, e = lay.built = { rows: rowsN, cols, cells: new Map() };
-  const pick = (ids, how) => {
-    if (how === 'add') ids.forEach(id => lay.sel.add(id));
-    else if (how === 'toggle') ids.forEach(id => (lay.sel.has(id) ? lay.sel.delete(id) : lay.sel.add(id)));
-    else lay.sel = new Set(ids);
-    renderEditor();
-  };
-  e.grid = h('div', { cls: 'saa-lay-grid', role: 'grid', 'aria-label': en('Plate'), tabindex: '0', style: '--saa-cols:' + cols + ';--saa-rows:' + rowsN, 'data-big': cols > 12 ? '1' : '0' });
-  e.grid.appendChild(h('button', { cls: 'saa-lay-head', type: 'button', title: en('Select all wells'), onclick: () => pick(X.plateWells(rowsN, cols)) }, ''));
-  for (let c = 0; c < cols; c++) e.grid.appendChild(h('button', { cls: 'saa-lay-head', type: 'button', translate: 'no', onclick: ev => pick(Array.from({ length: rowsN }, (_, r) => X.wellId(r, c)), ev.ctrlKey || ev.metaKey ? 'add' : '') }, String(c + 1)));
-  for (let r = 0; r < rowsN; r++) {
-    e.grid.appendChild(h('button', { cls: 'saa-lay-head', type: 'button', translate: 'no', onclick: ev => pick(Array.from({ length: cols }, (_, c) => X.wellId(r, c)), ev.ctrlKey || ev.metaKey ? 'add' : '') }, 'ABCDEFGHIJKLMNOP'[r]));
-    for (let c = 0; c < cols; c++) {
-      const id = X.wellId(r, c), cell = h('div', { cls: 'saa-lay-cell', role: 'gridcell', translate: 'no', 'data-well': id }, h('span'));
-      e.cells.set(id, cell);
-      e.grid.appendChild(cell);
-    }
-  }
-  e.grid.addEventListener('pointerdown', ev => {
-    const cell = ev.target.closest('.saa-lay-cell');
-    if (!cell || ev.button !== 0) return;
-    ev.preventDefault();
-    e.grid.focus();
-    const id = cell.dataset.well;
-    if (ev.shiftKey && lay.anchor) pick(X.wellRange(lay.anchor, id), ev.ctrlKey || ev.metaKey ? 'add' : '');
-    else if (ev.ctrlKey || ev.metaKey) { lay.anchor = id; pick([id], 'toggle'); }
-    else { lay.anchor = id; lay.dragging = true; pick([id]); }
-  });
-  e.grid.addEventListener('pointerover', ev => {
-    const cell = ev.target.closest('.saa-lay-cell');
-    if (!lay.dragging || !cell || !lay.anchor) return;
-    pick(X.wellRange(lay.anchor, cell.dataset.well));
-  });
-  e.grid.addEventListener('keydown', ev => {
-    if (ev.key === 'Delete' || ev.key === 'Backspace') { ev.preventDefault(); ev.stopPropagation(); applyToSelection({ name: '', group: '' }); }
-    else if ((ev.ctrlKey || ev.metaKey) && ev.key.toLowerCase() === 'a') { ev.preventDefault(); ev.stopPropagation(); pick(X.plateWells(rowsN, cols)); }
-    else if (ev.key === 'Escape') { ev.stopPropagation(); pick([]); }
-  });
-  e.name = h('input', { type: 'text', cls: 'saa-wide-input', maxlength: '200', placeholder: en('Name of the layout'), 'aria-label': en('Name of the layout'),
-    oninput: () => { lay.draft.name = e.name.value; lay.undo = null; renderEditor(); } });
-  e.size = h('span', { cls: 'hint', translate: 'no' });
-  e.state = h('span', { cls: 'hint saa-lay-state', translate: 'no' });
-  e.undo = button(en('Undo'), () => undoLayoutEdit(), 'sm ghost');
-  setAttr(e.undo, 'title', en('Undo the last change of the wells (Ctrl+Z)'));
-  e.list = h('datalist', { id: 'saaLayoutGroups' });
-  e.sample = h('input', { type: 'text', maxlength: '200', 'aria-label': en('Sample name'), placeholder: en('Sample name'),
-    onkeydown: ev => { if (ev.key === 'Enter') { ev.preventDefault(); applyToSelection({ name: e.sample.value }); } } });
-  e.group = h('input', { type: 'text', maxlength: '100', list: 'saaLayoutGroups', 'aria-label': en('Group'), placeholder: en('Group'),
-    onkeydown: ev => { if (ev.key === 'Enter') { ev.preventDefault(); applyToSelection({ group: e.group.value }); } } });
-  e.setName = button(en('Name the wells'), () => applyToSelection({ name: e.sample.value }), 'sm');
-  e.setGroup = button(en('Group the wells'), () => applyToSelection({ group: e.group.value }), 'sm');
-  e.clear = button(en('Clear the selected wells'), () => applyToSelection({ name: '', group: '' }), 'sm ghost');
-  e.selected = h('p', { cls: 'saa-lay-selected', translate: 'no' });
-  e.legend = h('div', { cls: 'saa-lay-legend', translate: 'no' });
-  e.meta = h('p', { cls: 'hint', translate: 'no' });
-  e.save = button(en('Save'), () => saveLayout(), 'primary');
-  e.del = button(en('Delete'), () => deleteLayout(lay.draft), 'ghost');
-  lay.editor.replaceChildren(
-    h('div', { cls: 'saa-list-card' },
-      h('div', { cls: 'saa-list-head' },
-        h('button', { cls: 'btn sm ghost', type: 'button', onclick: () => leaveEditor() }, icon('back'), en('All layouts')),
-        e.name, e.size, h('span', { cls: 'spacer' }), e.state, e.undo, e.del, e.save),
-      h('div', { cls: 'saa-lay-body' },
-        h('div', { cls: 'saa-lay-plate' }, e.grid),
-        h('div', { cls: 'saa-lay-side' },
-          e.selected,
-          h('label', { cls: 'saa-field' }, h('span', null, en('Sample name')), h('span', { cls: 'saa-field-row' }, e.sample, e.setName)),
-          h('label', { cls: 'saa-field' }, h('span', null, en('Group')), h('span', { cls: 'saa-field-row' }, e.group, e.setGroup)),
-          e.list, e.clear,
-          h('h4', null, en('Groups of this layout')), e.legend, e.meta,
-          h('p', { cls: 'hint' }, en('Tip: drag over the plate to select a block of wells, hold Shift to extend it, Ctrl to add single wells. Delete clears the selected wells.'))))));
-}
-/** A name and/or a group for the selected wells (patch: { name, group }; '' clears it). As the analysis page does it,
-    wells of one group go into another only once they are out of it (a block dragged a little too far would move them
-    silently): how many are in which group is said, and nothing changes. The change before can be undone once (Undo,
-    Ctrl+Z); a clear (Delete, Backspace, "Clear the selected wells") says how many wells it cleared. */
-function applyToSelection(patch) {
-  if (!lay.draft || !lay.sel.size) return;
-  const ids = [...lay.sel], before = lay.draft;
-  const taken = X.layoutTaken(before, ids, patch.group);
-  if (taken.wells) {
-    toast(say('{0} of the selected wells are in group {1}: take them out of it first (empty the Group box, then “Group the wells”).', taken.wells, taken.groups.map(g => '“' + g + '”').join(', ')), 9000);
-    return;
-  }
-  const after = X.editLayout(before, ids, patch);
-  if (JSON.stringify(after.wells) === JSON.stringify(before.wells)) return;
-  lay.draft = after;
-  lay.undo = { draft: before, cleared: patch.name === '' && patch.group === '' ? ids.filter(id => before.wells[id]).length : 0 };
-  renderEditor();
-}
-/** Undo, Ctrl+Z in the editor: the wells as they were before the last change (one step). */
-function undoLayoutEdit() {
-  if (!lay.draft || !lay.undo) return;
-  lay.draft = Object.assign({}, lay.undo.draft, { name: lay.draft.name });
-  lay.undo = null;
-  renderEditor();
-}
-async function saveLayout() {
-  const d = lay.draft;
-  if (!d) return;
-  if (!String(d.name || '').trim()) { toast(say('Give the layout a name first')); lay.built.name.focus(); return; }
-  try {
-    const answer = await api('/api/layouts', { method: 'POST', body: { layout: d }, seconds: 30 });
-    if (answer && answer.id) d.id = String(answer.id);
-    lay.saved = JSON.stringify(d);
-    lay.undo = null;
-    toast(say('Layout saved: {0}', d.name));
-  } catch (e) { toast(say('The layout could not be saved: {0}', e.message), 8000); }
-  renderEditor();
-  loadLayouts();
+/** A layout of the library (or one read from Excel, not kept yet) on the analysis page, to be changed there; Save on
+    its card writes it back into the library (the same layout). */
+function editInPage(l) {
+  const ds = app && typeof app.editLayout === 'function' ? app.editLayout(l) : null;
+  if (ds) go('analysis');
+  return ds;
 }
 async function deleteLayout(l) {
   if (!l || !l.id) return;
@@ -1996,7 +1851,8 @@ async function deleteLayout(l) {
   try {
     await api('/api/layouts/delete?id=' + enc(l.id), { method: 'POST' });
     toast(say('Deleted: {0}', l.name || ''));
-    if (lay.draft && lay.draft.id === l.id) lay.draft = null;
+    // (a layout of the page that was this one: saved again, it is a new one)
+    if (app && app.S) for (const d of app.S.ds) if (d.layout && d.libId === l.id) d.libId = '';
   } catch (e) { toast(say('The layout could not be deleted: {0}', e.message), 8000); }
   loadLayouts();
 }
@@ -2007,10 +1863,7 @@ async function importLayout(file) {
     if (!l || !l.plate) throw new Error(say('No plate was found in the file'));
     l.id = '';
     if (!l.name || l.name === 'Layout') l.name = file.name.replace(/\.xlsx$/i, '');
-    editLayoutDraft(l);
-    lay.saved = '';
-    toast(say('Read from {0}: check the names, then save the layout', file.name), 8000);
-    renderEditor();
+    if (editInPage(l)) toast(say('Read from {0}: check the names, then save the layout', file.name), 8000);
   } catch (e) { toast(say('The layout could not be read: {0}', e.message), 10000); }
 }
 /** The layout for the next experiment of an instrument (settings "nextExperiment"), with the experiment's name. */
@@ -2304,7 +2157,7 @@ function renderUpdate() {
     h('span', { cls: 'saa-banner-acts' }, b.actions.map(a => dataButton(say(X.UPDATE_ACTIONS[a]), () => updateAction(a), a === 'notes' || a === 'later' ? 'sm ghost' : 'sm primary'))));
 }
 
-/* ---------- the program's window: a .pk file opened with a double click comes as a message { cmd: 'openRun', name, run, path, analysis } ---------- */
+/* ---------- the program's window: a .pkd file opened with a double click comes as a message { cmd: 'openRun', name, run, path, analysis } ---------- */
 let running = false;               // start() has run: the feed is there
 const waiting = [];                // messages that came before
 function windowMessage(e) {
@@ -2342,16 +2195,11 @@ function guardKeys(e) {
     if (x || view !== 'analysis') { e.preventDefault(); e.stopImmediatePropagation(); }
     if (e.shiftKey) return;              // Ctrl+Shift+S: the page's "Save as…", for imported tables in the analysis view
     if (x) saveExperiment();
-    else if (view === 'layouts' && lay.draft) saveLayout();
     else if (view === 'settings' && setDirty()) saveSettings();
     return;
   }
   if (view === 'analysis' || document.querySelector('.modal-back')) return;
   const el = document.activeElement, typing = X.isEntry(el);
-  // the plate layout editor: Ctrl+Z takes its last change of the wells back (in a text box: the box's own undo)
-  if (ctrl && !e.altKey && !e.shiftKey && k === 'z' && !typing && view === 'layouts' && lay.draft && lay.undo) {
-    e.preventDefault(); e.stopImmediatePropagation(); undoLayoutEdit(); return;
-  }
   // digits and G group the selection, ? opens the help (also the fullwidth one a Chinese input method types)
   const pages = (ctrl && (k === 'z' || k === 'y' || k === 'a')) || (!ctrl && !e.altKey && !typing && (/^[0-9g?\uff1f]$/.test(k)));
   if (pages && !(typing && own(el))) e.stopImmediatePropagation();
@@ -2413,7 +2261,7 @@ function start() {
   window.addEventListener('beforeunload', savePrefs);
 }
 
-// the program's window (WebView2) hands over the runs of the .pk files it is asked to open, and answers what the page
+// the program's window (WebView2) hands over the runs of the .pkd files it is asked to open, and answers what the page
 // asks of it; heard from the start, so that a message sent while the page is still loading is not lost
 if (window.chrome && window.chrome.webview && typeof window.chrome.webview.addEventListener === 'function') window.chrome.webview.addEventListener('message', windowMessage);
 window.SAAShell = { mount, updateInfo };

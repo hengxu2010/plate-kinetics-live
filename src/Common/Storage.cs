@@ -1,4 +1,4 @@
-// Power-safe saving of the program's own files (run records, .pk, .xlsx), and what the page is told about saving
+// Power-safe saving of the program's own files (run records, .pkd, .xlsx), and what the page is told about saving
 // (/api/state "storage").
 //
 // A file is written into a temporary file beside it (write-through, flushed to the disk), read back and checked, and
@@ -315,7 +315,7 @@ namespace SAAControl
     /// <summary>Whether saving works: a failed save (per file, until that file is saved again) and the free space of
     /// the disk of the Experiments folder, looked at every 5 minutes and after a failure. The page shows it as a red bar
     /// (/api/state "storage") and as problems: "storage-failed" (error), "disk-low" (less than 5 GB, warning),
-    /// "disk-critical" (less than 1 GB, error: the program then saves only the records and the .pk files). The first
+    /// "disk-critical" (less than 1 GB, error: the program then saves only the records and the .pkd files). The first
     /// failure of a file is also an event ("save-failed").</summary>
     public sealed class StorageStatus
     {
@@ -353,7 +353,7 @@ namespace SAAControl
             }
         }
 
-        /// <summary>Less than 1 GB is free: only the records and the .pk files are saved.</summary>
+        /// <summary>Less than 1 GB is free: only the records and the .pkd files are saved.</summary>
         public bool Critical
         {
             get

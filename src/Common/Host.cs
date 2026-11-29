@@ -6,7 +6,7 @@
 // no window), as the window of the installed program (shows what the service serves), or - portable, with
 // --no-window, or when the service cannot run - as the whole program in one process, as the Python programs did.
 //
-// "<exe> --open <file.pk>" (a double-click on an experiment file; a bare .pk argument too, "Open with") shows that run
+// "<exe> --open <file.pkd>" (a double-click on an experiment file; a bare .pkd argument too, "Open with") shows that run
 // in the page. The installed program's window that is open gets it (a request file in %TEMP%\<name>-open, then the
 // window's show signal; it comes to the front); else a window is opened for it. A program that records itself (the
 // portable one) gets it through its server (POST /api/open: the page opens it from "openQueue").
@@ -60,7 +60,7 @@ namespace SAAControl
             public string Value(string name) => values.TryGetValue(name, out var l) && l.Count > 0 ? l[l.Count - 1] : null;
             public List<string> All(string name) => values.TryGetValue(name, out var l) ? new List<string>(l) : new List<string>();
 
-            /// <summary>The experiment or project file to show: --open's, else a bare argument that is a .pk or .pkproj
+            /// <summary>The experiment or project file to show: --open's, else a bare argument that is a .pkd or .pkproj
             /// (Explorer's "Open with"); null for none.</summary>
             public string OpenFile()
             {
@@ -432,6 +432,7 @@ namespace SAAControl
             server.Start();
 
             // what a power cut or a crash left: repaired before the watcher begins
+            experiments.RenameOldFiles();          // (the experiment files of before: .pk -> .pkd, once)
             var context = new Context { Args = args, Layout = layout, Experiments = experiments };
             Recovery.Report report;
             try { report = Recovery.Records(layout, experiments, rebuildRecord == null ? null : (Func<string, Dictionary<string, object>>)(runId => rebuildRecord(context, runId))); }

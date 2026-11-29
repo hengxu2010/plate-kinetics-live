@@ -428,9 +428,21 @@ namespace SAAControl
             if (excluded.Count > 0) layout["excluded"] = excluded;
             var frames = Frames(raw, rows, cols, Refuse);
             if (frames != null) layout["frames"] = frames;
+            // every grouping layer (the analysis page from 3.20 on): an analysis as the page writes one (the format of
+            // analysis.json, without results), its size limited; what is in it is made safe where it is used - by the page
+            // when it is applied, and it becomes the first analysis of the next experiment as the page's analyses do
+            if (raw.TryGetValue("analysis", out object a) && a != null)
+            {
+                if (a is Dictionary<string, object> analysis && analysis.TryGetValue("format", out object f) && f as string == PkFile.AnalysisFormat
+                    && Json.Serialize(analysis).Length <= MaxAnalysis) layout["analysis"] = analysis;
+                else Refuse("analysis must be an analysis of the page (" + PkFile.AnalysisFormat + ", at most " + MaxAnalysis / 1000000 + " MB)");
+            }
             layout["updatedAt"] = null;
             return layout;
         }
+
+        /// <summary>The largest analysis a layout keeps (its JSON text, characters).</summary>
+        const int MaxAnalysis = 4000000;
 
         static readonly Regex GroupColor = new Regex("^(?:#(?:[0-9a-fA-F]{3}|[0-9a-fA-F]{6})|slot:[1-9][0-9]{0,3}|ramp:#[0-9a-fA-F]{6}:[0-9]{1,3}:[1-9][0-9]{0,2}|mark:[1-4])$", RegexOptions.CultureInvariant);
         static readonly Regex EdgeKey = new Regex("^([0-9]{1,2}):([0-9]{1,2})$", RegexOptions.CultureInvariant);

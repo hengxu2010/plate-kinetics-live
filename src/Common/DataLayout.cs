@@ -1,7 +1,7 @@
 // The data folder beside the program (PlateKineticsLive-data) and what is where in it:
 //
 //   README.txt            what is where, what to back up (Chinese, then English)
-//   Experiments\          the experiment files, <yyyy-MM>\<name>.pk and .xlsx: the users' own (rename, move, delete)
+//   Experiments\          the experiment files, <yyyy-MM>\<name>.pkd and .xlsx: the users' own (rename, move, delete)
 //   System\               the program's own files (hidden; in the installed program only the service writes there):
 //     runs\               the records of the runs (<run id>.json, .bak) and pk-made.txt
 //     log\                the program's log (size-limited, older parts kept as .1 ... .4)
@@ -275,7 +275,7 @@ namespace SAAControl
             "Plate Kinetics Live \u6570\u636e\u6587\u4ef6\u5939\n" +
             "\n" +
             "\u8fd9\u4e2a\u6587\u4ef6\u5939\u91cc\u6709\u4ec0\u4e48\n" +
-            "  Experiments\\   \u5b9e\u9a8c\u6587\u4ef6\u3002\u6bcf\u4e2a\u5b9e\u9a8c\u6709\u4e00\u4e2a .pk \u6587\u4ef6\uff08\u5b8c\u6574\u7684\u5b9e\u9a8c\u8bb0\u5f55\uff0c\u53cc\u51fb\u7528 Plate Kinetics Live \u6253\u5f00\uff09\u548c\u4e00\u4e2a\u540c\u540d\u7684\n" +
+            "  Experiments\\   \u5b9e\u9a8c\u6587\u4ef6\u3002\u6bcf\u4e2a\u5b9e\u9a8c\u6709\u4e00\u4e2a .pkd \u6587\u4ef6\uff08\u5b8c\u6574\u7684\u5b9e\u9a8c\u8bb0\u5f55\uff0c\u53cc\u51fb\u7528 Plate Kinetics Live \u6253\u5f00\uff09\u548c\u4e00\u4e2a\u540c\u540d\u7684\n" +
             "                 .xlsx \u6587\u4ef6\uff08Excel \u8868\u683c\uff09\uff0c\u6309\u5b9e\u9a8c\u5f00\u59cb\u7684\u5e74\u6708\u653e\u5728\u5b50\u6587\u4ef6\u5939\u91cc\uff08\u4f8b\u5982 2026-11\uff09\u3002\n" +
             "                 \u8fd9\u4e9b\u662f\u4f60\u4eec\u81ea\u5df1\u7684\u6587\u4ef6\uff1a\u53ef\u4ee5\u6539\u540d\u3001\u5728 Experiments \u91cc\u79fb\u52a8\u3001\u5220\u9664\u3002\n" +
             "  System\\        \u7a0b\u5e8f\u81ea\u5df1\u7684\u6587\u4ef6\uff08\u9690\u85cf\uff09\uff1a\u539f\u59cb\u8bb0\u5f55\u3001\u65e5\u5fd7\u3001\u8bbe\u7f6e\u3001\u4fdd\u5b58\u8fc7\u7684\u5206\u6790\uff0c\u4ee5\u53ca\u6062\u590d\u7528\u7684\u526f\u672c\u3002\n" +
@@ -293,7 +293,7 @@ namespace SAAControl
             "Plate Kinetics Live data folder\n" +
             "\n" +
             "What is in this folder\n" +
-            "  Experiments\\   The experiment files. Each experiment has a .pk file (the complete record of the experiment; a\n" +
+            "  Experiments\\   The experiment files. Each experiment has a .pkd file (the complete record of the experiment; a\n" +
             "                 double-click opens it in Plate Kinetics Live) and an .xlsx file of the same name (an Excel\n" +
             "                 workbook), in subfolders by the month the experiment started (for example 2026-11).\n" +
             "                 These files are yours: you may rename them, move them within Experiments, or delete them.\n" +

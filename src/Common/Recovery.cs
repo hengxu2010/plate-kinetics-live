@@ -1,7 +1,7 @@
 // The repair at the start, before the watcher begins (after a power cut, a crash, or a disk that failed): every record
 // in System\runs is checked. A record that cannot be read is put aside into System\recovery\<stamp>\ (never deleted) and
 // replaced by the best there is: a save that was cut short and is complete, else its previous copy (.bak), else the
-// run's experiment file (.pk), else the instrument software's own files (BMG: Omega's database). Saves cut short whose
+// run's experiment file (.pkd), else the instrument software's own files (BMG: Omega's database). Saves cut short whose
 // record is fine are put aside too. What was done is said in the log and, for the user, in the "recovered" problem of
 // /api/state. (The experiment files themselves are checked in the background: Experiments.CheckFiles.)
 using System;
@@ -25,7 +25,7 @@ namespace SAAControl
 
         static readonly UTF8Encoding Utf8 = new UTF8Encoding(false, true);
 
-        /// <summary>Check and repair the records of layout.Runs. experiments: to find a run's .pk (null: none); rebuild: a
+        /// <summary>Check and repair the records of layout.Runs. experiments: to find a run's .pkd (null: none); rebuild: a
         /// record made from the instrument software's own files (null: none, or it returns null).</summary>
         public static Report Records(DataLayout layout, Experiments experiments, Func<string, Dictionary<string, object>> rebuild)
         {
@@ -152,7 +152,7 @@ namespace SAAControl
                     {
                         found = best;
                         how = ReferenceEquals(best, fromPk)
-                            ? ("its experiment file (.pk)", "\u5b9e\u9a8c\u6587\u4ef6\uff08.pk\uff09")                        // "\u5b9e\u9a8c\u6587\u4ef6\uff08.pk\uff09"
+                            ? ("its experiment file (.pkd)", "\u5b9e\u9a8c\u6587\u4ef6\uff08.pkd\uff09")                        // "\u5b9e\u9a8c\u6587\u4ef6\uff08.pkd\uff09"
                             : ("the instrument software's own files", "\u4eea\u5668\u8f6f\u4ef6\u81ea\u5df1\u7684\u6587\u4ef6");    // "\u4eea\u5668\u8f6f\u4ef6\u81ea\u5df1\u7684\u6587\u4ef6"
                     }
                 }

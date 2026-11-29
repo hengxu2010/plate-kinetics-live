@@ -34,7 +34,7 @@
 // Since 2.2 (Plate Kinetics Live): a record has a status (measuring, then completed, stopped or interrupted) and is
 // written only while its run is measuring and once at its end - a finished run is never written again (a run Omega's
 // readings left behind is shown, not recorded anew). Records are saved power-safely (Common\Storage.cs). Every run
-// also gets its experiment files (Common\Experiments.cs): the .pk after every completed cycle and at the end, the .xlsx
+// also gets its experiment files (Common\Experiments.cs): the .pkd after every completed cycle and at the end, the .xlsx
 // at the end, named after Omega's ID1 when one was typed (known at the end), else after the protocol.
 //
 // A record also keeps the run's experiment id, who ran it (the user logged on at its start) and, for a run that ended
@@ -386,11 +386,11 @@ namespace SAAControl.Bmg
             // since 2.2
             public string Status;               // of the run that is shown: "measuring", or its end ("completed", "stopped", "interrupted")
             public bool Sealed;                 // its record is not written (any more): it has ended, or it was not recorded live
-            public bool Final;                  // it has ended: the next write is its last (record, .pk and .xlsx)
+            public bool Final;                  // it has ended: the next write is its last (record, .pkd and .xlsx)
             public string EndedAt;
             public string Experiment;           // its name: Omega's ID1 when typed (known at the end), else the protocol
             public string Model;                // the reader's model as Omega's database names it ("" not known)
-            public long PkCycles = -1;          // complete cycles in its .pk as last written
+            public long PkCycles = -1;          // complete cycles in its .pkd as last written
             public int ParseFailures;           // reads of Readings.abs in a row that did not parse
             public string MessageZh;            // the message in Chinese, where the program has it (else the page translates)
             public double LastNews;             // (monotonic) when the test that measures last brought new data
@@ -406,7 +406,7 @@ namespace SAAControl.Bmg
         readonly bool assumeRunning;            // demonstrations with copied files: no Omega process exists
         readonly string runsDir;
         readonly double interval;
-        readonly Experiments experiments;       // the experiment files (.pk, .xlsx); null: none are written
+        readonly Experiments experiments;       // the experiment files (.pkd, .xlsx); null: none are written
         readonly History history;
         readonly object gate = new object();
         long rev;
@@ -516,7 +516,7 @@ namespace SAAControl.Bmg
             return info;
         }
 
-        /// <summary>The run that is shown has ended: its last write (record, .pk and .xlsx) with its final status. status:
+        /// <summary>The run that is shown has ended: its last write (record, .pkd and .xlsx) with its final status. status:
         /// null for completed or stopped by its cycles.</summary>
         void Finish(Instrument instrument, string status)
         {
@@ -1384,8 +1384,8 @@ namespace SAAControl.Bmg
         /// <summary>Write the record of the run that is shown, while it is measuring and once at its end (Finish) - never
         /// for a run that has ended or was not recorded live (Sealed). Saved power-safely, with the previous version as
         /// .bak. A record that cannot be written now (its file is held for a moment, the disk is full) is written at the
-        /// next look: that is no failure of reading the instrument. After a completed cycle the run's .pk is written too,
-        /// at the end its .pk and .xlsx.</summary>
+        /// next look: that is no failure of reading the instrument. After a completed cycle the run's .pkd is written too,
+        /// at the end its .pkd and .xlsx.</summary>
         void Store(Instrument instrument)
         {
             if (instrument.Sealed) return;

@@ -12,7 +12,7 @@
 // "protocolDetails", ProtocolDetails.cs); /api/experiments, /api/pk?file=, /api/open-folder?file=,
 // /api/analysis?runId= (GET, POST; a POST with "baseRev" is refused with 409 "conflict" when the saved analysis is
 // another revision now: see Experiments.SaveAnalysis), POST /api/analysis/revert|xlsx?runId=, /api/export-xlsx, /api/download?runId=&kind=
-// (the complete .pk or .xlsx: the online view's downloads), POST /api/experiments/rename|regenerate-xlsx|recycle|restore
+// (the complete .pkd or .xlsx: the online view's downloads), POST /api/experiments/rename|regenerate-xlsx|recycle|restore
 // (Experiments.cs); /api/settings (GET, POST),
 // /api/layouts (GET, POST), POST /api/layouts/delete|import-xlsx (Settings.cs); /api/health, /api/support-bundle,
 // POST /api/open, /api/pk-file?id=, /api/open-help (Support.cs); the program's own routes (BMG: /api/bmg/history,
@@ -197,7 +197,7 @@ namespace SAAControl
                 }
                 case "/api/download":
                 {
-                    // the experiment's complete .pk or .xlsx (the online view's downloads); read-only
+                    // the experiment's complete .pkd or .xlsx (the online view's downloads); read-only
                     string runId = First(query, "runId");
                     return experiments.Download(runId, First(query, "kind"), () => LiveRun(watcher, runId));
                 }
@@ -228,7 +228,7 @@ namespace SAAControl
                     var posted = Body(body);
                     string file = posted.TryGetValue("path", out object p) ? p as string : null;
                     if (string.IsNullOrWhiteSpace(file) || !file.Trim().EndsWith(PkFile.Extension, StringComparison.OrdinalIgnoreCase))
-                        throw new ApiError(400, "not a .pk file");
+                        throw new ApiError(400, "not a .pkd file");
                     string full;
                     try { full = Path.GetFullPath(file.Trim().Trim('"')); }
                     catch (Exception) { throw new ApiError(400, "not a path"); }
@@ -407,7 +407,8 @@ namespace SAAControl
                                                "function newDataset(", "function ensureWells(", "function toast(", "const { T: L" };
         // Names the shell uses when the page has them; `typeof` keeps the added line from failing on a page without one.
         static readonly string[] HookExtras = { "ensureAnalysis", "dataWells", "isDark", "resolveColor", "wellColorHex", "setOf",
-                                                "getDatasetAnalysis", "applyDatasetAnalysis", "getDatasetResults" };
+                                                "getDatasetAnalysis", "applyDatasetAnalysis", "getDatasetResults",
+                                                "openNewLayout", "editLayout", "saveLayoutBack" };
         // What the shell consists of, by URL: (file, content type).
         public static readonly Dictionary<string, KeyValuePair<string, string>> Assets = new Dictionary<string, KeyValuePair<string, string>>
         {

@@ -1,6 +1,6 @@
 // Standalone desktop runner for Plate Kinetics Analysis (and for Plate Kinetics Live when installed in Analysis-only mode).
 // Hosts web\PlateKineticsAnalysis.html directly via WebView2 virtual host mapping (https://app.platekinetics.local/...) -
-// zero local TCP port, zero Windows service, zero tray icon, instant launch, single-instance file handoff for .pk / .pkproj / data files.
+// zero local TCP port, zero Windows service, zero tray icon, instant launch, single-instance file handoff for .pkd / .pkproj / data files.
 // Pure ASCII source (Chinese texts as \u escapes).
 using System;
 using System.Collections.Generic;

@@ -333,7 +333,7 @@
 .saa-runrow:last-child { border-bottom: 0; }
 .saa-runrow > div { flex: 1; min-width: 0; display: flex; align-items: baseline; gap: 12px; flex-wrap: wrap; }
 .saa-runrow b { font-weight: 600; }
-/* the online view: an experiment's two files to download (.pk and Excel); a narrow row puts them under its name */
+/* the online view: an experiment's two files to download (.pkd and Excel); a narrow row puts them under its name */
 .saa-dl, .saa-exp-dl { flex: none; display: inline-flex; align-items: center; gap: 6px; }
 .saa-dl .btn > svg { width: 13px; height: 13px; }
 .saa-runrow:has(> .saa-dl) { flex-wrap: wrap; row-gap: 6px; }
@@ -427,37 +427,6 @@
 /* ---------- plate layouts ---------- */
 .saa-lay-intro { flex: 1 1 320px; margin: 0; line-height: 1.5; }
 .saa-next-use { color: var(--accent-strong); font-size: 12px; }
-.saa-lay-edit .saa-list-head input[type="text"] { flex: 0 1 320px; min-width: 160px; }
-.saa-lay-state { min-width: 0; }
-.saa-lay-body { display: grid; grid-template-columns: minmax(0, 1fr) 290px; gap: 18px; padding: 16px 18px 18px; align-items: start; }
-.saa-lay-plate { min-width: 0; overflow-x: auto; }
-.saa-lay-grid {
-  display: grid; grid-template-columns: 24px repeat(var(--saa-cols), minmax(34px, 1fr)); gap: 3px; min-width: 560px;
-  user-select: none; touch-action: none; outline: none; border-radius: 8px;
-}
-.saa-lay-grid[data-big="1"] { grid-template-columns: 22px repeat(var(--saa-cols), minmax(24px, 1fr)); gap: 2px; min-width: 720px; }
-.saa-lay-grid:focus-visible { box-shadow: 0 0 0 2px var(--accent-wash-2); }
-.saa-lay-head { padding: 0; border: 0; border-radius: 5px; background: transparent; color: var(--muted); font: 600 11px/1 var(--font-mono); cursor: pointer; min-height: 20px; }
-.saa-lay-head:hover { background: var(--surface-2); color: var(--ink); }
-.saa-lay-cell {
-  position: relative; display: flex; align-items: flex-end; min-width: 0; height: 38px; padding: 2px 4px 3px 7px;
-  border: 1px solid var(--hair); border-radius: 6px; background: var(--surface); box-shadow: inset 3px 0 0 var(--saa-g, transparent);
-  font-size: 10.5px; line-height: 1.2; color: var(--ink); cursor: cell;
-}
-.saa-lay-grid[data-big="1"] .saa-lay-cell { height: 22px; padding: 1px 2px 1px 5px; font-size: 8.5px; border-radius: 4px; }
-.saa-lay-cell > span { min-width: 0; width: 100%; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
-.saa-lay-cell.grouped { background: color-mix(in srgb, var(--saa-g) 13%, var(--surface)); }
-.saa-lay-cell.sel { border-color: var(--accent); box-shadow: inset 3px 0 0 var(--saa-g, transparent), 0 0 0 1.5px var(--accent); background: var(--accent-wash-2); }
-.saa-lay-side { display: flex; flex-direction: column; gap: 10px; min-width: 0; }
-.saa-lay-side .saa-field { grid-template-columns: minmax(0, 1fr); gap: 4px; margin: 0; }
-.saa-lay-side .saa-field-row > input[type="text"] { min-width: 0; }
-.saa-lay-side > .btn { align-self: flex-start; }
-.saa-lay-side h4 { margin: 6px 0 0; font-size: 12.5px; font-weight: 600; }
-.saa-lay-side p { margin: 0; line-height: 1.5; }
-.saa-lay-selected { font-size: 12.5px; color: var(--ink-2); }
-.saa-lay-legend { display: flex; flex-wrap: wrap; gap: 6px; }
-.saa-lay-chip { display: inline-flex; align-items: center; gap: 6px; padding: 2px 8px; border: 1px solid var(--hair); border-radius: 999px; font-size: 11.5px; }
-.saa-lay-chip::before { content: ""; width: 8px; height: 8px; border-radius: 2px; background: var(--saa-g); }
 
 /* ===================== Settings and About: cards ===================== */
 .saa-settings { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(440px, 100%), 1fr)); gap: 16px; align-items: start; }
@@ -502,7 +471,6 @@
   .saa-shell .topbar { height: auto; flex-wrap: wrap; padding: 8px 18px; }
   .saa-shell .top-actions { flex: 1 1 auto; flex-wrap: wrap; }
   .saa-title { flex: 1 1 220px; }
-  .saa-lay-body { grid-template-columns: minmax(0, 1fr); }
 }
 @media (max-width: 1000px) {
   .saa-shell { grid-template-columns: minmax(0, 1fr); }

@@ -1,6 +1,6 @@
 // "<program>.exe --uninstall [/S]": removes an installed Plate Kinetics Live program, that is its service, its tray (the
 // "--tray" helper every signed-in user runs, and its start at sign-in), its shortcuts, its entry in Windows' list of apps,
-// its .pk file type and the files its installer put in place (with the copies of them an update renamed aside,
+// its .pkd file type and the files its installer put in place (with the copies of them an update renamed aside,
 // <file>.replaced-N), and nothing else. The data folder PlateKineticsLive-data beside the program (experiments, run
 // records, log, the windows' profiles) stays where it is, as does every file the installer did not put there (the old
 // program renamed to <name>-python-old.exe, the user's files kept as <file>.old, older builds, pages dropped beside the
@@ -172,11 +172,11 @@ namespace SAAControl
                     .Select(d => Path.Combine(dir, d)).ToList();
                 foreach (string folder in folders) InstallShared.TryRemoveEmptyFolder(folder);
 
-                // 3. the entry in Windows' list of apps and the .pk / .pkproj file types, when they are this installation's
+                // 3. the entry in Windows' list of apps and the .pkd / .pkproj file types, when they are this installation's
                 bool entry = InstallShared.RemoveEntry(appName, dir, exe);
                 bool fileType = false;
                 try { fileType = InstallShared.UnregisterPk(appName, exe); }
-                catch (Exception error) { InstallShared.Log(appName, "uninstall: the .pk file type stays (" + error.Message + ")"); }
+                catch (Exception error) { InstallShared.Log(appName, "uninstall: the .pkd file type stays (" + error.Message + ")"); }
                 try { InstallShared.UnregisterPkProj(appName, exe); }
                 catch (Exception) { }
                 string modeMarker = Path.Combine(dir, "analysis-only.mode");
@@ -190,7 +190,7 @@ namespace SAAControl
 
                 bool hasData = Directory.Exists(data);
                 InstallShared.Log(appName, "uninstall ok: " + dir + " (" + (removed + 1) + " files, " + shortcuts + " shortcuts, entry " +
-                                           (entry ? "removed" : "not there") + ", .pk file type " + (fileType ? "removed" : "not there") +
+                                           (entry ? "removed" : "not there") + ", .pkd file type " + (fileType ? "removed" : "not there") +
                                            ", tray start at sign-in " + (runEntry ? "removed" : "not there") + ", " + traysEnded + " trays ended" +
                                            (later.Count > 1 ? ", " + (later.Count - 1) + " files removed after exit" : "") +
                                            (hasData ? "; the data folder stays: " + data : "") + ")");
@@ -272,7 +272,7 @@ namespace SAAControl
     }
 
     /// <summary>What the installer and the uninstaller agree on: names, the list of installed files, the entry in
-    /// Windows' list of apps, shortcuts, the .pk file type, the log.</summary>
+    /// Windows' list of apps, shortcuts, the .pkd file type, the log.</summary>
     static class InstallShared
     {
         public const string Publisher = "hx_mao";
@@ -349,7 +349,7 @@ namespace SAAControl
         public static string ExperimentsShortcut(string displayName) =>
             Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.CommonPrograms), displayName + " Experiments.lnk");
 
-        /// <summary>The folder in the data folder that holds the experiment files (.pk, .xlsx): the only one people browse.</summary>
+        /// <summary>The folder in the data folder that holds the experiment files (.pkd, .xlsx): the only one people browse.</summary>
         public const string ExperimentsFolder = "Experiments";
         /// <summary>The folder in the data folder that holds what the program keeps for itself (hidden).</summary>
         public const string SystemFolder = "System";
@@ -577,23 +577,23 @@ namespace SAAControl
             return exe > 0 ? image.Substring(0, exe + 4) : image;
         }
 
-        // ---- the .pk experiment files: a file type for the whole machine (HKLM\Software\Classes) ----
+        // ---- the .pkd experiment files: a file type for the whole machine (HKLM\Software\Classes) ----
 
-        public const string PkExtension = ".pk";
+        public const string PkExtension = ".pkd";
         public const string PkProjExtension = ".pkproj";
         const string PkContentType = "application/vnd.plate-kinetics.experiment+zip";
         const string PkProjContentType = "application/vnd.plate-kinetics.project+json";
         static readonly string[] OurPkTypes = { PkProgId("PlateKineticsLive"), PkProgId("PlateKineticsLive-Archimed"), PkProgId("PlateKineticsAnalysis") };
         static readonly string[] OurPkProjTypes = { PkProjProgId("PlateKineticsAnalysis"), PkProjProgId("PlateKineticsLive"), PkProjProgId("PlateKineticsLive-Archimed") };
 
-        /// <summary>The program's file type for .pk files.</summary>
+        /// <summary>The program's file type for .pkd files.</summary>
         public static string PkProgId(string name) => name + ".Experiment.1";
 
         /// <summary>The program's file type for .pkproj project files.</summary>
         public static string PkProjProgId(string name) => name + ".Project.1";
 
-        /// <summary>Makes double-clicking a .pk file open it in the program ("exe" --open "file"): the program's own file
-        /// type, listed among the programs that open .pk; .pk itself goes to it unless another product has it (the two
+        /// <summary>Makes double-clicking a .pkd file open it in the program ("exe" --open "file"): the program's own file
+        /// type, listed among the programs that open .pkd; .pkd itself goes to it unless another product has it (the two
         /// Plate Kinetics Live programs hand it to the one installed last). classes: HKLM\Software\Classes (tests give
         /// another key).</summary>
         public static void RegisterPk(string name, string exe, RegistryKey classes = null)
@@ -603,8 +603,9 @@ namespace SAAControl
             {
                 RegistryKey root = classes ?? own;
                 string progId = PkProgId(name);
-                // "plate kinetics experiment" in Chinese, then in English
-                string typeName = "\u5b54\u677f\u52a8\u529b\u5b66\u5b9e\u9a8c / Plate Kinetics experiment";
+                DropOldExtension(root);
+                // "plate kinetics file" in Chinese, then in English (an experiment or a project: both are .pkd)
+                string typeName = "\u5b54\u677f\u52a8\u529b\u5b66\u6587\u4ef6 / Plate Kinetics file";
                 using (RegistryKey type = root.CreateSubKey(progId))
                 {
                     type.SetValue("", typeName);
@@ -628,7 +629,7 @@ namespace SAAControl
         }
 
         /// <summary>Removes what RegisterPk made for this program, when its command starts this exe: its file type and
-        /// its place among the programs that open .pk; .pk itself goes to the other Plate Kinetics Live program when that
+        /// its place among the programs that open .pkd; .pkd itself goes to the other Plate Kinetics Live program when that
         /// one is registered, else it is left without a program. True when anything was removed.</summary>
         public static bool UnregisterPk(string name, string exe, RegistryKey classes = null)
         {
@@ -662,7 +663,7 @@ namespace SAAControl
                             }
                         }
                     }
-                // nothing left of .pk (no values, at most an empty OpenWithProgids): the key goes
+                // nothing left of .pkd (no values, at most an empty OpenWithProgids): the key goes
                 bool empty = false;
                 using (RegistryKey extension = root.OpenSubKey(PkExtension))
                     if (extension != null && extension.ValueCount == 0)
@@ -674,9 +675,41 @@ namespace SAAControl
                                 empty = with == null || (with.ValueCount == 0 && with.SubKeyCount == 0);
                     }
                 if (empty) root.DeleteSubKeyTree(PkExtension, false);
+                DropOldExtension(root);
             }
             AssociationsChanged();
             return true;
+        }
+
+        /// <summary>The extension of the experiment files up to 2026-11 (2.10 and before; 3.20 of the analysis program
+        /// and later write .pkd and do not open .pk - the programs rename their own .pk files once, Experiments.cs): what
+        /// those versions registered for it goes (ours only: the extension keeps another product's type).</summary>
+        public const string OldPkExtension = ".pk";
+
+        static void DropOldExtension(RegistryKey root)
+        {
+            using (RegistryKey extension = root.OpenSubKey(OldPkExtension, true))
+            {
+                if (extension == null) return;
+                using (RegistryKey with = extension.OpenSubKey("OpenWithProgids", true))
+                    if (with != null) foreach (string ours in OurPkTypes) with.DeleteValue(ours, false);
+                if (OurPkTypes.Contains(extension.GetValue("") as string ?? "", StringComparer.OrdinalIgnoreCase))
+                {
+                    extension.DeleteValue("", false);
+                    if (string.Equals(extension.GetValue("Content Type") as string, PkContentType, StringComparison.OrdinalIgnoreCase))
+                        extension.DeleteValue("Content Type", false);
+                }
+            }
+            bool empty;
+            using (RegistryKey extension = root.OpenSubKey(OldPkExtension))
+            {
+                if (extension == null) return;
+                empty = extension.ValueCount == 0 && extension.GetSubKeyNames().All(s => s.Equals("OpenWithProgids", StringComparison.OrdinalIgnoreCase));
+                if (empty && extension.SubKeyCount > 0)
+                    using (RegistryKey with = extension.OpenSubKey("OpenWithProgids"))
+                        empty = with == null || (with.ValueCount == 0 && with.SubKeyCount == 0);
+            }
+            if (empty) root.DeleteSubKeyTree(OldPkExtension, false);
         }
 
         /// <summary>Register .pkproj project files so double-clicking opens them in the app.</summary>

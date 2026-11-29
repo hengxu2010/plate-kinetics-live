@@ -23,6 +23,8 @@ namespace SAAControl
 
         readonly object gate = new object();
         readonly HashSet<string> paths = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+        // project .pkd files among them: a .pkd is a project or an experiment, which its name does not tell (GrantProject)
+        readonly HashSet<string> projects = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
 
         /// <summary>The full path as it is compared; "" for what is no path (empty, characters a path cannot have).</summary>
         public static string Full(string path)
@@ -52,6 +54,15 @@ namespace SAAControl
             lock (gate) paths.Add(full);
         }
 
+        /// <summary>A project .pkd the window handed out (it opened it as a project, or the user chose it in a "Save as"
+        /// dialog of the window for a project): Save may write it. An experiment .pkd is handed out with Grant only.</summary>
+        public void GrantProject(string path)
+        {
+            string full = Full(path);
+            if (full.Length == 0) return;
+            lock (gate) { paths.Add(full); projects.Add(full); }
+        }
+
         public bool Granted(string path)
         {
             string full = Full(path);
@@ -60,7 +71,13 @@ namespace SAAControl
         }
 
         /// <summary>"Save" may write there without a dialog: a project file this window handed out.</summary>
-        public bool MayWrite(string path) => Granted(path) && IsProjectFile(path);
+        public bool MayWrite(string path)
+        {
+            if (!Granted(path)) return false;
+            if (IsProjectFile(path)) return true;
+            string full = Full(path);
+            lock (gate) return projects.Contains(full);
+        }
 
         /// <summary>One of the paths of a list the window keeps itself (its recent files).</summary>
         public static bool InList(string path, IEnumerable<string> list)

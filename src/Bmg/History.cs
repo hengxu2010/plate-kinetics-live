@@ -1,7 +1,7 @@
 // "All BMG experiments": every run in Omega's own databases - MeasurementData.abs of every Omega installation and of
 // each of its users' data folders (OmegaLive.Databases) - for the page's list, searchable there by name, date and
 // instrument. A run can be shown in the page (GET /api/bmg/run?key=) or saved as experiment files (POST
-// /api/bmg/save?key=: its .pk and .xlsx in Experiments). Only read; Omega's files are never written.
+// /api/bmg/save?key=: its .pkd and .xlsx in Experiments). Only read; Omega's files are never written.
 //
 // Verified with Omega 6.20 and 6.40 (plate-mode kinetics, 96/384 wells); runs of other versions and modes are listed and
 // can be opened, but are not guaranteed to be read right.

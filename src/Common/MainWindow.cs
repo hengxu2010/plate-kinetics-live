@@ -9,14 +9,14 @@
 //   page -> window   {cmd: "openFolder", file}       Explorer on the Experiments folder ("Open data folder"), or on the
 //                                                    folder of one of its files with the file selected ("Show in folder";
 //                                                    file relative to Experiments, '/' between folders)
-//                    {cmd: "recycle", file}          the .pk (and its .xlsx) to the Recycle Bin; answered {cmd: "recycled",
+//                    {cmd: "recycle", file}          the .pkd (and its .xlsx) to the Recycle Bin; answered {cmd: "recycled",
 //                                                    file, ok, error}
 //                    {cmd: "currentExperiment", file} the experiment the page shows (file relative to Experiments, "" for
 //                                                    none): every download's "Save as" dialog opens in its folder
-//                    {cmd: "saveAnalysisTo", path, analysis}  a .pk opened from outside Experiments: the window writes the
+//                    {cmd: "saveAnalysisTo", path, analysis}  a .pkd opened from outside Experiments: the window writes the
 //                                                    analysis into it; answered {cmd: "analysisSaved", path, ok, savedAt, error}
 //                    {cmd: "help", lang}             the manual
-//   window -> page   {cmd: "openRun", name, run, path, analysis, info}  an experiment file (.pk) was opened (a double-click
+//   window -> page   {cmd: "openRun", name, run, path, analysis, info}  an experiment file (.pkd) was opened (a double-click
 //                                                    on it): its run as GET /api/run gives one, its saved analysis (or null)
 //                    {cmd: "focus"}                  the window was brought to the front by a second start
 // Before the page's own script runs, window.PKHost = {window: true, user, pc, edition, recordsHere} tells the page where
@@ -176,19 +176,19 @@ namespace SAAControl
 
         static WebView2 NewView() => new WebView2 { Dock = DockStyle.Fill, DefaultBackgroundColor = Color.White };
 
-        /// <summary>Show experiment files (.pk) or project files (.pkproj) in the page, once it is there.</summary>
+        /// <summary>Show experiment files (.pkd) or project files (.pkproj) in the page, once it is there.</summary>
         public void Open(IEnumerable<string> files)
         {
             foreach (string file in files ?? Enumerable.Empty<string>())
             {
                 if (string.IsNullOrWhiteSpace(file)) continue;
-                if (file.EndsWith(PkFile.Extension, StringComparison.OrdinalIgnoreCase) && !Standalone) toOpen.Add(file);
+                if (file.EndsWith(PkFile.Extension, StringComparison.OrdinalIgnoreCase) && !Standalone && !PkFile.IsProject(file)) toOpen.Add(file);
                 else toOpenLocal.Add(file);
             }
             if ((toOpen.Count > 0 || toOpenLocal.Count > 0) && pageReady && IsHandleCreated) opening.Start();
         }
 
-        /// <summary>Open local files or folders (.pk, .pkproj, .json, .xlsx, .csv, .txt, .qps, .ruc) in standalone mode.</summary>
+        /// <summary>Open local files or folders (.pkd, .pkproj, .json, .xlsx, .csv, .txt, .qps, .ruc) in standalone mode.</summary>
         public void OpenLocalPaths(IEnumerable<string> paths)
         {
             foreach (string p in paths ?? Enumerable.Empty<string>())
@@ -249,12 +249,12 @@ namespace SAAControl
             catch (Exception error) { Log.Warning("Explorer could not be opened (" + error.Message + ")"); }
         }
 
-        /// <summary>An experiment of Experiments (its .pk and .xlsx, with their .bak) to the Recycle Bin.</summary>
+        /// <summary>An experiment of Experiments (its .pkd and .xlsx, with their .bak) to the Recycle Bin.</summary>
         void Recycle(string file)
         {
             string full = Experiments.ResolveIn(ExperimentsFolder, file ?? "");
             string error = null;
-            if (full == null || !full.EndsWith(PkFile.Extension, StringComparison.OrdinalIgnoreCase)) error = "not a .pk file in the Experiments folder";
+            if (full == null || !full.EndsWith(PkFile.Extension, StringComparison.OrdinalIgnoreCase)) error = "not a .pkd file in the Experiments folder";
             else if (!File.Exists(full)) error = "the file is not there";
             else
             {
@@ -265,7 +265,7 @@ namespace SAAControl
             Post(new Dictionary<string, object> { ["cmd"] = "recycled", ["file"] = file, ["ok"] = error == null, ["error"] = error });
         }
 
-        /// <summary>The analysis into a .pk that lies outside Experiments (opened from a stick, a share, an e-mail): the
+        /// <summary>The analysis into a .pkd that lies outside Experiments (opened from a stick, a share, an e-mail): the
         /// window, as the user, writes it (raw data copied byte for byte). One in Experiments is the program's to write
         /// (POST /api/analysis), so that its copy in System stays the same.</summary>
         void SaveAnalysisTo(string path, Dictionary<string, object> analysis)
@@ -278,7 +278,7 @@ namespace SAAControl
                 {
                     string full = Path.GetFullPath(path);
                     string inside = string.IsNullOrEmpty(ExperimentsFolder) ? null : Path.GetFullPath(ExperimentsFolder).TrimEnd('\\') + "\\";
-                    if (!full.EndsWith(PkFile.Extension, StringComparison.OrdinalIgnoreCase) || !File.Exists(full)) error = "not a .pk file";
+                    if (!full.EndsWith(PkFile.Extension, StringComparison.OrdinalIgnoreCase) || !File.Exists(full)) error = "not a .pkd file";
                     else if (inside != null && full.StartsWith(inside, StringComparison.OrdinalIgnoreCase)) error = "inside the Experiments folder: saved by the program (POST /api/analysis)";
                     else
                     {
@@ -296,6 +296,53 @@ namespace SAAControl
                 Log.Warning("the analysis could not be saved into " + path + " (" + failure.Message + ")");
             }
             Post(new Dictionary<string, object> { ["cmd"] = "analysisSaved", ["path"] = path, ["ok"] = error == null, ["savedAt"] = savedAt, ["error"] = error });
+        }
+
+        /// <summary>"Save as" of an experiment (the page: a workspace that is one experiment): asks where, and writes the
+        /// experiment file at source there with the page's analysis - raw data copied byte for byte, as SaveAnalysisTo
+        /// does it; never into the Experiments folder (the program's to write). Answered {cmd: "analysisSaved", path,
+        /// name, ok, savedAt, cancelled, error}.</summary>
+        void SaveExperimentAs(string source, string suggestedName, Dictionary<string, object> analysis)
+        {
+            string error = null, savedAt = null, target = null;
+            try
+            {
+                if (string.IsNullOrWhiteSpace(source) || analysis == null || !File.Exists(source)) throw new InvalidOperationException("no experiment file or no analysis");
+                string from = Path.GetFullPath(source);
+                string name = "experiment.pkd";
+                try { if (!string.IsNullOrWhiteSpace(suggestedName)) name = Path.GetFileName(suggestedName); } catch (Exception) { }
+                using (var dlg = new SaveFileDialog
+                {
+                    FileName = name, OverwritePrompt = true, AddExtension = true, DefaultExt = "pk", RestoreDirectory = true,
+                    Filter = "Plate Kinetics file (*.pkd)|*.pkd",
+                })
+                {
+                    if (lastExportFolder != null && Directory.Exists(lastExportFolder)) dlg.InitialDirectory = lastExportFolder;
+                    else { try { dlg.InitialDirectory = Path.GetDirectoryName(from); } catch (Exception) { } }
+                    if (dlg.ShowDialog(this) != DialogResult.OK)
+                    {
+                        Post(new Dictionary<string, object> { ["cmd"] = "analysisSaved", ["ok"] = false, ["cancelled"] = true, ["path"] = source });
+                        return;
+                    }
+                    target = Path.GetFullPath(dlg.FileName);
+                }
+                string inside = string.IsNullOrEmpty(ExperimentsFolder) ? null : Path.GetFullPath(ExperimentsFolder).TrimEnd('\\') + "\\";
+                if (inside != null && target.StartsWith(inside, StringComparison.OrdinalIgnoreCase)) throw new InvalidOperationException("inside the Experiments folder: that is the program's to write");
+                var read = PkFile.ReadFile(from, true, false, true);
+                var kept = Experiments.Normalized(analysis, Session.UserOnMachine(Session.ThisUser()));
+                SafeFile.Write(target, PkFile.WithAnalysis(read, kept), PkFile.Validate, keepBackup: File.Exists(target), hideBackup: true);
+                savedAt = kept["savedAt"] as string;
+                lastExportFolder = Path.GetDirectoryName(target);
+                RememberRecent(target);
+                Log.Info("the experiment " + from + " was saved with its analysis as " + target);
+            }
+            catch (Exception failure)
+            {
+                error = failure is NewerFormatException newer ? newer.Message : failure.Message;
+                Log.Warning("the experiment could not be saved as a new file (" + failure.Message + ")");
+            }
+            Post(new Dictionary<string, object> { ["cmd"] = "analysisSaved", ["path"] = target ?? source, ["name"] = target != null ? Path.GetFileName(target) : null,
+                ["ok"] = error == null, ["savedAt"] = savedAt, ["error"] = error });
         }
 
         /// <summary>A message of the page (only of the program's own page).</summary>
@@ -357,7 +404,14 @@ namespace SAAControl
                         Post(new Dictionary<string, object> { ["cmd"] = "recentFiles", ["items"] = new List<object>() });
                         break;
                     case "saveProjectFile":
-                        BeginInvoke(new Action(() => SaveProjectFile(Field("path"), Field("suggestedName"), Field("text"))));
+                        BeginInvoke(new Action(() => SaveProjectFile(Field("path"), Field("suggestedName"), Field("text"), Field("base64"))));
+                        break;
+                    case "saveExperimentAs":
+                        {
+                            var analysis = message.TryGetValue("analysis", out object an) ? an as Dictionary<string, object> : null;
+                            string source = Field("source"), suggested = Field("suggestedName");
+                            BeginInvoke(new Action(() => SaveExperimentAs(source, suggested, analysis)));
+                        }
                         break;
                     case "autosaveWrite":
                         autosave.Write(Field("json"));     // (the whole project: written in the background)
@@ -617,7 +671,7 @@ namespace SAAControl
 
         static readonly HashSet<string> SupportedDataExts = new HashSet<string>(StringComparer.OrdinalIgnoreCase)
         {
-            ".pk", ".pkproj", ".pka", ".json", ".xlsx", ".xls", ".csv", ".tsv", ".txt", ".qps", ".qpsx", ".pcrd", ".ruc"
+            ".pkd", ".pkproj", ".pka", ".json", ".xlsx", ".xls", ".csv", ".tsv", ".txt", ".qps", ".qpsx", ".pcrd", ".ruc"
         };
 
         string RecentFilePath => Path.Combine(userDir, "recent.json");
@@ -995,7 +1049,7 @@ namespace SAAControl
             using (var dlg = new OpenFileDialog
             {
                 Multiselect = false, RestoreDirectory = true,
-                Filter = "Plate Kinetics (*.pkproj;*.pka;*.json;*.pk)|*.pkproj;*.pka;*.json;*.pk|All files (*.*)|*.*",
+                Filter = "Plate Kinetics (*.pkproj;*.pka;*.json;*.pkd)|*.pkproj;*.pka;*.json;*.pkd|All files (*.*)|*.*",
             })
             {
                 if (dlg.ShowDialog(this) == DialogResult.OK && !string.IsNullOrEmpty(dlg.FileName))
@@ -1008,12 +1062,20 @@ namespace SAAControl
             using (var dlg = new OpenFileDialog
             {
                 Multiselect = true, RestoreDirectory = true,
-                Filter = "Kinetic data (*.xlsx;*.xls;*.csv;*.tsv;*.txt;*.pk;*.qps;*.qpsx;*.pcrd;*.ruc)|*.xlsx;*.xls;*.csv;*.tsv;*.txt;*.pk;*.qps;*.qpsx;*.pcrd;*.ruc|All files (*.*)|*.*",
+                Filter = "Kinetic data (*.xlsx;*.xls;*.csv;*.tsv;*.txt;*.pkd;*.qps;*.qpsx;*.pcrd;*.ruc)|*.xlsx;*.xls;*.csv;*.tsv;*.txt;*.pkd;*.qps;*.qpsx;*.pcrd;*.ruc|All files (*.*)|*.*",
             })
             {
                 if (dlg.ShowDialog(this) == DialogResult.OK && dlg.FileNames.Length > 0)
                     SendLocalPaths(dlg.FileNames);
             }
+        }
+
+        /// <summary>The project of a project .pkd; null for an experiment, and for a file that is no zip (its reading as an
+        /// experiment then says what is wrong).</summary>
+        static string ProjectTextOrNull(string path)
+        {
+            try { return PkFile.ProjectText(path); }
+            catch (Exception) { return null; }
         }
 
         void SendLocalPaths(IEnumerable<string> rawPaths)
@@ -1044,7 +1106,23 @@ namespace SAAControl
                 {
                     string ext = Path.GetExtension(full).ToLowerInvariant();
                     string name = Path.GetFileName(full);
-                    if (ext == ".pk")
+                    if (ext == InstallShared.OldPkExtension)
+                    {
+                        // a file of before (.pk): not opened - the page says to rename it .pkd (only the name changes)
+                        batch.Add(new Dictionary<string, object> { ["kind"] = "oldpk", ["name"] = name, ["path"] = full });
+                        continue;
+                    }
+                    string project = ext == ".pkd" ? ProjectTextOrNull(full) : null;
+                    if (project != null)
+                    {
+                        // a project .pkd: the page opens it as a project, and Save may write it back
+                        batch.Add(new Dictionary<string, object>
+                        {
+                            ["kind"] = "project", ["name"] = name, ["path"] = full, ["text"] = project,
+                        });
+                        grants.GrantProject(full);
+                    }
+                    else if (ext == ".pkd")
                     {
                         var read = PkFile.ReadFile(full, true, true);
                         batch.Add(new Dictionary<string, object>
@@ -1085,9 +1163,12 @@ namespace SAAControl
         /// <summary>"Save" of the project. Written without a dialog only into a project file (.pkproj, .pka, .json) this
         /// window handed out itself - one it opened for the page, or one a "Save as" dialog of it returned; for any other
         /// path, as for none, the user chooses the place.</summary>
-        void SaveProjectFile(string existingPath, string suggestedName, string text)
+        void SaveProjectFile(string existingPath, string suggestedName, string text, string base64 = null)
         {
-            if (text == null) return;
+            byte[] bytes;
+            try { bytes = base64 != null ? Convert.FromBase64String(base64) : text != null ? new System.Text.UTF8Encoding(false).GetBytes(text) : null; }
+            catch (FormatException) { bytes = null; }
+            if (bytes == null) return;
             try
             {
                 string target = grants.MayWrite(existingPath) ? HostGrants.Full(existingPath) : null;
@@ -1095,13 +1176,13 @@ namespace SAAControl
                 {
                     if (!string.IsNullOrWhiteSpace(existingPath))
                         Log.Warning("the page asked to save into a file this window did not hand out: the place is asked for");
-                    string name = "project.pkproj";
+                    string name = "project.pkd";
                     try { if (!string.IsNullOrWhiteSpace(suggestedName)) name = Path.GetFileName(suggestedName); } catch (Exception) { }
                     using (var dlg = new SaveFileDialog
                     {
                         FileName = name,
-                        OverwritePrompt = true, AddExtension = true, DefaultExt = "pkproj", RestoreDirectory = true,
-                        Filter = "Plate Kinetics project (*.pkproj;*.json)|*.pkproj;*.json|All files (*.*)|*.*",
+                        OverwritePrompt = true, AddExtension = true, DefaultExt = "pk", RestoreDirectory = true,
+                        Filter = "Plate Kinetics file (*.pkd)|*.pkd|All files (*.*)|*.*",
                     })
                     {
                         if (lastExportFolder != null && Directory.Exists(lastExportFolder)) dlg.InitialDirectory = lastExportFolder;
@@ -1111,12 +1192,20 @@ namespace SAAControl
                             return;
                         }
                         target = dlg.FileName;
-                        grants.Grant(target);      // the user chose it: the next "Save" writes there
                     }
                 }
                 string full = Path.GetFullPath(target);
+                // an experiment file holds measured data: a project never takes its place
+                if (File.Exists(full) && PkFile.IsExperiment(full))
+                {
+                    Post(new Dictionary<string, object> { ["cmd"] = "projectSaved", ["ok"] = false,
+                        ["error"] = "\u8fd9\u662f\u5b9e\u9a8c\u6587\u4ef6\uff08\u539f\u59cb\u6570\u636e\uff09\uff0c\u4e0d\u80fd\u7528\u9879\u76ee\u8986\u76d6\u5b83\uff0c\u8bf7\u6362\u4e00\u4e2a\u540d\u5b57 / "
+                                    + "That is an experiment file (measured data): a project cannot replace it - choose another name" });
+                    return;
+                }
+                grants.GrantProject(full);       // the user chose it (or it was handed out as a project): the next "Save" writes there
                 string tmp = full + ".tmp-" + Guid.NewGuid().ToString("N").Substring(0, 6);
-                File.WriteAllText(tmp, text, new System.Text.UTF8Encoding(false));
+                File.WriteAllBytes(tmp, bytes);
                 if (File.Exists(full)) File.Replace(tmp, full, null);
                 else File.Move(tmp, full);
                 lastExportFolder = Path.GetDirectoryName(full);

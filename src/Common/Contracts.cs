@@ -27,7 +27,7 @@ namespace SAAControl
         /// <summary>Python: watcher.recorded() (GET /api/runs).</summary>
         object Recorded();
 
-        /// <summary>The program's experiment files (data folder\Experiments: .pk and .xlsx of every run); null: none.</summary>
+        /// <summary>The program's experiment files (data folder\Experiments: .pkd and .xlsx of every run); null: none.</summary>
         Experiments Experiments { get; }
 
         /// <summary>The program's own routes (BMG: /api/bmg/history, /api/bmg/run, /api/bmg/save). method: "GET" or

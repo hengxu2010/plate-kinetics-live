@@ -1,4 +1,4 @@
-// The experiment file ".pk", format "plate-kinetics-live/1": a plain zip (any zip program opens it) with
+// The experiment file ".pkd", format "plate-kinetics-live/1": a plain zip (any zip program opens it) with
 //   README.txt     one page on what the file is (Chinese, then English; UTF-8 with a byte order mark, Windows line ends)
 //   info.json      {"format", "program", "version", "experimentId", "runId", "name",
 //                   "instrument": {"model", "serial", "software", "softwareVersion"}, "startedAt", "endedAt" (ISO 8601 with
@@ -38,7 +38,7 @@ namespace SAAControl
         public const string Format = FormatPrefix + "1";
         public const string AnalysisPrefix = "plate-kinetics-live-analysis/";
         public const string AnalysisFormat = AnalysisPrefix + "1";
-        public const string Extension = ".pk";
+        public const string Extension = ".pkd";
         public const string ReadmeEntry = "README.txt", InfoEntry = "info.json", RunEntry = "run.json", AnalysisEntry = "analysis.json";
         const long MaxEntry = 512L << 20;            // an entry beyond this is not one of ours
         static readonly UTF8Encoding Utf8 = new UTF8Encoding(false, true);
@@ -47,7 +47,7 @@ namespace SAAControl
         // "This file was made by a newer version of Plate Kinetics Live - please update the program first."
         public const string NewerTextZh = "\u6b64\u6587\u4ef6\u7531\u66f4\u65b0\u7248\u672c\u7684 Plate Kinetics Live \u751f\u6210\uff0c\u8bf7\u5148\u66f4\u65b0\u7a0b\u5e8f\u3002";
 
-        /// <summary>What a .pk holds. RunBytes and AnalysisBytes are the entries' bytes as stored (a rewrite copies them).</summary>
+        /// <summary>What a .pkd holds. RunBytes and AnalysisBytes are the entries' bytes as stored (a rewrite copies them).</summary>
         public sealed class Contents
         {
             public Dictionary<string, object> Info;
@@ -65,7 +65,7 @@ namespace SAAControl
 
         // ---- writing
 
-        /// <summary>The bytes of a .pk: README.txt, info.json, run.json (its bytes as given), analysis.json (when given),
+        /// <summary>The bytes of a .pkd: README.txt, info.json, run.json (its bytes as given), analysis.json (when given),
         /// then the other entries.</summary>
         public static byte[] Build(Dictionary<string, object> info, byte[] runBytes, byte[] analysisBytes = null,
                                    IEnumerable<KeyValuePair<string, byte[]>> others = null)
@@ -85,7 +85,7 @@ namespace SAAControl
             }
         }
 
-        /// <summary>A .pk of a run (its info.json with runSha256 set from the run).</summary>
+        /// <summary>A .pkd of a run (its info.json with runSha256 set from the run).</summary>
         public static byte[] Build(Dictionary<string, object> info, object run)
         {
             byte[] runBytes = RunBytes(run);
@@ -94,6 +94,45 @@ namespace SAAControl
         }
 
         static bool Known(string name) => name == ReadmeEntry || name == InfoEntry || name == RunEntry || name == AnalysisEntry;
+
+        // ---- a project .pkd (Plate Kinetics Analysis 3.20 on): README.txt and project.json, the page's project file
+
+        public const string ProjectEntry = "project.json";
+
+        /// <summary>The project of a project .pkd (its project.json, as text); null for a .pkd that is no project (an
+        /// experiment). Throws when the file is no zip or cannot be read.</summary>
+        public static string ProjectText(string path)
+        {
+            using (var stream = new FileStream(path, FileMode.Open, FileAccess.Read, FileShare.ReadWrite | FileShare.Delete, 1 << 16))
+            using (var zip = new ZipArchive(stream, ZipArchiveMode.Read, false))
+            {
+                ZipArchiveEntry entry = zip.GetEntry(ProjectEntry);
+                if (entry == null) return null;
+                if (entry.Length > 1L << 30) throw new InvalidDataException("project.json is too large");
+                using (Stream s = entry.Open())
+                using (var reader = new StreamReader(s, Utf8)) return reader.ReadToEnd();
+            }
+        }
+
+        /// <summary>Whether the file is a project .pkd (false for an experiment, for no zip, for a file that cannot be read).</summary>
+        public static bool IsProject(string path)
+        {
+            try { return ProjectText(path) != null; }
+            catch (Exception) { return false; }
+        }
+
+        /// <summary>Whether the file is an experiment .pkd: a zip with run.json (false for anything else, also for a file
+        /// that cannot be read).</summary>
+        public static bool IsExperiment(string path)
+        {
+            try
+            {
+                using (var stream = new FileStream(path, FileMode.Open, FileAccess.Read, FileShare.ReadWrite | FileShare.Delete, 1 << 16))
+                using (var zip = new ZipArchive(stream, ZipArchiveMode.Read, false))
+                    return zip.GetEntry(RunEntry) != null;
+            }
+            catch (Exception) { return false; }
+        }
 
         static void Add(ZipArchive zip, string name, byte[] bytes)
         {
@@ -123,7 +162,7 @@ namespace SAAControl
         public static byte[] ReadmeBytes() => new UTF8Encoding(true).GetPreamble().Concat(Encoding.UTF8.GetBytes(ReadmeText.Replace("\n", "\r\n"))).ToArray();
 
         public const string ReadmeText =
-            "Plate Kinetics Live \u5b9e\u9a8c\u6587\u4ef6\uff08.pk\uff09\n" +
+            "Plate Kinetics Live \u5b9e\u9a8c\u6587\u4ef6\uff08.pkd\uff09\n" +
             "\n" +
             "\u8fd9\u662f\u4e00\u4e2a\u666e\u901a\u7684 zip \u538b\u7f29\u5305\uff0c\u4efb\u4f55\u89e3\u538b\u8f6f\u4ef6\u90fd\u80fd\u6253\u5f00\u3002\u53cc\u51fb\u4f1a\u7528 Plate Kinetics Live \u6253\u5f00\u3002\n" +
             "  info.json      \u5b9e\u9a8c\u4fe1\u606f\uff1a\u540d\u79f0\u3001\u4eea\u5668\u3001\u5f00\u59cb\u548c\u7ed3\u675f\u65f6\u95f4\u3001\u72b6\u6001\u3001\u8f6e\u6570\u3001\u6821\u9a8c\u7801\n" +
@@ -135,7 +174,7 @@ namespace SAAControl
             "\u683c\u5f0f\uff1aplate-kinetics-live/1\n" +
             "\n" +
             "\n" +
-            "Plate Kinetics Live experiment file (.pk)\n" +
+            "Plate Kinetics Live experiment file (.pkd)\n" +
             "\n" +
             "This is an ordinary zip archive: any zip program opens it. A double-click opens it in Plate Kinetics Live.\n" +
             "  info.json      About the experiment: name, instrument, start and end, status, cycles, checksum\n" +
@@ -150,7 +189,7 @@ namespace SAAControl
 
         // ---- reading
 
-        /// <summary>Throws when the bytes are not a complete .pk of a format this program reads: every entry readable,
+        /// <summary>Throws when the bytes are not a complete .pkd of a format this program reads: every entry readable,
         /// info.json and run.json JSON objects, run.json's hash the one in info.json.</summary>
         public static void Validate(byte[] bytes)
         {
@@ -170,7 +209,7 @@ namespace SAAControl
                 throw new InvalidDataException("run.json does not have the checksum in info.json: the raw data were changed");
         }
 
-        /// <summary>A .pk's entries. Throws InvalidDataException (not a zip, not one of ours, an entry missing),
+        /// <summary>A .pkd's entries. Throws InvalidDataException (not a zip, not one of ours, an entry missing),
         /// NewerFormatException (a newer format), FormatException (JSON), or the file's IOException.</summary>
         public static Contents ReadFile(string path, bool withRun, bool withAnalysis = false, bool all = false)
         {
@@ -279,7 +318,7 @@ namespace SAAControl
             return int.TryParse(rest, System.Globalization.NumberStyles.None, System.Globalization.CultureInfo.InvariantCulture, out int major) ? major : -1;
         }
 
-        /// <summary>The .pk again with another analysis (null: none): README.txt and info.json made again (its
+        /// <summary>The .pkd again with another analysis (null: none): README.txt and info.json made again (its
         /// analysisSavedAt from the analysis), run.json and the other entries copied byte for byte.</summary>
         public static byte[] WithAnalysis(Contents read, Dictionary<string, object> analysis)
         {
@@ -288,7 +327,7 @@ namespace SAAControl
             return Build(info, read.RunBytes, analysis != null ? AnalysisBytes(analysis) : null, read.Others);
         }
 
-        /// <summary>The .pk again with info.json changed by `change`; everything else copied byte for byte.</summary>
+        /// <summary>The .pkd again with info.json changed by `change`; everything else copied byte for byte.</summary>
         public static byte[] WithInfo(Contents read, Action<Dictionary<string, object>> change)
         {
             var info = new Dictionary<string, object>(read.Info);

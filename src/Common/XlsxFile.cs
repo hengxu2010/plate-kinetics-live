@@ -215,7 +215,7 @@ namespace SAAControl
                 if (notes.Length > 0) Item("Notes", notes);
             }
             Item("Recorded by", program);
-            Item("Note", "This workbook is a copy made from the experiment file (.pk); changes made here are not read back.");
+            Item("Note", "This workbook is a copy made from the experiment file (.pkd); changes made here are not read back.");
 
             // the samples: the content of the wells (of the first channel that has the well), and the saved names and groups
             // (with two grouping layers or more a group column per layer, headed with its name, and the Chinese headings

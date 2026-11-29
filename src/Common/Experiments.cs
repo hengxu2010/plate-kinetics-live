@@ -1,5 +1,5 @@
-// The experiment files of a program: <data folder>\Experiments\<yyyy-MM>\<name>.pk and <name>.xlsx for every run
-// (see Naming.cs, PkFile.cs, XlsxFile.cs), saved power-safely (Storage.cs). The .pk is written after every completed
+// The experiment files of a program: <data folder>\Experiments\<yyyy-MM>\<name>.pkd and <name>.xlsx for every run
+// (see Naming.cs, PkFile.cs, XlsxFile.cs), saved power-safely (Storage.cs). The .pkd is written after every completed
 // cycle while a run is measuring and once at its end (then its run data are sealed: later writes may only add cycles
 // that were missing), the .xlsx at the end and after an analysis is saved.
 //
@@ -18,7 +18,7 @@
 // workbook was made with; one behind is made again later, also after a restart).
 //
 // A run's files are found by the run id in their info.json, not by their names: the folder is scanned at the start, and
-// again when a file was moved or renamed. Runs whose files were made whole once (the .pk with the run's end, and the
+// again when a file was moved or renamed. Runs whose files were made whole once (the .pkd with the run's end, and the
 // .xlsx) are listed in System\runs\pk-made.txt: files a user deleted are not made again for an ended run (they are
 // listed as "removed" and can be restored). The background preparation of the records makes what such a run lacks.
 // Two files of one experiment (the user copied a file, or a month folder as a backup): the run keeps the file the
@@ -26,7 +26,7 @@
 // other as far as the files in it itself go (a month folder kept on another disk); the folders in it are not looked
 // into. A folder that cannot be listed just now costs nothing of what was known of its files (it is not "all deleted").
 //
-// The watchers write the end of a run once. When that write fails (the .pk is held by another program, the disk is
+// The watchers write the end of a run once. When that write fails (the .pkd is held by another program, the disk is
 // full), the run is tried again from its record at every look of the timer (WorkbookCheck) until its files are whole.
 using System;
 using System.Collections.Generic;
@@ -47,7 +47,7 @@ namespace SAAControl
         public object Excitation, Emission, Gain;
     }
 
-    /// <summary>What the .pk and the .xlsx of a run hold, built from the program's record of the run.</summary>
+    /// <summary>What the .pkd and the .xlsx of a run hold, built from the program's record of the run.</summary>
     public sealed class ExperimentInfo
     {
         public string RunId;
@@ -227,7 +227,7 @@ namespace SAAControl
             return info;
         }
 
-        /// <summary>The description of a run from its .pk alone (a file of another PC, or one whose record is gone).</summary>
+        /// <summary>The description of a run from its .pkd alone (a file of another PC, or one whose record is gone).</summary>
         public static ExperimentInfo FromPk(PkFile.Contents read)
         {
             var i = read.Info;
@@ -262,7 +262,7 @@ namespace SAAControl
         public readonly LayoutStore Layouts;
         readonly string programName, version, madeList;
         readonly object gate = new object();
-        Dictionary<string, string> index;              // run id -> full path of its .pk
+        Dictionary<string, string> index;              // run id -> full path of its .pkd
         HashSet<string> made;                          // run ids whose files were made whole once
         Dictionary<string, RunState> states;           // System\experiments.json
         DateTime rescanned = DateTime.MinValue;
@@ -385,6 +385,17 @@ namespace SAAControl
                         || !(found.TryGetValue("runs", out object r) && r is Dictionary<string, object> runs)) continue;
                     foreach (var run in runs)
                         if (run.Value is Dictionary<string, object> d) states[run.Key] = RunState.FromJson(d);
+                    // a file of before renamed .pkd (RenameOldFiles): the list names it so from now on
+                    bool renamed = false;
+                    foreach (RunState state in states.Values)
+                    {
+                        string file = state.File;
+                        if (file == null || !file.EndsWith(InstallShared.OldPkExtension, StringComparison.OrdinalIgnoreCase)) continue;
+                        string now = file.Substring(0, file.Length - InstallShared.OldPkExtension.Length) + PkFile.Extension;
+                        try { if (File.Exists(Path.Combine(Folder, now))) { state.File = now; renamed = true; } }
+                        catch (Exception) { }
+                    }
+                    if (renamed) SaveStates();
                     return;
                 }
                 catch (Exception error) { Log.Warning("the list of experiment files " + path + " cannot be read (" + error.Message + ")"); }
@@ -433,7 +444,7 @@ namespace SAAControl
             }
         }
 
-        /// <summary>What the program knows of a run's files: (experiment id, status of its .pk, operator); nulls when
+        /// <summary>What the program knows of a run's files: (experiment id, status of its .pkd, operator); nulls when
         /// nothing.</summary>
         public (string ExperimentId, string Status, string Operator) Known(string runId)
         {
@@ -446,9 +457,9 @@ namespace SAAControl
 
         // ---- writing
 
-        /// <summary>Write the .pk of a run (and, with xlsx, its .xlsx). onlyIfNew: a run whose files were made whole once
-        /// keeps them as they are; one that has a .pk but is not whole yet gets what it lacks (the .pk again only when
-        /// it has not the run's status, the .xlsx when it is missing). Returns the .pk's path relative to Experiments
+        /// <summary>Write the .pkd of a run (and, with xlsx, its .xlsx). onlyIfNew: a run whose files were made whole once
+        /// keeps them as they are; one that has a .pkd but is not whole yet gets what it lacks (the .pkd again only when
+        /// it has not the run's status, the .xlsx when it is missing). Returns the .pkd's path relative to Experiments
         /// ('/' between folders), or null when it was not written (a failure is shown in /api/state "storage").</summary>
         public string Save(ExperimentInfo info, bool xlsx, bool onlyIfNew = false) => Write(info, xlsx, onlyIfNew, false);
 
@@ -465,7 +476,7 @@ namespace SAAControl
                 RunState state = StateOf(info.RunId, info.ExperimentId);
                 string stateBefore = Json.Serialize(state.ToJson());
                 info.ExperimentId = state.ExperimentId;
-                // the first .pk of a run that is measuring: the plan for the instrument's next experiment (name, layout)
+                // the first .pkd of a run that is measuring: the plan for the instrument's next experiment (name, layout)
                 if (known == null && state.File == null && measuring) ApplyNextExperiment(info, state);
                 if (string.IsNullOrEmpty(info.Operator)) info.Operator = state.Operator;
                 if (string.IsNullOrEmpty(info.Operator) && measuring)
@@ -491,7 +502,7 @@ namespace SAAControl
                 }
                 else
                 {
-                    // (a workbook of this very run - its .pk was deleted or put aside - does not take the name)
+                    // (a workbook of this very run - its .pkd was deleted or put aside - does not take the name)
                     string unique = Naming.Unique(desired, n => Taken(month, n, state.Xlsx));
                     pk = Path.Combine(month, unique + PkFile.Extension);
                 }
@@ -544,7 +555,7 @@ namespace SAAControl
                     catch (Exception error)
                     {
                         Storage.Failed(pk, error);
-                        // The watchers write the end of a run once. One that could not be written (the .pk is held by another
+                        // The watchers write the end of a run once. One that could not be written (the .pkd is held by another
                         // program, the disk is full) is tried again from the run's record until it is saved: SaveEndsAgain.
                         if (!measuring && !force && unsavedEnds.Add(info.RunId))
                         {
@@ -628,7 +639,7 @@ namespace SAAControl
             };
         }
 
-        /// <summary>A run that was measuring has ended (its .pk got its end): the event "completed", "stopped" or
+        /// <summary>A run that was measuring has ended (its .pkd got its end): the event "completed", "stopped" or
         /// "interrupted" (an end not seen counts as interrupted), which the window and the tray announce.</summary>
         void Ended(ExperimentInfo info, string name, string status)
         {
@@ -668,6 +679,21 @@ namespace SAAControl
         /// page as those of the grouping set).</summary>
         public static Dictionary<string, object> FromLayout(Dictionary<string, object> layout, string operatorName)
         {
+            // a layout with every grouping layer (the analysis page from 3.20 on): its analysis is the run's first one
+            if (layout.TryGetValue("analysis", out object whole) && whole is Dictionary<string, object> given)
+            {
+                var first = new Dictionary<string, object>
+                {
+                    ["format"] = PkFile.AnalysisFormat, ["savedAt"] = Clock.Now(),
+                    ["savedBy"] = "layout " + (layout.TryGetValue("name", out object wn) ? wn as string : ""),
+                    ["operator"] = operatorName,
+                    ["samples"] = given.TryGetValue("samples", out object gs) && gs is Dictionary<string, object> ? gs : new Dictionary<string, object>(),
+                    ["groups"] = given.TryGetValue("groups", out object gg) && gg is List<object> ? gg : new List<object>(),
+                    ["notes"] = "", ["settings"] = new Dictionary<string, object>(), ["results"] = new List<object>(),
+                };
+                if (given.TryGetValue("page", out object gp) && gp is Dictionary<string, object>) first["page"] = gp;
+                return first;
+            }
             var samples = new Dictionary<string, object>();
             var groups = new List<(string Name, List<object> Wells)>();
             var colors = new Dictionary<string, string>(StringComparer.Ordinal);
@@ -716,7 +742,7 @@ namespace SAAControl
             return analysis;
         }
 
-        /// <summary>The status in a .pk's info.json; null when it cannot be read.</summary>
+        /// <summary>The status in a .pkd's info.json; null when it cannot be read.</summary>
         static string PkStatus(string pk)
         {
             try { return PkFile.ReadFile(pk, false).Info.TryGetValue("status", out object status) ? status as string : null; }
@@ -739,7 +765,7 @@ namespace SAAControl
             catch (Exception) { return null; }
         }
 
-        /// <summary>Whether a run has its .pk.</summary>
+        /// <summary>Whether a run has its .pkd.</summary>
         public bool Has(string runId)
         {
             lock (gate)
@@ -749,7 +775,7 @@ namespace SAAControl
             }
         }
 
-        /// <summary>A name is taken in a folder when a .pk or .xlsx of that name is there.</summary>
+        /// <summary>A name is taken in a folder when a .pkd or .xlsx of that name is there.</summary>
         static bool Taken(string folder, string name) =>
             File.Exists(Path.Combine(folder, name + PkFile.Extension)) || File.Exists(Path.Combine(folder, name + XlsxFile.Extension));
 
@@ -761,9 +787,9 @@ namespace SAAControl
             return File.Exists(book) && !string.Equals(Relative(book), ownXlsx, StringComparison.OrdinalIgnoreCase);
         }
 
-        /// <summary>The run's name changed since its .pk was made (BMG: Omega's ID1 is known at the end; Archimed: the
+        /// <summary>The run's name changed since its .pkd was made (BMG: Omega's ID1 is known at the end; Archimed: the
         /// experiment file was found later): its files get the new name, unless the user renamed them. Returns the new
-        /// path of the .pk, or null when it keeps its name.</summary>
+        /// path of the .pkd, or null when it keeps its name.</summary>
         string Renamed(string pk, string desired)
         {
             string current = Path.GetFileNameWithoutExtension(pk);
@@ -785,8 +811,8 @@ namespace SAAControl
             return local.HasValue ? local.Value.ToString("yyyy'-'MM'-'dd'T'HH':'mm':'ss", CultureInfo.InvariantCulture) : time;
         }
 
-        /// <summary>The .pk and its companions (.pk.bak, .xlsx, .xlsx.bak) under a new name in their folder (" (2)" when it
-        /// is taken). Returns the .pk's new path, or null when it could not be renamed.</summary>
+        /// <summary>The .pkd and its companions (.pkd.bak, .xlsx, .xlsx.bak) under a new name in their folder (" (2)" when it
+        /// is taken). Returns the .pkd's new path, or null when it could not be renamed.</summary>
         string MoveFiles(string pk, string desired)
         {
             string current = Path.GetFileNameWithoutExtension(pk);
@@ -798,7 +824,7 @@ namespace SAAControl
             try
             {
                 // one step, also for a change of case only (Windows renames a file to the same name in other letters): a
-                // power cut or a crash leaves the .pk under its old name or its new one, never under a temporary one
+                // power cut or a crash leaves the .pkd under its old name or its new one, never under a temporary one
                 File.Move(pk, target);
             }
             catch (Exception error) when (error is IOException || error is UnauthorizedAccessException)
@@ -806,7 +832,7 @@ namespace SAAControl
                 Log.Warning("the experiment file " + pk + " could not be renamed to " + Path.GetFileName(target) + " (" + error.Message + "); it keeps its name");
                 return null;
             }
-            // (cut short here, the next start puts the workbook beside the .pk again: Reunite)
+            // (cut short here, the next start puts the workbook beside the .pkd again: Reunite)
             foreach (string suffix in new[] { PkFile.Extension + SafeFile.BackupSuffix, XlsxFile.Extension, XlsxFile.Extension + SafeFile.BackupSuffix })
             {
                 string from = Path.Combine(folder, current + suffix), to = Path.Combine(folder, fresh + suffix);
@@ -823,7 +849,7 @@ namespace SAAControl
             return (full.StartsWith(root, StringComparison.OrdinalIgnoreCase) ? full.Substring(root.Length) : Path.GetFileName(full)).Replace('\\', '/');
         }
 
-        /// <summary>The .pk of a run that is there; null when there is none. A file that is not where it was (the user
+        /// <summary>The .pkd of a run that is there; null when there is none. A file that is not where it was (the user
         /// moved or renamed it) is looked for again at once - null would read as "deleted by the user", and Ctrl+S or the
         /// live writer would make the files again in their first place beside the moved ones; a run without a file is
         /// looked for at most every 2 seconds.</summary>
@@ -838,7 +864,7 @@ namespace SAAControl
             return index.TryGetValue(runId, out path) && File.Exists(path) ? path : null;
         }
 
-        /// <summary>The .pk files of the folder by run id (once; afterwards kept up to date by Save and looked through
+        /// <summary>The .pkd files of the folder by run id (once; afterwards kept up to date by Save and looked through
         /// again when a file has moved), the list of the runs whose files were made whole once, and the program's states.</summary>
         void EnsureIndex()
         {
@@ -852,10 +878,76 @@ namespace SAAControl
             }
             catch (Exception error) { Log.Warning("the list " + madeList + " cannot be read (" + error.Message + ")"); }
             bool fresh = !File.Exists(Layout.Index) && !File.Exists(Layout.Index + SafeFile.BackupSuffix);
+            RenameOldFiles();
             LoadStates();
             Scan();
             if (fresh) Adopt();
             LearnRevisions();
+        }
+
+        /// <summary>The experiment files of before (.pk, the programs up to 2.10; from 2.11 on .pkd, and .pk is not opened):
+        /// renamed .pkd in their folders, with their backups (.pk.bak), once, before the folder is first looked through.
+        /// Only the name changes - the bytes stay as they are. A .pkd of that name there already: the .pk stays as it is
+        /// (said in the log). The program's list of its files follows the new names (LoadStates). Done once, at the
+        /// program's start and before anything looks through the folder.</summary>
+        public void RenameOldFiles()
+        {
+            lock (renameGate)
+            {
+                if (oldRenamed) return;
+                oldRenamed = true;
+                RenameOldFilesNow();
+            }
+        }
+
+        bool oldRenamed;
+        readonly object renameGate = new object();
+
+        void RenameOldFilesNow()
+        {
+            const string old = InstallShared.OldPkExtension;
+            var found = new List<string>();
+            try
+            {
+                if (!Directory.Exists(Folder)) return;
+                SafeFile.ListFiles(Folder, "*" + old, found);
+                SafeFile.ListFiles(Folder, "*" + old + SafeFile.BackupSuffix, found);
+            }
+            catch (Exception error) when (error is IOException || error is UnauthorizedAccessException)
+            {
+                Log.Warning("the experiment files of before (" + old + ") could not be looked for (" + error.Message + ")");
+                return;
+            }
+            int renamed = 0, left = 0;
+            foreach (string path in found)
+            {
+                string name = Path.GetFileName(path);
+                bool backup = name.EndsWith(old + SafeFile.BackupSuffix, StringComparison.OrdinalIgnoreCase);
+                if (!backup && !name.EndsWith(old, StringComparison.OrdinalIgnoreCase)) continue;
+                string stem = path.Substring(0, path.Length - (backup ? old.Length + SafeFile.BackupSuffix.Length : old.Length));
+                string target = stem + PkFile.Extension + (backup ? SafeFile.BackupSuffix : "");
+                try
+                {
+                    if (File.Exists(target) || Directory.Exists(target))
+                    {
+                        left++;
+                        Log.Warning("the experiment file " + path + " keeps its name: " + target + " is there already");
+                        continue;
+                    }
+                    File.Move(path, target);
+                    renamed++;
+                }
+                catch (Exception error) when (error is IOException || error is UnauthorizedAccessException)
+                {
+                    left++;
+                    Log.Warning("the experiment file " + path + " could not be renamed " + PkFile.Extension + " (" + error.Message + ")");
+                }
+            }
+            if (renamed > 0)
+            {
+                Log.Info(renamed + " experiment file(s) of before renamed from " + old + " to " + PkFile.Extension + " (only the name changed)" +
+                         (left > 0 ? "; " + left + " kept their name (see above)" : ""));
+            }
         }
 
         /// <summary>The revisions of analyses saved before the program counted them (System\analysis\&lt;run id&gt;.json
@@ -914,7 +1006,7 @@ namespace SAAControl
                     string runId = read.RunId;
                     if (string.IsNullOrEmpty(runId))
                     {
-                        // a .pk of another writer without the run id in info.json: the run's own id
+                        // a .pkd of another writer without the run id in info.json: the run's own id
                         runId = PkFile.ReadFile(path, true).Run?.TryGetValue("id", out object id) == true ? id as string : null;
                     }
                     if (string.IsNullOrEmpty(runId)) continue;
@@ -994,7 +1086,7 @@ namespace SAAControl
             catch (Exception) { return false; }
         }
 
-        /// <summary>The first start of this version: what the .pk files there say becomes the program's states (their
+        /// <summary>The first start of this version: what the .pkd files there say becomes the program's states (their
         /// experiment ids, operators, ends), and their .xlsx are taken as the program wrote them.</summary>
         void Adopt()
         {
@@ -1028,13 +1120,14 @@ namespace SAAControl
             SaveStates();
         }
 
-        /// <summary>Every .pk under Experiments (temporary and backup files left out). Folders are gone through one by one
+        /// <summary>Every .pkd under Experiments (temporary and backup files left out). Folders are gone through one by one
         /// (SafeFile.ListFiles): a junction or symbolic link gives the files in it itself, not those of the folders in it,
         /// and a folder that cannot be listed is left out - each said in the log once - without the others being lost.
         /// whole: false when Experiments itself cannot be listed; then nothing is known of its files, which is not "there
         /// are none". unlisted: gets the folders that could not be listed.</summary>
         List<string> PkPaths(out bool whole, List<string> unlisted = null)
         {
+            RenameOldFiles();
             var files = new List<string>();
             whole = true;
             try
@@ -1086,7 +1179,7 @@ namespace SAAControl
 
         // ---- the workbook
 
-        /// <summary>The run's .xlsx beside its .pk. A workbook that is there already is replaced only when it is the one
+        /// <summary>The run's .xlsx beside its .pkd. A workbook that is there already is replaced only when it is the one
         /// the program wrote (the same checksum) and not open (in Excel, WPS, LibreOffice). Else, when asked for
         /// (explicitly: an analysis was saved, or "make the workbook again"), "&lt;name&gt; (analysis yyyy-MM-dd HH-mm).xlsx"
         /// is written beside it; the program's own writes leave it. Returns "written", "saved-as:&lt;file relative to
@@ -1268,7 +1361,7 @@ namespace SAAControl
             }
         }
 
-        /// <summary>The saved analysis of a run: the program's copy (System\analysis), else the one in its .pk; null: none.</summary>
+        /// <summary>The saved analysis of a run: the program's copy (System\analysis), else the one in its .pkd; null: none.</summary>
         Dictionary<string, object> AnalysisOf(string runId, string pk)
         {
             Dictionary<string, object> kept = ReadAnalysisFile(AnalysisPath(runId));
@@ -1310,7 +1403,7 @@ namespace SAAControl
         }
 
         /// <summary>GET /api/analysis?runId=: {"analysis": the saved analysis or null, "rev": its revision (0: none),
-        /// "savedAt", "savedBy", "file": the .pk (relative to Experiments) or null, "previous": {"rev", "savedAt",
+        /// "savedAt", "savedBy", "file": the .pkd (relative to Experiments) or null, "previous": {"rev", "savedAt",
         /// "savedBy"} of the version "Undo last save" puts back, or null}.</summary>
         public object GetAnalysis(string runId)
         {
@@ -1321,7 +1414,7 @@ namespace SAAControl
                 string pk = PkOf(runId);
                 Dictionary<string, object> analysis = AnalysisOf(runId, pk);
                 long rev = RevisionOf(analysis);
-                // (an analysis the program had not counted - one only in a .pk - is counted from now on; its workbook is
+                // (an analysis the program had not counted - one only in a .pkd - is counted from now on; its workbook is
                 // taken as made with it)
                 if (rev > 0 && states.TryGetValue(runId, out RunState state) && state.AnalysisRev < rev)
                 {
@@ -1398,10 +1491,10 @@ namespace SAAControl
         }
 
         /// <summary>POST /api/analysis?runId=: the analysis becomes the run's - the last save wins - in System\analysis and in
-        /// the run's .pk (analysis.json; the raw data are copied byte for byte), as the next revision; the version it
+        /// the run's .pkd (analysis.json; the raw data are copied byte for byte), as the next revision; the version it
         /// replaces is kept (System\analysis\&lt;run id&gt;.prev.json). An analysis that says what the saved one says is not
         /// saved again (no new revision). The workbook follows as `workbook` says (WorkbookNow, WorkbookLeave,
-        /// WorkbookAuto); an Excel problem never stops the .pk. Experiment files the user deleted are made again only on
+        /// WorkbookAuto); an Excel problem never stops the .pkd. Experiment files the user deleted are made again only on
         /// WorkbookNow (Ctrl+S), never by a save the page made by itself. Returns {"ok", "rev", "savedAt", "savedBy",
         /// "file", "xlsx": "written|saved-as:&lt;file&gt;|current|pending|kept|none|failed:&lt;reason&gt;" (see
         /// MakeWorkbook), "previous"}; null: no such run.
@@ -1537,7 +1630,7 @@ namespace SAAControl
             if (pk == null) xlsx = workbook == WorkbookNow ? "failed:the run has no experiment file yet" : "none";
             else
             {
-                // the .pk holds this version (unless it does already)
+                // the .pkd holds this version (unless it does already)
                 string savedAt = ValueOf(analysis, "savedAt") as string;
                 if (changed || PkAnalysisSavedAt(pk) != savedAt)
                 {
@@ -1587,7 +1680,7 @@ namespace SAAControl
             };
         }
 
-        /// <summary>When the analysis in a .pk was saved (its info.json); null when it has none or cannot be read.</summary>
+        /// <summary>When the analysis in a .pkd was saved (its info.json); null when it has none or cannot be read.</summary>
         static string PkAnalysisSavedAt(string pk)
         {
             try { return ValueOf(PkFile.ReadFile(pk, false).Info, "analysisSavedAt") as string; }
@@ -1624,8 +1717,8 @@ namespace SAAControl
         }
 
         /// <summary>The runs whose end could not be saved (Write) get their files from their records now, as the watcher's
-        /// write at the end would have made them: the .pk with the end, the .xlsx, and the event of the end - once, when
-        /// the .pk is written. A run stays on the list until that works; it leaves it without a write when its watcher
+        /// write at the end would have made them: the .pkd with the end, the .xlsx, and the event of the end - once, when
+        /// the .pkd is written. A run stays on the list until that works; it leaves it without a write when its watcher
         /// writes its files again (it measures on), when its record is gone, or when the user deleted its files meanwhile.
         /// Returns how many were saved.</summary>
         int SaveEndsAgain()
@@ -1738,7 +1831,7 @@ namespace SAAControl
                 waiting.Remove(runId);
                 if (state.XlsxRev < state.AnalysisRev) { state.XlsxRev = state.AnalysisRev; SaveStates(); }
                 if (!explicitly) Log.Info("the workbook " + Path.GetFileName(book) + " was changed by someone: the saved analysis of " + runId +
-                                          " is in its .pk, the workbook is left as it is");
+                                          " is in its .pkd, the workbook is left as it is");
             }
             else if (result.StartsWith("failed:")) Waits(runId, again: true);
             return result;
@@ -1835,7 +1928,7 @@ namespace SAAControl
         }
 
         /// <summary>The run as the workbook shows it: from its record when there is one (filters, gains, events), with the
-        /// data and the words of its .pk.</summary>
+        /// data and the words of its .pkd.</summary>
         ExperimentInfo Describe(Dictionary<string, object> record, PkFile.Contents read, string pk)
         {
             ExperimentInfo fromPk = ExperimentInfo.FromPk(read);
@@ -1940,7 +2033,7 @@ namespace SAAControl
             return new Dictionary<string, object>(data) { ["protocolDetails"] = details };
         }
 
-        /// <summary>A record of a run made from its .pk (when its record was lost); null when the run has no readable .pk.</summary>
+        /// <summary>A record of a run made from its .pkd (when its record was lost); null when the run has no readable .pkd.</summary>
         public Dictionary<string, object> RecordFromPk(string runId)
         {
             PkFile.Contents read;
@@ -2068,7 +2161,7 @@ namespace SAAControl
             return new Dictionary<string, object> { ["items"] = items, ["removed"] = removed };
         }
 
-        /// <summary>The line of the list for one .pk; a file that cannot be read is listed as "damaged" (or "newer").</summary>
+        /// <summary>The line of the list for one .pkd; a file that cannot be read is listed as "damaged" (or "newer").</summary>
         Dictionary<string, object> ListItem(string path)
         {
             var item = new Dictionary<string, object>
@@ -2201,12 +2294,12 @@ namespace SAAControl
             }
         }
 
-        /// <summary>A .pk in Experiments that is there; ApiError 400 when the path is not one, null (404) when it is gone.</summary>
+        /// <summary>A .pkd in Experiments that is there; ApiError 400 when the path is not one, null (404) when it is gone.</summary>
         string ExistingPk(string file)
         {
             string path = Resolve(file);
             if (path == null || !path.EndsWith(PkFile.Extension, StringComparison.OrdinalIgnoreCase))
-                throw new ApiError(400, "not a .pk file in the Experiments folder");
+                throw new ApiError(400, "not a .pkd file in the Experiments folder");
             return File.Exists(path) ? path : null;
         }
 
@@ -2214,7 +2307,7 @@ namespace SAAControl
             ? new ApiError(400, PkFile.NewerText, PkFile.NewerTextZh)
             : new ApiError(400, "not a Plate Kinetics Live experiment file (" + error.Message + ")");
 
-        /// <summary>GET /api/pk?file=: the run (run.json) of a .pk in Experiments. null: no such file (404).</summary>
+        /// <summary>GET /api/pk?file=: the run (run.json) of a .pkd in Experiments. null: no such file (404).</summary>
         public object ReadRun(string file)
         {
             string path = ExistingPk(file);
@@ -2253,7 +2346,7 @@ namespace SAAControl
 
         /// <summary>POST /api/experiments/rename?file=&amp;name=: the experiment gets a new name (in its info.json; its run data
         /// stay as they are) and its files the matching name ("&lt;start&gt; &lt;name&gt; - &lt;instrument&gt;"). Returns {"file":
-        /// the .pk's new path relative to Experiments}.</summary>
+        /// the .pkd's new path relative to Experiments}.</summary>
         public object Rename(string file, string name)
         {
             string fresh = SettingsStore.Plain(name, 200);
@@ -2315,7 +2408,7 @@ namespace SAAControl
             }
         }
 
-        /// <summary>POST /api/experiments/regenerate-xlsx?file=: the .xlsx made again from the .pk (with its saved analysis).
+        /// <summary>POST /api/experiments/regenerate-xlsx?file=: the .xlsx made again from the .pkd (with its saved analysis).
         /// Returns {"xlsx": "written|saved-as:&lt;file&gt;|current|failed:&lt;reason&gt;"} ("current": the run's own workbook
         /// holds its saved analysis already, as this version makes it - not written again).</summary>
         public object RegenerateXlsx(string file)
@@ -2349,7 +2442,7 @@ namespace SAAControl
             }
         }
 
-        /// <summary>POST /api/experiments/recycle?file=: the .pk and its .xlsx (with their .bak) to the Recycle Bin. Only a
+        /// <summary>POST /api/experiments/recycle?file=: the .pkd and its .xlsx (with their .bak) to the Recycle Bin. Only a
         /// program in the user's session can (the Windows service cannot: 409, the program's window does it).</summary>
         public object Recycle(string file, bool inUserSession)
         {
@@ -2362,7 +2455,7 @@ namespace SAAControl
             return new Dictionary<string, object> { ["ok"] = true };
         }
 
-        /// <summary>A .pk and the files that belong to it (.pk.bak, .xlsx, .xlsx.bak), those that are there.</summary>
+        /// <summary>A .pkd and the files that belong to it (.pkd.bak, .xlsx, .xlsx.bak), those that are there.</summary>
         public static List<string> Companions(string pk)
         {
             string stem = Path.Combine(Path.GetDirectoryName(pk), Path.GetFileNameWithoutExtension(pk));
@@ -2370,7 +2463,7 @@ namespace SAAControl
                 .Select(suffix => stem + suffix).Where(File.Exists).ToList();
         }
 
-        /// <summary>POST /api/experiments/restore?runId=: the run's .pk and .xlsx made again from the program's record (with
+        /// <summary>POST /api/experiments/restore?runId=: the run's .pkd and .xlsx made again from the program's record (with
         /// the saved analysis). Returns {"file"}.</summary>
         public object Restore(string runId)
         {
@@ -2408,8 +2501,8 @@ namespace SAAControl
         public const string XlsxContentType = "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet";
 
         /// <summary>GET /api/download?runId=&amp;kind=pk|xlsx: the experiment's complete file, to save elsewhere (the online
-        /// view's downloads). pk: its .pk in Experiments as it is (while it is measuring: as written after the last
-        /// complete cycle); a run whose .pk the user deleted, or whose .pk is damaged or was changed, gets one made from the
+        /// view's downloads). pk: its .pkd in Experiments as it is (while it is measuring: as written after the last
+        /// complete cycle); a run whose .pkd the user deleted, or whose .pkd is damaged or was changed, gets one made from the
         /// program's record (with the saved analysis), in memory only. xlsx: a workbook made now from the run's data and its
         /// saved analysis (while it is measuring: the data so far, named "(cycle n of m)"). Named as the files in
         /// Experiments. Nothing is written. liveRun: the run's data now when an instrument shows it (asked only when
@@ -2459,7 +2552,7 @@ namespace SAAControl
             return PkFromRecord(runId, liveRun) ?? (asItIs != null ? new RawAnswer(asItIs, PkContentType, Path.GetFileName(pk)) : null);
         }
 
-        /// <summary>A .pk of a run made in memory from the program's record (or, while it is measuring, from its data now),
+        /// <summary>A .pkd of a run made in memory from the program's record (or, while it is measuring, from its data now),
         /// as the program would write it now; null when there is neither. Nothing is written, no state is made.</summary>
         RawAnswer PkFromRecord(string runId, Func<Dictionary<string, object>> liveRun)
         {
@@ -2557,7 +2650,7 @@ namespace SAAControl
 
         /// <summary>In the background, at the lowest priority: first the experiment files of the last two weeks are checked
         /// (a damaged one goes to System\recovery and is made again), then every record in runsDir whose files were never
-        /// made whole gets what it lacks of its .pk and .xlsx, one every few seconds. describe: the run of a record (null:
+        /// made whole gets what it lacks of its .pkd and .xlsx, one every few seconds. describe: the run of a record (null:
         /// none); live(runId): the program itself writes that run's files (it is measuring, or ending).</summary>
         public void StartPreparing(string runsDir, Func<Dictionary<string, object>, ExperimentInfo> describe, Func<string, bool> live, WaitHandle stop)
         {
@@ -2569,7 +2662,7 @@ namespace SAAControl
                 {
                     if (stop.WaitOne(PrepareDelay)) return;              // the start first
                     // what saves cut short by a power cut or a crash left: their temporary files, an experiment's
-                    // files split by a rename, a .pk behind the program's copy of its analysis
+                    // files split by a rename, a .pkd behind the program's copy of its analysis
                     RemoveLeftovers();
                     Reunite(stop);
                     CheckFiles(stop);
@@ -2598,8 +2691,8 @@ namespace SAAControl
         /// <summary>What the check of the files at the start did (for the "recovered" problem): lines in English and Chinese.</summary>
         public readonly List<(string En, string Zh)> Repaired = new List<(string, string)>();
 
-        /// <summary>The .pk files that changed in the last 14 days or are still "measuring": one that cannot be read is put
-        /// aside into System\recovery and replaced by its previous copy (.pk.bak), else made again from the record.</summary>
+        /// <summary>The .pkd files that changed in the last 14 days or are still "measuring": one that cannot be read is put
+        /// aside into System\recovery and replaced by its previous copy (.pkd.bak), else made again from the record.</summary>
         void CheckFiles(WaitHandle stop)
         {
             List<string> paths = PkPaths(out _);
@@ -2690,8 +2783,8 @@ namespace SAAControl
             if (removed > 0) Log.Info(removed + " temporary file(s) of saves cut short were removed");
         }
 
-        /// <summary>A rename cut short (the .pk has its new name, its workbook and backups the earlier one): the program's
-        /// own workbook goes beside its .pk again, and the program's list follows the .pk (its file, the name in it).</summary>
+        /// <summary>A rename cut short (the .pkd has its new name, its workbook and backups the earlier one): the program's
+        /// own workbook goes beside its .pkd again, and the program's list follows the .pkd (its file, the name in it).</summary>
         void Reunite(WaitHandle stop)
         {
             List<string> runs;
@@ -2717,7 +2810,7 @@ namespace SAAControl
                             state.File = rel;
                             changed = true;
                         }
-                        // a name the user gave it: the one written into the .pk first (Rename) is the newest
+                        // a name the user gave it: the one written into the .pkd first (Rename) is the newest
                         if (state.Name != null)
                         {
                             string inPk = null;
@@ -2753,7 +2846,7 @@ namespace SAAControl
             }
         }
 
-        /// <summary>A save of an analysis cut short between the program's copy (System\analysis) and the .pk: the .pk gets
+        /// <summary>A save of an analysis cut short between the program's copy (System\analysis) and the .pkd: the .pkd gets
         /// the program's copy (the workbook follows: FlushWorkbooks), and the program's list its revision.</summary>
         void CatchUpAnalyses(WaitHandle stop)
         {
