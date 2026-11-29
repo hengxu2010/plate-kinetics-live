@@ -48,7 +48,7 @@ try { var pkUi = JSON.parse(localStorage.getItem('pk.ui.v1') || 'null'); if (pkU
 })();
 </script>
 <meta name="application-version" content="v3.20.0">
-<meta name="application-build" content="pk-v3-20-0-5c307a9edf1e">
+<meta name="application-build" content="pk-v3-20-0-954bfb66fb60">
 <style>
 :root {
   /* Layout idea: inputs on the left (plate, groups, settings), outputs on the right (curves, results).
@@ -3628,7 +3628,7 @@ const LOCALES = {
       'Room data is kept on the server, so autosave in this browser is not used here.': '协作房间的数据保存在服务器上，这里不使用本机自动保存。',
       'Add a grouping set (up to {0}): the same wells can be grouped in different ways': '新建一套分组方案（最多 {0} 套），同一批孔可以有不同的分组方式',
       '+ New set': '+ 新方案',
-      '. It is kept in this browser only; you can turn this off under Settings, top right': '。数据只存在本机浏览器里，可在右上角的设置中关闭',
+      '. It is kept in this browser only; you can turn this off in the menu at the top right': '。数据只存在本机浏览器里，可在右上角的菜单中关闭',
       'Uses the test settings of the comparison plot, for every parameter column shown in the tables': '按“参数对比图”里的检验设置，对表格中显示的每个参数做检验',
       'Choose the channel below. Add the same file again to import another channel.': '下方选择本次要导入的通道。需要其他通道时，可再次添加同一个文件。',
       'Saved automatically after each change. Kept in this browser only, never uploaded.': '有改动时自动保存。只存在这台电脑的浏览器里，不会上传。',
@@ -19687,7 +19687,7 @@ const PKCollabCore = (() => {
 })();
 
 const COLLAB = (() => {
-  const K = PKCollabCore, BUILD = 'pk-v3-20-0-5c307a9edf1e', API = '/api/collab/rooms';
+  const K = PKCollabCore, BUILD = 'pk-v3-20-0-954bfb66fb60', API = '/api/collab/rooms';
   const route = /^\/share\/([A-Za-z0-9_-]{20,128})\/?$/.exec(typeof location === 'undefined' ? '' : location.pathname);
   const c = { active: !!route, roomId: route ? route[1] : null, state: null, connected: false, closed: false,
     intents: [], conflicts: [], inFlight: null, undoStack: [], redoStack: [], seen: new Set(), deferred: [],
@@ -19860,7 +19860,7 @@ const COLLAB = (() => {
   function style() {
     if ($('#collabStyle')) return;
     const s = document.createElement('style'); s.id = 'collabStyle';
-    s.textContent = '.collab-bar{margin:10px 14px 0;padding:10px 12px;border:1px solid var(--accent);border-radius:8px;background:var(--surface);display:flex;align-items:center;gap:8px;flex-wrap:wrap}.collab-bar[data-state="warn"]{border-color:var(--warn)}.collab-info{flex:1;min-width:190px}.collab-info strong{font-size:13px}.collab-info small{display:block;color:var(--muted);font-size:11px}.collab-status{color:var(--accent-strong)}.collab-datasets{display:grid;gap:8px;margin:12px 0;max-height:260px;overflow:auto}.collab-datasets label{white-space:normal;align-items:flex-start}.collab-link{display:flex;gap:8px;margin:10px 0}.collab-link input{width:100%;font-family:var(--font-mono)}.collab-version{display:flex;gap:10px;align-items:center;padding:10px 0;border-bottom:1px solid var(--hair)}.collab-version>div{flex:1;min-width:0}.collab-conflict{padding:10px 0;border-bottom:1px solid var(--hair);overflow-wrap:anywhere}.collab-values{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:6px 0;color:var(--ink-2)}.collab-values pre{white-space:pre-wrap;font:12px var(--font-mono);max-height:130px;overflow:auto;margin:3px 0}.collab-dialog .hint{line-height:1.6}.collab-bar .btn{height:28px}.collab-disconnected{color:var(--warn)}';
+    s.textContent = '.collab-bar{margin:14px 18px 0;padding:10px 12px;border:1px solid var(--accent);border-radius:8px;background:var(--surface);display:flex;align-items:center;gap:8px;flex-wrap:wrap}.collab-bar[data-state="warn"]{border-color:var(--warn)}.collab-info{flex:1;min-width:190px}.collab-info strong{font-size:13px}.collab-info small{display:block;color:var(--muted);font-size:11px}.collab-status{color:var(--accent-strong)}.collab-datasets{display:grid;gap:8px;margin:12px 0;max-height:260px;overflow:auto}.collab-datasets label{white-space:normal;align-items:flex-start}.collab-link{display:flex;gap:8px;margin:10px 0}.collab-link input{width:100%;font-family:var(--font-mono)}.collab-version{display:flex;gap:10px;align-items:center;padding:10px 0;border-bottom:1px solid var(--hair)}.collab-version>div{flex:1;min-width:0}.collab-conflict{padding:10px 0;border-bottom:1px solid var(--hair);overflow-wrap:anywhere}.collab-values{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:6px 0;color:var(--ink-2)}.collab-values pre{white-space:pre-wrap;font:12px var(--font-mono);max-height:130px;overflow:auto;margin:3px 0}.collab-dialog .hint{line-height:1.6}.collab-bar .btn{height:28px}.collab-disconnected{color:var(--warn)}';
     document.head.appendChild(s);
   }
   function modal(opt) { const m = openModal(opt); m.el.classList.add('collab-dialog'); return m; }
@@ -21135,7 +21135,7 @@ function boot() {
       else {
         projResume();
         const when = new Date(r.saved).toLocaleString(dateLocale(), { month: 'numeric', day: 'numeric', hour: '2-digit', minute: '2-digit', hour12: false });
-        toast(L('Restored your last session (autosaved {0})', when) + (UI.told ? '' : L('. It is kept in this browser only; you can turn this off under Settings, top right')), UI.told ? 3200 : 7000);
+        toast(L('Restored your last session (autosaved {0})', when) + (UI.told ? '' : L('. It is kept in this browser only; you can turn this off in the menu at the top right')), UI.told ? 3200 : 7000);
         if (!UI.told) { UI.told = true; saveUi(); }
       }
       AUTOSAVE.start();
