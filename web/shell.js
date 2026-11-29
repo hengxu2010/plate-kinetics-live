@@ -3,7 +3,7 @@
    Experiments view (the .pkd and .xlsx files: search, open, rename, Excel, Recycle Bin, restore), all runs of Omega's
    own databases (BMG), plate layouts, Settings and About, the problems of the program as banners and the events of
    the runs as notifications. Its look is web/shell.css, its logic (the feed of live curves, texts, numbers) web/live.js.
-   The same file serves both programs (BMG and Archimed); what differs is said by live.js (X.ME, X.PROGRAM).
+   The same file serves all programs (BMG, Archimed, CFX); what differs is said by live.js (X.ME, X.PROGRAM).
 
    The server adds both scripts to the head and one line before the page's boot(): SAAShell.mount(window.PKApp).
    mount() then moves the page's own parts (found by id, never copied) into the shell BEFORE the page draws itself for
@@ -2055,7 +2055,7 @@ async function renderAbout(fetch) {
       h('p', null, en('MIT License. Free to use, copy, change and pass on, also in other laboratories, provided the copyright and licence notice is kept.')),
       h('p', null, en('The program is provided as is, without warranty of any kind. The results of an analysis are the user\'s to check.'))),
     card(en('Instrument makers'),
-      h('p', null, en('This program reads the files of the instrument software; it does not control the instruments. It is not made, endorsed or supported by BMG LABTECH or RocGene. Omega and MARS are trademarks of BMG LABTECH; Archimed is a trademark of RocGene.'))),
+      h('p', null, en('This program reads the files of the instrument software; it does not control the instruments. It is not made, endorsed or supported by BMG LABTECH, RocGene or Bio-Rad. Omega and MARS are trademarks of BMG LABTECH; Archimed is a trademark of RocGene; CFX and CFX Manager are trademarks of Bio-Rad.'))),
     card(en('Privacy'),
       h('p', null, en('The program works on this PC only. By default it connects nowhere: it sends no data and no usage figures. Only “Check for updates” (and the automatic check, when you turn it on) asks GitHub for the latest version number; no data are sent. Its page is served on this PC and opens only in its own window.'))),
     card(en('Third-party software'),
