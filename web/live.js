@@ -16,7 +16,8 @@
 (function () {
 'use strict';
 
-/** Which program this copy belongs to: 'bmg' (BMG Omega plate readers) or 'archimed' (the RocGene Archimed PCR). */
+/** Which program this copy belongs to: 'bmg' (BMG Omega plate readers), 'archimed' (the RocGene Archimed PCR) or 'cfx' (the
+    Bio-Rad CFX PCR). */
 const PROGRAM = 'bmg';
 
 /* ---------- words: every text is written in English; ZH is their Chinese, added to the page's own pack ---------- */
@@ -411,8 +412,8 @@ const ZH = {
       'MIT 许可。可以免费使用、复制、修改和转给其他实验室，但须保留版权和许可声明。',
     'The program is provided as is, without warranty of any kind. The results of an analysis are the user\'s to check.': '本程序按“原样”提供，不作任何担保。分析结果需由使用者自行核对。',
     'Instrument makers': '仪器厂商',
-    'This program reads the files of the instrument software; it does not control the instruments. It is not made, endorsed or supported by BMG LABTECH or RocGene. Omega and MARS are trademarks of BMG LABTECH; Archimed is a trademark of RocGene.':
-      '本程序只读取仪器软件的文件，不控制仪器。它不是 BMG LABTECH 或 RocGene 公司制作的，也未经它们认可或支持。Omega 和 MARS 是 BMG LABTECH 的商标；Archimed 是 RocGene 的商标。',
+    'This program reads the files of the instrument software; it does not control the instruments. It is not made, endorsed or supported by BMG LABTECH, RocGene or Bio-Rad. Omega and MARS are trademarks of BMG LABTECH; Archimed is a trademark of RocGene; CFX and CFX Manager are trademarks of Bio-Rad.':
+      '本程序只读取仪器软件的文件，不控制仪器。它不是 BMG LABTECH、RocGene 或 Bio-Rad 公司制作的，也未经它们认可或支持。Omega 和 MARS 是 BMG LABTECH 的商标；Archimed 是 RocGene 的商标；CFX 和 CFX Manager 是 Bio-Rad 的商标。',
     'Privacy': '隐私',
     'The program works on this PC only. By default it connects nowhere: it sends no data and no usage figures. Only “Check for updates” (and the automatic check, when you turn it on) asks GitHub for the latest version number; no data are sent. Its page is served on this PC and opens only in its own window.':
       '本程序只在这台电脑上工作，默认不主动连接任何地方：不发数据，不发使用统计。只有点“检查更新”（或者您打开了自动检查）时，才向 GitHub 查询最新版本号，不发送任何数据。它的页面只在这台电脑上提供，只在程序自己的窗口里打开。',
@@ -444,6 +445,10 @@ const ZH = {
     'Archimed software is not running: these are the last data it recorded.': 'Archimed 软件没有在运行，这是它最后记录下的数据。',
     'The run has started. Archimed reads the plate at the end of every cycle: waiting for the first reading.':
       '实验已开始，Archimed 每一轮结束时读一次板，等第 1 次读数。',
+    'The run has started. The CFX reads the plate at every plate read of its protocol: waiting for the first reading.':
+      '实验已开始，CFX 在程序的每个读板步骤读一次板，等第 1 次读数。',
+    'CFX Manager is not running: the instrument\'s readings reach this PC again once it runs.':
+      'CFX Manager 没有在运行：它再运行时，仪器的读数才会传到这台电脑。',
     'PCR run': 'PCR 实验',
     // the protocol details of a run (what the instrument software recorded about how it was set up)
     'Protocol details': '方案详情',
@@ -460,7 +465,9 @@ const ZH = {
     ['Reading failed: {0}', '读取出错：{0}'],
     ['Cannot open {0}: {1}', '无法打开 {0}：{1}'],
     ['The log folder of Archimed Analyzer was not found ({0}). Make sure that Archimed Analyzer is installed on this PC and has been run once.',
-      '没有找到 Archimed Analyzer 的日志文件夹（{0}）。请确认这台电脑装了 Archimed Analyzer 并运行过一次。']
+      '没有找到 Archimed Analyzer 的日志文件夹（{0}）。请确认这台电脑装了 Archimed Analyzer 并运行过一次。'],
+    ['The run folder of CFX Manager was not found ({0}). Make sure that CFX Manager is installed on this PC and has run the CFX once.',
+      '没有找到 CFX Manager 的运行文件夹（{0}）。请确认这台电脑装了 CFX Manager 并用它运行过 CFX。']
   ]
 };
 /** A text in English: {0} is a value, {0:word} a count with its noun ("1 cycle", "2 cycles"), as in the page's own T(). */
@@ -489,15 +496,17 @@ function addChinese(C) {
 /** The Chinese of a text of this file (for the few texts shown in both languages at once), or the text itself. */
 const chineseOf = text => (Object.prototype.hasOwnProperty.call(ZH.text, text) ? ZH.text[text] : text);
 
-/* ---------- the two programs ---------- */
+/* ---------- the programs ---------- */
 const PROGRAMS = {
   bmg: { id: 'bmg', name: 'Plate Kinetics Live', software: 'Omega', instruments: 'BMG Omega', vendor: 'BMG LABTECH' },
-  archimed: { id: 'archimed', name: 'Plate Kinetics Live (Archimed)', software: 'Archimed', instruments: 'RocGene Archimed', vendor: 'RocGene' }
+  archimed: { id: 'archimed', name: 'Plate Kinetics Live (Archimed)', software: 'Archimed', instruments: 'RocGene Archimed', vendor: 'RocGene' },
+  cfx: { id: 'cfx', name: 'Plate Kinetics Live (CFX)', software: 'CFX Manager', instruments: 'Bio-Rad CFX', vendor: 'Bio-Rad' }
 };
 const ME = PROGRAMS[PROGRAM] || PROGRAMS.bmg;
-/** The program an instrument belongs to, by its key ("Omega2" a BMG reader, "Archimed" the PCR); this program's own
-    for any other key. */
-const kindOf = key => (/^Archimed/i.test(key || '') ? PROGRAMS.archimed : /^Omega/i.test(key || '') ? PROGRAMS.bmg : ME);
+/** The program an instrument belongs to, by its key ("Omega2" a BMG reader, "Archimed" and "CFX" the PCRs); this
+    program's own for any other key. */
+const kindOf = key => (/^Archimed/i.test(key || '') ? PROGRAMS.archimed : /^CFX/i.test(key || '') ? PROGRAMS.cfx
+  : /^Omega/i.test(key || '') ? PROGRAMS.bmg : ME);
 /** The software that runs an instrument: what the server says (inst.software), else the program's. */
 const softwareOf = inst => (inst && inst.software) || kindOf(inst && inst.key).software;
 
@@ -542,11 +551,11 @@ function setScreenNames(instruments) {
     if (name) screenNames[key] = name;
   }
 }
-/** "Omega" -> { n: 1, name: 'Reader 1' }, "Omega3" -> 3: how the user counts the readers; "Archimed" -> 'P', the PCR
-    instrument. Other keys keep their name. A screen name given in the settings is the name. */
+/** "Omega" -> { n: 1, name: 'Reader 1' }, "Omega3" -> 3: how the user counts the readers; "Archimed" and "CFX" -> 'P',
+    the PCR instrument. Other keys keep their name. A screen name given in the settings is the name. */
 function reader(key) {
   const own = has(screenNames, key || '') ? screenNames[key] : '';
-  if (/^Archimed/i.test(key || '')) return { n: 'P', name: own || say('PCR instrument') };
+  if (/^(Archimed|CFX)/i.test(key || '')) return { n: 'P', name: own || say('PCR instrument') };
   // the online view's page for several PCR PCs names their instruments PCR1, PCR2 ... (online/server MergedArea)
   const pcr = /^PCR(\d{1,2})$/.exec(key || '');
   if (pcr) return { n: 'P' + pcr[1], name: own || 'PCR ' + pcr[1] };
@@ -558,7 +567,7 @@ function reader(key) {
     that was in use then (the title must not repeat "Reader 1" beside a dataset whose name has it in Chinese). */
 function readerNames(key) {
   const own = has(screenNames, key || '') ? [screenNames[key]] : [];
-  if (/^Archimed/i.test(key || '')) return own.concat(['PCR instrument', ZH.text['PCR instrument']]);
+  if (/^(Archimed|CFX)/i.test(key || '')) return own.concat(['PCR instrument', ZH.text['PCR instrument']]);
   if (/^PCR\d{1,2}$/.test(key || '')) return own.concat([reader(key).name]);
   const n = reader(key).n;
   return own.concat(n ? ['Reader {0}', ZH.text['Reader {0}']].map(f => f.replace('{0}', n)) : [key || '']);

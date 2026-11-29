@@ -109,6 +109,8 @@ namespace SAAControl
                 return Owner + "/plate-kinetics-analysis";
             if (string.Equals(appName, "PlateKineticsLive-Archimed", StringComparison.OrdinalIgnoreCase))
                 return Owner + "/plate-kinetics-live-archimed";
+            if (string.Equals(appName, "PlateKineticsLive-CFX", StringComparison.OrdinalIgnoreCase))
+                return Owner + "/plate-kinetics-live-cfx";
             return Owner + "/plate-kinetics-live";
         }
 
@@ -119,6 +121,8 @@ namespace SAAControl
                 return "PlateKineticsAnalysis-Setup.exe";
             if (string.Equals(appName, "PlateKineticsLive-Archimed", StringComparison.OrdinalIgnoreCase))
                 return "PlateKineticsLive-Archimed-Setup.exe";
+            if (string.Equals(appName, "PlateKineticsLive-CFX", StringComparison.OrdinalIgnoreCase))
+                return "PlateKineticsLive-CFX-Setup.exe";
             return "PlateKineticsLive-Setup.exe";
         }
 

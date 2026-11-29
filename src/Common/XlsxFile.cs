@@ -270,7 +270,8 @@ namespace SAAControl
 
         /// <summary>Everything the instrument's log had of the run (the run's "raw" block, Archimed): the calibration it was
         /// computed with, then per optical channel the raw values of every well with the dark reading of each collection,
-        /// then the block temperatures at each read.</summary>
+        /// then the block temperatures at each read. A raw block without dark readings or calibration (the CFX program's)
+        /// has neither row nor column of them.</summary>
         static void Raw(Sheet sheet, Dictionary<string, object> raw)
         {
             List<object> L(string key) => Get(raw, key) as List<object> ?? new List<object>();
@@ -284,20 +285,24 @@ namespace SAAControl
             var b = L("bValues");
             sheet.Row(new List<object>());
             sheet.Row(new List<object> { "Raw data" + (Get(raw, "source") is string source ? " (" + source + ")" : "") }, true);
-            sheet.Row(new List<object> { "Dark correction", Get(raw, "darkCorrection") }, false, true);
-            for (int ch = 0; ch < channels.Count; ch++)
-                sheet.Row(new List<object> { "B value, optical channel " + Str(channels[ch]), ch < b.Count ? b[ch] : null }, false, true);
+            bool hasDark = raw.ContainsKey("dark");
+            if (raw.ContainsKey("darkCorrection")) sheet.Row(new List<object> { "Dark correction", Get(raw, "darkCorrection") }, false, true);
+            if (raw.ContainsKey("bValues"))
+                for (int ch = 0; ch < channels.Count; ch++)
+                    sheet.Row(new List<object> { "B value, optical channel " + Str(channels[ch]), ch < b.Count ? b[ch] : null }, false, true);
             sheet.Row(new List<object> { "Formula", Get(raw, "formula") }, false, true);
             for (int ch = 0; ch < channels.Count; ch++)
             {
                 sheet.Row(new List<object>());
                 sheet.Row(new List<object> { "Optical channel " + Str(channels[ch]) + " (raw)" }, true);
-                var header = new List<object> { "Cycle", "Collected at", "Dark" };
+                var header = new List<object> { "Cycle", "Collected at" };
+                if (hasDark) header.Add("Dark");
                 header.AddRange(wells);
                 sheet.Row(header, true);
                 for (int i = 0; i < values.Count; i++)
                 {
-                    var cells = new List<object> { (long)(i + 1), i < collected.Count ? Str(collected[i]).Replace('T', ' ') : null, At(dark, i, ch) };
+                    var cells = new List<object> { (long)(i + 1), i < collected.Count ? Str(collected[i]).Replace('T', ' ') : null };
+                    if (hasDark) cells.Add(At(dark, i, ch));
                     var line = At(values, i, ch) as List<object> ?? new List<object>();
                     for (int w = 0; w < wells.Count; w++) cells.Add(w < line.Count ? line[w] : null);
                     sheet.Row(cells);

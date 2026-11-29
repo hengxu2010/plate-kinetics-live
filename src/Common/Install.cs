@@ -283,6 +283,7 @@ namespace SAAControl
         {
             if (string.Equals(name, "PlateKineticsLive", StringComparison.OrdinalIgnoreCase)) return "Plate Kinetics Live";
             if (string.Equals(name, "PlateKineticsLive-Archimed", StringComparison.OrdinalIgnoreCase)) return "Plate Kinetics Live (Archimed)";
+            if (string.Equals(name, "PlateKineticsLive-CFX", StringComparison.OrdinalIgnoreCase)) return "Plate Kinetics Live (CFX)";
             if (string.Equals(name, "PlateKineticsAnalysis", StringComparison.OrdinalIgnoreCase)) return "Plate Kinetics Analysis";
             return name;
         }
@@ -292,6 +293,7 @@ namespace SAAControl
         {
             if (string.Equals(name, "PlateKineticsLive", StringComparison.OrdinalIgnoreCase)) return "Plate Kinetics Live (BMG)";
             if (string.Equals(name, "PlateKineticsLive-Archimed", StringComparison.OrdinalIgnoreCase)) return "Plate Kinetics Live (Archimed)";
+            if (string.Equals(name, "PlateKineticsLive-CFX", StringComparison.OrdinalIgnoreCase)) return "Plate Kinetics Live (CFX)";
             if (string.Equals(name, "PlateKineticsAnalysis", StringComparison.OrdinalIgnoreCase)) return "Plate Kinetics Analysis";
             return name;
         }
@@ -583,8 +585,8 @@ namespace SAAControl
         public const string PkProjExtension = ".pkproj";
         const string PkContentType = "application/vnd.plate-kinetics.experiment+zip";
         const string PkProjContentType = "application/vnd.plate-kinetics.project+json";
-        static readonly string[] OurPkTypes = { PkProgId("PlateKineticsLive"), PkProgId("PlateKineticsLive-Archimed"), PkProgId("PlateKineticsAnalysis") };
-        static readonly string[] OurPkProjTypes = { PkProjProgId("PlateKineticsAnalysis"), PkProjProgId("PlateKineticsLive"), PkProjProgId("PlateKineticsLive-Archimed") };
+        static readonly string[] OurPkTypes = { PkProgId("PlateKineticsLive"), PkProgId("PlateKineticsLive-Archimed"), PkProgId("PlateKineticsLive-CFX"), PkProgId("PlateKineticsAnalysis") };
+        static readonly string[] OurPkProjTypes = { PkProjProgId("PlateKineticsAnalysis"), PkProjProgId("PlateKineticsLive"), PkProjProgId("PlateKineticsLive-Archimed"), PkProjProgId("PlateKineticsLive-CFX") };
 
         /// <summary>The program's file type for .pkd files.</summary>
         public static string PkProgId(string name) => name + ".Experiment.1";
@@ -690,7 +692,7 @@ namespace SAAControl
         public static void DropOldExtensionOfUser(RegistryKey user = null)
         {
             const string where = @"Software\Microsoft\Windows\CurrentVersion\Explorer\FileExts\" + OldPkExtension;
-            string[] exes = { "PlateKineticsAnalysis.exe", "PlateKineticsLive.exe", "PlateKineticsLive-Archimed.exe" };
+            string[] exes = { "PlateKineticsAnalysis.exe", "PlateKineticsLive.exe", "PlateKineticsLive-Archimed.exe", "PlateKineticsLive-CFX.exe" };
             RegistryKey root = user ?? Registry.CurrentUser;
             bool Ours(string value) => !string.IsNullOrEmpty(value) && (OurPkTypes.Contains(value, StringComparer.OrdinalIgnoreCase)
                 || exes.Any(e => value.Equals(e, StringComparison.OrdinalIgnoreCase) || value.EndsWith(@"\" + e, StringComparison.OrdinalIgnoreCase)));
