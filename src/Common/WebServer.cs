@@ -62,10 +62,23 @@ namespace SAAControl
         /// <summary>The token kept in a file (the data folder's api-token): read when the file holds one, else a new one
         /// is written there - into a temporary file first, then moved into place, so that no start reads half a token.
         /// Throws when the file can be neither read nor written.</summary>
-        public static string KeptToken(string file)
+        public static string KeptToken(string file) => KeptToken(file, null);
+
+        /// <summary>The kept token, made again when another version of the program starts than the one that made it
+        /// (desktop-app-standard 15-1: a new token with every installation; restarts of the same version keep it, so that
+        /// an open window goes on). version null: kept whatever the version.</summary>
+        public static string KeptToken(string file, string version)
         {
+            string madeBy = file + ".version";
             string kept = ReadToken(file);
-            if (kept != null) return kept;
+            bool sameVersion = version == null || (File.Exists(madeBy) && File.ReadAllText(madeBy).Trim() == version);
+            if (kept != null && sameVersion) return kept;
+            if (kept != null)
+            {
+                try { File.Delete(file); } catch (Exception) { }
+                Log.Info("a new version started: the local API token is made anew");
+            }
+            if (version != null) try { File.WriteAllText(madeBy, version); } catch (Exception) { }
             string token = NewToken();
             string temp = file + "." + Guid.NewGuid().ToString("N") + ".tmp";
             try

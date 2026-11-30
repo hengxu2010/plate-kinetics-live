@@ -91,6 +91,13 @@ namespace SAAControl
             Runtime.Edition = File.Exists(InstallShared.ManifestPath(Files.ProgramDir, appName)) ? "installed" : "portable";
             // --export: experiment files as workbooks, without a window
             if (CliExport.Asks(argv)) return CommandLine.Export(argv, InstallShared.DisplayName(appName));
+            // --rollback (as administrator): the version kept by the last update put back
+            if (argv != null && argv.Contains(Rollback.Option))
+            {
+                if (Rollback.KeptVersion(Files.ProgramDir, appName + ".exe") == null) return 2;
+                try { Rollback.PutBack(Files.ProgramDir, appName, ProgramVersion(), "asked for by hand", null); return 0; }
+                catch (Exception) { return 1; }
+            }
 
             if (argv != null && argv.Any(a => a.Equals("--uninstall", StringComparison.OrdinalIgnoreCase)))
                 return Uninstaller.Run(appName);

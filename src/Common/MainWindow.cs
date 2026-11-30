@@ -618,6 +618,9 @@ namespace SAAControl
                         }
                         break;
                     }
+                    case "rollback":
+                        BeginInvoke(new Action(RollBack));
+                        break;
                     case "packReport":
                     {
                         // {preview: true}: what would go in, listed first ({cmd: "reportPreview"}); nothing is written
@@ -1100,6 +1103,46 @@ namespace SAAControl
                 Post(new Dictionary<string, object> { ["cmd"] = "reportPacked", ["ok"] = false, ["error"] = error.Message,
                                                       ["errorZh"] = "\u95ee\u9898\u62a5\u544a\u6ca1\u80fd\u6253\u5305\uff08" + error.Message + "\uff09" });
             }
+        }
+
+        /// <summary>PKHost.rollback: {"version"} of the version kept by the last update, when there is one to go back to.</summary>
+        Dictionary<string, object> RollbackInfo()
+        {
+            string kept = Rollback.KeptVersion(Files.ProgramDir, Path.GetFileName(Application.ExecutablePath));
+            string now = CommandLine.ShortVersion(CurrentVersion ?? AnalysisRunner.ProgramVersion());
+            return kept != null && kept != now ? new Dictionary<string, object> { ["version"] = kept } : null;
+        }
+
+        /// <summary>"Go back to the version before" (About): asked, then Windows asks for the administrator ("--rollback").</summary>
+        void RollBack()
+        {
+            void Answer(bool ok, bool cancelled, string en, string zh) =>
+                Post(new Dictionary<string, object> { ["cmd"] = "rolledBack", ["ok"] = ok, ["cancelled"] = cancelled, ["error"] = en, ["errorZh"] = zh });
+            string kept = RollbackInfo()?["version"] as string;
+            if (kept == null) { Answer(false, false, "there is no version to go back to", "\u6ca1\u6709\u53ef\u4ee5\u9000\u56de\u7684\u7248\u672c"); return; }
+            string en = "Go back to version " + kept + "?\n\nThe program stops for about 10 seconds and starts again; an experiment that is measuring loses nothing (missed readings are filled in). Windows will ask for the administrator's confirmation.";
+            if (MessageBox.Show(this, Runtime.Say("\u8981\u9000\u56de\u5230\u4e0a\u4e00\u4e2a\u7248\u672c " + kept + " \u5417\uff1f\n\n\u7a0b\u5e8f\u4f1a\u505c\u5927\u7ea6 10 \u79d2\u518d\u542f\u52a8\uff1b\u6b63\u5728\u6d4b\u7684\u5b9e\u9a8c\u4e0d\u4f1a\u4e22\uff0c\u6f0f\u6389\u7684\u8bfb\u6570\u4e4b\u540e\u4f1a\u8865\u4e0a\u3002Windows \u4f1a\u8bf7\u4f60\u786e\u8ba4\u7ba1\u7406\u5458\u6743\u9650\u3002", en), Text, MessageBoxButtons.YesNo, MessageBoxIcon.Question, MessageBoxDefaultButton.Button2) != DialogResult.Yes)
+            {
+                Answer(false, true, "", "");
+                return;
+            }
+            Task.Run(() =>
+            {
+                try
+                {
+                    using (var process = Process.Start(new ProcessStartInfo(Application.ExecutablePath, Rollback.Option) { UseShellExecute = true, Verb = "runas" }))
+                    {
+                        bool done = process != null && process.WaitForExit(180000) && process.ExitCode == 0;
+                        BeginInvoke(new Action(() =>
+                        {
+                            Answer(done, false, done ? "" : "going back failed (see the log)", done ? "" : "\u9000\u56de\u5931\u8d25\uff08\u8bf7\u770b\u65e5\u5fd7\uff09");
+                            if (done) MessageBox.Show(this, Runtime.Say("\u5df2\u7ecf\u9000\u56de\u5230\u7248\u672c " + kept + "\u3002\u8bf7\u5173\u6389\u8fd9\u4e2a\u7a97\u53e3\u518d\u6253\u5f00\u3002", "The program went back to version " + kept + ". Please close this window and open it again."), Text);
+                        }));
+                    }
+                }
+                catch (System.ComponentModel.Win32Exception error) when (error.NativeErrorCode == 1223) { BeginInvoke(new Action(() => Answer(false, true, "", ""))); }
+                catch (Exception error) { BeginInvoke(new Action(() => Answer(false, false, error.Message, error.Message))); }
+            });
         }
 
         /// <summary>{cmd: "api"} of the desktop analysis program's page: the settings routes and the diagnostics, with the
@@ -1589,7 +1632,7 @@ namespace SAAControl
         {
             ["window"] = true, ["desktop"] = true, ["standalone"] = Standalone, ["analysisOnly"] = AnalysisOnly,
             ["nativePdf"] = true, ["updater"] = true, ["autoUpdate"] = AutoUpdate, ["appName"] = appName, ["zoomTo"] = true, ["zoom"] = savedZoom,
-            ["recentPins"] = true, ["pdfPageSize"] = true, ["saveStartIn"] = true, ["helpTopics"] = true, ["system"] = SystemLook.Read(), ["clearCache"] = true, ["titleBar"] = customFrame || TitleBarMode == "custom" ? "custom" : "system",
+            ["recentPins"] = true, ["pdfPageSize"] = true, ["saveStartIn"] = true, ["helpTopics"] = true, ["system"] = SystemLook.Read(), ["clearCache"] = true, ["rollback"] = RollbackInfo(), ["titleBar"] = customFrame || TitleBarMode == "custom" ? "custom" : "system",
             ["version"] = !string.IsNullOrWhiteSpace(CurrentVersion) ? CurrentVersion : AnalysisRunner.ProgramVersion(),
             ["user"] = Session.ThisUser(), ["pc"] = Session.Machine(), ["edition"] = Runtime.Edition, ["recordsHere"] = RecordsHere,
         };

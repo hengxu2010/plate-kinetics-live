@@ -147,8 +147,12 @@ namespace SAAControl
             if (args.Has("--uninstall-service")) return ServiceMode.Uninstall(appName);
             if (args.Has("--start-service")) return ServiceMode.Start(appName, 60) ? 0 : 1;
             if (args.Has("--restart-service")) return ServiceMode.Restart(appName, 60) ? 0 : 1;
+            if (args.Has(Rollback.Option)) return RollBackByHand(appName);
             if (args.Has("--service"))
             {
+                // a version an update brought that has not confirmed itself (60 s of recording): its third start within
+                // 10 minutes puts the version before back, and Windows starts that one (Rollback.cs)
+                if (RolledBackAtStart(appName)) return Watchdog.ExitCode;
                 ServiceBase.Run(new HostService(appName, stop => RunCore(appName, defaultPort, args, makeWatcher, stop, null, rebuildRecord)));
                 return 0;
             }
@@ -220,6 +224,71 @@ namespace SAAControl
 
         [DllImport("user32.dll")]
         static extern bool AllowSetForegroundWindow(int processId);
+
+        /// <summary>The service's start of a version that has not confirmed itself: counted; the third within 10 minutes
+        /// puts the kept version back. True: it was put back (this process ends; Windows' next start runs it).</summary>
+        static bool RolledBackAtStart(string appName)
+        {
+            string version = Experiments.ProgramVersion();
+            try
+            {
+                if (!Rollback.Unconfirmed(Files.ProgramDir, version)) return false;
+                int starts = Rollback.CountStart(Files.ProgramDir, version, DateTime.Now);
+                if (starts < Rollback.FailedStarts) return false;
+                DataLayout layout = LayoutForProgram(appName);
+                Log.Open(Path.Combine(layout.Logs, appName + ".log"));
+                Rollback.PutBack(Files.ProgramDir, appName, version, "it did not run for " + (int)Rollback.ConfirmAfter.TotalSeconds + " seconds in " + starts + " starts", layout.SystemDir);
+                StartServiceSoon(appName);
+                Log.Close();
+                return true;
+            }
+            catch (Exception error)
+            {
+                try { Log.Error("the version before could not be put back (" + error.Message + "): this version starts as it is"); } catch (Exception) { }
+                return false;
+            }
+        }
+
+        /// <summary>The service started again in a few seconds by a process of its own (as well as by Windows' recovery).</summary>
+        static void StartServiceSoon(string appName)
+        {
+            try
+            {
+                string cmd = Path.Combine(Environment.SystemDirectory, "cmd.exe");
+                using (Process.Start(new ProcessStartInfo(cmd, "/c ping -n 6 127.0.0.1 >nul & sc.exe start \"" + appName + "\"") { UseShellExecute = false, CreateNoWindow = true })) { }
+            }
+            catch (Exception) { }
+        }
+
+        /// <summary>"--rollback" (as administrator; About > Go back to the version before): the service stopped, the kept
+        /// version put back, the service started again. 0: done; 2: there is no version to go back to; 1: it failed.</summary>
+        static int RollBackByHand(string appName)
+        {
+            if (Rollback.KeptVersion(Files.ProgramDir, appName + ".exe") == null) return 2;
+            DataLayout layout = LayoutForProgram(appName);
+            Log.Open(Path.Combine(layout.Logs, appName + "-rollback.log"));
+            try
+            {
+                bool service = ServiceMode.IsInstalled(appName);
+                if (service)
+                    using (var sc = new ServiceController(appName))
+                        if (sc.Status != ServiceControllerStatus.Stopped)
+                        {
+                            sc.Stop();
+                            sc.WaitForStatus(ServiceControllerStatus.Stopped, TimeSpan.FromSeconds(60));
+                        }
+                Rollback.PutBack(Files.ProgramDir, appName, Experiments.ProgramVersion(), "asked for by hand", layout.SystemDir);
+                if (service) ServiceMode.Start(appName, 60);
+                return 0;
+            }
+            catch (Exception error)
+            {
+                Log.Error("going back to the version before failed", error);
+                try { if (ServiceMode.IsInstalled(appName)) ServiceMode.Start(appName, 60); } catch (Exception) { }
+                return 1;
+            }
+            finally { Log.Close(); }
+        }
 
         static string movedMissing;            // data-location.txt names a folder that is not there now
         static bool windowUnclean;             // the window's process before this one did not end cleanly
@@ -459,7 +528,7 @@ namespace SAAControl
             };
             // one API token for the data folder, kept across restarts: a window left open while the service restarts
             // (Windows restarting it after a failure, an update) goes on getting answers instead of "refused"
-            try { service.Token = Service.KeptToken(layout.Token); }
+            try { service.Token = Service.KeptToken(layout.Token, asService ? Experiments.ProgramVersion() : null); }
             catch (Exception error) { Log.Warning("the API token could not be kept in " + layout.Token + " (" + error.Message + "): it changes at every start"); }
             // only a program in the user's session may open Explorer, the manual or the Recycle Bin for the page; the
             // service's window does that itself
@@ -505,6 +574,10 @@ namespace SAAControl
                 }
             }
             service.Watcher = watcher;                 // from now on the page gets answers
+            // a version an update brought confirms itself after 60 s of recording (else its crashes put the one before back)
+            Rollback.ShowNote(layout.SystemDir);
+            if (asService && Rollback.Unconfirmed(Files.ProgramDir, Experiments.ProgramVersion()))
+                new Thread(() => { if (!stop.WaitOne(Rollback.ConfirmAfter)) Rollback.Confirm(Files.ProgramDir, Experiments.ProgramVersion()); }) { IsBackground = true, Name = "confirm" }.Start();
             // turning off the recording of an instrument that measures needs the user's yes (the settings refuse it otherwise)
             experiments.Settings.Measuring = () => Service.MeasuringNow(watcher);
             if (asService)
