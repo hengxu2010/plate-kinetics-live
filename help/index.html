@@ -286,7 +286,7 @@ footer { max-width: 1200px; margin: 0 auto; padding: 0 20px 36px; color: var(--m
 <h3>记住三件事</h3>
 <ul>
 <li>安装版关掉窗口不影响记录；便携版只在程序开着时记录。</li>
-<li>在“设置 → 自动备份”里选一个备份文件夹（另一块硬盘、U 盘或网络文件夹）并打开自动备份：硬盘坏了，实验还在。</li>
+<li>在“设置 → 备份”里选一个备份文件夹（另一块硬盘、U 盘或网络文件夹）并打开自动备份：硬盘坏了，实验还在。</li>
 <li>误删了实验文件，可以在“实验”列表里恢复。</li>
 </ul>
 </div>
@@ -468,7 +468,7 @@ Experiments\2026-11\2026-11-20 14-05-32 Plate 7 - FLUOstar Omega 415-0123.xlsx</
 <h3 id="zh-backup">自动备份</h3>
 <p>实验文件平时只在这台电脑的硬盘上。硬盘坏了、中了病毒、被误删，就都没了。所以请打开自动备份，把实验复制到<b>另一个地方</b>：</p>
 <ol>
-<li>打开“设置”，找到“自动备份”。</li>
+<li>打开“设置 → 备份”。</li>
 <li>“备份文件夹”填另一块硬盘、U 盘或网络文件夹，例如 <code>E:\实验备份</code> 或 <code>\\服务器\共享\实验备份</code>（网络文件夹不要用盘符，要写成 <code>\\服务器\共享</code> 的形式；安装版可以点“选择…”）。</li>
 <li>勾选“自动备份”，点“保存设置”。几分钟内做第一次备份，之后<b>每天一次</b>，每个实验<b>结束后再一次</b>。也可以点“立即备份”。</li>
 </ol>
@@ -481,7 +481,7 @@ Experiments\2026-11\2026-11-20 14-05-32 Plate 7 - FLUOstar Omega 415-0123.xlsx</
 </ul>
 <h3 id="zh-restore">从备份恢复一个实验</h3>
 <ol>
-<li>打开“设置 → 自动备份”，点“从备份恢复…”。</li>
+<li>打开“设置 → 备份”，点“从备份恢复…”。</li>
 <li>列表里是备份里的全部实验，可以搜索名称、日期、仪器。电脑上现在有的实验标“电脑上有”，不会被覆盖。</li>
 <li>在要找回的实验旁边点“恢复”。文件放回 <code>Experiments\年-月\</code> 原来的位置，实验列表里马上能看到。</li>
 </ol>
@@ -492,9 +492,9 @@ Experiments\2026-11\2026-11-20 14-05-32 Plate 7 - FLUOstar Omega 415-0123.xlsx</
 <h3>断电和坏文件</h3>
 <p>程序写文件时先写一个临时文件，确认写到磁盘上并读回核对后才替换原文件，同时留着上一版（.bak），所以断电不会留下写了一半的记录。启动时如果发现坏文件，程序把它挪到 <code>System\recovery\日期-时间\</code>（程序从不删除那里的文件），然后从 .bak 恢复；没有 .bak 就从仪器软件的文件重建。做了什么，窗口顶部的蓝色提示会说明。</p>
 <h3>磁盘空间</h3>
-<p>数据文件夹所在磁盘的剩余空间少于 5 GB 时出现警告，少于 1 GB 时出现错误。请尽快腾出空间，否则新数据可能无法保存。少于 1 GB 时程序只写记录和 .pkd，暂时不写 Excel，把空间留给实验。两个界限可以在“设置 → 数据和备份”里改。</p>
+<p>数据文件夹所在磁盘的剩余空间少于 5 GB 时出现警告，少于 1 GB 时出现错误。请尽快腾出空间，否则新数据可能无法保存。少于 1 GB 时程序只写记录和 .pkd，暂时不写 Excel，把空间留给实验。两个界限可以在“设置 → 数据”里改。</p>
 <h3 id="zh-migrate">把数据文件夹搬到别处</h3>
-<p>数据文件夹默认在程序旁边。要搬到另一块更大的盘时，在“设置 → 数据和备份”里点“搬到别处…”：</p>
+<p>数据文件夹默认在程序旁边。要搬到另一块更大的盘时，在“设置 → 数据”里点“搬到别处…”：</p>
 <ol>
 <li>选新位置。程序先检查：那里能不能写、空间够不够、是不是空文件夹；有问题就说清楚，什么都不动。</li>
 <li>没有仪器在测量时才开始搬（有实验在测时会说明，等测完再搬）。</li>
@@ -574,7 +574,7 @@ Experiments\2026-11\2026-11-20 14-05-32 Plate 7 - FLUOstar Omega 415-0123.xlsx</
 </ul>
 <h3 id="zh-settings-general">常规</h3>
 <p>语言（跟随系统 / 中文 / English）；打开时先看什么（总览，或上次看的地方）。</p>
-<h3 id="zh-settings-window">窗口（Live）</h3>
+<h3 id="zh-settings-window">窗口和启动（Live）</h3>
 <p>点窗口的 × 时：每次问 / 关到托盘 / 关掉窗口。<b>不管选哪个，后台服务都照常记录</b>；第一次会问，并可以勾“记住我的选择”。还有登录 Windows 时是否自动打开窗口。</p>
 <h3 id="zh-settings-appearance">外观</h3>
 <p>主题（跟随系统 / 浅色 / 深色）、缩放（80%–200%）、紧凑 / 标准 / 宽松、强调色、减少动画、高对比度。</p>
@@ -582,8 +582,10 @@ Experiments\2026-11\2026-11-20 14-05-32 Plate 7 - FLUOstar Omega 415-0123.xlsx</
 <p>每台仪器在屏幕上的名字（只用于显示，不写进文件名）、是否记录这台仪器、多久读一次仪器软件的文件；保持唤醒（有实验在测时不让电脑睡眠，默认打开；程序不改电源计划）；默认操作人（不填就是登录电脑的 Windows 用户）。关掉一台<b>正在测量</b>的仪器的记录时，程序会先问清楚。</p>
 <h3 id="zh-settings-next">下一个实验（Live）</h3>
 <p>每台仪器下一个实验用的名字和孔板布局（第 6 节），用过一次就清除；“清除全部计划”一次清掉。</p>
-<h3 id="zh-settings-data">数据和备份（Live）</h3>
-<p>数据文件夹的位置和剩余空间、“搬到别处…”（第 4 节）；磁盘空间提醒的两个界限（默认 5 GB 警告、1 GB 错误）；旧实验自动归档（默认关闭：打开后，结束超过一定天数的月份文件夹打包成 zip，核对后再删原件）；<b>自动备份</b>（第 4 节“自动备份”）：备份文件夹、旧版本保留天数、立即备份、从备份恢复。</p>
+<h3 id="zh-settings-data">数据（Live）</h3>
+<p>数据文件夹的位置和剩余空间、“搬到别处…”（第 4 节）；磁盘空间提醒的两个界限（默认 5 GB 警告、1 GB 错误）；旧实验自动归档（默认关闭：打开后，结束超过一定天数的月份文件夹打包成 zip，核对后再删原件）。</p>
+<h3 id="zh-settings-backup">备份（Live）</h3>
+<p>自动备份（第 4 节“自动备份”）：备份文件夹、旧版本保留天数、立即备份、把实验、布局和设置打包成一个 zip、从备份恢复（先看清单，再选恢复哪些；电脑上已有的恢复成副本，不覆盖）。</p>
 <h3 id="zh-settings-notifications">通知（Live）</h3>
 <p>每一类事件分别选窗口里提示 / Windows 通知 / 提示音（第 7 节），提示音的音量，勿扰时段和“出错也通知”。</p>
 <h3 id="zh-settings-files">文件和保存</h3>
@@ -603,10 +605,10 @@ Experiments\2026-11\2026-11-20 14-05-32 Plate 7 - FLUOstar Omega 415-0123.xlsx</
 <h3 id="zh-settings-network">网络</h3>
 <p>代理（跟随系统 / 不用 / 手动填地址和端口）；<b>离线模式</b>：打开后程序不发任何网络请求，连检查更新也不做。</p>
 <h3 id="zh-settings-advanced">高级</h3>
-<p>日志级别（普通 / 详细；详细 24 小时后自动回到普通）、打开日志文件夹、打开设置文件（给熟悉的人直接改）、全部恢复默认。</p>
-<h3 id="zh-settings-service">后台服务（Live）</h3>
-<p>后台服务现在的状态（运行中 / 已停止）、从什么时候开始运行、上次是怎么启动的（正常、出错后自动重启、更新）；“重启服务”需要管理员确认，有仪器在测时会先说明记录会停约 10 秒、不丢数据。</p>
-<h3 id="zh-settings-support">这台电脑的检查和技术支持（Live）</h3>
+<p>打开设置文件（给熟悉的人直接改）、全部恢复默认。</p>
+<h3 id="zh-settings-service">后台服务和日志（Live）</h3>
+<p>后台服务现在的状态（运行中 / 已停止）、从什么时候开始运行、上次是怎么启动的（正常、出错后自动重启、更新）；“重启服务”需要管理员确认，有仪器在测时会先说明记录会停约 10 秒、不丢数据。日志级别（普通 / 详细；详细 24 小时后自动回到普通）、打开日志文件夹。</p>
+<h3 id="zh-settings-support">这台电脑和支持（Live）</h3>
 <p><b>电脑检查</b>：插电时电脑会不会自动睡眠、有没有等着重启的 Windows 更新、磁盘空间、数据文件夹能不能写、仪器软件的版本、自动备份的情况；点“重新检查”马上查一次。<b>支持文件</b>：生成一个 zip（日志、版本、设置、程序状态和检查结果），发给帮你解决问题的人。只有勾选时才包含实验文件；不勾选时，实验名、操作人、用户名和仪器序列号都换成了记号。见第 9 节“获取帮助”。</p>
 <p>“关于”里有版本号、每个版本改了什么（带日期）、许可、科研用途声明和第三方组件说明（参考里的“关于和版本”）；“帮助”或 <kbd>F1</kbd> 打开这份说明书里当前部分的章节。</p>
 
@@ -642,8 +644,8 @@ Experiments\2026-11\2026-11-20 14-05-32 Plate 7 - FLUOstar Omega 415-0123.xlsx</
 <h3 id="zh-support">获取帮助</h3>
 <ol>
 <li>先看窗口顶部的横幅和上面的表：大多数问题都写着该怎么办。</li>
-<li>打开“设置 → 电脑检查”，点“重新检查”：电源、Windows 更新、磁盘空间、自动备份的情况都在这里。</li>
-<li>还解决不了：在“设置 → 技术支持”里点“保存支持文件…”。不勾选“包括实验文件”时，它只有日志、版本、设置和检查结果，实验名、操作人、用户名和序列号都换成了记号，可以放心发出去。</li>
+<li>打开“设置 → 这台电脑和支持”，点“重新检查”：电源、Windows 更新、磁盘空间、自动备份的情况都在这里。</li>
+<li>还解决不了：在“设置 → 这台电脑和支持”里点“保存支持文件…”。不勾选“包括实验文件”时，它只有日志、版本、设置和检查结果，实验名、操作人、用户名和序列号都换成了记号，可以放心发出去。</li>
 <li>把支持文件发给帮你的人（实验室的 IT，或给你程序的人），并写清楚：哪台电脑、哪台仪器、什么时候、做了什么、看到了什么（截图更好）。“关于”里可以看到版本号。</li>
 </ol>
 <p>有仪器在测量时，<b>不要重启电脑</b>，也不要关仪器软件：记录程序出问题时，测量本身照常进行，漏掉的读数以后会从仪器软件的文件里补回来。</p>
@@ -1172,7 +1174,7 @@ sc start PlateKineticsLive</pre>
 <h3>Three things to remember</h3>
 <ul>
 <li>Installed edition: closing the window does not stop recording. The portable edition records only while it is open.</li>
-<li>In Settings &gt; Automatic backup, choose a backup folder (another disk, a USB disk or a network folder) and turn the backup on: should the disk fail, the experiments are still there.</li>
+<li>In Settings &gt; Backup, choose a backup folder (another disk, a USB disk or a network folder) and turn the backup on: should the disk fail, the experiments are still there.</li>
 <li>Deleted an experiment file by mistake? Restore it from the Experiments list.</li>
 </ul>
 </div>
@@ -1354,7 +1356,7 @@ Experiments\2026-11\2026-11-20 14-05-32 Plate 7 - FLUOstar Omega 415-0123.xlsx</
 <h3 id="en-backup">Automatic backup</h3>
 <p>The experiment files are on this PC's disk only. A disk that fails, a virus or a mistake can take them all. So turn the automatic backup on: it copies the experiments to <b>another place</b>.</p>
 <ol>
-<li>Open Settings and find Automatic backup.</li>
+<li>Open Settings &gt; Backup.</li>
 <li>As the backup folder, give another disk, a USB disk or a network folder, for example <code>E:\Backup</code> or <code>\\server\share\Backup</code> (a network folder by its network path, not by a drive letter; the installed edition has Choose…).</li>
 <li>Tick Back up automatically and click Save settings. The first backup comes within a few minutes, then <b>once a day</b>, and again <b>after every experiment</b>. Back up now starts one at once.</li>
 </ol>
@@ -1367,7 +1369,7 @@ Experiments\2026-11\2026-11-20 14-05-32 Plate 7 - FLUOstar Omega 415-0123.xlsx</
 </ul>
 <h3 id="en-restore">Restoring an experiment from the backup</h3>
 <ol>
-<li>Open Settings &gt; Automatic backup and click Restore from backup….</li>
+<li>Open Settings &gt; Backup and click Restore from backup….</li>
 <li>The list shows every experiment in the backup; search by name, date or instrument. An experiment that is on this PC now is marked On this PC and is never replaced.</li>
 <li>Click Restore beside the experiment. The file goes back to its place in <code>Experiments\year-month\</code> and is in the Experiments list at once.</li>
 </ol>
@@ -1378,9 +1380,9 @@ Experiments\2026-11\2026-11-20 14-05-32 Plate 7 - FLUOstar Omega 415-0123.xlsx</
 <h3>Power cuts and damaged files</h3>
 <p>The program writes a temporary file first, makes sure it is on the disk and reads it back before it replaces the file, and keeps the previous version (.bak): a power cut never leaves a half-written record. A damaged file found at start-up is moved to <code>System\recovery\date-time\</code> (the program never deletes anything there) and the file is restored from its .bak, else rebuilt from the instrument software's files. A blue note at the top of the window says what was done.</p>
 <h3>Disk space</h3>
-<p>Below 5 GB free on the data folder's disk a warning appears, below 1 GB an error: free some space soon, or new data may not be saved. Below 1 GB the program writes only its records and the .pkd files, no Excel, to keep the room for the runs. Both limits can be changed under Settings &gt; Data and backup.</p>
+<p>Below 5 GB free on the data folder's disk a warning appears, below 1 GB an error: free some space soon, or new data may not be saved. Below 1 GB the program writes only its records and the .pkd files, no Excel, to keep the room for the runs. Both limits can be changed under Settings &gt; Data.</p>
 <h3 id="en-migrate">Moving the data folder</h3>
-<p>The data folder is beside the program by default. To move it to a larger disk, click Move… under Settings &gt; Data and backup:</p>
+<p>The data folder is beside the program by default. To move it to a larger disk, click Move… under Settings &gt; Data:</p>
 <ol>
 <li>Choose the new place. The program checks first whether it can write there, whether there is room and whether the folder is empty; if not, it says why and changes nothing.</li>
 <li>It starts only while no instrument is measuring (with a run measuring it says so: move after the run).</li>
@@ -1460,7 +1462,7 @@ Experiments\2026-11\2026-11-20 14-05-32 Plate 7 - FLUOstar Omega 415-0123.xlsx</
 </ul>
 <h3 id="en-settings-general">General</h3>
 <p>Language (as Windows / <span lang="zh-CN">中文</span> / English); what to show first (the overview, or where you were last time).</p>
-<h3 id="en-settings-window">Window (Live)</h3>
+<h3 id="en-settings-window">Window and start-up (Live)</h3>
 <p>When the window's × is clicked: ask every time / close to the tray / close the window. <b>Whatever you choose, the service keeps recording</b>; the first time it asks, with Remember my choice. Also whether the window opens when you sign in to Windows.</p>
 <h3 id="en-settings-appearance">Appearance</h3>
 <p>Theme (as Windows / light / dark), zoom (80%–200%), compact / standard / comfortable, accent colour, reduce motion, high contrast.</p>
@@ -1468,8 +1470,10 @@ Experiments\2026-11\2026-11-20 14-05-32 Plate 7 - FLUOstar Omega 415-0123.xlsx</
 <p>Each instrument's name on screen (shown only, never in file names), whether it is recorded, how often the instrument software's files are read; keep awake (the PC does not sleep while a run measures; on by default; the power plan is not changed); the default operator (empty: the Windows user signed in at the PC). Turning recording off for an instrument that is <b>measuring</b> is asked about first.</p>
 <h3 id="en-settings-next">Next experiment (Live)</h3>
 <p>The name and plate layout of each instrument's next run (section 6), used once; Clear all plans clears them at once.</p>
-<h3 id="en-settings-data">Data and backup (Live)</h3>
-<p>Where the data folder is and its free space, Move… (section 4); the two disk-space limits (by default 5 GB for a warning, 1 GB for an error); archiving old experiments (off by default: when on, month folders whose runs ended more than a number of days ago are packed into a zip, checked, then the originals removed); the <b>automatic backup</b> (section 4, Automatic backup): backup folder, days to keep earlier copies, Back up now, Restore from the backup.</p>
+<h3 id="en-settings-data">Data (Live)</h3>
+<p>Where the data folder is and its free space, Move… (section 4); the two disk-space limits (by default 5 GB for a warning, 1 GB for an error); archiving old experiments (off by default: when on, month folders whose runs ended more than a number of days ago are packed into a zip, checked, then the originals removed).</p>
+<h3 id="en-settings-backup">Backup (Live)</h3>
+<p>The automatic backup (section 4, Automatic backup): backup folder, days to keep earlier copies, Back up now, the experiments, layouts and settings packed into one zip, Restore from the backup (see the list first, then choose what to restore; what is on the PC already comes back as a copy, nothing is overwritten).</p>
 <h3 id="en-settings-notifications">Notifications (Live)</h3>
 <p>For each kind of event: in the window / Windows notification / sound (section 7); the volume of the sound; quiet hours and Errors anyway.</p>
 <h3 id="en-settings-files">Files and saving</h3>
@@ -1489,9 +1493,9 @@ Experiments\2026-11\2026-11-20 14-05-32 Plate 7 - FLUOstar Omega 415-0123.xlsx</
 <h3 id="en-settings-network">Network</h3>
 <p>Proxy (as Windows / none / by hand, with address and port); <b>offline mode</b>: the program sends no network request at all, not even a check for updates.</p>
 <h3 id="en-settings-advanced">Advanced</h3>
-<p>Log level (normal / detailed; detailed goes back to normal after 24 hours), Open the log folder, Open the settings file (for people who know it), Reset all.</p>
-<h3 id="en-settings-service">Service (Live)</h3>
-<p>Whether the service runs, since when, and how it last started (normal, restarted after an error, update); Restart the service needs an administrator, and with a run measuring it says first that recording pauses for about 10 seconds and nothing is lost.</p>
+<p>Open the settings file (for people who know it), Reset all.</p>
+<h3 id="en-settings-service">Service and logs (Live)</h3>
+<p>Whether the service runs, since when, and how it last started (normal, restarted after an error, update); Restart the service needs an administrator, and with a run measuring it says first that recording pauses for about 10 seconds and nothing is lost. Log level (normal / detailed; detailed goes back to normal after 24 hours), Open the log folder.</p>
 <h3 id="en-settings-support">This PC and support (Live)</h3>
 <p><b>PC checks</b>: whether the PC sleeps on mains power by itself, whether a Windows update waits for a restart, disk space, whether the data folder can be written, the instrument software's version, the automatic backup; Check again checks now. <b>Support file</b>: a zip (logs, versions, settings, the program's state and the checks) for whoever helps you. Experiment files are in it only when you tick that box; without them the experiments' names, the operators, the users' names and the serial numbers are replaced by marks. See section 9, Getting help.</p>
 <p>About shows the version, what changed in each version (with dates), the licence, the research-use statement and the third-party notices (Reference, About and versions); Help or <kbd>F1</kbd> opens this manual at the chapter of the part you are in.</p>
@@ -1528,8 +1532,8 @@ Experiments\2026-11\2026-11-20 14-05-32 Plate 7 - FLUOstar Omega 415-0123.xlsx</
 <h3 id="en-support">Getting help</h3>
 <ol>
 <li>Look at the banners at the top of the window and the table above first: most problems say what to do.</li>
-<li>Open Settings &gt; Checks of this PC and click Check again: power, Windows updates, disk space and the automatic backup are shown there.</li>
-<li>Still stuck: under Settings &gt; Support click Save a support file…. Without “Include the experiment files” it holds only logs, versions, settings and checks, with the experiments' names, the operators, the users' names and the serial numbers replaced by marks: it can be passed on.</li>
+<li>Open Settings &gt; This PC and support and click Check again: power, Windows updates, disk space and the automatic backup are shown there.</li>
+<li>Still stuck: under Settings &gt; This PC and support click Save a support file…. Without “Include the experiment files” it holds only logs, versions, settings and checks, with the experiments' names, the operators, the users' names and the serial numbers replaced by marks: it can be passed on.</li>
 <li>Send it to whoever helps you (the lab's IT, or whoever gave you the program), and say which PC, which instrument, when, what you did and what you saw (a screenshot helps). About shows the version.</li>
 </ol>
 <p>While an instrument measures, <b>do not restart the PC</b> and do not close the instrument software: when the recording program has a problem, the measurement goes on, and the readings missed are read back from the instrument software's files later.</p>
