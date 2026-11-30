@@ -766,8 +766,6 @@ const ZH = {
     'Cancel the download': '取消下载',
     // what is new after an update, About's version information, the palette's experiments, the window's recent files
     'Settings: {0}': '设置：{0}',
-    'Open experiment {0}': '打开实验 {0}',
-    'open experiment file': '打开 实验 文件',
     'The recent files of this window were cleared.': '已清除这个窗口的最近文件。',
     'Released': '发布日期',
     'Time zone': '时区',
@@ -1556,6 +1554,15 @@ function experimentRows(list, query, filter, nowMs) {
     "2026-01-15 10:30 · Omega 0415-001234 · Completed · 300 cycles · alice". */
 function experimentMeta(e, zh) {
   return [whenText(e.startedAt), instrumentText(e.instrument), experimentStatus(e, zh), e.operator ? String(e.operator) : ''].filter(Boolean).join(' · ');
+}
+/** The experiments the page's command palette finds (Ctrl+K: S.paletteFind; P 0.2): as the list's search finds them, those
+    whose name starts with what was typed first, then the newest; at most 8; none with a problem (they cannot be opened). */
+function paletteExperiments(list, query, nowMs) {
+  const words = searchWords(query);
+  if (!words.length) return [];
+  const rows = experimentRows((Array.isArray(list) ? list : []).filter(e => isObj(e) && !e.problem), query, {}, nowMs);
+  const starts = e => (String(e.name || e.file || '').toLowerCase().startsWith(words[0]) ? 0 : 1);
+  return rows.map((e, i) => [e, starts(e), i]).sort((a, b) => a[1] - b[1] || a[2] - b[2]).slice(0, 8).map(x => x[0]);
 }
 /** The instruments the experiments were measured on (for the filter), in order. */
 function instrumentsOf(list) {
@@ -2940,7 +2947,7 @@ const logic = { ZH, PROGRAM, PROGRAMS, ME, say: (fmt, ...args) => say(fmt, ...ar
   temperatureText, timesText, timeParts, recordCycles,
   runSeconds, stampMs, wallMs, localStamp, clockText, spanText, runTiming, quietSeconds, runSummary, newlyPositive, timeText,
   miniCurves, axisSteps, shortNumber, lookBackAt, lookBackPlace, lookBackStep, interruptionText, interruptionLine,
-  searchWords, instrumentText, statusText, experimentList, experimentRows, experimentMeta, experimentStatus, experimentProblem, instrumentsOf, operatorsOf, removedRows, archivedMonths,
+  searchWords, instrumentText, statusText, experimentList, experimentRows, paletteExperiments, experimentMeta, experimentStatus, experimentProblem, instrumentsOf, operatorsOf, removedRows, archivedMonths,
   omegaRows, omegaTitle, omegaMeta, omegaName, runOf, safeId, bytesText, storageProblem, placeOf, inFolder,
   problemLines, instrumentProblems, eventKey, newEvents, PROBLEM_KINDS, problemEvents, eventTitle, eventText, wanted, runOfDataset, isRunId, stableJson, analysisSig, analysisSigV1, SIG_VERSION, analysisView, hasSettings, analysisToSave,
   layoutNames, namesAnalysis, xlsxText, SYNC, textHash, revKey, versionOf, baseRevOf, conflictOf, KEEPALIVE_BYTES, keepaliveFits, sameAnnotation, createSync, syncTexts,

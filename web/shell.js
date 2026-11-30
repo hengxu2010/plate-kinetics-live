@@ -19,7 +19,8 @@
    search, open and download, nothing more) and the PC's status (problems, events, the checks of the PC).
 
    Languages: every text here is written in English; its Chinese is in web/live.js (ZH), which mount() adds to the
-   page's own Chinese pack. The page starts in English unless the user has chosen a language (the page remembers it).
+   page's own Chinese pack. The page starts in the language the user chose (the page remembers it), else in Windows'
+   display language (navigator.languages; "Follow the system" in its settings); the shell follows <html lang>.
    - Fixed labels (buttons, headings, tooltips, aria-labels, placeholders) are marked en('...') and are NOT under
      translate="no": the page's own translator translates them, also those added later.
    - Texts made from data (states, figures, times, notes, results of actions) are made with say() in the language the
@@ -381,6 +382,8 @@ function mount(pkApp) {
     app.S.openHelp = topic => openHelp(view === 'analysis' && !ps.moveOpen ? topic : '');
     // the shell's own commands in the page's command palette (Ctrl+K), after the page's
     app.S.commands = () => shellCommands();
+    // and the experiments it finds once something is typed (beside the settings, the datasets, the recent files)
+    app.S.paletteFind = q => paletteFind(q);
   }
   // the page's Save of an experiment, and its "Save all": the program saves the experiments (at once, not ~3 s later)
   if (app && app.S) app.S.saveInProgram = ds => { const x = expOf(ds); if (x) sync.saveNow(x, ds.id); };
@@ -447,17 +450,23 @@ function shellCommands() {
   list.push(c(en('About the program'), en('version licence about'), () => go('about')));
   // the program's sections of the settings (the page's palette has the settings' items)
   if (!online) for (const sec of X.PROGRAM_SECTIONS) list.push(c(say('Settings: {0}', say(sec.title)), X.settingWords([sec.title].concat(sec.items.map(i => i.label)), sec.id), () => openSettings(sec.id)));
-  // the experiments: the newest of the Experiments folder (read when the palette is opened first), else the runs recorded
-  if (!(online && !editor())) {
-    if (!files.list && !files.loading) loadFiles();
-    const exps = (files.list || []).filter(e => e && !e.problem).slice().sort((a, b) => String(b.startedAt || '').localeCompare(String(a.startedAt || ''))).slice(0, 60);
-    for (const e of exps) list.push(c(say('Open experiment {0}', e.name || e.file || ''), [X.instrumentText(e.instrument), String(e.startedAt || '').replace('T', ' ').slice(0, 16), e.operator || '', en('open experiment file')].join(' ').toLowerCase(),
-      () => openFile(e, { disabled: false })));
-    if (!exps.length) for (const r of (recent || []).slice(0, 30)) list.push(c(say('Open experiment {0}', r.protocol ? X.runName(r.protocol) : r.id), [X.reader(r.key).name, String(r.startedAt || '').replace('T', ' ').slice(0, 16), en('open experiment file')].join(' ').toLowerCase(),
-      () => openRecorded(r.key, r.id, { label: r.label, protocol: r.protocol, startedAt: r.startedAt })));
-  }
+  // (the experiments: what is typed finds them, paletteFind)
+  if (!(online && !editor()) && !files.list && !files.loading) loadFiles();
   const views = { [en('Show the experiments')]: 'experiments', [en('Show all BMG experiments')]: 'bmg', [en('Show the plate layouts')]: 'layouts' };
   return list.filter(x => !views[x.label] || may(views[x.label]));
+}
+/** What the page's command palette finds beside its commands once something is typed (S.paletteFind, P 0.2): the
+    experiments of the Experiments folder as the list's search finds them (name, sample, operator, date, instrument,
+    state), else the runs recorded; at most 8, each opened as in the list. The name as it is; under it the row's words. */
+function paletteFind(q) {
+  if (mode !== 'shell' || (online && !editor())) return [];
+  if (!files.list && !files.loading) loadFiles();
+  const zh = inChinese();
+  if (files.list && files.list.length)
+    return X.paletteExperiments(files.list, q).map(e => ({ label: String(e.name || e.file || ''), what: X.experimentMeta(e, zh), kind: 'Experiment', run: () => openFile(e, { disabled: false }) }));
+  const runs = (recent || []).filter(r => r && r.key && r.id).map(r => ({ name: r.protocol ? X.runName(r.protocol) : String(r.id), startedAt: r.startedAt, instrument: X.reader(r.key).name, r }));
+  return X.paletteExperiments(runs, q).map(e => ({ label: e.name, what: X.experimentMeta(e, zh), kind: 'Experiment',
+    run: () => openRecorded(e.r.key, e.r.id, { label: e.r.label, protocol: e.r.protocol, startedAt: e.r.startedAt }) }));
 }
 /** The page's first-use tour again, over the analysis view it points at. */
 function showTourAgain() {
