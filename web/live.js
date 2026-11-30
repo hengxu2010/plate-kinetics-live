@@ -355,56 +355,27 @@ const ZH = {
     'The settings could not be read: {0}': '设置没能读取：{0}',
     'The settings could not be saved: {0}': '设置没能保存：{0}',
     'Settings saved': '设置已保存',
-    'The settings have unsaved changes': '设置有未保存的改动',
-    'Discard changes': '放弃改动',
-    'The changes to the settings are not saved: they go back to how they were.': '对设置的改动还没有保存，会恢复成原来的样子。',
-    'Save settings': '保存设置',
-    'The name on screen is shown on the tiles, in the lists and in the notifications; file names keep the model and serial number. The next experiment of an instrument gets the name and the plate layout chosen here (once).':
-      '显示名称用在卡片、列表和通知里；文件名仍用型号和序列号。仪器的下一个实验会用这里设好的名称和孔板布局（只用一次）。',
     'Name on screen': '显示名称',
     'Next experiment': '下一个实验',
     'Name (optional)': '名称（可不填）',
     'Plate layout for the next experiment': '下一个实验的孔板布局',
     'No layout': '不用布局',
     'Notifications': '通知',
-    'Windows notifications come from the program\'s icon in the taskbar, also when the window is closed. The window shows them too, without a sound.':
-      'Windows 通知由任务栏里的程序图标发出，窗口关着也会提醒；窗口里也会显示，但不响铃。',
-    'The window shows a notification when:': '以下情况时，窗口里显示通知：',
     'An experiment is completed': '实验完成',
-    'An experiment stopped early': '实验提前停止',
-    'An experiment was interrupted': '实验中断',
-    'No new data for a long time': '长时间没有新数据',
-    'Data could not be saved': '数据没能保存',
-    'Play a sound': '响铃提示',
-    'Keep the PC awake': '防止电脑睡眠',
     'Keep this PC awake while an experiment is measuring': '实验测量期间不让这台电脑进入睡眠',
-    'Active now: an experiment is measuring.': '现在生效：有实验正在测量。',
-    'Not needed now: no experiment is measuring.': '现在不需要：没有实验在测量。',
     'Windows may otherwise go to sleep during a long run; the instrument software then stops reading.': '否则长时间的实验中 Windows 可能进入睡眠，仪器软件就会停止读数。',
     'Default operator': '默认操作人',
-    'the Windows user': 'Windows 用户',
-    'Recorded with every new experiment. Leave it empty to record the Windows user who is logged on. It can be changed for each experiment in the analysis.':
-      '每个新实验都会记下操作人。留空则记下当前登录的 Windows 用户。每个实验都可以在分析页面里单独修改。',
     'Free space': '剩余空间',
-    'Experiments holds your files; System is the program\'s own (records, logs, settings). The automatic backup below copies the experiment files to another place.':
-      'Experiments 里是您的实验文件；System 是程序自己用的（记录、日志、设置）。下面的“自动备份”会把实验文件复制到别的地方。',
     // the automatic backup
-    'Automatic backup': '自动备份',
-    'Copies the experiment files to another disk, a USB disk or a network folder: once a day and again after every experiment. Only complete files are copied, and every copy is read back and checked. Nothing is sent to the internet.':
-      '把实验文件复制到另一块硬盘、U 盘或网络文件夹：每天一次，每个实验结束后再一次。只复制完整的实验文件，每一份都读回来核对。不会传到网上。',
     'Back up automatically': '自动备份',
     'Backup folder': '备份文件夹',
     'Choose…': '选择…',
-    'Keep earlier versions for (days)': '旧版本保留天数',
     'The newest copy of every experiment is always kept, also of experiments deleted on this PC; copies replaced by newer ones are kept this many days.':
       '每个实验最新的一份一直保留（电脑上删掉的实验也保留）；被新版本替换下来的旧份保留这么多天。',
     'The backup folder is on the same disk as the data: if that disk fails, both are lost. Choose another disk, a USB disk or a network folder.':
       '备份文件夹和数据在同一块硬盘上：这块盘坏了，两份一起没。请选另一块硬盘、U 盘或网络文件夹。',
-    'The background service writes the backup as this PC\'s system account: a network folder must let this PC write to it, and is written as \\\\server\\share\\folder.':
-      '备份由后台服务以这台电脑的系统账户写入：网络文件夹要允许这台电脑写入，并写成 \\\\服务器\\共享\\文件夹 的形式。',
     'Back up now': '立即备份',
     'Restore from backup…': '从备份恢复…',
-    'Save the settings first.': '请先保存设置。',
     'The backup has started.': '已开始备份。',
     'The backup could not be started: {0}': '备份没能开始：{0}',
     'Off: the experiments are only on this PC\'s disk.': '已关闭：实验只在这台电脑的硬盘上。',
@@ -415,10 +386,7 @@ const ZH = {
     'Last good backup: {0}.': '上一次成功的备份：{0}。',
     'Next backup: {0}.': '下次备份：{0}。',
     'Restore an experiment from the backup': '从备份恢复实验',
-    'Experiments that are on this PC now are not replaced: only those that are missing here can be restored. The restored file goes back into the Experiments folder.':
-      '电脑上现在有的实验不会被覆盖，只能恢复这里没有的实验。恢复的文件放回 Experiments 文件夹。',
     'Search the backup': '在备份里查找',
-    'Reading the backup…': '正在读取备份…',
     'The backup could not be read: {0}': '备份没能读取：{0}',
     'The backup holds no experiments yet.': '备份里还没有实验。',
     'On this PC': '电脑上有',
@@ -429,28 +397,12 @@ const ZH = {
     'Showing the first {0} of {1}.': '只显示前 {0} 个，共 {1} 个。',
     // the settings view: search, changed items, defaults, export and import
     'Search the settings': '搜索设置',
-    'No setting matches “{0}”.': '没有和“{0}”相符的设置。',
+    'No setting matches “{0}”.': '没有找到和“{0}”相符的设置。',
     'Changed from the default': '和默认值不同',
     'Default': '恢复默认',
     'Put this setting back to its default': '把这一项恢复成默认值',
-    'Export settings…': '导出设置…',
-    'Import settings…': '导入设置…',
-    'Reset all…': '全部恢复默认…',
-    'Reset all settings': '全部恢复默认',
-    'These settings go back to their defaults (saved when you click Save settings):': '下面这些设置会恢复成默认值（点“保存设置”后才生效）：',
-    'Every setting has its default already.': '所有设置都已经是默认值。',
-    'Import settings': '导入设置',
-    'Tick what to take over from the file (saved when you click Save settings). Paths and the next experiments are never taken over.':
-      '勾选要从文件里采用的设置（点“保存设置”后才生效）。路径和“下一个实验”不会导入。',
-    'Take over': '采用',
-    'Not a settings file of this program: {0}': '不是本程序的设置文件：{0}',
-    'The file holds the same settings as these.': '文件里的设置和现在的一样。',
-    'Taken over: save the settings to keep them.': '已采用：请点“保存设置”保存。',
-    'The settings were exported (paths and the next experiments are not in the file).': '设置已导出（文件里不含路径和“下一个实验”）。',
     'On': '开',
     'Off': '关',
-    '(empty)': '（空）',
-    'Notifications of': '通知的情况',
     'What is new: the versions': '更新历史（按版本）',
     'Show the tour again': '再看一遍入门引导',
     // the shell's commands in the page's command palette (Ctrl+K): their names and the words they are found by
@@ -491,8 +443,6 @@ const ZH = {
     'Installed, with the background service': '安装版（带后台服务）',
     'Portable': '便携版',
     'Support': '技术支持',
-    'A file for whoever helps you: the program\'s logs, versions, settings and checks. Unless you tick the box it holds no experiment data, and the experiments\' names, the operators, the users\' names and the serial numbers are replaced by marks. Nothing is sent anywhere: you pass the file on yourself.':
-      '给帮您排查问题的人的文件：程序的日志、版本、设置和检查结果。不勾选就不含实验数据，实验名、操作人、用户名和序列号也都换成了记号。不会自动发送到任何地方，由您自己转交。',
     'Include the experiment files (larger; holds your data)': '包括实验文件（文件较大，含您的数据）',
     'Save a support file…': '保存支持文件…',
     'The support file could not be made: {0}': '支持文件没能生成：{0}',
@@ -549,7 +499,237 @@ const ZH = {
     'Stage {0}': '阶段 {0}',
     '{0} (data collected)': '{0} (采光)',
     '{0}, ramp {1}': '{0}，速率 {1}',
-    'Ramp rate {0} for every step': '每一步的升降温速率都是 {0}'
+    'Ramp rate {0} for every step': '每一步的升降温速率都是 {0}',
+    // the program's settings, the notifications under the bell, closing the window (11-30, the big overhaul)
+    'Check that the program is running (its icon at the bottom right of the taskbar); if it stays like this, restart the PC.': '请看程序是否在运行（任务栏右下角的图标）；一直这样的话，重启电脑。',
+    'If it happens again, save a support file (Settings, This PC and support) and pass it on.': '如果再次出现，请保存一份支持文件（设置 → 这台电脑和支持），交给帮你的人。',
+    'The list of notifications is empty now.': '通知列表已清空。',
+    'Notifications: {0} unread': '通知：{0} 条未读',
+    'No notifications yet. When an experiment starts, ends or goes wrong it is noted here.': '还没有通知。实验开始、结束或出问题时会记在这里。',
+    'Notification settings': '通知设置',
+    'Close the window': '关闭窗口',
+    'Measuring now: {0}.': '正在测量：{0}。',
+    'an experiment': '一个实验',
+    'This window records the instruments itself.': '这个窗口自己在记录仪器的数据。',
+    'The background service goes on recording: closing the window does not stop it.': '后台服务会继续记录，关掉窗口不影响记录。',
+    'Close to the tray': '关到托盘',
+    'The window is hidden and goes on recording; the icon at the bottom right of the taskbar brings it back.': '窗口藏起来，继续记录；点任务栏右下角的图标就回来。',
+    'The window is hidden; the icon at the bottom right of the taskbar brings it back at once.': '窗口藏起来；点任务栏右下角的图标马上回来。',
+    'Exit the window': '退出窗口',
+    'The recording stops (the window asks once more).': '会停止记录（窗口还会再问一次）。',
+    'The window closes; the recording goes on. The Start menu opens it again.': '窗口关闭，记录照常进行。从开始菜单可以再打开。',
+    'Remember my choice (Settings, Window and start-up)': '记住我的选择（可在 设置 → 窗口和启动 里改）',
+    'Changed back.': '已改回。',
+    'The setting was not saved: {0}': '设置没有保存：{0}',
+    'Undo': '撤销',
+    'This needs a newer version of the program.': '需要新版本的程序才能用这一项。',
+    'Enter a whole number from {0} to {1}.': '请输入 {0} 到 {1} 之间的整数。',
+    'Not one of the choices': '不是可选的值',
+    'No experiment is planned.': '没有安排下一个实验。',
+    'The urgent limit must be lower than the warning ({0} GB).': '紧急提醒的数值要比普通提醒（{0} GB）小。',
+    'Choose the backup folder first.': '请先选备份文件夹。',
+    'The automatic backup is off.': '自动备份没有打开。',
+    'The quiet hours are off.': '勿扰时段没有打开。',
+    'The list is empty.': '列表是空的。',
+    'Offline mode is on.': '离线模式已打开。',
+    'The automatic check is off.': '自动检查没有打开。',
+    'Not found on this PC now': '这台电脑上现在找不到',
+    'Record this instrument': '记录这台仪器',
+    'Read its data': '读取数据',
+    'every {0} s': '每 {0} 秒',
+    'Automatically (as fast as the program can)': '自动（程序能多快就多快）',
+    'Measuring now: it can be turned off once this run has ended.': '正在测量：这次实验结束后才能关。',
+    '{0}: its new experiments are not recorded and do not appear in the overview until recording is turned on again.': '{0}：以后的新实验不会被记录，也不会出现在总览里，直到再次打开记录。',
+    'Experiments recorded so far stay as they are.': '已经记录的实验保持不变。',
+    'Stop recording this instrument': '停止记录这台仪器',
+    'Stop recording': '停止记录',
+    'Check this PC': '检查这台电脑',
+    'Clear the list': '清空列表',
+    'Not recorded': '不记录',
+    'Started': '已开始',
+    'Cannot be reached': '连不上',
+    'Disk nearly full': '磁盘快满了',
+    'Disk full': '磁盘已满',
+    'Backup failed': '备份失败',
+    'New version': '新版本',
+    'Remove the plan': '取消这个安排',
+    'These plans for the next experiments are cleared:': '下面这些下一个实验的安排会被清除：',
+    'No plate layout has been saved yet.': '还没有保存过孔板布局。',
+    'Make a plate layout': '做一个孔板布局',
+    'Clear all plans': '清除全部安排',
+    'Clear all…': '全部清除…',
+    'Experiments holds your files; System is the program\'s own (records, logs, settings).': 'Experiments 里是你的实验文件；System 是程序自己的（记录、日志、设置）。',
+    'Move the experiments…': '迁移实验文件…',
+    'Moving the experiments to another place needs a newer version of the program.': '迁移实验文件需要新版本的程序。',
+    'The experiments were moved to {0}. The old folder is still there: {1}. Delete it yourself once everything is in its new place.': '实验文件已经迁移到 {0}。旧文件夹还在：{1}。确认新位置一切正常后，可以自己删掉旧文件夹。',
+    'Show the old folder': '打开旧文件夹',
+    'All is well: do not remind me': '一切正常，不再提醒',
+    'Move the experiments': '迁移实验文件',
+    'Move': '迁移',
+    'Choose a folder on another disk with enough room. The experiment files are copied there and checked; only then does the program use the new place. The old folder is kept until you delete it.': '选一个空间足够的、别的磁盘上的文件夹。实验文件先复制过去并逐个核对，核对无误后程序才改用新位置。旧文件夹会保留，直到你自己删掉。',
+    'New place': '新位置',
+    'New place of the experiments': '实验文件的新位置',
+    'Check the place': '检查这个位置',
+    'Cancel the move': '取消迁移',
+    'Checking…': '正在检查…',
+    'Free there: {0}; needed: {1}.': '那里剩余 {0}；需要 {1}。',
+    'An experiment is measuring: the move can start once it has ended.': '有实验正在测量，结束后才能开始迁移。',
+    'The place can be used.': '这个位置可以用。',
+    'The place could not be checked: {0}': '无法检查这个位置：{0}',
+    'The experiment files are copied to {0}, every copy is checked, and then the program uses the new place.': '实验文件会复制到 {0}，每个副本都会核对，然后程序改用新位置。',
+    'While it is moved nothing is recorded; the old folder is kept until you delete it yourself.': '迁移期间不记录新数据；旧文件夹会保留，直到你自己删掉。',
+    'The move could not start: {0}': '迁移没能开始：{0}',
+    'Copying {0} of {1} files…': '正在复制第 {0} / {1} 个文件…',
+    'Checking the copies…': '正在核对副本…',
+    'Switching to the new place…': '正在切换到新位置…',
+    'The move was cancelled: the old place is used as before.': '迁移已取消，照旧使用原来的位置。',
+    'Done: the program uses {0} now.': '完成：程序现在使用 {0}。',
+    'The move failed: {0}. The old place is used as before.': '迁移失败：{0}。照旧使用原来的位置。',
+    'Last backup': '上次备份',
+    'Save everything as one zip file…': '全部打包成一个 zip 文件…',
+    'Save everything as one zip file': '全部打包成一个 zip 文件',
+    'Folder': '文件夹',
+    'Packing the zip file… {0} of {1}': '正在打包 zip 文件… {0} / {1}',
+    'The zip file could not be made: {0}': 'zip 文件没能做好：{0}',
+    'Zip file made: {0}': 'zip 文件已做好：{0}',
+    'The zip file is being made in {0}.': '正在 {0} 里做 zip 文件。',
+    'Restore a copy': '恢复成副本',
+    'Nothing on this PC is replaced: an experiment that is missing here goes back into the Experiments folder; one that is here can come back as a copy beside it.': '不会覆盖这台电脑上的任何文件：这里没有的实验恢复回 Experiments 文件夹；这里已有的可以恢复成旁边的一个副本。',
+    'What to tell, and how': '通知哪些事、怎么通知',
+    'Event': '事件',
+    'In this window': '窗口内提示',
+    'Windows notification': 'Windows 通知',
+    'Sound': '声音',
+    'Windows notifications and their sound come from the program\'s icon in the taskbar, also when this window is closed.': 'Windows 通知和提示音由任务栏里的程序图标发出，窗口关着也会通知。',
+    'Quiet from': '勿扰开始',
+    'Quiet until': '勿扰结束',
+    'until': '到',
+    'An experiment starts': '实验开始',
+    'Something goes wrong': '出问题',
+    'An instrument cannot be reached': '仪器连不上',
+    'The disk is nearly full': '磁盘快满了',
+    'A new version is available': '有新版本',
+    'stopped early, interrupted, no new data, not saved, backup failed': '提前停止、中断、没有新数据、没保存上、备份失败',
+    'its software was closed or does not answer': '仪器软件被关掉或没有响应',
+    'No version is skipped.': '没有跳过的版本。',
+    'Offer them again': '重新提示这些版本',
+    'Last checked {0}': '上次检查：{0}',
+    'Updates are checked and installed in the program\'s window.': '在程序窗口里检查和安装更新。',
+    'Update settings…': '更新设置…',
+    'Detailed until {0}; then normal again.': '详细日志到 {0}，之后自动恢复普通。',
+    'The state of the service could not be read: {0}': '读不到后台服务的状态：{0}',
+    'The portable edition has no background service: this window records.': '便携版没有后台服务，由这个窗口记录。',
+    'Background service': '后台服务',
+    'Since': '运行自',
+    'Last start': '上次启动',
+    'Restart the service…': '重启服务…',
+    'Restart the service': '重启服务',
+    'Read again': '重新读取',
+    'The service is restarted from the program\'s window.': '在程序窗口里才能重启服务。',
+    'Running': '运行中',
+    'Stopped': '已停止',
+    'Starting': '正在启动',
+    'Stopping': '正在停止',
+    'Not installed': '没有安装',
+    'with Windows': '随 Windows 启动',
+    'after a fault (restarted by Windows)': '出错后由 Windows 重新启动',
+    'after an update': '更新后',
+    'restarted by a user': '有人手动重启',
+    'The background service stops and starts again: the recording pauses for about 10 seconds and loses nothing (missed readings are read back from the instrument software\'s files).': '后台服务会停下再启动：记录暂停约 10 秒，不丢数据（漏掉的读数会从仪器软件的文件里补回）。',
+    'Windows asks for an administrator\'s permission.': 'Windows 会要求管理员确认。',
+    'The service was restarted.': '服务已重启。',
+    'The service could not be restarted: {0}': '服务没能重启：{0}',
+    'A file for whoever helps you: the program\'s logs, versions, settings and checks. Unless you tick the box it holds no experiment data. Nothing is sent anywhere: you pass the file on yourself.': '给帮你的人看的一个文件：程序的日志、版本、设置和检查结果。不勾选下面的框就不含实验数据。不会自动发给任何人，由你自己转交。',
+    'This is the portable edition: the window itself records the instruments. Keep it open, or closed to the tray, while an experiment measures.': '这是便携版，由窗口自己记录仪器的数据。实验测量期间请让窗口开着，或者关到托盘。',
+    'This window records the instruments itself: exiting it stops the recording (it asks first). Closed to the tray, it goes on recording.': '这个窗口自己在记录：退出窗口会停止记录（会先问）。关到托盘则继续记录。',
+    'Window and start-up': '窗口和启动',
+    'When the window opens, show': '打开窗口时显示',
+    'The overview of the instruments, or the view that was open when the window was closed.': '仪器总览，或者上次关窗口时打开的那个页面。',
+    'The overview': '总览',
+    'The view of last time': '上次的页面',
+    'When the window is closed (×)': '点窗口的 × 时',
+    'Neither stops the recording: the background service goes on measuring and saving.': '都不会停止记录：后台服务照常测量和保存。',
+    'Ask me': '问我',
+    'Open the window when I sign in to Windows': '登录 Windows 时打开窗口',
+    'The background service always starts with Windows; this opens the window as well.': '后台服务总是随 Windows 启动；这一项让窗口也一起打开。',
+    'The name on screen is shown on the tiles, in the lists and in the notifications; file names keep the model and serial number.': '屏幕名显示在卡片、列表和通知里；文件名里仍用型号和序列号。',
+    'Recorded with every new experiment; it can be changed for each experiment in the analysis. Empty: the Windows user who is logged on.': '每个新实验都会记下操作人，在分析里可以逐个修改。留空就记当前登录的 Windows 用户。',
+    'The next run that starts on an instrument gets the name and plate layout chosen here, once.': '仪器上开始的下一个实验会用这里选的名称和孔板布局，只用一次。',
+    'The next experiments of all instruments get no name and no layout.': '所有仪器的下一个实验都不再预设名称和布局。',
+    'Where the experiments are kept, and what happens when the disk fills up.': '实验文件放在哪里，磁盘快满时怎么提醒。',
+    'Warn when the free disk space is below': '剩余空间低于多少时提醒',
+    'A banner and a notification say that the disk is nearly full.': '顶部横条和通知会说磁盘快满了。',
+    'Urgent when the free disk space is below': '剩余空间低于多少时紧急提醒',
+    'Below this the recording may stop: the banner turns red. Less than the warning.': '低于这个值可能无法继续记录，横条变红。要比上一项小。',
+    'Archive old experiments': '自动归档旧实验',
+    'Months whose experiments all ended this long ago are packed into one zip file each in the Archive folder of Experiments; the files are checked before the originals are removed.': '某个月的实验全部结束超过这么久后，打包成一个 zip 放进 Experiments 的 Archive 文件夹；核对无误后才删掉原文件。',
+    'Never': '不归档',
+    'After 90 days': '90 天后',
+    'After 180 days': '180 天后',
+    'After 1 year': '1 年后',
+    'After 2 years': '2 年后',
+    'Backup': '备份',
+    'A copy of the experiments on another disk: if this PC fails, the data are not lost.': '在别的磁盘上留一份实验文件：这台电脑坏了，数据也不会丢。',
+    'Copies the experiment files to another disk, a USB disk or a network folder. Only complete files are copied, and every copy is read back and checked. Nothing is sent to the internet.': '把实验文件复制到别的磁盘、U 盘或网络文件夹。只复制完整的文件，每个副本都会读回核对。不会上传到互联网。',
+    'Another disk, a USB disk or a network folder (\\\\server\\share\\folder). The background service writes it as this PC\'s system account: a network folder must let this PC write to it.': '别的磁盘、U 盘或网络文件夹（\\\\服务器\\共享名\\文件夹）。后台服务以这台电脑的系统账户写入：网络文件夹要允许这台电脑写入。',
+    'Back up': '备份频率',
+    'The time of day is chosen by the program, when no experiment is measuring if it can.': '具体时间由程序决定，尽量选没有实验在测量的时候。',
+    'Every day': '每天',
+    'Every week': '每周',
+    'Also back up after every experiment': '每个实验结束后也备份一次',
+    'A finished experiment is copied within a few minutes.': '实验结束后几分钟内复制。',
+    'Keep earlier versions for': '旧版本保留',
+    'days': '天',
+    'For each kind of event: a message in this window, a Windows notification, a sound.': '每类事件分别选：窗口内提示、Windows 通知、声音。',
+    'Volume of the sound': '提示音音量',
+    '0 is silent.': '0 是静音。',
+    'Try the sound': '试听提示音',
+    'Plays the sound of a notification at this volume.': '按这个音量播放一次通知的提示音。',
+    'Play': '播放',
+    'Quiet hours': '勿扰时段',
+    'In these hours notifications are only kept in the list: nothing pops up and nothing sounds.': '这段时间里的通知只记进列表，不弹出、不响。',
+    'Quiet from … to': '勿扰时间',
+    'Over midnight too, e.g. 22:00 to 07:00.': '可以跨过午夜，例如 22:00 到 07:00。',
+    'Tell of errors even in quiet hours': '出错时勿扰也通知',
+    'An experiment that stopped or could not be saved is told at once.': '实验停止或没保存上时，马上通知。',
+    'Clear the list of notifications': '清空通知列表',
+    'The list under the bell at the top of this window. Nothing else is deleted.': '窗口顶部铃铛下面的列表。不会删除别的东西。',
+    'Updates': '更新',
+    'Check for updates automatically': '自动检查更新',
+    'Asks GitHub for the latest version number; nothing else is sent. An update is never installed without you.': '只向 GitHub 查询最新版本号，不发送别的。不经你同意不会安装更新。',
+    'How often': '多久检查一次',
+    'When the window opens': '打开窗口时',
+    'Once a day': '每天一次',
+    'Once a week': '每周一次',
+    'Which versions': '接收哪些版本',
+    'Test versions come earlier and may have faults: not for a PC that measures.': '测试版来得早，但可能有问题：做实验的电脑不要用。',
+    'Releases': '正式版',
+    'Releases and test versions': '正式版和测试版',
+    'Skipped versions': '跳过的版本',
+    'Versions put off with “Later” are not offered again by themselves.': '点过“稍后”的版本不会再自动提示。',
+    'Network': '网络',
+    'Offline mode': '离线模式',
+    'The program sends no request to the internet at all: updates are not checked. The backup to a network folder still works.': '程序完全不连互联网，也不检查更新。备份到网络文件夹不受影响。',
+    'Proxy': '代理',
+    'Only the check for updates goes through it.': '只有检查更新会用到代理。',
+    'As Windows': '跟随 Windows',
+    'No proxy': '不用代理',
+    'This proxy': '指定代理',
+    'Proxy address': '代理地址',
+    'A name or an IP address, without http://.': '名称或 IP 地址，不要带 http://。',
+    'Proxy port': '代理端口',
+    'Service and logs': '后台服务和日志',
+    'Log': '日志',
+    'A detailed log helps to find a fault; it goes back to normal by itself after 24 hours.': '详细日志有助于查找问题，24 小时后自动恢复普通。',
+    'Normal log': '普通日志',
+    'Detailed log, for 24 hours': '详细日志（24 小时）',
+    'Log folder': '日志文件夹',
+    'The program\'s logs, one file a day.': '程序的日志，每天一个文件。',
+    'Settings file': '设置文件',
+    'settings.json, for whoever helps you. A broken file is replaced by its backup.': 'settings.json，给帮你的人看。文件坏了会自动用备份。',
+    'This PC and support': '这台电脑和支持',
+    'Keep the experiments\' names in the support file': '支持文件里保留实验名',
+    'Off: names, operators, users and serial numbers are replaced by marks.': '不勾选时，实验名、操作人、用户名和序列号都换成记号。'
   },
   // messages of the backends with variable parts: {0} any text, {#0} a number, {~0} a message that is translated too
   patterns: [
@@ -604,7 +784,7 @@ const softwareOf = inst => (inst && inst.software) || kindOf(inst && inst.key).s
 /* ===================== logic without a DOM (tested in tests/frontend) ===================== */
 
 const TYPING_IDLE_MS = 15000;      // a focused field counts as "typing" only this long after the last key or click
-const STATES = { idle: en('Idle'), measuring: en('Measuring'), finished: en('Finished'), unreadable: en('Cannot be read') };
+const STATES = { idle: en('Idle'), measuring: en('Measuring'), finished: en('Finished'), unreadable: en('Cannot be read'), off: en('Not recorded') };
 // how an experiment stands (the "status" of the server: /api/state runs, /api/experiments, the .pkd)
 const STATUS = { measuring: en('Measuring'), completed: en('Completed'), stopped: en('Stopped early'), interrupted: en('Interrupted'), unknown: en('End not seen') };
 // why new curves wait: the whole sentence for each reason
@@ -1390,14 +1570,13 @@ function newEvents(events, seen) {
     .sort((a, b) => (Number(a.id) || 0) - (Number(b.id) || 0));
 }
 /** The title of an event: "Reader 1: Completed". */
-const eventTitle = e => (e.instrument ? say('{0}: {1}', reader(e.instrument).name, say(has(KINDS, e.kind) ? KINDS[e.kind] : String(e.kind || ''))) : say(has(KINDS, e.kind) ? KINDS[e.kind] : String(e.kind || '')));
+// (the kinds of version 2 of the program's settings, beside the ones it always had)
+const MORE_KINDS = { started: en('Started'), disconnected: en('Cannot be reached'), 'disk-low': en('Disk nearly full'), 'disk-critical': en('Disk full'),
+  'backup-failed': en('Backup failed'), update: en('New version') };
+const kindText = kind => say(has(KINDS, kind) ? KINDS[kind] : has(MORE_KINDS, kind) ? MORE_KINDS[kind] : String(kind || ''));
+const eventTitle = e => (e.instrument ? say('{0}: {1}', reader(e.instrument).name, kindText(e.kind)) : kindText(e.kind));
 /** What the server says about an event, in the language in use. */
 const eventText = (e, zh) => String((zh ? e.messageZh || e.message : e.message || e.messageZh) || '');
-/** Whether the settings ask to be told of this kind of event. */
-function wanted(e, settings) {
-  const kinds = isObj(settings) && isObj(settings.notify) && Array.isArray(settings.notify.kinds) ? settings.notify.kinds : EVENT_KINDS;
-  return kinds.includes(e.kind) || !has(KINDS, e.kind);
-}
 
 /* ---------- the analysis of an experiment: saved into its .pkd file, restored when it is opened ---------- */
 /** The run a dataset belongs to: { runId, channel } ("Omega2-20260120-093000-ch2" -> channel 1). */
@@ -2182,30 +2361,149 @@ function layoutMeta(layout) {
     .filter(Boolean).join(' · ');
 }
 
-/* ---------- settings (GET/POST /api/settings) ---------- */
-/** The settings with everything in place: { instruments, notify: { sound, kinds }, keepAwake, nextExperiment, operatorDefault }, and
-    { backup } where the program has the automatic backup. */
+/* ---------- settings (GET/POST /api/settings; the program's settings.json, version 2) ----------
+   { instruments: { <key>: { displayName, record, readSeconds } }, keepAwake, nextExperiment: { <key>: { name, layoutId } },
+     operatorDefault, notify: { sound, kinds (the older fields), volume, events: { <group>: { inApp, system, sound } },
+     quiet: { enabled, from, to, errorsAnyway } }, general: { startView, closeAction, openWindowAtSignIn, language },
+     update: { autoCheck, frequency, channel, skipped, lastCheck }, network: { proxy, proxyHost, proxyPort, offline },
+     log: { level, verboseUntil }, data: { diskWarnGB, diskCriticalGB, archiveAfterDays }, privacy: { supportNames },
+     backup: { enabled, folder, keepDays, every, afterRun } }
+   An older program sends fewer sections: settingsHas() says which parts it sent, and the shell greys out the others. */
+/** The groups of events a notification is chosen for (each: a message in the window, a Windows notification, a sound). */
+const NOTIFY_GROUPS = ['started', 'completed', 'error', 'disconnected', 'diskLow', 'updateAvailable'];
+const NOTIFY_LABELS = { started: en('An experiment starts'), completed: en('An experiment is completed'), error: en('Something goes wrong'),
+  disconnected: en('An instrument cannot be reached'), diskLow: en('The disk is nearly full'), updateAvailable: en('A new version is available') };
+const NOTIFY_NOTES = { started: '', completed: '', error: en('stopped early, interrupted, no new data, not saved, backup failed'),
+  disconnected: en('its software was closed or does not answer'), diskLow: '', updateAvailable: '' };
+const NOTIFY_DEFAULTS = { started: [true, false, false], completed: [true, true, true], error: [true, true, true],
+  disconnected: [true, true, true], diskLow: [true, true, false], updateAvailable: [true, false, false] };
+/** The group of an event of /api/state ("stopped", "interrupted", "stuck", "save-failed" and anything new: an error). */
+const eventGroup = kind => ({ started: 'started', completed: 'completed', disconnected: 'disconnected', 'disk-low': 'diskLow', update: 'updateAvailable' })[kind] || 'error';
+const CHOICES = {
+  'general.startView': ['overview', 'last'], 'general.closeAction': ['ask', 'tray', 'exit'], 'general.language': ['', 'zh', 'en'],
+  'update.frequency': ['start', 'daily', 'weekly'], 'update.channel': ['stable', 'beta'], 'network.proxy': ['system', 'none', 'manual'],
+  'log.level': ['normal', 'verbose'], 'backup.every': ['day', 'week']
+};
+/** Values the program keeps itself: never sent back. */
+const PROGRAM_KEPT = ['version', 'update.lastCheck', 'log.verboseUntil'];
+/** The sections POST /api/settings merges item by item (the others it replaces as a whole). */
+const MERGED = ['general', 'notify', 'backup', 'update', 'network', 'log', 'data', 'privacy'];
+const clone = v => (v === undefined ? undefined : JSON.parse(JSON.stringify(v)));
+/** The settings of a program that has every section, all at their defaults. */
+function settingsDefaults() {
+  const events = {};
+  for (const g of NOTIFY_GROUPS) events[g] = { inApp: NOTIFY_DEFAULTS[g][0], system: NOTIFY_DEFAULTS[g][1], sound: NOTIFY_DEFAULTS[g][2] };
+  return {
+    instruments: {}, keepAwake: true, nextExperiment: {}, operatorDefault: '',
+    notify: { sound: true, kinds: EVENT_KINDS.slice(), volume: 80, events, quiet: { enabled: false, from: '22:00', to: '07:00', errorsAnyway: true } },
+    general: { startView: 'overview', closeAction: 'ask', openWindowAtSignIn: false, language: '' },
+    update: { autoCheck: false, frequency: 'daily', channel: 'stable', skipped: [], lastCheck: '' },
+    network: { proxy: 'system', proxyHost: '', proxyPort: 0, offline: false },
+    log: { level: 'normal', verboseUntil: '' },
+    data: { diskWarnGB: 5, diskCriticalGB: 1, archiveAfterDays: 0 },
+    privacy: { supportNames: false },
+    backup: { enabled: false, folder: '', keepDays: 14, every: 'day', afterRun: true }
+  };
+}
+const isTime = v => typeof v === 'string' && /^([01]\d|2[0-3]):[0-5]\d$/.test(v);
+/** The settings with everything in place and of the right kind (what is missing or wrong: its default). The backup
+    only from a program that has it. */
 function settingsOf(raw) {
-  const s = isObj(raw) ? raw : {}, notify = isObj(s.notify) ? s.notify : {};
+  const s = isObj(raw) ? raw : {}, d = settingsDefaults(), sec = name => (isObj(s[name]) ? s[name] : {});
+  const bool = (v, def) => (typeof v === 'boolean' ? v : def);
+  const int = (v, lo, hi, def, zero) => (Number.isInteger(v) && ((v >= lo && v <= hi) || (zero && v === 0)) ? v : def);
+  const pick = (path, v) => (CHOICES[path].includes(v) ? v : CHOICES[path][0] === '' ? '' : d[path.split('.')[0]][path.split('.')[1]]);
+  const text = (v, max) => (typeof v === 'string' ? v.trim().slice(0, max) : '');
   const instruments = {}, next = {};
-  if (isObj(s.instruments)) for (const k in s.instruments) if (isObj(s.instruments[k]) && typeof s.instruments[k].displayName === 'string' && s.instruments[k].displayName.trim())
-    instruments[k] = { displayName: s.instruments[k].displayName.trim() };
+  if (isObj(s.instruments)) for (const k in s.instruments) {
+    const i = s.instruments[k];
+    if (!isObj(i)) continue;
+    const entry = { displayName: text(i.displayName, 60), record: i.record !== false, readSeconds: int(i.readSeconds, 1, 60, 0, true) };
+    if (entry.displayName || !entry.record || entry.readSeconds) instruments[k] = entry;
+  }
   if (isObj(s.nextExperiment)) for (const k in s.nextExperiment) {
     const n = s.nextExperiment[k];
     if (isObj(n) && ((n.name && String(n.name).trim()) || n.layoutId)) next[k] = { name: n.name ? String(n.name).trim() : '', layoutId: n.layoutId ? String(n.layoutId) : '' };
   }
-  return { instruments, notify: { sound: notify.sound !== false, kinds: Array.isArray(notify.kinds) ? EVENT_KINDS.filter(k => notify.kinds.includes(k)) : EVENT_KINDS.slice() },
-    keepAwake: s.keepAwake !== false, nextExperiment: next, operatorDefault: typeof s.operatorDefault === 'string' ? s.operatorDefault.trim() : '',
+  const n = sec('notify'), q = isObj(n.quiet) ? n.quiet : {}, ev = isObj(n.events) ? n.events : {};
+  const events = {};
+  for (const g of NOTIFY_GROUPS) {
+    const e = isObj(ev[g]) ? ev[g] : {}, def = d.notify.events[g];
+    events[g] = { inApp: bool(e.inApp, def.inApp), system: bool(e.system, def.system), sound: bool(e.sound, def.sound) };
+  }
+  const g = sec('general'), u = sec('update'), net = sec('network'), log = sec('log'), data = sec('data');
+  const warn = int(data.diskWarnGB, 1, 500, d.data.diskWarnGB);
+  return {
+    instruments, keepAwake: s.keepAwake !== false, nextExperiment: next, operatorDefault: text(s.operatorDefault, 100),
+    notify: { sound: n.sound !== false, kinds: Array.isArray(n.kinds) ? EVENT_KINDS.filter(k => n.kinds.includes(k)) : EVENT_KINDS.slice(),
+      volume: int(n.volume, 0, 100, d.notify.volume, true), events,
+      quiet: { enabled: bool(q.enabled, false), from: isTime(q.from) ? q.from : d.notify.quiet.from, to: isTime(q.to) ? q.to : d.notify.quiet.to, errorsAnyway: bool(q.errorsAnyway, true) } },
+    general: { startView: pick('general.startView', g.startView), closeAction: pick('general.closeAction', g.closeAction),
+      openWindowAtSignIn: bool(g.openWindowAtSignIn, false), language: pick('general.language', g.language) },
+    update: { autoCheck: bool(u.autoCheck, d.update.autoCheck), frequency: pick('update.frequency', u.frequency), channel: pick('update.channel', u.channel),
+      skipped: Array.isArray(u.skipped) ? u.skipped.filter(v => typeof v === 'string' && v.trim()).map(v => v.trim()).slice(0, 50) : [],
+      lastCheck: typeof u.lastCheck === 'string' ? u.lastCheck : '' },
+    network: { proxy: pick('network.proxy', net.proxy), proxyHost: text(net.proxyHost, 200), proxyPort: int(net.proxyPort, 1, 65535, 0, true), offline: bool(net.offline, false) },
+    log: { level: pick('log.level', log.level), verboseUntil: typeof log.verboseUntil === 'string' ? log.verboseUntil : '' },
+    data: { diskWarnGB: warn, diskCriticalGB: Math.min(int(data.diskCriticalGB, 1, 500, d.data.diskCriticalGB), Math.max(1, warn - 1)),
+      archiveAfterDays: int(data.archiveAfterDays, 30, 3650, 0, true) },
+    privacy: { supportNames: bool(sec('privacy').supportNames, false) },
     // (the automatic backup: only from a program that has it)
-    ...(isObj(s.backup) ? { backup: backupOf(s.backup) } : {}) };
+    ...(isObj(s.backup) ? { backup: backupOf(s.backup) } : {})
+  };
 }
-/** What Save settings sends (POST /api/settings replaces only the items it is given, each as a whole): the items the
-    user changed in the view (draft, against `loaded`: the settings the view was opened with); of the next experiments
-    only the instruments changed there, put into the newest ones (fresh: read again just before; else loaded's), so that
-    a next experiment a run took meanwhile does not come back, nor does one chosen elsewhere go. */
+/** Which parts of the settings a program sent: the sections and their items ("general", "general.startView", "backup.every",
+    "instruments.record" when an instrument has that item). A program of before sends no "general": its items cannot be set. */
+function settingsHas(raw) {
+  const out = new Set(), s = isObj(raw) ? raw : {};
+  for (const k of Object.keys(s)) {
+    out.add(k);
+    if (MERGED.includes(k) && isObj(s[k])) for (const sub of Object.keys(s[k])) out.add(k + '.' + sub);
+  }
+  // the items of the instruments are known from the sections of version 2 (a program that has them has "general")
+  if (out.has('general')) { out.add('instruments.record'); out.add('instruments.readSeconds'); }
+  return out;
+}
+/** The value at a path ("notify.quiet.from", "instruments.Omega2.record") of settings s; undefined when there is none. */
+function settingAt(s, path) {
+  let v = s;
+  for (const part of String(path).split('.')) { if (!isObj(v) || !has(v, part)) return undefined; v = v[part]; }
+  return v;
+}
+/** A copy of settings s with a value put at a path (the objects on the way are made), made safe by settingsOf. An
+    instrument's entry gets the other items of an entry. */
+function settingWith(s, path, value) {
+  const out = clone(isObj(s) ? s : settingsOf({})), parts = String(path).split('.');
+  if (parts[0] === 'instruments' && parts.length === 3) {
+    out.instruments = Object.assign({}, out.instruments);
+    out.instruments[parts[1]] = Object.assign({ displayName: '', record: true, readSeconds: 0 }, out.instruments[parts[1]], { [parts[2]]: value });
+  } else {
+    let at = out;
+    for (const part of parts.slice(0, -1)) { if (!isObj(at[part])) at[part] = {}; at = at[part]; }
+    at[parts[parts.length - 1]] = clone(value);
+  }
+  const hadBackup = isObj(out.backup), safe = settingsOf(out);
+  if (!hadBackup) delete safe.backup;
+  return safe;
+}
+/** The default of a setting (a path as for settingAt). */
+const settingDefault = path => clone(settingAt(settingsDefaults(), path));
+/** What Save sends (POST /api/settings): what differs between draft and loaded (the settings it was changed from). Of
+    the sections the program merges item by item only the items that differ (so that what changed meanwhile elsewhere -
+    a version skipped in the window, say - is not put back); the instruments as a whole; of the next experiments only
+    the instruments changed, put into the newest ones (fresh: read again just before; else loaded's), so that a next
+    experiment a run took meanwhile does not come back, nor does one chosen elsewhere go. What the program keeps itself
+    is never sent. */
 function settingsChanges(draft, loaded, fresh) {
   const out = {}, d = isObj(draft) ? draft : {}, l = isObj(loaded) ? loaded : {};
-  for (const k of Object.keys(d)) if (stableJson(d[k]) !== stableJson(l[k])) out[k] = d[k];
+  for (const k of Object.keys(d)) {
+    if (PROGRAM_KEPT.includes(k) || stableJson(d[k]) === stableJson(l[k])) continue;
+    if (MERGED.includes(k) && isObj(d[k]) && isObj(l[k])) {
+      const part = {};
+      for (const sub of Object.keys(d[k])) if (!PROGRAM_KEPT.includes(k + '.' + sub) && stableJson(d[k][sub]) !== stableJson(l[k][sub])) part[sub] = d[k][sub];
+      if (Object.keys(part).length) out[k] = part;
+    } else out[k] = d[k];
+  }
   if (out.nextExperiment) {
     const dn = isObj(d.nextExperiment) ? d.nextExperiment : {}, ln = isObj(l.nextExperiment) ? l.nextExperiment : {};
     const next = Object.assign({}, isObj(fresh) && isObj(fresh.nextExperiment) ? fresh.nextExperiment : ln);
@@ -2217,10 +2515,21 @@ function settingsChanges(draft, loaded, fresh) {
   }
   return out;
 }
-/** The settings of the automatic backup with everything in place: { enabled, folder, keepDays } (keepDays 1-365, else 14). */
+/** Settings s with changes (as settingsChanges makes them) put in: the merged sections item by item. */
+function settingsApplied(s, changes) {
+  const out = clone(isObj(s) ? s : {});
+  for (const k of Object.keys(isObj(changes) ? changes : {})) {
+    if (MERGED.includes(k) && isObj(changes[k]) && isObj(out[k])) Object.assign(out[k], clone(changes[k]));
+    else out[k] = clone(changes[k]);
+  }
+  return out;
+}
+/** The settings of the automatic backup with everything in place: { enabled, folder, keepDays (1-365, else 14), every
+    (day | week), afterRun }. */
 function backupOf(raw) {
   const b = isObj(raw) ? raw : {}, days = Number(b.keepDays);
-  return { enabled: b.enabled === true, folder: typeof b.folder === 'string' ? b.folder.trim() : '', keepDays: Number.isInteger(days) && days >= 1 && days <= 365 ? days : 14 };
+  return { enabled: b.enabled === true, folder: typeof b.folder === 'string' ? b.folder.trim() : '', keepDays: Number.isInteger(days) && days >= 1 && days <= 365 ? days : 14,
+    every: b.every === 'week' ? 'week' : 'day', afterRun: b.afterRun !== false };
 }
 /** Whether two folders are on the same disk: the same drive letter, or the same network share. */
 function sameDisk(a, b) {
@@ -2252,128 +2561,117 @@ function missingLine(run, zh) {
   const shown = list.slice(0, 20).join(zh ? '\u3001' : ', ') + (list.length > 20 ? ' …' : '');
   return say('Readings missing: {0}. The instrument\'s files of these reads could not be read; the other readings are complete.', shown);
 }
-/* ---------- the settings view: each setting by an id, its default, whether it is changed; search; export, import ----------
-   Ids: "notify.kinds", "notify.sound", "keepAwake", "operatorDefault", "backup.enabled", "backup.folder",
-   "backup.keepDays", "instruments.<key>.displayName", "nextExperiment.<key>". */
-const SETTINGS_FORMAT = 'plate-kinetics-live-settings/1';
-// what an export carries and an import takes over (no paths, no plans for the next experiments)
-const EXPORTED = ['notify.kinds', 'notify.sound', 'keepAwake', 'operatorDefault', 'backup.enabled', 'backup.keepDays'];
-const SETTING_LABELS = { 'notify.kinds': en('Notifications of'), 'notify.sound': en('Play a sound'), keepAwake: en('Keep this PC awake while an experiment is measuring'),
-  operatorDefault: en('Default operator'), 'backup.enabled': en('Back up automatically'), 'backup.folder': en('Backup folder'),
-  'backup.keepDays': en('Keep earlier versions for (days)') };
-const knownSetting = id => has(SETTING_LABELS, id) || /^instruments\.[^.]+\.displayName$/.test(id) || /^nextExperiment\.[^.]+$/.test(id);
-/** The value of a setting in settings s (as settingsOf makes them); undefined for an id that is not one. */
-function settingValue(s, id) {
-  const o = isObj(s) ? s : {};
-  if (id === 'notify.kinds') return isObj(o.notify) && Array.isArray(o.notify.kinds) ? o.notify.kinds.slice() : EVENT_KINDS.slice();
-  if (id === 'notify.sound') return !isObj(o.notify) || o.notify.sound !== false;
-  if (id === 'keepAwake') return o.keepAwake !== false;
-  if (id === 'operatorDefault') return typeof o.operatorDefault === 'string' ? o.operatorDefault : '';
-  if (id.startsWith('backup.')) return backupOf(o.backup)[id.slice(7)];
-  let m = /^instruments\.([^.]+)\.displayName$/.exec(id);
-  if (m) return isObj(o.instruments) && isObj(o.instruments[m[1]]) ? String(o.instruments[m[1]].displayName || '') : '';
-  m = /^nextExperiment\.([^.]+)$/.exec(id);
-  if (m) return isObj(o.nextExperiment) && isObj(o.nextExperiment[m[1]]) ? Object.assign({ name: '', layoutId: '' }, o.nextExperiment[m[1]]) : null;
-  return undefined;
-}
-/** A setting's default: the program's, as settingsOf({}) has it. */
-function settingDefault(id) {
-  if (/^instruments\./.test(id)) return '';
-  if (/^nextExperiment\./.test(id)) return null;
-  return settingValue(settingsOf({ backup: {} }), id);
-}
-/** The setting differs from its default. */
-const settingChanged = (s, id) => knownSetting(id) && stableJson(settingValue(s, id)) !== stableJson(settingDefault(id));
-/** Puts a value into the settings (s is changed); a default where none is given. */
-function settingPut(s, id, value) {
-  if (!isObj(s) || !knownSetting(id)) return s;
-  const v = value === undefined ? settingDefault(id) : value;
-  if (id === 'notify.kinds') { s.notify = Object.assign({}, s.notify, { kinds: EVENT_KINDS.filter(k => Array.isArray(v) && v.includes(k)) }); return s; }
-  if (id === 'notify.sound') { s.notify = Object.assign({}, s.notify, { sound: v !== false }); return s; }
-  if (id === 'keepAwake') { s.keepAwake = v !== false; return s; }
-  if (id === 'operatorDefault') { s.operatorDefault = typeof v === 'string' ? v.trim() : ''; return s; }
-  if (id.startsWith('backup.')) { s.backup = Object.assign(backupOf(s.backup), { [id.slice(7)]: v }); s.backup = backupOf(s.backup); return s; }
-  let m = /^instruments\.([^.]+)\.displayName$/.exec(id);
-  if (m) {
-    s.instruments = Object.assign({}, s.instruments);
-    if (typeof v === 'string' && v.trim()) s.instruments[m[1]] = { displayName: v.trim() }; else delete s.instruments[m[1]];
-    return s;
-  }
-  m = /^nextExperiment\.([^.]+)$/.exec(id);
-  if (m) {
-    s.nextExperiment = Object.assign({}, s.nextExperiment);
-    if (isObj(v) && ((v.name && String(v.name).trim()) || v.layoutId)) s.nextExperiment[m[1]] = { name: String(v.name || '').trim(), layoutId: String(v.layoutId || '') };
-    else delete s.nextExperiment[m[1]];
-  }
-  return s;
-}
-/** Every setting of s by its id (the instruments' of s and of `keys`). */
-function settingIds(s, keys) {
-  const o = isObj(s) ? s : {}, ids = Object.keys(SETTING_LABELS).filter(id => !id.startsWith('backup.') || isObj(o.backup));
-  const insts = new Set([].concat(Array.isArray(keys) ? keys : [], Object.keys(isObj(o.instruments) ? o.instruments : {}), Object.keys(isObj(o.nextExperiment) ? o.nextExperiment : {})));
-  for (const k of insts) ids.push('instruments.' + k + '.displayName', 'nextExperiment.' + k);
-  return ids;
-}
-/** The settings that differ from their defaults. */
-const changedSettings = (s, keys) => settingIds(s, keys).filter(id => settingChanged(s, id));
-/** A setting's name in words (the instruments' by their names on screen). */
-function settingLabel(id) {
-  if (has(SETTING_LABELS, id)) return say(SETTING_LABELS[id]);
-  let m = /^instruments\.([^.]+)\.displayName$/.exec(id);
-  if (m) return say('{0}: {1}', reader(m[1]).name, say('Name on screen'));
-  m = /^nextExperiment\.([^.]+)$/.exec(id);
-  if (m) return say('{0}: {1}', reader(m[1]).name, say('Next experiment'));
-  return id;
-}
-/** A setting's value in words. */
-function settingText(id, v) {
-  if (typeof v === 'boolean') return say(v ? 'On' : 'Off');
-  if (id === 'notify.kinds') return Array.isArray(v) && v.length ? v.map(k => say(has(KINDS, k) ? KINDS[k] : k)).join(', ') : say('(empty)');
-  if (isObj(v)) return nextText(v, []) || say('(empty)');
-  if (v === null || v === undefined || v === '') return say('(empty)');
-  return String(v);
-}
 /** The words a setting is found by: its names (one or several labels) in English and Chinese, and more words; lower case. */
 const settingWords = (labels, more) => [].concat(labels).map(l => String(l || '') + ' ' + chineseOf(String(l || ''))).concat(more || '').join(' ').toLowerCase();
 /** Whether a text (lower case) holds every word of a search. */
 const settingFound = (words, text) => !words.length || words.every(w => String(text || '').includes(w));
-/** The file Export settings saves: the settings that are not paths nor plans, with the program's name. */
-function settingsExport(s, program, at) {
-  const out = {};
-  for (const id of EXPORTED.concat(settingIds(s).filter(id => /^instruments\./.test(id)))) {
-    if (id.startsWith('backup.') && !(isObj(s) && isObj(s.backup))) continue;
-    out[id] = settingValue(s, id);
-  }
-  return { format: SETTINGS_FORMAT, program: String(program || ''), exportedAt: String(at || ''), settings: out };
-}
-/** What an imported file would change in settings s: { changes: [{ id, from, to }] } (only what it may take over and
-    what differs), or { error }. */
-function settingsImport(file, s) {
-  if (!isObj(file) || file.format !== SETTINGS_FORMAT || !isObj(file.settings)) return { error: 'format ' + (isObj(file) && file.format ? file.format : 'unknown') };
-  const changes = [];
-  for (const id of Object.keys(file.settings)) {
-    if (!(EXPORTED.includes(id) || /^instruments\.[^.]+\.displayName$/.test(id))) continue;
-    if (id.startsWith('backup.') && !(isObj(s) && isObj(s.backup))) continue;
-    // (the backup is turned on only where a backup folder is chosen: the folder, a path, is not imported)
-    if (id === 'backup.enabled' && file.settings[id] === true && !backupOf(s.backup).folder) continue;
-    // the value made safe as the settings keep it
-    const to = settingValue(settingPut(JSON.parse(JSON.stringify(isObj(s) ? s : {})), id, file.settings[id]), id);
-    const from = settingValue(s, id);
-    if (stableJson(to) !== stableJson(from)) changes.push({ id, from, to });
-  }
-  return { changes };
-}
-/** The changes chosen of an import, into settings s (s is changed). */
-function settingsApply(s, changes) {
-  for (const c of Array.isArray(changes) ? changes : []) if (isObj(c) && knownSetting(c.id)) settingPut(s, c.id, c.to);
-  return s;
-}
 /** The next experiment of an instrument in words: "Batch 12 · layout RT-QuIC 24 x 4" ('' for none). */
 function nextText(next, layouts) {
   if (!isObj(next) || (!next.name && !next.layoutId)) return '';
   const layout = next.layoutId ? (Array.isArray(layouts) ? layouts : []).find(l => isObj(l) && l.id === next.layoutId) : null;
   return [next.name || '', next.layoutId ? say('layout {0}', layout ? layout.name || next.layoutId : next.layoutId) : ''].filter(Boolean).join(' · ');
 }
+
+/* ---------- notifications: which, how, and not twice ---------- */
+/** "HH:mm" in minutes of the day; NaN for anything else. */
+const minutesOf = t => (isTime(t) ? +t.slice(0, 2) * 60 + +t.slice(3) : NaN);
+/** Whether a moment (ms) lies in the quiet hours (from > to: over midnight; from = to: never). */
+function inQuiet(quiet, atMs) {
+  if (!isObj(quiet) || !quiet.enabled) return false;
+  const f = minutesOf(quiet.from), t = minutesOf(quiet.to);
+  if (!fin(f) || !fin(t) || f === t) return false;
+  const day = new Date(atMs), m = day.getHours() * 60 + day.getMinutes();
+  return f < t ? m >= f && m < t : m >= f || m < t;
+}
+/** The same event told again within this long is not told again (P 9). */
+const NOTIFY_REPEAT_MS = 10 * 60000;
+/** What makes two events the same: what happened, on which instrument, to which experiment. */
+const noticeKey = e => [isObj(e) ? e.kind : '', isObj(e) ? e.instrument || '' : '', isObj(e) ? e.runId || '' : ''].join('|');
+/** How an event is told in the window: { group, repeat (the same one within 10 min: not again), quiet (quiet hours, and
+    not an error let through), card (a message pops up), sound, keep (kept in the list of notifications) }. lastTold:
+    noticeKey -> when it was last told (ms). settings: as settingsOf makes them (null: the defaults). */
+function notifyPlan(e, settings, nowMs, lastTold) {
+  const s = isObj(settings) && isObj(settings.notify) && isObj(settings.notify.events) ? settings : settingsOf(settings);
+  const group = eventGroup(isObj(e) ? e.kind : ''), ch = s.notify.events[group];
+  const last = isObj(lastTold) ? lastTold[noticeKey(e)] : undefined;
+  const repeat = fin(last) && nowMs - last >= 0 && nowMs - last < NOTIFY_REPEAT_MS;
+  const quiet = inQuiet(s.notify.quiet, nowMs) && !(s.notify.quiet.errorsAnyway && group === 'error');
+  // (an older program whose settings have no "events": the kinds it lists are the ones told)
+  const listed = !(isObj(settings) && isObj(settings.notify) && Array.isArray(settings.notify.kinds) && has(KINDS, e.kind)) || settings.notify.kinds.includes(e.kind);
+  return { group, repeat, quiet, card: ch.inApp && listed && !quiet && !repeat, sound: ch.sound && listed && !quiet && !repeat, keep: !repeat };
+}
+/** Whether the window tells of an event at all (the settings' kinds of an older program; every new kind). */
+function wanted(e, settings) {
+  const kinds = isObj(settings) && isObj(settings.notify) && Array.isArray(settings.notify.kinds) ? settings.notify.kinds : EVENT_KINDS;
+  return kinds.includes(e.kind) || !has(KINDS, e.kind);
+}
+/** The list of notifications in the window (newest first, at most 100): an event put in, or the one it repeats moved
+    to the top with its new time (unread again). Returns the new list. */
+function inboxWith(list, e, nowMs) {
+  const items = (Array.isArray(list) ? list : []).filter(isObj);
+  const key = noticeKey(e), at = stampMs(e.at), when = fin(at) ? at : nowMs;
+  const item = { key, id: String(e.id == null ? '' : e.id), at: when, kind: String(e.kind || ''), group: eventGroup(e.kind),
+    instrument: String(e.instrument || ''), runId: String(e.runId || ''), name: String(e.name || ''), message: String(e.message || ''),
+    messageZh: String(e.messageZh || ''), read: false };
+  return [item].concat(items.filter(i => !(i.key === key && nowMs - i.at < NOTIFY_REPEAT_MS))).slice(0, 100);
+}
+
+/* ---------- the program's sections of the settings center (the page's S.settings, page.md) ----------
+   Each item: id (program.*), path (where its value is in the settings; none: the shell does it), type (toggle, choice,
+   select, number, text, action, custom), label and desc (fixed labels: the page translates them), options, min, max,
+   unit, export (false: not in an export - paths and names), needs (a part the program must have sent: settingsHas). */
+const ITEM = (id, path, type, label, desc, more) => Object.assign({ id, path, type, label, desc }, more || {});
+const PROGRAM_SECTIONS = [
+  { id: 'window', title: en('Window and start-up'), order: 11, icon: 'window', items: [
+    ITEM('program.startView', 'general.startView', 'choice', en('When the window opens, show'), en('The overview of the instruments, or the view that was open when the window was closed.'),
+      { options: [['overview', en('The overview')], ['last', en('The view of last time')]], needs: 'general' }),
+    ITEM('program.closeAction', 'general.closeAction', 'choice', en('When the window is closed (×)'), en('Neither stops the recording: the background service goes on measuring and saving.'),
+      { options: [['ask', en('Ask me')], ['tray', en('Close to the tray')], ['exit', en('Exit the window')]], needs: 'general' }),
+    ITEM('program.openWindowAtSignIn', 'general.openWindowAtSignIn', 'toggle', en('Open the window when I sign in to Windows'), en('The background service always starts with Windows; this opens the window as well.'), { needs: 'general' }),
+    ITEM('program.keepAwake', 'keepAwake', 'toggle', en('Keep this PC awake while an experiment is measuring'), en('Windows may otherwise go to sleep during a long run; the instrument software then stops reading.'))] },
+  { id: 'instruments', title: en('Instruments'), order: 22, icon: 'reader', note: en('The name on screen is shown on the tiles, in the lists and in the notifications; file names keep the model and serial number.'), items: [
+    ITEM('program.operatorDefault', 'operatorDefault', 'text', en('Default operator'), en('Recorded with every new experiment; it can be changed for each experiment in the analysis. Empty: the Windows user who is logged on.'),
+      { maxLength: 100, export: false })] },
+  { id: 'next', title: en('Next experiment'), order: 23, icon: 'next', note: en('The next run that starts on an instrument gets the name and plate layout chosen here, once.'), items: [
+    ITEM('program.next.clear', '', 'action', en('Clear all plans'), en('The next experiments of all instruments get no name and no layout.'), { button: en('Clear all…'), export: false })] },
+  { id: 'data', title: en('Data'), order: 24, icon: 'folder', note: en('Where the experiments are kept, and what happens when the disk fills up.'), items: [
+    ITEM('program.diskWarnGB', 'data.diskWarnGB', 'number', en('Warn when the free disk space is below'), en('A banner and a notification say that the disk is nearly full.'), { min: 1, max: 500, unit: 'GB', needs: 'data' }),
+    ITEM('program.diskCriticalGB', 'data.diskCriticalGB', 'number', en('Urgent when the free disk space is below'), en('Below this the recording may stop: the banner turns red. Less than the warning.'), { min: 1, max: 499, unit: 'GB', needs: 'data' }),
+    ITEM('program.archiveAfterDays', 'data.archiveAfterDays', 'select', en('Archive old experiments'), en('Months whose experiments all ended this long ago are packed into one zip file each in the Archive folder of Experiments; the files are checked before the originals are removed.'),
+      { options: [[0, en('Never')], [90, en('After 90 days')], [180, en('After 180 days')], [365, en('After 1 year')], [730, en('After 2 years')]], needs: 'data' })] },
+  { id: 'backup', title: en('Backup'), order: 25, icon: 'backup', note: en('A copy of the experiments on another disk: if this PC fails, the data are not lost.'), items: [
+    ITEM('program.backup.enabled', 'backup.enabled', 'toggle', en('Back up automatically'), en('Copies the experiment files to another disk, a USB disk or a network folder. Only complete files are copied, and every copy is read back and checked. Nothing is sent to the internet.'), { needs: 'backup' }),
+    ITEM('program.backup.folder', 'backup.folder', 'custom', en('Backup folder'), en('Another disk, a USB disk or a network folder (\\\\server\\share\\folder). The background service writes it as this PC\'s system account: a network folder must let this PC write to it.'), { export: false, needs: 'backup' }),
+    ITEM('program.backup.every', 'backup.every', 'choice', en('Back up'), en('The time of day is chosen by the program, when no experiment is measuring if it can.'), { options: [['day', en('Every day')], ['week', en('Every week')]], needs: 'backup.every' }),
+    ITEM('program.backup.afterRun', 'backup.afterRun', 'toggle', en('Also back up after every experiment'), en('A finished experiment is copied within a few minutes.'), { needs: 'backup.afterRun' }),
+    ITEM('program.backup.keepDays', 'backup.keepDays', 'number', en('Keep earlier versions for'), en('The newest copy of every experiment is always kept, also of experiments deleted on this PC; copies replaced by newer ones are kept this many days.'), { min: 1, max: 365, unit: en('days'), needs: 'backup' })] },
+  { id: 'notifications', title: en('Notifications'), order: 26, icon: 'bell', items: [
+    ITEM('program.notify.events', 'notify.events', 'custom', en('What to tell, and how'), en('For each kind of event: a message in this window, a Windows notification, a sound.'), { needs: 'notify.events', wide: true }),
+    ITEM('program.notify.volume', 'notify.volume', 'number', en('Volume of the sound'), en('0 is silent.'), { min: 0, max: 100, step: 10, unit: '%', needs: 'notify.volume' }),
+    ITEM('program.notify.test', '', 'action', en('Try the sound'), en('Plays the sound of a notification at this volume.'), { button: en('Play') }),
+    ITEM('program.notify.quiet', 'notify.quiet.enabled', 'toggle', en('Quiet hours'), en('In these hours notifications are only kept in the list: nothing pops up and nothing sounds.'), { needs: 'notify.quiet' }),
+    ITEM('program.notify.quiet.hours', '', 'custom', en('Quiet from … to'), en('Over midnight too, e.g. 22:00 to 07:00.'), { needs: 'notify.quiet' }),
+    ITEM('program.notify.quiet.errors', 'notify.quiet.errorsAnyway', 'toggle', en('Tell of errors even in quiet hours'), en('An experiment that stopped or could not be saved is told at once.'), { needs: 'notify.quiet' }),
+    ITEM('program.notify.clear', '', 'action', en('Clear the list of notifications'), en('The list under the bell at the top of this window. Nothing else is deleted.'), { button: en('Clear the list') })] },
+  { id: 'updates', title: en('Updates'), order: 82, icon: 'update', items: [
+    ITEM('program.update.autoCheck', 'update.autoCheck', 'toggle', en('Check for updates automatically'), en('Asks GitHub for the latest version number; nothing else is sent. An update is never installed without you.'), { needs: 'update' }),
+    ITEM('program.update.frequency', 'update.frequency', 'choice', en('How often'), '', { options: [['start', en('When the window opens')], ['daily', en('Once a day')], ['weekly', en('Once a week')]], needs: 'update' }),
+    ITEM('program.update.channel', 'update.channel', 'choice', en('Which versions'), en('Test versions come earlier and may have faults: not for a PC that measures.'), { options: [['stable', en('Releases')], ['beta', en('Releases and test versions')]], needs: 'update' }),
+    ITEM('program.update.skipped', 'update.skipped', 'custom', en('Skipped versions'), en('Versions put off with “Later” are not offered again by themselves.'), { needs: 'update' })] },
+  { id: 'network', title: en('Network'), order: 84, icon: 'network', items: [
+    ITEM('program.network.offline', 'network.offline', 'toggle', en('Offline mode'), en('The program sends no request to the internet at all: updates are not checked. The backup to a network folder still works.'), { needs: 'network' }),
+    ITEM('program.network.proxy', 'network.proxy', 'choice', en('Proxy'), en('Only the check for updates goes through it.'), { options: [['system', en('As Windows')], ['none', en('No proxy')], ['manual', en('This proxy')]], needs: 'network' }),
+    ITEM('program.network.proxyHost', 'network.proxyHost', 'text', en('Proxy address'), en('A name or an IP address, without http://.'), { maxLength: 200, placeholder: 'proxy.example.org', export: false, needs: 'network' }),
+    ITEM('program.network.proxyPort', 'network.proxyPort', 'number', en('Proxy port'), '', { min: 1, max: 65535, export: false, needs: 'network' })] },
+  { id: 'service', title: en('Service and logs'), order: 92, icon: 'service', items: [
+    ITEM('program.log.level', 'log.level', 'choice', en('Log'), en('A detailed log helps to find a fault; it goes back to normal by itself after 24 hours.'), { options: [['normal', en('Normal log')], ['verbose', en('Detailed log, for 24 hours')]], needs: 'log' }),
+    ITEM('program.log.open', '', 'action', en('Log folder'), en('The program\'s logs, one file a day.'), { button: en('Open') }),
+    ITEM('program.settingsFile', '', 'action', en('Settings file'), en('settings.json, for whoever helps you. A broken file is replaced by its backup.'), { button: en('Open') })] },
+  { id: 'support', title: en('This PC and support'), order: 95, icon: 'help', items: [
+    ITEM('program.privacy.supportNames', 'privacy.supportNames', 'toggle', en('Keep the experiments\' names in the support file'), en('Off: names, operators, users and serial numbers are replaced by marks.'), { needs: 'privacy.supportNames' })] }
+];
+/** A program item by its id. */
+const programItem = id => { for (const s of PROGRAM_SECTIONS) for (const i of s.items) if (i.id === id) return i; return null; };
 
 /* ---------- the protocol details of a run ---------- */
 /* The program reads how a run was set up from the instrument software's own files (BMG: Omega's protocol row; Archimed:
@@ -2495,8 +2793,8 @@ const logic = { ZH, PROGRAM, PROGRAMS, ME, say: (fmt, ...args) => say(fmt, ...ar
   layoutNames, namesAnalysis, xlsxText, SYNC, textHash, revKey, versionOf, baseRevOf, conflictOf, KEEPALIVE_BYTES, keepaliveFits, sameAnnotation, createSync, syncTexts,
   FOLD_MS, runStartMs, datasetEndMs, foldable,
   wellId, wellPos, plateWells, wellRange, newLayout, editLayout, layoutTaken, layoutGroups, layoutMeta, settingsOf, settingsChanges, nextText, backupOf, sameDisk, backupLine, missingLine,
-  SETTINGS_FORMAT, settingValue, settingDefault, settingChanged, settingPut, settingIds, changedSettings, settingLabel, settingText, settingWords, settingFound,
-  settingsExport, settingsImport, settingsApply, checkLines, editionText, fileNameOf,
+  NOTIFY_GROUPS, NOTIFY_LABELS, NOTIFY_NOTES, eventGroup, SETTINGS_MERGED: MERGED, settingsDefaults, settingsHas, settingAt, settingWith, settingDefault, settingsApplied, isTime, settingWords, settingFound,
+  minutesOf, inQuiet, NOTIFY_REPEAT_MS, noticeKey, notifyPlan, inboxWith, PROGRAM_SECTIONS, programItem, checkLines, editionText, fileNameOf,
   updateTaken, UPDATE_ACTIONS, updateBanner, updateLine, shortVersion, protocolView };
 if (typeof module === 'object' && module.exports) module.exports = logic;      // loaded by the tests
 else window.SAALogic = logic;                                                 // in the page: for web/shell.js

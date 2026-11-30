@@ -77,7 +77,16 @@ const ICONS = {
   more: 'M3.5 8h.2M8 8h.2M12.5 8h.2',
   folder: 'M1.8 4.2c0-.7.5-1.2 1.2-1.2h3.1l1.5 1.6H13c.7 0 1.2.5 1.2 1.2v6.2c0 .7-.5 1.2-1.2 1.2H3c-.7 0-1.2-.5-1.2-1.2z',
   download: 'M8 2.5v8M4.8 7.4L8 10.6l3.2-3.2M2.8 13.3h10.4',
-  back: 'M9.5 3.5L5 8l4.5 4.5'
+  back: 'M9.5 3.5L5 8l4.5 4.5',
+  window: 'M2 3.5h12v9H2zM2 6.2h12',
+  reader: 'M2.5 4.5h11v7h-11zM4.6 6.8h.2M7.1 6.8h.2M9.6 6.8h.2M4.6 9.2h.2M7.1 9.2h.2M9.6 9.2h.2',
+  next: 'M2.5 3.5h11v10h-11zM2.5 6.5h11M5.5 2v3M10.5 2v3M5 9.5h2.5',
+  bell: 'M4 11V7.2a4 4 0 0 1 8 0V11l1.2 1.5H2.8zM6.5 13.8a1.6 1.6 0 0 0 3 0',
+  update: 'M13.2 8a5.2 5.2 0 1 1-1.6-3.8M13.6 2.6v2.8h-2.8',
+  network: 'M8 14.2a6.2 6.2 0 1 0 0-12.4 6.2 6.2 0 0 0 0 12.4zM1.8 8h12.4M8 1.8c1.7 1.7 2.6 3.8 2.6 6.2S9.7 12.5 8 14.2C6.3 12.5 5.4 10.4 5.4 8S6.3 3.5 8 1.8z',
+  service: 'M2.5 3h11v4h-11zM2.5 9h11v4h-11zM4.6 5h.2M4.6 11h.2',
+  backup: 'M2.5 3.5h11v3h-11zM3.5 6.5v6.5h9V6.5M6.5 9h3',
+  play: 'M5 3.5v9l7-4.5z'
 };
 function icon(name) {
   const svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
@@ -143,7 +152,7 @@ async function api(path, opt) {
   let res;
   try {
     res = await fetch(path, init);
-  } catch (e) { throw new Error(say('The Plate Kinetics Live background program does not answer')); }
+  } catch (e) { throw Object.assign(new Error(say('The Plate Kinetics Live background program does not answer')), { offline: true }); }
   if (res.ok && o.as === 'blob') {
     // (a file the online view passes on is cut off when the PC drops out: then no half file is saved)
     try { return { blob: await res.blob(), name: X.fileNameOf(res.headers.get('Content-Disposition')) }; }
@@ -174,7 +183,7 @@ async function download(runId, kind, b) {
   try {
     const got = await api('/api/download?runId=' + enc(runId) + '&kind=' + kind, { as: 'blob', seconds: 300 });
     saveBlob(got.blob, got.name || runId + '.' + kind);
-  } catch (e) { toast(say('The file could not be downloaded: {0}', e.message), 8000); }
+  } catch (e) { failNote(say('The file could not be downloaded: {0}', e.message), e); }
   if (b) b.disabled = false;
 }
 /** The online view's two buttons of an experiment: its .pkd and its Excel file (for run ids the online server takes). */
@@ -197,12 +206,43 @@ function saveBlob(blob, name) {
   a.remove();
   setTimeout(() => URL.revokeObjectURL(url), 60000);
 }
-function toast(text, ms) {
-  const box = document.getElementById('toasts');
-  if (!box || !text) return;
-  const el = h('div', { cls: 'toast', translate: 'no' }, text);
+/** A short message at the bottom right that goes by itself (2-4 s: a success, a step under way). */
+function toast(text, ms) { note(text, { ms: ms || 4000 }); }
+/** A message at the bottom right (the page's own place for them): o = { action: [label, run] (a button: Undo, Open…),
+    error (a failure: it stays until it is closed, and is read out at once), sticky, ms }. Returns its element. */
+function note(text, o) {
+  const box = document.getElementById('toasts'), opt = o || {};
+  if (!box || !text) return null;
+  const stays = !!(opt.error || opt.sticky);
+  const el = h('div', { cls: 'toast saa-toast' + (opt.error ? ' saa-toast-err' : ''), role: opt.error ? 'alert' : 'status', translate: 'no' },
+    opt.error ? icon('alert') : null, h('span', { cls: 'saa-toast-text' }, text),
+    opt.action ? h('button', { cls: 'btn sm ghost saa-toast-act', type: 'button', onclick: () => { el.remove(); opt.action[1](); } }, opt.action[0]) : null,
+    stays ? h('button', { cls: 'saa-toast-x', type: 'button', title: say('Close this message'), 'aria-label': say('Close this message'), onclick: () => el.remove() }, icon('close')) : null);
   box.appendChild(el);
-  setTimeout(() => el.remove(), ms || 4000);
+  if (!stays) setTimeout(() => el.remove(), opt.ms || 4000);
+  return el;
+}
+/** A failure: what went wrong and what to do about it; it stays until it is closed (P 8). */
+function failNote(text, e) {
+  const help = howTo(e);
+  return note(help ? text + ' ' + help : text, { error: true });
+}
+/** What to do about a failed request, in a sentence ('' when the message says it already). */
+function howTo(e) {
+  if (!e || online) return '';
+  if (e.offline) return say('Check that the program is running (its icon at the bottom right of the taskbar); if it stays like this, restart the PC.');
+  if (e.status === 403) return '';
+  if (e.status >= 500) return say('If it happens again, save a support file (Settings, This PC and support) and pass it on.');
+  return '';
+}
+/** An empty list: a sentence that says why, and the buttons that lead on ([label, run]). */
+function emptyState(text, actions) {
+  return h('div', { cls: 'saa-empty', translate: 'no' }, h('p', null, text),
+    actions && actions.length ? h('div', { cls: 'saa-card-actions' }, actions.map(([label, run]) => button(label, run, 'sm'))) : null);
+}
+/** Grey rows where a list is being read (no blank space, no spinner). */
+function skeletonRows(n) {
+  return h('div', { cls: 'saa-skel', role: 'status', 'aria-label': say('Loading…') }, Array.from({ length: n || 3 }, () => h('div', { cls: 'saa-skel-row' }, h('i'), h('i'))));
 }
 /** A dialog in the page's own style (window.confirm is blocked in some hosts). foot(close) returns its buttons, the
     harmless one first: it gets the focus. Escape, the cross and a click outside close it too. Returns close().
@@ -331,8 +371,8 @@ function mount(pkApp) {
   };
   // the page's Ctrl+, and F1 in the program: the shell's settings and the program's manual
   if (app && app.S) {
-    app.S.openSettings = () => { if (mode === 'shell') go('settings'); };
-    app.S.openHelp = () => openHelp();
+    app.S.openSettings = where => { if (mode === 'shell') openSettings(typeof where === 'string' ? where : ''); };
+    app.S.openHelp = topic => openHelp(topic);
     // the shell's own commands in the page's command palette (Ctrl+K), after the page's
     app.S.commands = () => shellCommands();
   }
@@ -418,7 +458,7 @@ function settingsStrip(p) {
 }
 
 function buildShell(p) {
-  const nav = (name, label) => (navButtons[name] = h('button', { cls: 'saa-nav-item', type: 'button', onclick: () => go(name) }, icon(name), h('span', null, label)));
+  const nav = (name, label) => (navButtons[name] = h('button', { cls: 'saa-nav-item', type: 'button', onclick: () => (name === 'settings' ? openSettings() : go(name)) }, icon(name), h('span', null, label)));
   const navAction = (name, label, onclick) => h('button', { cls: 'saa-nav-item', type: 'button', onclick }, icon(name), h('span', null, label));
   // the online view of this PC: no layouts, no settings, nothing to save but annotations; the experiments and Omega's
   // runs only for one who is signed in, read-only (editorViews)
@@ -452,6 +492,8 @@ function buildShell(p) {
     versionBadge.addEventListener('keydown', toAbout, true);
   }
   p.bar.prepend(h('div', { cls: 'saa-title', translate: 'no' }, titleMain = h('h1'), titleSub = h('span')));
+  // the bell of the notifications: in every view, before the page's own actions
+  p.bar.insertBefore(buildBell(), p.actions);
   dataTabs = p.tabs;
   dataTabs.setAttribute('data-empty', say('No data yet'));        // in the page's language from start() on (relang)
   pageSave = $('#btnSave', p.actions);
@@ -513,6 +555,8 @@ function go(next, quiet) {
   if (quiet) return;
   if (changed) {
     window.scrollTo(0, 0);
+    // the view of last time (Settings, Window and start-up: "When the window opens, show")
+    if (next !== 'settings' && next !== 'about') { prefs.lastView = next; savePrefsSoon(); }
     // what the page drew while its cards were not shown was measured as zero wide
     if (next === 'analysis') app.inv('plate', 'chart', 'results');
   }
@@ -618,7 +662,10 @@ function relang() {
   renderFiles();
   renderOmega();
   renderLayouts();
-  if (view === 'settings') renderSettings();
+  renderInbox();
+  if (ps.center) addSections();
+  if (view === 'settings') settingsChanged();
+  tellLanguage();
   if (view === 'about') renderAbout(false);
   upd.sig = '';
   renderUpdate();
@@ -680,7 +727,8 @@ function render() {
   for (const group of [tiles, rows]) for (const x of group.values()) show(x.el, list.some(inst => inst.key === x.key));
   renderTitle();
   renderStrip();
-  if (set.backupLine && set.backupLine.isConnected) setText(set.backupLine, X.backupLine(state && state.backup, inChinese()));
+  renderLiveBits();
+  settingsFollow();
 }
 
 /* ---------- problems: one banner each, errors first; "recovered" and the like can be closed ---------- */
@@ -714,13 +762,7 @@ function announce() {
   prefs.events = [...seen].slice(-200);
   savePrefs();
   if (first) return;
-  const shown = fresh.filter(e => X.wanted(e, settings));
-  if (!shown.length) return;
-  cards.unshift(...shown.reverse());
-  cards.splice(4);
-  renderEvents();
-  const sound = settings ? settings.notify.sound : true;
-  if (sound && !online && edition() !== 'installed') beep();
+  tell(fresh.filter(e => X.wanted(e, settings)));
 }
 const cards = [];                  // the events shown, the newest first (four at most); made again in another language
 function renderEvents() {
@@ -737,7 +779,10 @@ function renderEvents() {
   }));
 }
 /** A short two-note chime (no sound file: the browser makes it). Silent where the browser does not allow sound. */
-function beep() {
+function beep(volume) {
+  // (at the volume of the settings: Notifications, Volume of the sound)
+  const v = fin(volume) ? volume : settings && settings.notify ? settings.notify.volume : 80, level = Math.max(0, Math.min(100, v)) / 100;
+  if (!level) return;
   try {
     const Ctx = window.AudioContext || window.webkitAudioContext;
     if (!Ctx) return;
@@ -745,11 +790,180 @@ function beep() {
     [[880, 0], [1175, 0.18]].forEach(([f, d]) => {
       const o = ctx.createOscillator(), g = ctx.createGain();
       o.type = 'sine'; o.frequency.value = f;
-      g.gain.setValueAtTime(0.0001, t0 + d); g.gain.exponentialRampToValueAtTime(0.18, t0 + d + 0.02); g.gain.exponentialRampToValueAtTime(0.0001, t0 + d + 0.32);
+      g.gain.setValueAtTime(0.0001, t0 + d); g.gain.exponentialRampToValueAtTime(Math.max(0.0002, 0.25 * level), t0 + d + 0.02); g.gain.exponentialRampToValueAtTime(0.0001, t0 + d + 0.32);
       o.connect(g); g.connect(ctx.destination); o.start(t0 + d); o.stop(t0 + d + 0.35);
     });
     setTimeout(() => { try { ctx.close(); } catch (err) { /* gone */ } }, 1200);
   } catch (e) { /* no sound here */ }
+}
+
+/* ---------- the list of notifications under the bell (P 9) ---------- */
+/* Every event the window tells of is kept here (the newest 100, in this browser: a second window sees the same list),
+   also those that did not pop up (quiet hours, a kind that is only listed). The bell at the top shows how many are
+   unread; its panel lists them, and a click on one opens its experiment or instrument. The same event within 10
+   minutes is not told again (X.notifyPlan). */
+const INBOX_KEY = 'saa.inbox.v1';
+let inboxMemory = { items: [], told: {} };
+function inboxData() {
+  try {
+    const got = JSON.parse(localStorage.getItem(INBOX_KEY));
+    if (got && Array.isArray(got.items)) inboxMemory = { items: got.items.filter(i => i && typeof i === 'object'), told: got.told && typeof got.told === 'object' ? got.told : {} };
+  } catch (e) { /* this window's own list */ }
+  return inboxMemory;
+}
+function saveInbox(data) {
+  const now = Date.now();
+  for (const k of Object.keys(data.told)) if (!(now - data.told[k] < X.NOTIFY_REPEAT_MS)) delete data.told[k];
+  inboxMemory = data;
+  try { localStorage.setItem(INBOX_KEY, JSON.stringify(data)); } catch (e) { /* kept for this window */ }
+  renderBell();
+}
+const inbox = () => inboxData().items;
+function clearInbox() {
+  const data = inboxData();
+  data.items = [];
+  saveInbox(data);
+  renderInbox();
+  settingsChanged();
+  toast(say('The list of notifications is empty now.'));
+}
+/** An event (of /api/state, or the shell's own: a new version) as the settings say: kept in the list, a card, a sound. */
+function tell(list) {
+  if (!list.length) return;
+  const data = inboxData(), now = Date.now(), shown = [];
+  let sound = false;
+  for (const e of list) {
+    const plan = X.notifyPlan(e, settings, now, data.told);
+    if (!plan.keep) continue;
+    data.items = X.inboxWith(data.items, e, now);
+    data.told[X.noticeKey(e)] = now;
+    if (plan.card) shown.push(e);
+    if (plan.sound) sound = true;
+  }
+  saveInbox(data);
+  renderInbox();
+  if (shown.length) {
+    cards.unshift(...shown.reverse());
+    cards.splice(4);
+    renderEvents();
+  }
+  // (in the installed program the tray's icon sounds, also when this window is closed; never online)
+  if (sound && !online && edition() !== 'installed') beep();
+}
+let bell = null, bellCount = null, inboxPanel = null;
+function buildBell() {
+  bell = h('button', { cls: 'saa-bell', type: 'button', title: en('Notifications'), 'aria-label': en('Notifications'), 'aria-haspopup': 'dialog', 'aria-expanded': 'false', onclick: () => toggleInbox() },
+    icon('bell'), bellCount = h('span', { cls: 'saa-bell-n', translate: 'no', hidden: true }));
+  return bell;
+}
+function renderBell() {
+  if (!bell) return;
+  const n = inbox().filter(i => !i.read).length;
+  setText(bellCount, n > 99 ? '99+' : String(n));
+  show(bellCount, n > 0);
+  setAttr(bell, 'data-unread', n ? '1' : '0');
+  setAttr(bell, 'title', n ? say('Notifications: {0} unread', n) : say('Notifications'));
+}
+function toggleInbox(force) {
+  const open = force != null ? force : !(inboxPanel && inboxPanel.isConnected);
+  if (!open) { closeInbox(); return; }
+  closeMenu();
+  inboxPanel = h('div', { cls: 'saa-inbox', role: 'dialog', 'aria-label': say('Notifications'), 'data-saa': true });
+  document.body.appendChild(inboxPanel);
+  renderInbox(true);
+  const r = bell.getBoundingClientRect(), w = inboxPanel.offsetWidth;
+  inboxPanel.style.left = Math.max(8, Math.min(window.innerWidth - w - 8, r.right - w)) + 'px';
+  inboxPanel.style.top = (r.bottom + 6) + 'px';
+  setAttr(bell, 'aria-expanded', 'true');
+  const first = inboxPanel.querySelector('.saa-inbox-item, button');
+  if (first) first.focus();
+  const away = ev => { if (inboxPanel && !inboxPanel.contains(ev.target) && !bell.contains(ev.target)) closeInbox(); };
+  const key = ev => { if (ev.key === 'Escape') { ev.stopPropagation(); closeInbox(); bell.focus(); } };
+  document.addEventListener('pointerdown', away, true);
+  document.addEventListener('keydown', key, true);
+  inboxPanel.closeIt = () => { document.removeEventListener('pointerdown', away, true); document.removeEventListener('keydown', key, true); };
+  // opened: the unread ones are read now (they keep their mark while the panel is open)
+  const data = inboxData();
+  if (data.items.some(i => !i.read)) { inboxPanel.fresh = new Set(data.items.filter(i => !i.read).map(i => i.key + '|' + i.at)); for (const i of data.items) i.read = true; saveInbox(data); }
+}
+function closeInbox() {
+  if (inboxPanel) { if (inboxPanel.closeIt) inboxPanel.closeIt(); inboxPanel.remove(); }
+  inboxPanel = null;
+  if (bell) setAttr(bell, 'aria-expanded', 'false');
+}
+const GROUP_ICONS = { started: 'play', completed: 'check', error: 'alert', disconnected: 'alert', diskLow: 'alert', updateAvailable: 'update' };
+function renderInbox() {
+  renderBell();
+  if (!inboxPanel || !inboxPanel.isConnected) return;
+  const items = inbox(), fresh = inboxPanel.fresh || new Set(), zh = inChinese();
+  const head = h('div', { cls: 'saa-inbox-head' }, h('h2', null, en('Notifications')), h('span', { cls: 'spacer' }),
+    items.length ? button(en('Clear the list'), () => clearInbox(), 'sm ghost') : null,
+    h('button', { cls: 'btn sm ghost icon', type: 'button', title: en('Notification settings'), 'aria-label': en('Notification settings'), onclick: () => { closeInbox(); openSettings('notifications'); } }, icon('settings')));
+  const list = items.length ? h('div', { cls: 'saa-inbox-list', role: 'list' }, items.map(i => {
+    const e = { kind: i.kind, instrument: i.instrument, name: i.name, message: i.message, messageZh: i.messageZh };
+    const target = inboxTarget(i);
+    const row = h(target ? 'button' : 'div', { cls: 'saa-inbox-item' + (fresh.has(i.key + '|' + i.at) ? ' new' : ''), type: target ? 'button' : null, role: 'listitem', 'data-group': i.group, translate: 'no',
+      onclick: target ? () => { closeInbox(); target(); } : null },
+      icon(GROUP_ICONS[i.group] || 'info'),
+      h('span', { cls: 'saa-inbox-text' }, h('b', null, X.eventTitle(e)), i.name ? h('span', null, i.name) : null, X.eventText(e, zh) ? h('em', null, X.eventText(e, zh)) : null),
+      h('span', { cls: 'saa-inbox-time' }, X.clockText(i.at, Date.now())));
+    return row;
+  })) : emptyState(say('No notifications yet. When an experiment starts, ends or goes wrong it is noted here.'), [[en('Notification settings'), () => { closeInbox(); openSettings('notifications'); }]]);
+  inboxPanel.replaceChildren(head, list);
+}
+/** Where a notification leads: its experiment, its instrument, the data folder's settings, About (null: nowhere). */
+function inboxTarget(i) {
+  if (i.runId && i.instrument && feed) return () => openRecorded(i.instrument, i.runId, { name: i.name });
+  if (i.instrument && readerOf(i.instrument)) return () => openReader(i.instrument);
+  if (i.group === 'diskLow') return () => openSettings('data');
+  if (i.group === 'updateAvailable') return () => go('about');
+  return null;
+}
+/** A new version the window found by itself (not one the user asked for: that is shown where it was asked). */
+function tellUpdate(u) {
+  if (!u || u.manual || !u.available || u.state || !u.version) return;
+  const id = 'update-' + u.version;
+  if (inbox().some(i => i.id === id)) return;
+  tell([{ id, kind: 'update', at: X.localStamp(Date.now()), message: 'New version v' + u.version + ' is available',
+    messageZh: X.chineseOf('New version v{0} is available').replace('{0}', u.version) }]);
+}
+
+/* ---------- closing the window (P 2.4): the first time, or whenever the settings say "Ask me" ---------- */
+/** The window asks what its × is to do ({ cmd: 'askClose', measuring }): close to the tray, exit the window, or stay;
+    "Remember my choice" saves it (Settings, Window and start-up). Nothing of this stops the background recording; the
+    portable edition, whose window records, says that exiting stops it. */
+let closeAsking = false;
+function askClose(m) {
+  if (closeAsking) return;
+  closeAsking = true;
+  const portable = !!hostInfo().recordsHere;
+  const measuring = readers().filter(i => i.state === 'measuring').map(i => title(i));
+  const remember = h('input', { type: 'checkbox' });
+  let choice = 'cancel', shut = null;
+  const pick = c => { choice = c; if (shut) shut(); };
+  const option = (c, label, text, cls) => h('button', { cls: 'saa-close-choice' + (cls ? ' ' + cls : ''), type: 'button', onclick: () => pick(c) }, h('b', null, label), h('span', null, text));
+  shut = dialog(en('Close the window'), [
+    h('p', null, portable ? en('This window records the instruments itself.') : en('The background service goes on recording: closing the window does not stop it.')),
+    measuring.length || (m && m.measuring) ? h('p', { translate: 'no' }, say('Measuring now: {0}.', measuring.join(', ') || say('an experiment'))) : null,
+    h('div', { cls: 'saa-close-choices' },
+      option('tray', en('Close to the tray'), portable ? en('The window is hidden and goes on recording; the icon at the bottom right of the taskbar brings it back.') : en('The window is hidden; the icon at the bottom right of the taskbar brings it back at once.'), 'primary'),
+      option('exit', en('Exit the window'), portable ? en('The recording stops (the window asks once more).') : en('The window closes; the recording goes on. The Start menu opens it again.'))),
+    h('label', { cls: 'chk saa-check' }, remember, h('span', null, en('Remember my choice (Settings, Window and start-up)')))],
+  close => [button(en('Cancel'), close)], async () => {
+    closeAsking = false;
+    const keep = remember.checked && choice !== 'cancel';
+    if (keep && putSetting('general.closeAction', choice, true)) await flushSettings();
+    tellHost({ cmd: 'closeChoice', choice, remember: keep });
+  });
+}
+
+/* ---------- the language of the program's own parts (the tray's menu, its dialogs) follows the page ---------- */
+let toldLanguage = '';
+function tellLanguage() {
+  if (online || mode !== 'shell') return;
+  const lang = inChinese() ? 'zh' : 'en';
+  if (lang !== toldLanguage) { toldLanguage = lang; tellHost({ cmd: 'language', lang }); }
+  if (settings && ps.has.has('general.language') && wantOf('general.language') !== lang) putSetting('general.language', lang, true);
 }
 
 /* ---------- files handed over by a second start of the program (--open): "openQueue" of the state ---------- */
@@ -760,7 +974,7 @@ function openQueued() {
     if (!item || !item.id || queued.has(item.id)) continue;
     queued.add(item.id);
     api('/api/pk-file?id=' + enc(item.id), { seconds: 60 }).then(answer => openPk(Object.assign({ name: item.name, path: item.path }, answer)))
-      .catch(e => { if (e.status !== 404) toast(say('{0} could not be opened: {1}', item.name || item.path || '', e.message), 8000); });
+      .catch(e => { if (e.status !== 404) failNote(say('{0} could not be opened: {1}', item.name || item.path || '', e.message), e); });
   }
 }
 
@@ -812,7 +1026,7 @@ function makeTile(key) {
     t.message = h('div', { cls: 'saa-warn', translate: 'no' }),
     t.idle = h('div', { cls: 'saa-idle' },
       t.idleText = h('p', { translate: 'no' }),
-      t.next = h('div', { cls: 'saa-next', hidden: true }, t.nextText = h('span', { translate: 'no' }), button(en('Change'), () => go('settings'), 'sm ghost')),
+      t.next = h('div', { cls: 'saa-next', hidden: true }, t.nextText = h('span', { translate: 'no' }), button(en('Change'), () => openSettings('next'), 'sm ghost')),
       t.last = h('div', { cls: 'saa-last' })),
     t.chartBox = h('div', { cls: 'saa-chart' },
       h('button', { cls: 'saa-chart-hit', type: 'button', title: en('Open the curves of this run in Analysis'), 'aria-label': en('Open in Analysis'), onclick: () => openReader(key) }, t.canvas),
@@ -1238,7 +1452,7 @@ async function restoreInto(dsId, x, run, handed) {
         const names = X.namesAnalysis(ds, run && run.omegaLayout);
         if (names) app.applyDatasetAnalysis(ds.id, names, { undo: false });
       }
-    } catch (e) { toast(say('The saved analysis could not be put back: {0}', pageError(e)), 8000); }
+    } catch (e) { failNote(say('The saved analysis could not be put back: {0}', pageError(e)), e); }
   } finally {
     sync.opened(x, dsId, edited);
     stripSig = '';
@@ -1499,7 +1713,7 @@ async function exportCurrent(runId, file, name) {
   try {
     const got = await api('/api/export-xlsx?runId=' + enc(runId), { as: 'blob', seconds: 120 });
     saveBlob(got.blob, got.name || (name || runId) + '.xlsx');
-  } catch (e) { toast(say('The Excel file could not be made: {0}', e.message), 8000); }
+  } catch (e) { failNote(say('The Excel file could not be made: {0}', e.message), e); }
 }
 
 /* ---------- the program's window: messages both ways ---------- */
@@ -1715,7 +1929,7 @@ async function openFile(e, b) {
     }
     const got = X.runOf(run, {});
     showRun(run, { name: X.experimentDatasetName(e, got && got.run.key), startedAt: e.startedAt, label: X.instrumentText(e.instrument) }, e.runId || e.name);
-  } catch (err) { if (!quietOnline(err)) toast(say('Could not read the curve data: {0}', err.message), 6000); }
+  } catch (err) { if (!quietOnline(err)) failNote(say('Could not read the curve data: {0}', err.message), err); }
   b.disabled = !feed;
 }
 async function renameFile(e) {
@@ -1725,14 +1939,14 @@ async function renameFile(e) {
     const answer = await api('/api/experiments/rename?file=' + enc(e.file || '') + '&name=' + enc(name), { method: 'POST', seconds: 60 });
     toast(say('Renamed: {0}', name));
     if (e.runId && sync.known(e.runId) && answer && answer.file) sync.known(e.runId).file = String(answer.file);
-  } catch (err) { toast(say('The experiment could not be renamed: {0}', err.message), 8000); }
+  } catch (err) { failNote(say('The experiment could not be renamed: {0}', err.message), err); }
   loadFiles();
 }
 async function regenerate(e) {
   try {
     const answer = await api('/api/experiments/regenerate-xlsx?file=' + enc(e.file || ''), { method: 'POST', seconds: 120 });
     toast(X.xlsxText(answer && answer.xlsx) || say('The Excel file was made again: {0}', e.name || ''), 8000);
-  } catch (err) { toast(say('The Excel file could not be made: {0}', err.message), 8000); }
+  } catch (err) { failNote(say('The Excel file could not be made: {0}', err.message), err); }
   loadFiles();
 }
 async function recycle(e) {
@@ -1742,11 +1956,11 @@ async function recycle(e) {
   try { await api('/api/experiments/recycle?file=' + enc(e.file || ''), { method: 'POST', seconds: 60 }); }
   catch (err) {
     // the background service cannot use the Recycle Bin of the user: the program's window does it
-    if (err.status !== 409 || !host()) { toast(say('The files could not be moved to the Recycle Bin: {0}', err.message), 8000); return; }
+    if (err.status !== 409 || !host()) { failNote(say('The files could not be moved to the Recycle Bin: {0}', err.message), err); return; }
     try {
       const answer = await askHost({ cmd: 'recycle', file: e.file }, 'recycled', e.file, 60);
       if (!answer || !answer.ok) throw new Error(tr(String((answer && answer.error) || '')) || say('The request failed ({0})', 409));
-    } catch (failed) { toast(say('The files could not be moved to the Recycle Bin: {0}', failed.message), 8000); return; }
+    } catch (failed) { failNote(say('The files could not be moved to the Recycle Bin: {0}', failed.message), failed); return; }
   }
   toast(say('Moved to the Recycle Bin: {0}', e.name || e.file));
   loadFiles();
@@ -1758,7 +1972,7 @@ function removedRow(r) {
       const answer = await api('/api/experiments/restore?runId=' + enc(r.runId || ''), { method: 'POST', seconds: 120 });
       toast(say('The experiment files were made again: {0}', String((answer && answer.file) || r.name || '').split('/').pop().replace(/\.pkd$/i, '')));
       loadFiles();
-    } catch (err) { toast(say('The experiment could not be restored: {0}', err.message), 8000); again.disabled = false; }
+    } catch (err) { failNote(say('The experiment could not be restored: {0}', err.message), err); again.disabled = false; }
   }, 'sm');
   return h('div', { cls: 'saa-runrow' },
     h('div', { cls: 'saa-file', translate: 'no' }, h('b', null, r.name || r.runId || '—'), h('span', { cls: 'hint' }, [String(r.startedAt || '').replace('T', ' ').slice(0, 16), X.instrumentText(r.instrument)].filter(Boolean).join(' · '))),
@@ -1780,7 +1994,7 @@ async function openOmega(r, b) {
   try {
     showRun(await api('/api/bmg/run?key=' + enc(r.key), { seconds: 120 }),
       { name: X.omegaName(r), startedAt: r.startedAt, protocol: r.testName, label: X.instrumentText({ model: r.reader, serial: r.serial }) }, 'bmg-' + r.key);
-  } catch (e) { if (!quietOnline(e)) toast(say('Could not read the curve data: {0}', e.message)); }
+  } catch (e) { if (!quietOnline(e)) failNote(say('Could not read the curve data: {0}', e.message), e); }
   b.disabled = !feed;
 }
 async function saveOmega(r, b) {
@@ -1792,7 +2006,7 @@ async function saveOmega(r, b) {
     files.at = 0;                                        // the Experiments folder has a new file
     toast(say('Saved: {0}', file.split('/').pop().replace(/\.pkd$/i, '') || X.omegaTitle(r)));
     renderOmega();
-  } catch (e) { toast(say('Saving failed: {0}', e.message)); b.disabled = false; }
+  } catch (e) { failNote(say('Saving failed: {0}', e.message), e); b.disabled = false; }
 }
 
 /** Puts a run that came whole (a .pkd file, a run of Omega's database, a file the window was asked to open) on the
@@ -1828,18 +2042,24 @@ async function openFolder(file) {
   if (bridge) { bridge.postMessage({ cmd: 'openFolder', file: file || '' }); return; }
   try { await api('/api/open-folder?file=' + enc(file || '')); }
   catch (e) {
-    if (e.status !== 409) { toast(say('The folder could not be opened: {0}', e.message)); return; }
+    if (e.status !== 409) { failNote(say('The folder could not be opened: {0}', e.message), e); return; }
     const place = X.placeOf(experimentsFolder(), file);
     dialog(en('Data folder'), [h('p', { translate: 'no' }, say('Explorer cannot be opened from here. The location is:')), h('p', { cls: 'saa-path', translate: 'no' }, place)],
       shut => [button(en('Close'), shut)]);
   }
 }
 /** The manual: the program's window opens it itself; else the program (it runs in the user's session). */
-async function openHelp() {
-  const lang = inChinese() ? 'zh' : 'en';
-  if (host()) { tellHost({ cmd: 'help', lang }); return; }
-  try { await api('/api/open-help?lang=' + lang); }
-  catch (e) { toast(say('The manual could not be opened: {0}', e.message), 8000); }
+async function openHelp(topic) {
+  const lang = inChinese() ? 'zh' : 'en', where = /^[a-z][a-z0-9-]{0,40}$/.test(String(topic || '')) ? String(topic) : helpTopic();
+  if (host()) { if (where) tellHost({ cmd: 'help', lang, topic: where }); else tellHost({ cmd: 'help', lang }); return; }
+  try { await (where ? api('/api/open-help?lang=' + lang + '&topic=' + enc(where)) : api('/api/open-help?lang=' + lang)); }
+  catch (e) { failNote(say('The manual could not be opened: {0}', e.message), e); }
+}
+/** The chapter of the manual for what is in view (F1; the manual's anchors: help/index.html "<lang>-<topic>"). */
+function helpTopic() {
+  if (mode !== 'shell') return '';
+  if (view === 'settings') { const c = ps.center && typeof ps.center.current === 'function' ? ps.center.current() : ps.fb.section; return c ? 'settings-' + c : 'settings'; }
+  return { overview: 'view-overview', experiments: 'view-experiments', bmg: 'view-experiments', layouts: 'layouts', about: 'about', analysis: 'analysis' }[view] || '';
 }
 
 /* ===================== plate layouts: prepared before a run, used by the next experiment of an instrument ===================== */
@@ -1866,6 +2086,7 @@ async function loadLayouts() {
   lay.loading = false;
   renderLayouts();
   renderTitle();
+  if (view === 'settings') settingsChanged();
 }
 function renderLayouts() {
   if (!lay.body) return;
@@ -1912,7 +2133,7 @@ async function deleteLayout(l) {
     toast(say('Deleted: {0}', l.name || ''));
     // (a layout of the page that was this one: saved again, it is a new one)
     if (app && app.S) for (const d of app.S.ds) if (d.layout && d.libId === l.id) d.libId = '';
-  } catch (e) { toast(say('The layout could not be deleted: {0}', e.message), 8000); }
+  } catch (e) { failNote(say('The layout could not be deleted: {0}', e.message), e); }
   loadLayouts();
 }
 async function importLayout(file) {
@@ -1923,12 +2144,12 @@ async function importLayout(file) {
     l.id = '';
     if (!l.name || l.name === 'Layout') l.name = file.name.replace(/\.xlsx$/i, '');
     if (editInPage(l)) toast(say('Read from {0}: check the names, then save the layout', file.name), 8000);
-  } catch (e) { toast(say('The layout could not be read: {0}', e.message), 10000); }
+  } catch (e) { failNote(say('The layout could not be read: {0}', e.message), e); }
 }
 /** The layout for the next experiment of an instrument (settings "nextExperiment"), with the experiment's name. */
 async function useLayout(l) {
   let current;
-  try { current = X.settingsOf(await api('/api/settings')); } catch (e) { toast(say('The settings could not be read: {0}', e.message), 8000); return; }
+  try { current = X.settingsOf(await api('/api/settings')); } catch (e) { failNote(say('The settings could not be read: {0}', e.message), e); return; }
   const list = readers();
   if (!list.length) { toast(say('{0} was not found on this PC: only imported data can be analysed.', X.ME.instruments)); return; }
   const pickInst = h('select', { 'aria-label': en('Instrument'), translate: 'no' }, list.map(i => h('option', { value: i.key }, X.reader(i.key).name + (i.serial ? ' · ' + i.serial : ''))));
@@ -1943,260 +2164,717 @@ async function useLayout(l) {
   close => [button(en('Cancel'), close), button(en('Use this layout'), async () => {
     const next = Object.assign({}, current.nextExperiment, { [pickInst.value]: { name: name.value.trim(), layoutId: l.id } });
     try {
-      const dirty = setDirty();
-      settings = X.settingsOf(await api('/api/settings', { method: 'POST', body: { nextExperiment: next } }));
-      if (set.draft && !dirty) { set.loaded = settings; set.draft = JSON.parse(JSON.stringify(settings)); }
+      await flushSettings();
+      settingsLoaded(await api('/api/settings', { method: 'POST', body: { nextExperiment: next } }));
       close();
       toast(say('Set for the next experiment of {0}', X.reader(pickInst.value).name));
-    } catch (e) { toast(say('The settings could not be saved: {0}', e.message), 8000); }
+    } catch (e) { failNote(say('The settings could not be saved: {0}', e.message), e); }
     renderLayouts(); render();
   }, 'primary')]);
 }
 
-/* ===================== Settings ===================== */
-const set = { loaded: null, draft: null, error: '', body: null, bar: null, search: null, none: null, file: null };
-function buildSettingsView() {
-  set.body = h('div', { cls: 'saa-settings' });
-  set.bar = h('div', { cls: 'saa-savebar', hidden: true }, h('span', { translate: 'no' }, ''), h('span', { cls: 'spacer' }),
-    button(en('Discard changes'), () => discardSettings(), 'sm ghost'),
-    button(en('Save settings'), () => saveSettings(), 'sm primary'));
-  // the search (in both languages) and the tools of all the settings: kept across redraws, so the search keeps its focus
-  set.search = h('input', { type: 'search', cls: 'saa-set-search', placeholder: say('Search the settings'), 'aria-label': say('Search the settings'),
-    oninput: () => searchSettings() });
-  set.file = h('input', { type: 'file', accept: '.pkset,.json', hidden: true, onchange: e => { const f = e.target.files && e.target.files[0]; e.target.value = ''; if (f) importSettings(f); } });
-  set.none = h('p', { cls: 'hint saa-set-none', translate: 'no', hidden: true });
-  const tools = h('div', { cls: 'saa-set-tools' }, set.search, h('span', { cls: 'spacer' }),
-    button(en('Export settings…'), () => exportSettings(), 'sm ghost'), button(en('Import settings…'), () => set.file.click(), 'sm ghost'),
-    button(en('Reset all…'), () => resetAllSettings(), 'sm ghost'), set.file);
-  settingsView = h('section', { cls: 'saa-view saa-list', 'data-saa': true, 'aria-label': en('Settings'), hidden: true }, tools, set.none, set.body, set.bar);
-}
-async function openSettingsView() {
-  set.error = '';
-  if (!set.draft) set.body.replaceChildren(h('p', { cls: 'hint', translate: 'no' }, say('Loading…')));
-  const [s] = await Promise.all([api('/api/settings').catch(e => { set.error = e.message; return null; }), loadHealth(), loadLayouts()]);
-  if (s) { settings = X.settingsOf(s); useScreenNames(); if (!setDirty()) { set.loaded = settings; set.draft = JSON.parse(JSON.stringify(settings)); } }
-  renderSettings();
-  render();
-}
-const setDirty = () => !!set.draft && !!set.loaded && X.stableJson(set.draft) !== X.stableJson(set.loaded);
+/* ===================== Settings: the program's sections of the settings center ===================== */
+/* The settings center is the page's (app.S.settings: the same in the website, the desktop program and here): its
+   sections on the left, a search, every item with its description, a dot and "Default" where it differs from its
+   default, export, import and "Reset all". The shell puts the center into its Settings view (S.settings.mount) and adds
+   the program's own sections (X.PROGRAM_SECTIONS: window and start-up, instruments, next experiment, data, backup,
+   notifications, updates, network, service and logs, this PC and support). A page without the center: the shell draws
+   the same sections itself (fallback, below).
+   The program's settings are saved as they are changed: the changes of a moment go in one POST /api/settings (only
+   what changed). A save says so with Undo; a failure says why, stays until it is closed and puts back what is saved.
+   What would stop or change the recording asks first. An item the program does not have (an older program) is greyed
+   out with the reason. */
+const ps = { want: null, has: new Set(), timer: 0, saving: false, again: false, loud: false, center: null, error: '', sig: '',
+  service: null, move: null, moveKnown: null, fb: { section: 'window', query: '', box: null, nav: null, main: null, search: null, pending: false } };
+const SECTION_ICONS = { window: 'window', instruments: 'reader', next: 'next', data: 'folder', backup: 'backup', notifications: 'bell',
+  updates: 'update', network: 'network', service: 'service', support: 'help' };
+const clone = v => (v === undefined ? undefined : JSON.parse(JSON.stringify(v)));
+/** An icon as the page's settings center takes it: the text of a small svg. */
+const iconText = name => '<svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="' + (ICONS[name] || ICONS.settings) + '"/></svg>';
+
+/** The checks of this PC and the program's versions (GET /api/health). */
 async function loadHealth() {
   try { health = await api('/api/health', { seconds: 20 }); } catch (e) { health = health || null; }
   return health;
 }
-/** A card of the Settings and About pages. title: a fixed label, or a node (data under translate="no"). */
+/** A card of About. title: a fixed label, or a node (data under translate="no"). */
 function card(title, ...body) { return h('section', { cls: 'saa-card' }, h('h2', null, title), ...body); }
-function renderSettings() {
-  if (!set.body) return;
-  const d = set.draft;
-  if (!d) { set.body.replaceChildren(h('p', { cls: set.error ? 'saa-err' : 'hint', translate: 'no' }, set.error || say('Loading…'))); return; }
-  const changed = () => { const on = setDirty(); show(set.bar, on); setText(set.bar.firstChild, on ? say('The settings have unsaved changes') : ''); markSettings(); };
-  const check = (label, on, flip, note) => {
-    const box = h('input', { type: 'checkbox', checked: !!on, onchange: () => { flip(box.checked); changed(); } });
-    return h('label', { cls: 'chk saa-check' }, box, h('span', null, label), note || null);
-  };
-  // a setting: its controls, a dot when it differs from its default, and "Default" that puts it back
-  const item = (id, label, ...controls) => h('div', { cls: 'saa-set-item', 'data-set': id, 'data-find': X.settingWords(label, id) },
-    ...controls, h('span', { cls: 'saa-set-mark' },
-      h('span', { cls: 'saa-set-dot', title: say('Changed from the default'), 'aria-label': say('Changed from the default'), role: 'img' }),
-      h('button', { cls: 'btn sm ghost saa-set-reset', type: 'button', title: say('Put this setting back to its default'), translate: 'no',
-        onclick: () => { X.settingPut(set.draft, id); renderSettings(); } }, say('Default'))));
-  const text = (value, placeholder, label, put, max) => h('input', { type: 'text', value: value || '', maxlength: String(max || 120), placeholder, 'aria-label': label,
-    oninput: e => { put(e.target.value); changed(); } });
-  // instruments: the name on screen, and what the next experiment is to be
-  const insts = readers().map(i => i.key);
-  for (const k of Object.keys(d.instruments).concat(Object.keys(d.nextExperiment))) if (!insts.includes(k)) insts.push(k);
-  const layouts = layoutList || [];
-  const instRows = insts.length ? insts.map(key => {
-    const inst = readerOf(key), plain = X.reader(key).n ? (X.reader(key).n === 'P' ? say('PCR instrument')
-      : /^P\d/.test(String(X.reader(key).n)) ? 'PCR ' + String(X.reader(key).n).slice(1) : say('Reader {0}', X.reader(key).n)) : key;
-    const next = d.nextExperiment[key] || { name: '', layoutId: '' };
-    const putNext = (k, v) => { const n = Object.assign({ name: '', layoutId: '' }, d.nextExperiment[key], { [k]: v }); if (n.name.trim() || n.layoutId) d.nextExperiment[key] = n; else delete d.nextExperiment[key]; };
-    const layoutPick = h('select', { 'aria-label': en('Plate layout for the next experiment'), translate: 'no', onchange: e => { putNext('layoutId', e.target.value); changed(); } },
-      h('option', { value: '' }, say('No layout')), layouts.map(l => h('option', { value: l.id, selected: l.id === next.layoutId }, l.name || l.id)));
-    return h('div', { cls: 'saa-set-inst' },
-      h('div', { cls: 'saa-set-inst-head', translate: 'no' }, h('span', { cls: 'saa-badge' }, badge(key)), h('b', null, plain), h('span', { cls: 'hint' }, inst ? subtitle(inst) : key)),
-      item('instruments.' + key + '.displayName', ['Name on screen', 'Instruments', plain, key], h('label', { cls: 'saa-field' }, h('span', null, en('Name on screen')),
-        text(d.instruments[key] ? d.instruments[key].displayName : '', plain, en('Name on screen'), v => { if (v.trim()) d.instruments[key] = { displayName: v }; else delete d.instruments[key]; }, 60))),
-      item('nextExperiment.' + key, ['Next experiment', 'Plate layout for the next experiment', 'Instruments', plain, key], h('label', { cls: 'saa-field' }, h('span', null, en('Next experiment')),
-        h('span', { cls: 'saa-field-row' }, text(next.name, say('Name (optional)'), en('Name of the next experiment'), v => putNext('name', v), 120), layoutPick))));
-  }) : [h('p', { cls: 'hint', translate: 'no' }, say('{0} was not found on this PC: only imported data can be analysed.', X.ME.instruments))];
-  const zh = inChinese(), hl = health || {};
-  const kindsLabel = { completed: en('An experiment is completed'), stopped: en('An experiment stopped early'), interrupted: en('An experiment was interrupted'),
-    stuck: en('No new data for a long time'), 'save-failed': en('Data could not be saved') };
-  const ed = edition();
-  // (replaceChildren writes null as the text "null": what is not there is left out first)
-  set.body.replaceChildren(...[
-    card(en('Instruments'), h('p', { cls: 'hint' }, en('The name on screen is shown on the tiles, in the lists and in the notifications; file names keep the model and serial number. The next experiment of an instrument gets the name and the plate layout chosen here (once).')), ...instRows),
-    card(en('Notifications'),
-      h('p', { cls: 'hint' }, ed === 'installed' ? en('Windows notifications come from the program\'s icon in the taskbar, also when the window is closed. The window shows them too, without a sound.')
-        : en('The window shows a notification when:')),
-      item('notify.kinds', ['Notifications'].concat(Object.values(kindsLabel)),
-        h('div', { cls: 'saa-checks' }, X.EVENT_KINDS.map(k => check(kindsLabel[k], d.notify.kinds.includes(k), on => { d.notify.kinds = X.EVENT_KINDS.filter(x => (x === k ? on : d.notify.kinds.includes(x))); })))),
-      item('notify.sound', ['Play a sound', 'Notifications'], check(en('Play a sound'), d.notify.sound, on => { d.notify.sound = on; }))),
-    card(en('Keep the PC awake'),
-      item('keepAwake', ['Keep this PC awake while an experiment is measuring', 'Keep the PC awake'], check(en('Keep this PC awake while an experiment is measuring'), d.keepAwake, on => { d.keepAwake = on; })),
-      h('p', { cls: 'hint', translate: 'no' }, state && state.keepAwake && state.keepAwake.active ? say('Active now: an experiment is measuring.') : say('Not needed now: no experiment is measuring.')),
-      h('p', { cls: 'hint' }, en('Windows may otherwise go to sleep during a long run; the instrument software then stops reading.'))),
-    card(en('Operator'),
-      item('operatorDefault', ['Default operator', 'Operator'], h('label', { cls: 'saa-field' }, h('span', null, en('Default operator')),
-        text(d.operatorDefault, state && state.operator ? String(state.operator) : say('the Windows user'), en('Default operator'), v => { d.operatorDefault = v.trim(); }, 100))),
-      h('p', { cls: 'hint' }, en('Recorded with every new experiment. Leave it empty to record the Windows user who is logged on. It can be changed for each experiment in the analysis.'))),
-    card(en('Data folder'),
-      h('div', { cls: 'saa-kv', translate: 'no' },
-        h('span', null, say('Data folder')), h('code', { cls: 'saa-path' }, String(hl.dataFolder || '—')),
-        h('span', null, say('Experiments')), h('code', { cls: 'saa-path' }, experimentsFolder() || '—'),
-        h('span', null, say('Free space')), h('b', null, fin(hl.freeBytes) ? X.bytesText(hl.freeBytes) : '—')),
-      h('div', { cls: 'saa-card-actions' }, button(en('Open data folder'), () => openFolder(''))),
-      h('p', { cls: 'hint' }, en('Experiments holds your files; System is the program\'s own (records, logs, settings). The automatic backup below copies the experiment files to another place.'))),
-    d.backup ? backupCard(d, changed, check, text, hl, item) : null,
-    card(en('Checks of this PC'),
-      health ? h('ul', { cls: 'saa-checklist', translate: 'no' }, X.checkLines(health, zh).map(c => h('li', { 'data-ok': c.ok ? '1' : '0' }, icon(c.ok ? 'check' : 'alert'), h('span', null, c.text))))
-        : h('p', { cls: 'hint', translate: 'no' }, say('The checks could not be read.')),
-      h('div', { cls: 'saa-card-actions' }, button(en('Check again'), async () => { await loadHealth(); renderSettings(); }, 'sm'))),
-    card(en('Program versions'), versionsList()),
-    card(en('Support'),
-      h('p', { cls: 'hint' }, en('A file for whoever helps you: the program\'s logs, versions, settings and checks. Unless you tick the box it holds no experiment data, and the experiments\' names, the operators, the users\' names and the serial numbers are replaced by marks. Nothing is sent anywhere: you pass the file on yourself.')),
-      h('label', { cls: 'chk saa-check' }, set.withData = h('input', { type: 'checkbox' }), h('span', null, en('Include the experiment files (larger; holds your data)'))),
-      h('div', { cls: 'saa-card-actions' }, button(en('Save a support file…'), () => supportBundle(), 'sm')))].filter(Boolean));
-  for (const c of set.body.querySelectorAll('.saa-card')) c.setAttribute('data-find', (X.settingWords(c.querySelector('h2') ? c.querySelector('h2').textContent : '') + ' ' + c.textContent).toLowerCase());
-  changed();
-  searchSettings();
+/** The program's settings were read (GET or POST /api/settings): what is shown follows, unless the user is changing them. */
+function settingsLoaded(raw) {
+  settings = X.settingsOf(raw);
+  ps.has = X.settingsHas(raw);
+  ps.error = '';
+  if (!ps.timer && !ps.saving) ps.want = clone(settings);
+  useScreenNames();
+  settingsChanged();
 }
-/** The marks of the settings: a dot and "Default" where a setting differs from its default. */
-function markSettings() {
-  if (!set.body || !set.draft) return;
-  for (const el of set.body.querySelectorAll('.saa-set-item')) el.classList.toggle('changed', X.settingChanged(set.draft, el.getAttribute('data-set')));
+async function loadSettings() {
+  try { settingsLoaded(await api('/api/settings')); }
+  catch (e) { ps.error = e.message; settingsChanged(); }
 }
-/** The search: the settings (and the cards) whose words hold every word typed, in English or Chinese. */
-function searchSettings() {
-  if (!set.body || !set.search) return;
-  const words = X.searchWords(set.search.value);
-  let any = false;
-  for (const c of set.body.querySelectorAll('.saa-card')) {
-    const whole = X.settingFound(words, c.getAttribute('data-find') || '');
-    let inside = false;
-    for (const el of c.querySelectorAll('.saa-set-item')) {
-      const hit = !words.length || X.settingFound(words, el.getAttribute('data-find') || '');
-      el.classList.toggle('saa-set-off', !!words.length && !hit && !whole);
-      inside = inside || hit;
-    }
-    const shown = !words.length || whole || inside;
-    c.hidden = !shown;
-    any = any || shown;
+/** The value the settings view shows (what is saved, or what is being saved). */
+const wantOf = path => X.settingAt(ps.want || settings || X.settingsOf({}), path);
+/** A setting changed in the view: saved shortly, with the other changes of the moment. quiet: no "Saved" (the window's
+    own choices: the language, a remembered close). Returns false when the settings are not known yet. */
+function putSetting(path, value, quiet) {
+  if (!ps.want) return false;
+  ps.want = X.settingWith(ps.want, path, value);
+  if (!quiet) ps.loud = true;
+  clearTimeout(ps.timer);
+  ps.timer = setTimeout(flushSettings, 600);
+  settingsChanged();
+  return true;
+}
+/** Saves what was changed (only that: POST /api/settings merges it item by item). What was changed while a save was on
+    its way is saved after it. A failure puts back what is saved and says why. */
+async function flushSettings(undoing) {
+  clearTimeout(ps.timer);
+  ps.timer = 0;
+  if (ps.saving) { ps.again = true; return; }
+  if (!ps.want || !settings) return;
+  let body = X.settingsChanges(ps.want, settings);
+  if (!Object.keys(body).length) return;
+  const sent = ps.want, before = settings, loud = ps.loud;
+  ps.loud = false;
+  ps.saving = true;
+  try {
+    // (the next experiments: those of the other instruments as they are now - a run may have taken its plan)
+    if (body.nextExperiment) body = X.settingsChanges(ps.want, before, X.settingsOf(await api('/api/settings')));
+    const raw = await api('/api/settings', { method: 'POST', body, seconds: 30 });
+    settings = X.settingsOf(raw);
+    ps.has = X.settingsHas(raw);
+    ps.want = X.settingsApplied(settings, X.settingsChanges(ps.want, sent));
+    useScreenNames();
+    if (undoing) toast(say('Changed back.'), 2500);
+    else if (loud) savedNote(before, body);
+    if (body.update && 'autoCheck' in body.update) tellHost({ cmd: 'setAutoUpdate', on: settings.update.autoCheck });
+  } catch (e) {
+    ps.want = clone(settings);
+    failNote(say('The setting was not saved: {0}', e.message), e);
   }
-  setText(set.none, words.length && !any ? say('No setting matches “{0}”.', set.search.value.trim()) : '');
-  show(set.none, !!words.length && !any);
+  ps.saving = false;
+  for (const t of tiles.values()) { t.lastSig = null; t.groupSig = null; }
+  settingsChanged();
+  render();
+  if (ps.again) { ps.again = false; flushSettings(); }
 }
-/** Export settings: a file of the settings that are not paths nor plans (.pkset), saved where the user says. */
-function exportSettings() {
-  if (!set.draft) return;
-  const file = X.settingsExport(set.loaded || set.draft, (health && health.program) || X.ME.name, new Date().toISOString());
-  saveBlob(new Blob([JSON.stringify(file, null, 1)], { type: 'application/json' }), 'PlateKineticsLive-settings.pkset');
-  toast(say('The settings were exported (paths and the next experiments are not in the file).'));
+/** "Saved" with Undo: Undo puts back what this save changed. */
+function savedNote(before, body) {
+  const back = {};
+  for (const k of Object.keys(body)) {
+    if (X.SETTINGS_MERGED.includes(k) && before[k] && typeof body[k] === 'object') {
+      back[k] = {};
+      for (const sub of Object.keys(body[k])) back[k][sub] = clone(before[k][sub]);
+    } else back[k] = clone(before[k]);
+  }
+  note(say('Settings saved'), { action: [say('Undo'), () => { ps.want = X.settingsApplied(ps.want, back); flushSettings(true); }], ms: 5000 });
 }
-/** Import settings: what the file would change is listed, each with a tick; what is ticked goes into the draft (saved
-    with Save settings). */
-async function importSettings(f) {
-  if (!set.draft) return;
-  let found;
-  try { found = X.settingsImport(JSON.parse(await f.text()), set.draft); }
-  catch (e) { found = { error: e.message }; }
-  if (found.error) { toast(say('Not a settings file of this program: {0}', found.error), 8000); return; }
-  if (!found.changes.length) { toast(say('The file holds the same settings as these.')); return; }
-  const boxes = found.changes.map(c => ({ c, box: h('input', { type: 'checkbox', checked: true }) }));
-  dialog(en('Import settings'), [h('p', { cls: 'hint' }, en('Tick what to take over from the file (saved when you click Save settings). Paths and the next experiments are never taken over.')),
-    h('div', { cls: 'saa-checks', translate: 'no' }, boxes.map(({ c, box }) => h('label', { cls: 'chk saa-check' }, box,
-      h('span', null, X.settingLabel(c.id) + ': ' + X.settingText(c.id, c.from) + ' → ' + X.settingText(c.id, c.to)))))],
-  close => [button(en('Cancel'), close), button(en('Take over'), () => {
-    X.settingsApply(set.draft, boxes.filter(b => b.box.checked).map(b => b.c));
-    close();
-    renderSettings();
-    toast(say('Taken over: save the settings to keep them.'), 5000);
-  }, 'primary')]);
+/** Something in the settings changed (read, saved, being saved; the instruments, the checks): the view follows. */
+function settingsChanged() {
+  if (ps.center) { try { ps.center.refresh(); } catch (e) { console.error(e); } }
+  else if (view === 'settings') fbRender();
 }
-/** Reset all: every setting that differs from its default goes back to it, after a question that lists them. */
-async function resetAllSettings() {
-  if (!set.draft) return;
-  const ids = X.changedSettings(set.draft, readers().map(i => i.key));
-  if (!ids.length) { toast(say('Every setting has its default already.')); return; }
-  const lines = [say('These settings go back to their defaults (saved when you click Save settings):')].concat(ids.map(id => '• ' + X.settingLabel(id) + ': ' + X.settingText(id, X.settingValue(set.draft, id))));
-  if (!(await confirmDialog(en('Reset all settings'), lines, en('Reset all settings')))) return;
-  for (const id of ids) X.settingPut(set.draft, id);
-  renderSettings();
+/** Why an item cannot be changed now ('' when it can). */
+function itemBlocked(i) {
+  if (!settings) return ps.error ? say('The settings could not be read: {0}', ps.error) : say('Loading…');
+  if (i.needs && !ps.has.has(i.needs)) return say('This needs a newer version of the program.');
+  return '';
 }
-/* ---------- the automatic backup (Backup.cs): its settings, its status, "Back up now", "Restore from backup…" ---------- */
-/** The card of the backup in Settings: the draft's choices (saved with the other settings), and what the last backup
-    came to (/api/state "backup", kept up to date by render()). */
-function backupCard(d, changed, check, text, hl, item) {
-  const b = d.backup;
-  const days = h('input', { type: 'number', min: '1', max: '365', step: '1', value: String(b.keepDays), cls: 'saa-num', 'aria-label': en('Keep earlier versions for (days)'),
-    oninput: e => { const n = Math.round(Number(e.target.value)); if (n >= 1 && n <= 365) { b.keepDays = n; changed(); } } });
-  const folder = text(b.folder, 'E:\\Backup', en('Backup folder'), v => { b.folder = v.trim(); renderBackupWarning(); changed(); }, 200);
-  set.backupFolder = folder;
-  set.backupWarning = h('p', { cls: 'saa-err', role: 'status' }, en('The backup folder is on the same disk as the data: if that disk fails, both are lost. Choose another disk, a USB disk or a network folder.'));
-  set.backupLine = h('p', { cls: 'hint', translate: 'no', role: 'status' }, X.backupLine(state && state.backup, inChinese()));
-  const out = card(en('Automatic backup'),
-    h('p', { cls: 'hint' }, en('Copies the experiment files to another disk, a USB disk or a network folder: once a day and again after every experiment. Only complete files are copied, and every copy is read back and checked. Nothing is sent to the internet.')),
-    item('backup.enabled', ['Back up automatically', 'Automatic backup'], check(en('Back up automatically'), b.enabled, on => { b.enabled = on; })),
-    item('backup.folder', ['Backup folder', 'Automatic backup'], h('label', { cls: 'saa-field' }, h('span', null, en('Backup folder')),
-      h('span', { cls: 'saa-field-row' }, folder, host() && !online ? button(en('Choose…'), () => tellHost({ cmd: 'pickBackupFolder', path: b.folder }), 'sm') : null))),
-    item('backup.keepDays', ['Keep earlier versions for (days)', 'Automatic backup'], h('label', { cls: 'saa-field' }, h('span', null, en('Keep earlier versions for (days)')), days)),
-    h('p', { cls: 'hint' }, en('The newest copy of every experiment is always kept, also of experiments deleted on this PC; copies replaced by newer ones are kept this many days.')),
-    set.backupWarning, set.backupLine,
-    h('div', { cls: 'saa-card-actions' }, button(en('Back up now'), () => backupNow(), 'sm'), button(en('Restore from backup…'), () => restoreFromBackup(), 'sm')),
-    h('p', { cls: 'hint' }, en('The background service writes the backup as this PC\'s system account: a network folder must let this PC write to it, and is written as \\\\server\\share\\folder.')));
-  set.backupData = (hl && hl.dataFolder) || '';
-  renderBackupWarning();
-  return out;
+/** A value of a control as the setting keeps it: a whole number in its range; an option of a list as the list has it. */
+function coerce(i, v) {
+  if (i.type === 'number') {
+    const n = Number(v);
+    if (!Number.isInteger(n) || (i.min != null && n < i.min) || (i.max != null && n > i.max)) throw new Error(say('Enter a whole number from {0} to {1}.', i.min, i.max));
+    return n;
+  }
+  if ((i.type === 'select' || i.type === 'choice') && Array.isArray(i.options)) {
+    const o = i.options.find(x => String(x[0]) === String(v));
+    if (!o) throw new Error(say('Not one of the choices'));
+    return o[0];
+  }
+  if (i.type === 'toggle') return !!v;
+  if (i.type === 'text') return String(v == null ? '' : v).trim().slice(0, i.maxLength || 200);
+  return v;
 }
-function renderBackupWarning() {
-  const b = set.draft && set.draft.backup;
-  show(set.backupWarning, !!(b && b.folder && set.backupData && X.sameDisk(b.folder, set.backupData)));
+/** The page's settings center, when the page has it. */
+function centerOf() {
+  const c = app && app.S && app.S.settings;
+  return c && typeof c.addSection === 'function' && typeof c.mount === 'function' && typeof c.open === 'function' ? c : null;
 }
-/** The window's folder dialog chose a backup folder ({ cmd: 'backupFolderPicked', path }): into the draft. */
-function backupFolderPicked(m) {
-  if (!set.draft || !m || typeof m.path !== 'string' || !m.path) return;
-  set.draft.backup = Object.assign(X.backupOf(set.draft.backup), { folder: m.path });
-  renderSettings();
+/** The Settings view: the page's center in it with the program's sections, else the shell's own drawing of them. */
+/** The Settings view comes into sight: the settings, the checks, the layouts, the service and a move are read again. */
+function openSettingsView() {
+  loadSettings();
+  loadHealth().then(() => settingsChanged());
+  loadLayouts();
+  loadService();
+  loadMove();
+  if (!ps.center) fbRender();
 }
+async function loadMove() {
+  try { ps.move = await api('/api/storage/move', { seconds: 15 }); ps.moveKnown = true; }
+  catch (e) { if (e.status === 404) ps.moveKnown = false; }
+  settingsChanged();
+}
+/** What the settings show of the instruments (their list, their states) changed: drawn again (the center gets the
+    sections again: each instrument has its own controls). */
+function settingsFollow() {
+  if (mode !== 'shell' || online) return;
+  const sig = readers().map(i => i.key + ':' + i.state).join(',') + '|' + (state && state.backup && state.backup.zip ? JSON.stringify(state.backup.zip) : '');
+  if (sig === ps.sig) return;
+  ps.sig = sig;
+  if (ps.center) { addSections(); settingsChanged(); } else if (view === 'settings') fbRender();
+}
+/** The view the window opens with: the overview, or the view of last time (once, at the start, if the user has not
+    moved on yet). */
+let startViewDone = false;
+function applyStartView() {
+  if (startViewDone || mode !== 'shell' || !settings) return;
+  startViewDone = true;
+  const last = prefs.lastView;
+  if (settings.general.startView === 'last' && view === 'overview' && ['analysis', 'experiments', 'bmg', 'layouts'].includes(last)) go(last);
+}
+function setUpSettings() {
+  const c = centerOf();
+  if (c) {
+    try { c.mount(settingsView, { show: () => go('settings') }); ps.center = c; }
+    catch (e) { console.error(e); ps.center = null; }
+  }
+  addSections();
+}
+/** The program's sections into the center (again when the instruments change: each has its own controls). */
+function addSections() {
+  if (!ps.center) return;
+  for (const sec of programSections()) { try { ps.center.addSection(sec); } catch (e) { console.error(e); } }
+}
+/** Opens the settings (at a section or an item: "notifications", "program.backup.folder"). */
+function openSettings(where) {
+  if (mode !== 'shell' || online) return;
+  if (ps.center) { try { ps.center.open(where || undefined); return; } catch (e) { console.error(e); } }
+  go('settings');
+  if (where) fbOpen(where);
+}
+/** The program's sections as the center takes them (page.md: S.settings.addSection). */
+function programSections() {
+  return X.PROGRAM_SECTIONS.map(sec => {
+    const draw = SECTION_RENDER[sec.id];
+    return { id: sec.id, title: sec.title, order: sec.order, icon: iconText(SECTION_ICONS[sec.id]), note: sec.note || undefined,
+      words: X.settingWords([sec.title].concat(sec.items.map(i => i.label)), sec.id), items: sec.items.map(itemSpec),
+      render: draw ? (box, ctx) => { try { draw(box, ctx || {}); } catch (e) { console.error(e); } } : undefined };
+  });
+}
+/** An item of the table (live.js) as the center takes it: its value read and saved here. */
+function itemSpec(i) {
+  const spec = { id: i.id, label: i.label, desc: i.desc || undefined, type: i.type, scope: 'computer', words: X.settingWords([i.label, i.desc || ''], i.id) };
+  for (const k of ['options', 'min', 'max', 'step', 'unit', 'placeholder', 'maxLength', 'button', 'wide']) if (i[k] !== undefined) spec[k] = i[k];
+  if (i.export === false || !i.path) spec.export = false;
+  if (i.path) {
+    spec.get = () => wantOf(i.path);
+    spec.set = v => {
+      let value;
+      try { value = coerce(i, v); } catch (e) { failNote(e.message); settingsChanged(); return; }
+      putSetting(i.path, value);
+    };
+    spec.def = X.settingDefault(i.path);
+  }
+  spec.disabled = () => itemBlocked(i);
+  const extra = ITEM_EXTRA[i.id];
+  if (extra) Object.assign(spec, extra(i, spec));
+  return spec;
+}
+/** What an item does besides reading and saving its value. */
+const ITEM_EXTRA = {
+  'program.closeAction': () => ({ desc: hostInfo().recordsHere ? en('This window records the instruments itself: exiting it stops the recording (it asks first). Closed to the tray, it goes on recording.') : undefined }),
+  'program.next.clear': () => ({ run: () => clearAllPlans(), disabled: () => (!settings ? say('Loading…') : Object.keys(wantOf('nextExperiment') || {}).length ? '' : say('No experiment is planned.')) }),
+  'program.diskCriticalGB': (i, spec) => ({ set: v => {
+    let n;
+    try { n = coerce(i, v); } catch (e) { failNote(e.message); settingsChanged(); return; }
+    if (n >= wantOf('data.diskWarnGB')) { failNote(say('The urgent limit must be lower than the warning ({0} GB).', wantOf('data.diskWarnGB'))); settingsChanged(); return; }
+    putSetting(i.path, n);
+  } }),
+  'program.backup.enabled': (i, spec) => ({ disabled: () => itemBlocked(i) || (!wantOf('backup.folder') && !wantOf('backup.enabled') ? say('Choose the backup folder first.') : '') }),
+  'program.backup.folder': () => ({ render: el => renderBackupFolder(el) }),
+  'program.backup.every': (i) => ({ disabled: () => itemBlocked(i) || (!wantOf('backup.enabled') ? say('The automatic backup is off.') : '') }),
+  'program.backup.afterRun': (i) => ({ disabled: () => itemBlocked(i) || (!wantOf('backup.enabled') ? say('The automatic backup is off.') : '') }),
+  'program.notify.events': () => ({ render: el => renderNotifyTable(el) }),
+  'program.notify.test': () => ({ run: () => beep(wantOf('notify.volume')) }),
+  'program.notify.quiet.hours': (i) => ({ get: () => ({ from: wantOf('notify.quiet.from'), to: wantOf('notify.quiet.to') }), def: { from: '22:00', to: '07:00' },
+    set: v => { if (v && X.isTime(v.from) && X.isTime(v.to)) { putSetting('notify.quiet.from', v.from); putSetting('notify.quiet.to', v.to); } },
+    render: el => renderQuietHours(el), disabled: () => itemBlocked(i) || (!wantOf('notify.quiet.enabled') ? say('The quiet hours are off.') : '') }),
+  'program.notify.quiet.errors': (i) => ({ disabled: () => itemBlocked(i) || (!wantOf('notify.quiet.enabled') ? say('The quiet hours are off.') : '') }),
+  'program.notify.clear': () => ({ run: () => clearInbox(), disabled: () => (inbox().length ? '' : say('The list is empty.')) }),
+  'program.update.frequency': (i) => ({ disabled: () => itemBlocked(i) || (wantOf('network.offline') ? say('Offline mode is on.') : !wantOf('update.autoCheck') ? say('The automatic check is off.') : '') }),
+  'program.update.autoCheck': (i) => ({ disabled: () => itemBlocked(i) || (wantOf('network.offline') ? say('Offline mode is on.') : '') }),
+  'program.update.skipped': () => ({ render: el => renderSkipped(el) }),
+  'program.network.proxyHost': () => ({ when: () => wantOf('network.proxy') === 'manual' }),
+  'program.network.proxyPort': () => ({ when: () => wantOf('network.proxy') === 'manual' }),
+  'program.network.proxy': (i) => ({ disabled: () => itemBlocked(i) || (wantOf('network.offline') ? say('Offline mode is on.') : '') }),
+  'program.log.open': () => ({ run: () => openProgramFile('logs') }),
+  'program.settingsFile': () => ({ run: () => openProgramFile('settings') })
+};
+/** Rows the search of the center finds (page.md: data-set-item, data-find), in a section's own drawing. */
+const findable = (el, id, labels, more) => { el.setAttribute('data-set-item', id); el.setAttribute('data-find', X.settingWords(labels, more)); return el; };
+/** A text field saved when it is left (or with Enter), not with every key; Escape puts back what is saved. */
+function commitField(input, save) {
+  let was = input.value;
+  input.addEventListener('focus', () => { was = input.value; });
+  input.addEventListener('keydown', e => {
+    if (e.key === 'Enter') { e.preventDefault(); input.blur(); }
+    if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); input.value = was; input.blur(); }
+  });
+  input.addEventListener('change', () => { if (input.value !== was) { was = input.value; save(input.value); } });
+  return input;
+}
+
+/* ---------- the sections' own drawings ---------- */
+const SECTION_RENDER = {
+  window: box => {
+    if (hostInfo().recordsHere) box.append(h('p', { cls: 'hint', translate: 'no' }, say('This is the portable edition: the window itself records the instruments. Keep it open, or closed to the tray, while an experiment measures.')));
+  },
+  instruments: box => renderInstrumentSettings(box),
+  next: box => renderNextPlans(box),
+  data: box => renderDataFolder(box),
+  backup: box => renderBackupStatus(box),
+  updates: box => renderUpdateStatus(box),
+  service: box => renderService(box),
+  support: box => renderSupport(box)
+};
+/** The keys of the instruments the settings speak of: those found on this PC, then any other the settings name. */
+function settingKeys() {
+  const keys = readers().map(i => i.key), s = ps.want || settings || {};
+  for (const k of Object.keys(s.instruments || {}).concat(Object.keys(s.nextExperiment || {}))) if (!keys.includes(k)) keys.push(k);
+  return keys;
+}
+/** The plain name of an instrument ("Reader 2", "PCR instrument"), before any name on screen. */
+function plainName(key) {
+  const n = X.reader(key).n;
+  return n ? (n === 'P' ? say('PCR instrument') : /^P\d/.test(String(n)) ? 'PCR ' + String(n).slice(1) : say('Reader {0}', n)) : key;
+}
+const instHead = key => {
+  const inst = readerOf(key);
+  return h('div', { cls: 'saa-set-inst-head', translate: 'no' }, h('span', { cls: 'saa-badge', 'data-s': inst ? inst.state : '' }, badge(key)), h('b', null, plainName(key)),
+    h('span', { cls: 'hint' }, inst ? [subtitle(inst), X.stateText(inst)].filter(Boolean).join(' · ') : say('Not found on this PC now')));
+};
+/** Each instrument: its name on screen, whether it is recorded, how often its data are read. */
+function renderInstrumentSettings(box) {
+  const keys = settingKeys();
+  if (!keys.length) { box.append(emptyState(say('{0} was not found on this PC: only imported data can be analysed.', X.ME.instruments), [[say('Check this PC'), () => openSettings('support')]])); return; }
+  const may = !itemBlocked({ needs: 'instruments.record' });
+  for (const key of keys) {
+    const inst = readerOf(key), entry = (wantOf('instruments') || {})[key] || { displayName: '', record: true, readSeconds: 0 }, plain = plainName(key);
+    const measuring = !!(inst && inst.state === 'measuring');
+    const name = commitField(h('input', { type: 'text', value: entry.displayName || '', maxlength: '60', placeholder: plain, 'aria-label': say('{0}: {1}', plain, say('Name on screen')) }),
+      v => putSetting('instruments.' + key + '.displayName', v.trim()));
+    const record = h('input', { type: 'checkbox', checked: entry.record !== false, disabled: !may || (measuring && entry.record !== false),
+      'aria-label': say('{0}: {1}', plain, say('Record this instrument')), onchange: () => setRecord(key, record) });
+    const every = h('select', { 'aria-label': say('{0}: {1}', plain, say('Read its data')), disabled: !may, translate: 'no',
+      onchange: () => putSetting('instruments.' + key + '.readSeconds', Number(every.value)) },
+      [0, 1, 2, 3, 5, 10, 30, 60].map(n => h('option', { value: String(n), selected: (entry.readSeconds || 0) === n }, n ? say('every {0} s', n) : say('Automatically (as fast as the program can)'))));
+    const row = (label, control, note) => h('div', { cls: 'saa-set-row' }, h('span', { cls: 'saa-set-row-label' }, label), h('span', { cls: 'saa-set-row-control' }, control), note || null);
+    box.append(findable(h('div', { cls: 'saa-set-inst', translate: 'no' }, instHead(key),
+      row(say('Name on screen'), name),
+      row(say('Record this instrument'), h('label', { cls: 'chk' }, record, h('span', { translate: 'no' }, entry.record !== false ? say('On') : say('Off'))),
+        measuring ? h('span', { cls: 'hint', translate: 'no' }, say('Measuring now: it can be turned off once this run has ended.'))
+          : !may ? h('span', { cls: 'hint', translate: 'no' }, say('This needs a newer version of the program.')) : null),
+      row(say('Read its data'), every)), 'program.instruments.' + key, [plain, key, 'Name on screen', 'Record this instrument', 'Read its data', 'Instruments'], entry.displayName));
+  }
+}
+/** Turning the recording of an instrument off asks first (its new runs are not recorded); on again at once. */
+async function setRecord(key, box) {
+  const on = box.checked, plain = plainName(key);
+  if (!on) {
+    const yes = await confirmDialog(say('Stop recording this instrument'), [say('{0}: its new experiments are not recorded and do not appear in the overview until recording is turned on again.', plain),
+      say('Experiments recorded so far stay as they are.')], say('Stop recording'));
+    if (!yes) { box.checked = true; return; }
+  }
+  putSetting('instruments.' + key + '.record', on);
+}
+/** The next experiment of each instrument: its name and plate layout (used once, by the next run that starts). */
+function renderNextPlans(box) {
+  const keys = settingKeys(), layouts = layoutList || [];
+  if (!keys.length) { box.append(h('p', { cls: 'hint', translate: 'no' }, say('{0} was not found on this PC: only imported data can be analysed.', X.ME.instruments))); return; }
+  for (const key of keys) {
+    const next = (wantOf('nextExperiment') || {})[key] || { name: '', layoutId: '' }, plain = plainName(key);
+    const put = (k, v) => putSetting('nextExperiment.' + key, Object.assign({ name: '', layoutId: '' }, (wantOf('nextExperiment') || {})[key], { [k]: v }));
+    const name = commitField(h('input', { type: 'text', value: next.name || '', maxlength: '120', placeholder: say('Name (optional)'), 'aria-label': say('{0}: {1}', plain, say('Name of the next experiment')) }), v => put('name', v.trim()));
+    const pick = h('select', { 'aria-label': say('{0}: {1}', plain, say('Plate layout for the next experiment')), translate: 'no', onchange: () => put('layoutId', pick.value) },
+      h('option', { value: '' }, say('No layout')), layouts.map(l => h('option', { value: l.id, selected: l.id === next.layoutId }, l.name || l.id)));
+    const clear = next.name || next.layoutId ? dataButton(say('Remove the plan'), () => putSetting('nextExperiment.' + key, null), 'sm ghost') : null;
+    box.append(findable(h('div', { cls: 'saa-set-inst', translate: 'no' }, instHead(key),
+      h('div', { cls: 'saa-set-row' }, h('span', { cls: 'saa-set-row-label' }, say('Next experiment')), h('span', { cls: 'saa-set-row-control saa-field-row' }, name, pick, clear))),
+      'program.next.' + key, [plain, key, 'Next experiment', 'Plate layout for the next experiment'], next.name));
+  }
+  if (!layouts.length) box.append(h('p', { cls: 'hint' }, h('span', null, say('No plate layout has been saved yet.')), ' ', dataButton(say('Make a plate layout'), () => go('layouts'), 'sm ghost')));
+}
+async function clearAllPlans() {
+  const plans = wantOf('nextExperiment') || {}, keys = Object.keys(plans);
+  if (!keys.length) return;
+  const yes = await confirmDialog(say('Clear all plans'), [say('These plans for the next experiments are cleared:')].concat(keys.map(k => '• ' + plainName(k) + ': ' + X.nextText(plans[k], layoutList))), say('Clear all plans'));
+  if (yes) putSetting('nextExperiment', {});
+}
+/** The data folder: where it is, how much room is left; open it; move the experiments to another place. */
+function renderDataFolder(box) {
+  const hl = health || {}, mv = ps.move;
+  box.append(h('div', { cls: 'saa-set-block', translate: 'no' },
+    h('div', { cls: 'saa-kv', translate: 'no' },
+      h('span', null, say('Data folder')), h('code', { cls: 'saa-path' }, String(hl.dataFolder || '—')),
+      h('span', null, say('Experiments')), h('code', { cls: 'saa-path' }, experimentsFolder() || '—'),
+      h('span', null, say('Free space')), h('b', null, fin(hl.freeBytes) ? X.bytesText(hl.freeBytes) : '—')),
+    h('p', { cls: 'hint' }, say('Experiments holds your files; System is the program\'s own (records, logs, settings).')),
+    h('div', { cls: 'saa-card-actions' }, dataButton(say('Open data folder'), () => openFolder('')),
+      ps.moveKnown === false ? null : dataButton(say('Move the experiments…'), () => moveWizard(), 'sm'))));
+  if (ps.moveKnown === false) box.append(h('p', { cls: 'hint', translate: 'no' }, say('Moving the experiments to another place needs a newer version of the program.')));
+  if (mv && mv.oldKept && mv.state === 'done') {
+    box.append(h('div', { cls: 'saa-set-block saa-note', translate: 'no' },
+      h('p', null, say('The experiments were moved to {0}. The old folder is still there: {1}. Delete it yourself once everything is in its new place.', mv.to || '', mv.oldKept)),
+      h('div', { cls: 'saa-card-actions' }, dataButton(say('Show the old folder'), () => openPath(mv.oldKept), 'sm'),
+        dataButton(say('All is well: do not remind me'), async () => { try { await api('/api/storage/move/done', { method: 'POST', body: {} }); ps.move = null; settingsChanged(); } catch (e) { failNote(e.message, e); } }, 'sm ghost'))));
+  }
+}
+/** The backup folder: a field (saved when it is left) and Choose… (the window's folder dialog); a warning when it is
+    on the disk of the data. */
+function renderBackupFolder(el) {
+  const folder = wantOf('backup.folder') || '';
+  const input = commitField(h('input', { type: 'text', value: folder, maxlength: '260', placeholder: SAMPLE_BACKUP, 'aria-label': say('Backup folder') }), v => putSetting('backup.folder', v.trim()));
+  const same = !!(folder && health && health.dataFolder && X.sameDisk(folder, health.dataFolder));
+  el.append(...[h('span', { cls: 'saa-field-row' }, input, host() ? dataButton(say('Choose…'), () => tellHost({ cmd: 'pickBackupFolder', path: folder }), 'sm') : null),
+    same ? h('p', { cls: 'saa-err', role: 'status' }, say('The backup folder is on the same disk as the data: if that disk fails, both are lost. Choose another disk, a USB disk or a network folder.')) : null].filter(Boolean));
+}
+// (folders as examples in empty fields: the same in every language)
+const SAMPLE_BACKUP = 'E:' + String.fromCharCode(92) + 'Backup', SAMPLE_DATA = 'E:' + String.fromCharCode(92) + 'PlateKineticsLive-data';
+/** What the backup came to, and its actions: back up now, a full backup as one zip file, restore. */
+function renderBackupStatus(box) {
+  const st = state && state.backup, zip = st && st.zip;
+  const line = h('p', { cls: 'hint', translate: 'no', role: 'status' }, X.backupLine(st, inChinese()));
+  liveBit(line, () => X.backupLine(state && state.backup, inChinese()));
+  box.append(findable(h('div', { cls: 'saa-set-block', translate: 'no' }, h('h3', null, say('Last backup')), line,
+    zip && (zip.running || zip.file || zip.message) ? h('p', { cls: zip.ok === false ? 'saa-err' : 'hint', translate: 'no' }, zipLine(zip)) : null,
+    h('div', { cls: 'saa-card-actions' },
+      dataButton(say('Back up now'), () => backupNow(), 'sm'),
+      dataButton(say('Restore from backup…'), () => restoreFromBackup(), 'sm'),
+      ps.has.has('backup') ? dataButton(say('Save everything as one zip file…'), () => zipBackup(), 'sm ghost') : null)),
+    'program.backup.now', ['Back up now', 'Restore from backup', 'Backup', 'Save everything as one zip file']));
+}
+const zipLine = z => (z.running ? say('Packing the zip file… {0} of {1}', z.done || 0, z.total || '?') : z.ok === false ? say('The zip file could not be made: {0}', (inChinese() ? z.messageZh || z.message : z.message || z.messageZh) || '')
+  : z.file ? say('Zip file made: {0}', z.file) : '');
+/** The notifications: for each group of events a message in the window, a Windows notification, a sound. */
+function renderNotifyTable(el) {
+  const events = wantOf('notify.events') || {}, off = !!itemBlocked({ needs: 'notify.events' });
+  const head = h('div', { cls: 'saa-ntable-row saa-ntable-head' }, h('span', null, say('Event')), h('span', null, say('In this window')), h('span', null, say('Windows notification')), h('span', null, say('Sound')));
+  const rows = X.NOTIFY_GROUPS.map(g => {
+    const ch = events[g] || {};
+    const box = (k, label) => h('input', { type: 'checkbox', checked: !!ch[k], disabled: off, 'aria-label': say('{0}: {1}', say(X.NOTIFY_LABELS[g]), say(label)),
+      onchange: e => putSetting('notify.events.' + g, Object.assign({}, (wantOf('notify.events') || {})[g], { [k]: e.target.checked })) });
+    return findable(h('div', { cls: 'saa-ntable-row' }, h('span', null, h('b', null, say(X.NOTIFY_LABELS[g])), X.NOTIFY_NOTES[g] ? h('em', { cls: 'hint' }, say(X.NOTIFY_NOTES[g])) : null),
+      h('span', null, box('inApp', 'In this window')), h('span', null, box('system', 'Windows notification')), h('span', null, box('sound', 'Sound'))),
+    'program.notify.' + g, [X.NOTIFY_LABELS[g], X.NOTIFY_NOTES[g], 'Notifications']);
+  });
+  el.append(...[h('div', { cls: 'saa-ntable', translate: 'no', role: 'group', 'aria-label': say('What to tell, and how') }, head, ...rows),
+    edition() === 'installed' ? h('p', { cls: 'hint' }, say('Windows notifications and their sound come from the program\'s icon in the taskbar, also when this window is closed.')) : null].filter(Boolean));
+}
+function renderQuietHours(el) {
+  const on = !!wantOf('notify.quiet.enabled') && !itemBlocked({ needs: 'notify.quiet' });
+  const time = (path, label) => {
+    const input = h('input', { type: 'time', value: wantOf(path) || '', disabled: !on, 'aria-label': label, step: '60' });
+    input.addEventListener('change', () => { if (X.isTime(input.value)) putSetting(path, input.value); });
+    return input;
+  };
+  el.append(h('span', { cls: 'saa-field-row saa-times-row', translate: 'no' }, time('notify.quiet.from', say('Quiet from')), h('span', null, say('until')), time('notify.quiet.to', say('Quiet until'))));
+}
+function renderSkipped(el) {
+  const list = wantOf('update.skipped') || [];
+  if (!list.length) { el.append(h('span', { cls: 'hint', translate: 'no' }, say('No version is skipped.'))); return; }
+  el.append(h('span', { cls: 'saa-field-row', translate: 'no' }, list.map(v => h('span', { cls: 'saa-tag' }, 'v' + v)),
+    dataButton(say('Offer them again'), () => putSetting('update.skipped', []), 'sm ghost')));
+}
+/** Updates: check now, and what the last check came to (the program's window only). */
+function renderUpdateStatus(box) {
+  if (!updating()) { box.append(h('p', { cls: 'hint' }, say('Updates are checked and installed in the program\'s window.'))); return; }
+  const last = X.stampMs(settings && settings.update ? settings.update.lastCheck : '');
+  const offline = !!wantOf('network.offline');
+  const check = dataButton(say('Check for updates'), () => checkUpdates(), 'sm');
+  check.disabled = offline;
+  const line = h('span', { cls: 'hint saa-update-line', translate: 'no', role: 'status' }, offline ? say('Offline mode is on.') : updateLineText());
+  liveBit(line, () => (wantOf('network.offline') ? say('Offline mode is on.') : updateLineText()));
+  box.append(findable(h('div', { cls: 'saa-set-block', translate: 'no' }, h('div', { cls: 'saa-card-actions' }, check, line),
+    fin(last) ? h('p', { cls: 'hint', translate: 'no' }, say('Last checked {0}', X.clockText(last, Date.now()))) : null), 'program.update.now', ['Check for updates', 'Updates']));
+}
+/** The background service: how it runs, since when, and Restart (the window asks Windows for the administrator). */
+function renderService(box) {
+  const s = ps.service, verbose = settings && settings.log && settings.log.level === 'verbose' ? X.stampMs(settings.log.verboseUntil) : NaN;
+  if (fin(verbose)) box.append(h('p', { cls: 'hint', translate: 'no' }, say('Detailed until {0}; then normal again.', X.clockText(verbose, Date.now()))));
+  const lines = [];
+  if (!s) lines.push(h('p', { cls: 'hint', translate: 'no' }, ps.serviceError ? say('The state of the service could not be read: {0}', ps.serviceError) : edition() === 'portable' ? say('The portable edition has no background service: this window records.') : say('Loading…')));
+  else {
+    const since = X.stampMs(s.since), start = s.lastStart && X.stampMs(s.lastStart.at);
+    lines.push(h('div', { cls: 'saa-kv', translate: 'no' },
+      h('span', null, say('Background service')), h('b', { cls: 'saa-svc', 'data-svc': String(s.status || '') }, serviceText(s.status)),
+      fin(since) ? h('span', null, say('Since')) : null, fin(since) ? h('span', null, X.clockText(since, Date.now())) : null,
+      fin(start) ? h('span', null, say('Last start')) : null, fin(start) ? h('span', null, [X.clockText(start, Date.now()), startText(s.lastStart.how)].filter(Boolean).join(' · ')) : null));
+  }
+  const restart = dataButton(say('Restart the service…'), () => restartService(), 'sm');
+  restart.disabled = !host() || !!(s && s.canRestart === false);
+  box.append(findable(h('div', { cls: 'saa-set-block', translate: 'no' }, h('h3', null, say('Background service')), ...lines,
+    h('div', { cls: 'saa-card-actions' }, restart, dataButton(say('Read again'), () => loadService(true), 'sm ghost')),
+    !host() ? h('p', { cls: 'hint' }, say('The service is restarted from the program\'s window.')) : null), 'program.service', ['Background service', 'Restart the service', 'Service and logs']));
+}
+const SERVICE_STATES = { running: say('Running'), stopped: say('Stopped'), starting: say('Starting'), stopping: say('Stopping'), none: say('Not installed') };
+const serviceText = st => (SERVICE_STATES[st] ? say(SERVICE_STATES[st]) : String(st || '—'));
+const STARTS = { normal: say('with Windows'), 'crash-restart': say('after a fault (restarted by Windows)'), update: say('after an update'), user: say('restarted by a user') };
+const startText = how => (STARTS[how] ? say(STARTS[how]) : String(how || ''));
+async function loadService(again) {
+  if (online) return;
+  try { ps.service = await api('/api/service', { seconds: 15 }); ps.serviceError = ''; }
+  catch (e) { ps.service = null; ps.serviceError = e.status === 404 ? say('This needs a newer version of the program.') : e.message; }
+  if (again || view === 'settings') settingsChanged();
+}
+async function restartService() {
+  const measuring = readers().filter(i => i.state === 'measuring').map(i => title(i));
+  const yes = await confirmDialog(say('Restart the service'), [say('The background service stops and starts again: the recording pauses for about 10 seconds and loses nothing (missed readings are read back from the instrument software\'s files).'),
+    measuring.length ? say('Measuring now: {0}.', measuring.join(', ')) : '', say('Windows asks for an administrator\'s permission.')].filter(Boolean), say('Restart the service'));
+  if (yes) tellHost({ cmd: 'restartService' });
+}
+/** The window's answer to restartService. */
+function serviceRestarted(m) {
+  if (m.ok) { toast(say('The service was restarted.'), 4000); setTimeout(() => loadService(true), 3000); }
+  else if (!m.cancelled) failNote(say('The service could not be restarted: {0}', (inChinese() ? m.errorZh || m.error : m.error || m.errorZh) || ''));
+}
+/** This PC and support: the checks, the versions, the support file. */
+function renderSupport(box) {
+  const zh = inChinese();
+  box.append(findable(h('div', { cls: 'saa-set-block', translate: 'no' }, h('h3', null, say('Checks of this PC')),
+    health ? h('ul', { cls: 'saa-checklist', translate: 'no' }, X.checkLines(health, zh).map(c => h('li', { 'data-ok': c.ok ? '1' : '0' }, icon(c.ok ? 'check' : 'alert'), h('span', null, c.text))))
+      : h('p', { cls: 'hint', translate: 'no' }, say('The checks could not be read.')),
+    h('div', { cls: 'saa-card-actions' }, dataButton(say('Check again'), async () => { await loadHealth(); settingsChanged(); }, 'sm'))), 'program.checks', ['Checks of this PC', 'disk space data folder']),
+  findable(h('div', { cls: 'saa-set-block', translate: 'no' }, h('h3', null, say('Program versions')), versionsList()), 'program.versions', ['Program versions', 'version']),
+  findable(h('div', { cls: 'saa-set-block', translate: 'no' }, h('h3', null, say('Support')),
+    h('p', { cls: 'hint' }, say('A file for whoever helps you: the program\'s logs, versions, settings and checks. Unless you tick the box it holds no experiment data. Nothing is sent anywhere: you pass the file on yourself.')),
+    h('label', { cls: 'chk saa-check' }, ps.withData = h('input', { type: 'checkbox' }), h('span', null, say('Include the experiment files (larger; holds your data)'))),
+    h('div', { cls: 'saa-card-actions' }, dataButton(say('Save a support file…'), () => supportBundle(), 'sm'))), 'program.supportFile', ['Support', 'Save a support file', 'logs help zip']));
+}
+/** Opens the log folder or the settings file: the program's window does it; else the program shows it (or its place). */
+async function openProgramFile(which) {
+  if (host()) { tellHost({ cmd: which === 'logs' ? 'openLogFolder' : 'openSettingsFile' }); return; }
+  try { await api('/api/open-folder?which=' + which); }
+  catch (e) {
+    if (e.status !== 409) { failNote(say('The folder could not be opened: {0}', e.message), e); return; }
+    const place = which === 'logs' ? (health && health.logFolder) || '' : (health && health.settingsFile) || '';
+    dialog(say('Data folder'), [h('p', { translate: 'no' }, say('Explorer cannot be opened from here. The location is:')), h('p', { cls: 'saa-path', translate: 'no' }, place || '—')], shut => [dataButton(say('Close'), shut)]);
+  }
+}
+/** A folder outside Experiments (the old data folder after a move): the window opens it. */
+function openPath(path) {
+  if (host()) tellHost({ cmd: 'openFolder', file: path });
+  else dialog(say('Data folder'), [h('p', { cls: 'saa-path', translate: 'no' }, path)], shut => [dataButton(say('Close'), shut)]);
+}
+/** Texts of the settings that change while they are shown (the backup's line, the check for updates): set again by
+    render() while they are on the screen. */
+const liveBits = new Set();
+function liveBit(el, text) { liveBits.add({ el, text }); }
+function renderLiveBits() {
+  for (const b of liveBits) { if (!b.el.isConnected) { liveBits.delete(b); continue; } try { setText(b.el, b.text()); } catch (e) { liveBits.delete(b); } }
+}
+
+/* ---------- moving the experiments to another place (P 5.5): a wizard ---------- */
+/** Choose a place, check its room and rights, copy, check every copy, switch; the old folder stays until the user
+    deletes it. Not while an experiment is measuring (the program refuses too). */
+async function moveWizard() {
+  const measuring = () => readers().some(i => i.state === 'measuring');
+  const path = h('input', { type: 'text', cls: 'saa-wide-input', maxlength: '260', placeholder: SAMPLE_DATA, 'aria-label': say('New place of the experiments') });
+  const result = h('div', { cls: 'saa-move-check', translate: 'no', role: 'status' });
+  const progress = h('div', { cls: 'saa-move-progress', translate: 'no', hidden: true }, h('div', { cls: 'saa-bar' }, h('i')), h('p', { cls: 'hint' }));
+  let checked = null, close = null, timer = 0, startButton = null, checkButton = null, cancelButton = null;
+  const busyNow = () => !!(ps.move && /^(copying|verifying|switching)$/.test(ps.move.state));
+  const drawButtons = () => {
+    if (startButton) startButton.disabled = !checked || !checked.ok || measuring() || busyNow();
+    if (checkButton) checkButton.disabled = busyNow();
+    if (cancelButton) show(cancelButton, busyNow());
+  };
+  const check = async () => {
+    checked = null;
+    result.replaceChildren(h('p', { cls: 'hint' }, say('Checking…')));
+    try {
+      checked = await api('/api/storage/check?path=' + enc(path.value.trim()), { seconds: 60 });
+      const lines = [];
+      if (fin(checked.freeBytes)) lines.push(say('Free there: {0}; needed: {1}.', X.bytesText(checked.freeBytes), X.bytesText(checked.needBytes || 0)));
+      for (const p of Array.isArray(checked.problems) ? checked.problems : []) lines.push(String((inChinese() ? p.messageZh || p.message : p.message || p.messageZh) || ''));
+      result.replaceChildren(...[...lines.map(t => h('p', { cls: checked.ok ? 'hint' : 'saa-err' }, t)), checked.ok ? h('p', { cls: 'saa-ok' }, say('The place can be used.')) : null,
+        checked.ok && measuring() ? h('p', { cls: 'saa-why' }, say('An experiment is measuring: the move can start once it has ended.')) : null].filter(Boolean));
+    } catch (e) { result.replaceChildren(h('p', { cls: 'saa-err' }, e.status === 404 ? say('This needs a newer version of the program.') : say('The place could not be checked: {0}', e.message))); }
+    drawButtons();
+  };
+  const follow = async () => {
+    clearTimeout(timer);
+    try { ps.move = await api('/api/storage/move', { seconds: 15 }); } catch (e) { /* asked again */ }
+    const m = ps.move || {};
+    show(progress, !!m.state && m.state !== 'idle');
+    const part = fin(m.bytes) && m.bytes > 0 ? m.bytesDone / m.bytes : fin(m.files) && m.files > 0 ? m.filesDone / m.files : 0;
+    progress.querySelector('i').style.width = Math.round(Math.max(0, Math.min(1, part)) * 100) + '%';
+    setText(progress.querySelector('p'), moveText(m));
+    drawButtons();
+    if (busyNow()) timer = setTimeout(follow, 1000);
+    else if (m.state === 'done') { loadHealth().then(() => settingsChanged()); files.at = 0; }
+  };
+  const start = async () => {
+    if (measuring()) { failNote(say('An experiment is measuring: the move can start once it has ended.')); return; }
+    const yes = await confirmDialog(en('Move the experiments'), [say('The experiment files are copied to {0}, every copy is checked, and then the program uses the new place.', path.value.trim()),
+      say('While it is moved nothing is recorded; the old folder is kept until you delete it yourself.')], en('Move'));
+    if (!yes) return;
+    try { await api('/api/storage/move?path=' + enc(path.value.trim()), { method: 'POST', body: {}, seconds: 60 }); follow(); }
+    catch (e) { failNote(e.data && e.data.error === 'measuring' ? say('An experiment is measuring: the move can start once it has ended.') : say('The move could not start: {0}', e.message), e); }
+  };
+  path.addEventListener('input', () => { checked = null; result.replaceChildren(); drawButtons(); });
+  picks.dataMove = p => { path.value = p; check(); };
+  close = dialog(en('Move the experiments'), [
+    h('p', { cls: 'hint' }, en('Choose a folder on another disk with enough room. The experiment files are copied there and checked; only then does the program use the new place. The old folder is kept until you delete it.')),
+    h('label', { cls: 'saa-field' }, h('span', null, en('New place')), h('span', { cls: 'saa-field-row' }, path, host() ? button(en('Choose…'), () => tellHost({ cmd: 'pickFolder', purpose: 'dataMove', path: path.value }), 'sm') : null)),
+    result, progress],
+  shut => [button(en('Close'), shut),
+    checkButton = button(en('Check the place'), () => check(), 'sm'),
+    cancelButton = h('button', { cls: 'btn', type: 'button', onclick: () => { if (busyNow()) api('/api/storage/move/cancel', { method: 'POST', body: {} }).then(follow).catch(e => failNote(e.message, e)); }, hidden: true }, en('Cancel the move')),
+    startButton = button(en('Move'), () => start(), 'primary')], () => { clearTimeout(timer); delete picks.dataMove; }, true);
+  drawButtons();
+  follow();
+  return close;
+}
+const MOVE_STATES = { copying: en('Copying {0} of {1} files…'), verifying: en('Checking the copies…'), switching: en('Switching to the new place…'), cancelled: en('The move was cancelled: the old place is used as before.') };
+function moveText(m) {
+  if (!m || !m.state) return '';
+  if (m.state === 'copying') return say(MOVE_STATES.copying, m.filesDone || 0, m.files || '?');
+  if (m.state === 'done') return say('Done: the program uses {0} now.', m.to || '');
+  if (m.state === 'failed') return say('The move failed: {0}. The old place is used as before.', (inChinese() ? m.messageZh || m.message : m.message || m.messageZh) || '');
+  return MOVE_STATES[m.state] ? say(MOVE_STATES[m.state]) : '';
+}
+/** The folders the window's dialog chose ({ cmd: 'folderPicked', purpose, path }): purpose -> what takes it. */
+const picks = {};
+
+/* ---------- the shell's own drawing of the sections (a page without the settings center) ---------- */
+/** The settings view as the center would draw it: the sections on the left with a search, the items of one section
+    (or what the search finds in all of them) on the right. */
+function buildSettingsView() {
+  const fb = ps.fb;
+  fb.search = h('input', { type: 'search', cls: 'saa-set-search', placeholder: say('Search the settings'), 'aria-label': say('Search the settings'),
+    oninput: () => { fb.query = fb.search.value; fbRender(); } });
+  fb.nav = h('nav', { cls: 'saa-sc-nav', 'aria-label': en('Settings'), translate: 'no' });
+  fb.main = h('div', { cls: 'saa-sc-main', translate: 'no' });
+  settingsView = h('section', { cls: 'saa-view saa-list saa-settings-view', 'data-saa': true, 'aria-label': en('Settings'), hidden: true },
+    fb.box = h('div', { cls: 'saa-sc' }, h('div', { cls: 'saa-sc-side' }, fb.search, fb.nav), fb.main));
+  // a field being typed in is not drawn again under the user's hands: the drawing waits until it is left
+  fb.main.addEventListener('focusout', () => { if (fb.pending) setTimeout(() => { if (fb.pending) fbRender(); }, 0); });
+}
+function fbOpen(where) {
+  const fb = ps.fb, sec = X.PROGRAM_SECTIONS.find(s => s.id === where || s.items.some(i => i.id === where));
+  if (sec) { fb.section = sec.id; fb.query = ''; if (fb.search) fb.search.value = ''; }
+  fbRender();
+  const el = where && fb.main ? fb.main.querySelector('[data-set-item="' + where + '"]') : null;
+  if (el) { el.scrollIntoView({ block: 'center' }); el.classList.remove('flash'); void el.offsetWidth; el.classList.add('flash'); }
+}
+function fbRender() {
+  const fb = ps.fb;
+  if (ps.center || !fb.main || mode !== 'shell') return;
+  const active = document.activeElement;
+  if (active && fb.main.contains(active) && X.isEntry(active)) { fb.pending = true; return; }
+  fb.pending = false;
+  const sections = programSections().sort((a, b) => a.order - b.order), words = X.searchWords(fb.query);
+  fb.nav.replaceChildren(...sections.map(s => {
+    const b = h('button', { cls: 'saa-sc-tab' + (!words.length && s.id === fb.section ? ' on' : ''), type: 'button', onclick: () => { fb.section = s.id; fb.query = ''; fb.search.value = ''; fbRender(); fb.main.scrollTop = 0; } });
+    b.innerHTML = s.icon;
+    b.append(h('span', null, say(s.title)));
+    if (!words.length && s.id === fb.section) b.setAttribute('aria-current', 'page');
+    return b;
+  }));
+  const shown = words.length ? sections : sections.filter(s => s.id === fb.section);
+  const parts = [];
+  for (const s of shown) {
+    const items = s.items.map(fbItem).filter(Boolean), own = h('div', { cls: 'saa-sc-own' });
+    if (s.render) s.render(own, { query: words, refresh: () => fbRender() });
+    const all = h('section', { cls: 'saa-sc-sec', 'data-section': s.id }, h('h2', null, say(s.title)), s.note ? h('p', { cls: 'hint saa-sc-note' }, say(s.note)) : null, ...items, own.childNodes.length ? own : null);
+    if (words.length) {
+      let any = false;
+      for (const el of all.querySelectorAll('[data-set-item]')) {
+        const hit = X.settingFound(words, (el.getAttribute('data-find') || '') + ' ' + el.textContent.toLowerCase());
+        el.hidden = !hit;
+        any = any || hit;
+      }
+      if (!any && !X.settingFound(words, s.words)) continue;
+    }
+    parts.push(all);
+  }
+  fb.main.replaceChildren(...(parts.length ? parts : [h('p', { cls: 'hint saa-set-none', translate: 'no' }, say('No setting matches “{0}”.', fb.query.trim()))]));
+}
+/** An item: its name, its description, its control, a dot and "Default" when it differs from its default, why it
+    cannot be changed now. */
+function fbItem(spec) {
+  if (spec.when && !spec.when()) return null;
+  const why = spec.disabled ? spec.disabled() : '', def = typeof spec.def === 'function' ? spec.def() : spec.def;
+  const changed = !!spec.get && def !== undefined && X.stableJson(spec.get()) !== X.stableJson(def);
+  const control = h('div', { cls: 'saa-si-control' });
+  const v = spec.get ? spec.get() : undefined;
+  if (spec.type === 'toggle') control.append(h('label', { cls: 'saa-switch' }, h('input', { type: 'checkbox', role: 'switch', checked: !!v, disabled: !!why, 'aria-label': say(spec.label), onchange: e => spec.set(e.target.checked) }), h('span', { 'aria-hidden': 'true' })));
+  else if (spec.type === 'choice') control.append(h('div', { cls: 'seg sm', role: 'radiogroup', 'aria-label': say(spec.label) }, spec.options.map(([value, label]) =>
+    h('button', { type: 'button', role: 'radio', cls: String(value) === String(v) ? 'on' : null, 'aria-checked': String(String(value) === String(v)), disabled: !!why, onclick: () => spec.set(value) }, say(label)))));
+  else if (spec.type === 'select') control.append(h('select', { disabled: !!why, 'aria-label': say(spec.label), onchange: e => spec.set(e.target.value) }, spec.options.map(([value, label]) => h('option', { value: String(value), selected: String(value) === String(v) }, say(label)))));
+  else if (spec.type === 'number') control.append(commitField(h('input', { type: 'number', cls: 'saa-num', value: v == null ? '' : String(v), min: spec.min, max: spec.max, step: spec.step || 1, disabled: !!why, 'aria-label': say(spec.label) }), x => spec.set(x)), ...(spec.unit ? [h('span', { cls: 'hint' }, spec.unit)] : []));
+  else if (spec.type === 'text') control.append(commitField(h('input', { type: 'text', value: v == null ? '' : String(v), maxlength: String(spec.maxLength || 200), placeholder: spec.placeholder || null, disabled: !!why, 'aria-label': say(spec.label) }), x => spec.set(x)));
+  else if (spec.type === 'action') { const b = dataButton(say(spec.button || spec.label), () => spec.run(), 'sm'); b.disabled = !!why; control.append(b); }
+  else if (spec.type === 'custom' && spec.render) spec.render(control);
+  return h('div', { cls: 'saa-si' + (changed ? ' changed' : '') + (why ? ' off' : '') + (spec.wide ? ' wide' : ''), 'data-set-item': spec.id, 'data-find': spec.words || '' },
+    h('div', { cls: 'saa-si-text' },
+      h('div', { cls: 'saa-si-label' }, h('span', null, say(spec.label)), changed ? h('i', { cls: 'saa-set-dot', title: say('Changed from the default'), 'aria-label': say('Changed from the default'), role: 'img' }) : null),
+      spec.desc ? h('p', { cls: 'hint' }, say(spec.desc)) : null,
+      why && spec.type !== 'action' ? h('p', { cls: 'saa-si-why', translate: 'no' }, why) : null),
+    control,
+    changed && !why && spec.set ? h('button', { cls: 'btn sm ghost saa-set-reset', type: 'button', title: say('Put this setting back to its default'), translate: 'no', onclick: () => spec.set(clone(def)) }, say('Default')) : null);
+}
+
+/* ---------- the backup: now, restore (a preview of what is in it first), one zip file ---------- */
 async function backupNow() {
-  if (setDirty()) { toast(say('Save the settings first.'), 5000); return; }
   try {
     await api('/api/backup/run', { method: 'POST', body: {} });
     toast(say('The backup has started.'));
     setTimeout(poll, 1500);
-  } catch (e) { toast(say('The backup could not be started: {0}', e.message), 8000); }
+  } catch (e) { failNote(say('The backup could not be started: {0}', e.message), e); }
 }
-/** "Restore from backup…": the experiments in the backup; one that is not on this PC now goes back into Experiments. */
+/** Everything (experiments, layouts, settings) as one zip file in a folder the user chooses: the window's folder dialog
+    first, then POST /api/backup/zip; the progress is in /api/state's backup.zip. */
+function zipBackup() {
+  const go2 = folder => api('/api/backup/zip', { method: 'POST', body: { folder }, seconds: 30 })
+    .then(() => { toast(say('The zip file is being made in {0}.', folder), 5000); setTimeout(poll, 1500); })
+    .catch(e => failNote(e.status === 404 ? say('This needs a newer version of the program.') : say('The zip file could not be made: {0}', e.message), e));
+  if (host()) { picks.zip = p => { delete picks.zip; go2(p); }; tellHost({ cmd: 'pickFolder', purpose: 'zip', path: '' }); return; }
+  askText(en('Save everything as one zip file'), en('Folder'), '', en('Save')).then(folder => { if (folder) go2(folder); });
+}
+/** "Restore from backup…": what the backup holds (to search and look at first); one that is missing here goes back
+    into Experiments, one that is here can come back as a copy beside it (nothing is replaced). */
 async function restoreFromBackup() {
-  if (setDirty()) { toast(say('Save the settings first.'), 5000); return; }
-  const list = h('div', { cls: 'saa-backup-list', translate: 'no' }, h('p', { cls: 'hint' }, say('Reading the backup…')));
+  const list = h('div', { cls: 'saa-backup-list', translate: 'no' }, skeletonRows(4));
   const search = h('input', { type: 'search', cls: 'saa-wide-input', placeholder: say('Search the backup'), 'aria-label': say('Search the backup'), oninput: () => draw() });
   let items = null, error = '';
   const MOST = 300;
   function draw() {
     if (error) { list.replaceChildren(h('p', { cls: 'saa-err' }, say('The backup could not be read: {0}', error))); return; }
     if (!items) return;
-    if (!items.length) { list.replaceChildren(h('p', { cls: 'hint' }, say('The backup holds no experiments yet.'))); return; }
+    if (!items.length) { list.replaceChildren(emptyState(say('The backup holds no experiments yet.'), [])); return; }
     const words = X.searchWords(search.value);
     const found = items.filter(i => !words.length || words.every(w => [i.name, i.file, i.instrument, i.startedAt, X.statusText(i.status)].some(t => String(t || '').toLowerCase().includes(w))));
     list.replaceChildren(...found.slice(0, MOST).map(i => h('div', { cls: 'saa-backup-row' },
       h('div', { cls: 'saa-backup-name' }, h('b', null, String(i.name || i.file)),
         h('span', { cls: 'hint' }, [i.startedAt ? String(i.startedAt).replace('T', ' ').slice(0, 16) : '', i.instrument || '', X.statusText(i.status)].filter(Boolean).join(' · '))),
-      i.here ? h('span', { cls: 'hint' }, say('On this PC'))
-        : h('span', { cls: 'saa-backup-act' }, i.goneSince ? h('span', { cls: 'hint' }, say('Deleted on this PC')) : null, dataButton(say('Restore'), () => restoreOne(i), 'sm primary')))),
-      ...(found.length > MOST ? [h('p', { cls: 'hint' }, say('Showing the first {0} of {1}.', MOST, found.length))] : []));
+      i.here ? h('span', { cls: 'saa-backup-act' }, h('span', { cls: 'hint' }, say('On this PC')), dataButton(say('Restore a copy'), () => restoreOne(i, true), 'sm ghost'))
+        : h('span', { cls: 'saa-backup-act' }, i.goneSince ? h('span', { cls: 'hint' }, say('Deleted on this PC')) : null, dataButton(say('Restore'), () => restoreOne(i, false), 'sm primary')))),
+      ...(found.length > MOST ? [h('p', { cls: 'hint' }, say('Showing the first {0} of {1}.', MOST, found.length))] : []),
+      ...(!found.length ? [h('p', { cls: 'hint' }, say('No experiment matches the search'))] : []));
   }
-  async function restoreOne(i) {
+  async function restoreOne(i, copy) {
     try {
-      const got = await api('/api/backup/restore?file=' + enc(i.file), { method: 'POST', body: {}, seconds: 120 });
+      const got = await api('/api/backup/restore?file=' + enc(i.file) + (copy ? '&as=copy' : ''), { method: 'POST', body: {}, seconds: 120 });
       i.here = true;
       toast(say('Restored: {0}', got && got.file ? got.file : i.name));
       draw();
       loadFiles();
-    } catch (e) { toast(say('The experiment could not be restored: {0}', e.message), 10000); }
+    } catch (e) { failNote(e.status === 400 && copy ? say('This needs a newer version of the program.') : say('The experiment could not be restored: {0}', e.message), e); }
   }
-  dialog(en('Restore an experiment from the backup'), [h('p', { cls: 'hint' }, en('Experiments that are on this PC now are not replaced: only those that are missing here can be restored. The restored file goes back into the Experiments folder.')), search, list],
+  dialog(en('Restore an experiment from the backup'), [h('p', { cls: 'hint' }, en('Nothing on this PC is replaced: an experiment that is missing here goes back into the Experiments folder; one that is here can come back as a copy beside it.')), search, list],
     close => [button(en('Close'), close)], null, true);
   try { const got = await api('/api/backup/list', { seconds: 60 }); items = got && Array.isArray(got.items) ? got.items : []; }
   catch (e) { error = e.message; }
@@ -2209,36 +2887,11 @@ function versionsList() {
     h('span', null, say('Edition')), h('span', null, X.editionText(edition()) || '—'),
     h('span', null, say('Analysis page')), h('span', null, [hl.pageVersion || meta('application-version'), meta('application-build')].filter(Boolean).join(' · ') || '—'));
 }
-/** Discard changes: the settings as they were opened, after a question. */
-async function discardSettings() {
-  if (setDirty() && !(await confirmDialog(en('Discard changes'), [say('The changes to the settings are not saved: they go back to how they were.')], en('Discard changes')))) return;
-  if (set.loaded) set.draft = JSON.parse(JSON.stringify(set.loaded));
-  renderSettings();
-}
-/** Save settings: only what was changed in this view (POST /api/settings keeps what it is not given), so that what
-    changed meanwhile elsewhere - the next experiment of an instrument taken by its run, or chosen under Plate layouts -
-    is not put back as it was when the view was opened; the next experiments of the instruments changed here go into
-    the newest ones, read again just before. */
-async function saveSettings() {
-  if (!set.draft) return;
-  try {
-    let body = X.settingsChanges(set.draft, set.loaded || {});
-    if (body.nextExperiment) body = X.settingsChanges(set.draft, set.loaded || {}, X.settingsOf(await api('/api/settings')));
-    const saved = X.settingsOf(Object.keys(body).length ? await api('/api/settings', { method: 'POST', body, seconds: 30 }) : await api('/api/settings'));
-    settings = set.loaded = saved;
-    set.draft = JSON.parse(JSON.stringify(saved));
-    useScreenNames();
-    toast(say('Settings saved'));
-    for (const t of tiles.values()) { t.lastSig = null; t.groupSig = null; }
-  } catch (e) { toast(say('The settings could not be saved: {0}', e.message), 8000); }
-  renderSettings();
-  render();
-}
 async function supportBundle() {
   try {
-    const got = await api('/api/support-bundle?data=' + (set.withData && set.withData.checked ? '1' : '0'), { as: 'blob', seconds: 300 });
+    const got = await api('/api/support-bundle?data=' + (ps.withData && ps.withData.checked ? '1' : '0'), { as: 'blob', seconds: 300 });
     saveBlob(got.blob, got.name || 'PlateKineticsLive-support.zip');
-  } catch (e) { toast(say('The support file could not be made: {0}', e.message), 8000); }
+  } catch (e) { failNote(say('The support file could not be made: {0}', e.message), e); }
 }
 
 /* ===================== About ===================== */
@@ -2304,6 +2957,7 @@ function updateInfo(m) {
   if (!updating() || !m || typeof m !== 'object') return;
   if (typeof m.auto === 'boolean') upd.auto = m.auto;
   upd.info = X.updateTaken(upd.info, m);
+  tellUpdate(upd.info);
   upd.hidden = false;
   upd.checking = false;
   clearTimeout(upd.timer);
@@ -2356,7 +3010,9 @@ function updateCheck() {
     upd.autoLabel = h('label', { cls: 'chk saa-check' }, upd.box, h('span', null, en('Check automatically when the window opens')));
   }
   renderUpdate();
-  return [h('div', { cls: 'saa-card-actions' }, button(en('Check for updates'), checkUpdates, 'sm'), upd.line), upd.autoLabel];
+  // (how often and which versions are in Settings, Updates; a program of before has only the window's own choice here)
+  return [h('div', { cls: 'saa-card-actions' }, button(en('Check for updates'), checkUpdates, 'sm'), upd.line), upd.autoLabel,
+    ps.has.has('update') ? h('div', { cls: 'saa-card-actions' }, button(en('Update settings…'), () => openSettings('updates'), 'sm ghost')) : null];
 }
 /** The notice (after the banners of the problems) and the line in About, as the last message says; made again in
     another language. */
@@ -2366,7 +3022,7 @@ function renderUpdate() {
   if (upd.line) {
     setText(upd.line, updateLineText());
     const auto = autoUpdate();
-    show(upd.autoLabel, auto !== null);
+    show(upd.autoLabel, auto !== null && !ps.has.has('update'));
     upd.box.checked = auto === true;
   }
   if (!bannerBox) return;                          // (a message before mount(): shown from start() on)
@@ -2389,7 +3045,12 @@ let waitingView = '';              // a part of the shell the window asked for b
 /** A part of the shell the window asks for (the tray's menu): settings, about, update (About and a check), help. */
 function showView(v) {
   if (mode !== 'shell') { if (v === 'help') openHelp(); return; }
-  if (v === 'settings' || v === 'about') go(v);
+  const at = String(v || '').indexOf(':'), kind = at < 0 ? String(v || '') : String(v).slice(0, at), arg = at < 0 ? '' : String(v).slice(at + 1);
+  if (kind === 'settings') openSettings(arg);
+  else if (kind === 'experiment' && X.isRunId(arg)) openRecorded(arg.replace(/-\d{8}-\d{6}$/, ''), arg, null);
+  else if (kind === 'instrument' && arg) openReader(arg);
+  else if (kind === 'notifications') { go(view === 'settings' ? 'overview' : view); toggleInbox(true); }
+  else if (v === 'about') go(v);
   else if (v === 'update') { go('about'); if (updating()) checkUpdates(); }
   else if (v === 'help') openHelp();
 }
@@ -2403,7 +3064,10 @@ function windowMessage(e) {
     return;
   }
   if (msg.cmd === 'focus') { if (running) { poll(); syncSoon(); } return; }
-  if (msg.cmd === 'backupFolderPicked') { backupFolderPicked(msg); return; }
+  if (msg.cmd === 'backupFolderPicked') { if (typeof msg.path === 'string' && msg.path) putSetting('backup.folder', msg.path); return; }
+  if (msg.cmd === 'folderPicked') { const take = picks[msg.purpose]; if (take && typeof msg.path === 'string' && msg.path) take(msg.path); return; }
+  if (msg.cmd === 'serviceRestarted') { serviceRestarted(msg); return; }
+  if (msg.cmd === 'askClose') { askClose(msg); return; }
   // the tray's "Settings", "About", "Check for updates": a part of the shell to show
   if (msg.cmd === 'showView') { if (running) showView(msg.view); else waitingView = msg.view; return; }
   if (msg.cmd !== 'openRun') return;
@@ -2431,7 +3095,7 @@ function guardKeys(e) {
     if (x || view !== 'analysis') { e.preventDefault(); e.stopImmediatePropagation(); }
     if (e.shiftKey) return;              // Ctrl+Shift+S: the page's "Save as…", for imported tables in the analysis view
     if (x) saveExperiment();
-    else if (view === 'settings' && setDirty()) saveSettings();
+    else if (view === 'settings') flushSettings();
     return;
   }
   if (view === 'analysis' || document.querySelector('.modal-back')) return;
@@ -2486,11 +3150,13 @@ function start() {
   // online: the views and the PC's status of one who is signed in come and go with the sign-in
   if (online) window.addEventListener('saaonline:me', signedInChanged);
   if (!online) {
-    api('/api/settings').then(s => { settings = X.settingsOf(s); useScreenNames(); render(); }).catch(() => { /* an older program: defaults */ });
+    if (mode === 'shell') setUpSettings();
+    loadSettings().then(() => { applyStartView(); tellLanguage(); render(); });
     loadHealth().then(() => render());
     api('/api/layouts').then(l => { layoutList = Array.isArray(l) ? l : []; render(); }).catch(() => { /* none */ });
   }
   relang();
+  renderBell();
   poll();
   running = true;
   for (const msg of waiting.splice(0)) openPk(msg);

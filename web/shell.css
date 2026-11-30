@@ -408,6 +408,76 @@
 .saa-event p { margin: 3px 0 0; color: var(--ink-2); line-height: 1.5; }
 .saa-event-foot { display: flex; justify-content: flex-end; margin-top: 6px; }
 
+/* ===================== messages at the bottom right: a success goes by itself, a failure stays with its × ===================== */
+.saa-toast { display: flex; align-items: center; gap: 10px; max-width: min(480px, calc(100vw - 32px)); }
+.saa-toast > svg { flex: none; width: 16px; height: 16px; }
+.saa-toast-text { flex: 1; min-width: 0; line-height: 1.45; overflow-wrap: anywhere; }
+.saa-toast-act { flex: none; color: inherit; }
+.saa-toast-x { flex: none; display: grid; place-items: center; width: 24px; height: 24px; padding: 0; border: 0; border-radius: var(--r-ctl, 6px); background: transparent; color: inherit; cursor: pointer; opacity: .8; }
+.saa-toast-x:hover { opacity: 1; background: color-mix(in srgb, currentColor 14%, transparent); }
+.saa-toast-x svg { width: 13px; height: 13px; }
+.saa-toast-err { border-left: 3px solid var(--pos); }
+.saa-toast-err > svg { color: var(--pos); }
+
+/* ===================== an empty list says why and leads on; a list being read shows grey rows ===================== */
+.saa-empty { display: flex; flex-direction: column; align-items: flex-start; gap: 8px; padding: var(--sp-4, 16px) 0; color: var(--ink-2); }
+.saa-empty > p { margin: 0; line-height: 1.55; }
+.saa-empty .saa-card-actions { margin-top: 0; }
+.saa-skel { display: flex; flex-direction: column; gap: 10px; padding: 12px 0; }
+.saa-skel-row { display: flex; flex-direction: column; gap: 6px; }
+.saa-skel-row > i { display: block; height: 11px; border-radius: var(--r-ctl, 4px); background: linear-gradient(90deg, var(--surface-2) 25%, var(--hair) 50%, var(--surface-2) 75%); background-size: 300% 100%; animation: saa-shimmer 1.4s ease-in-out infinite; }
+.saa-skel-row > i:first-child { width: 46%; }
+.saa-skel-row > i:last-child { width: 72%; height: 9px; }
+@keyframes saa-shimmer { from { background-position: 100% 0; } to { background-position: 0 0; } }
+
+/* ===================== the bell of the notifications and its list ===================== */
+.saa-bell { position: relative; flex: none; display: grid; place-items: center; width: var(--ctl-h); height: var(--ctl-h); padding: 0; border: 0; border-radius: var(--r-ctl, 7px); background: transparent; color: var(--ink-2); cursor: pointer; }
+.saa-bell > svg { width: 17px; height: 17px; }
+.saa-bell:hover, .saa-bell[aria-expanded="true"] { background: var(--surface-2); color: var(--ink); }
+.saa-bell:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
+.saa-bell-n {
+  position: absolute; top: 1px; right: 0; min-width: 16px; height: 16px; padding: 0 4px; border-radius: var(--r-pill, 999px);
+  background: var(--pos); color: var(--saa-alert-ink); font: 600 10px/16px var(--font-sans); text-align: center;
+}
+.saa-inbox {
+  position: fixed; z-index: 86; width: min(400px, calc(100vw - 16px)); max-height: min(70vh, 560px); display: flex; flex-direction: column;
+  background: var(--surface); border: 1px solid var(--hair-2); border-radius: var(--r-card, 10px); box-shadow: var(--shadow);
+}
+.saa-inbox-head { display: flex; align-items: center; gap: 6px; padding: 8px 8px 8px 14px; border-bottom: 1px solid var(--hair); }
+.saa-inbox-head > h2 { margin: 0; font-size: var(--fs-body, 13px); font-weight: 600; }
+.saa-inbox-list { overflow: auto; padding: 4px; }
+.saa-inbox > .saa-empty { padding: 14px; }
+.saa-inbox-item {
+  display: grid; grid-template-columns: 18px minmax(0, 1fr) auto; gap: 2px 10px; align-items: start; width: 100%; padding: 8px 10px;
+  border: 0; border-radius: var(--r-ctl, 7px); background: transparent; color: var(--ink); font: inherit; font-size: var(--fs-caption, 12.5px); text-align: left;
+}
+button.saa-inbox-item { cursor: pointer; }
+button.saa-inbox-item:hover, button.saa-inbox-item:focus-visible { background: var(--surface-2); outline: none; }
+.saa-inbox-item > svg { width: 15px; height: 15px; margin-top: 1px; color: var(--muted); }
+.saa-inbox-item[data-group="completed"] > svg { color: var(--saa-ok); }
+.saa-inbox-item[data-group="error"] > svg, .saa-inbox-item[data-group="disconnected"] > svg { color: var(--pos); }
+.saa-inbox-item[data-group="diskLow"] > svg { color: var(--warn); }
+.saa-inbox-item[data-group="updateAvailable"] > svg { color: var(--accent); }
+.saa-inbox-item.new { background: var(--accent-wash); }
+.saa-inbox-text { min-width: 0; display: flex; flex-direction: column; gap: 1px; }
+.saa-inbox-text > b { font-weight: 600; }
+.saa-inbox-text > span { color: var(--ink-2); overflow-wrap: anywhere; }
+.saa-inbox-text > em { font-style: normal; color: var(--muted); overflow-wrap: anywhere; }
+.saa-inbox-time { color: var(--muted); font: 11px var(--font-mono); white-space: nowrap; }
+
+/* ===================== closing the window: two large choices ===================== */
+.saa-close-choices { display: flex; flex-direction: column; gap: 8px; margin: 10px 0 6px; }
+.saa-close-choice {
+  display: flex; flex-direction: column; align-items: flex-start; gap: 2px; width: 100%; padding: 10px 14px; border: 1px solid var(--hair-2);
+  border-radius: var(--r-card, 8px); background: var(--surface); color: var(--ink); font: inherit; text-align: left; cursor: pointer;
+}
+.saa-close-choice > b { font-weight: 600; }
+.saa-close-choice > span { color: var(--ink-2); font-size: var(--fs-caption, 12.5px); line-height: 1.45; }
+.saa-close-choice:hover { border-color: var(--accent); background: var(--accent-wash); }
+.saa-close-choice:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
+.saa-close-choice.primary { border-color: var(--accent); }
+@media (prefers-reduced-motion: reduce) { .saa-skel-row > i, .saa-si.flash { animation: none; } }
+
 /* ===================== Experiments, All BMG experiments, layouts: a list with a search box ===================== */
 .saa-list { padding: 18px; }
 .saa-list-card { background: var(--surface); border: 1px solid var(--hair); border-radius: 14px; box-shadow: var(--saa-shadow); }
@@ -447,19 +517,99 @@
 
 /* ===================== Settings and About: cards ===================== */
 .saa-settings { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(440px, 100%), 1fr)); gap: 16px; align-items: start; }
-/* the settings view: the search and the tools above the cards; each setting with a dot and "Default" when it differs
-   from its default; the settings and the cards the search does not find are hidden (not dimmed: text stays 4.5:1) */
-.saa-set-tools { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin: 0 0 12px; }
-.saa-set-tools .spacer { flex: 1 1 auto; }
-.saa-set-search { flex: 0 1 320px; min-width: 0; min-height: 28px; }
-.saa-set-none { margin: 0 0 12px; }
-.saa-set-item { position: relative; display: flex; align-items: flex-start; gap: 8px; }
-.saa-set-item > :first-child { flex: 1 1 auto; min-width: 0; }
-.saa-set-mark { flex: 0 0 auto; display: inline-flex; align-items: center; gap: 6px; min-height: 28px; visibility: hidden; }
-.saa-set-item.changed > .saa-set-mark { visibility: visible; }
-.saa-set-dot { width: 8px; height: 8px; border-radius: 50%; background: var(--accent, #2f6fdf); }
+/* the settings view (the page's settings center is put into it; without one the shell draws the program's sections
+   the same way): the sections on the left with a search, the items of one section on the right - each with its
+   description, its control, a dot and "Default" where it differs from its default, and why it cannot be changed now */
+.saa-settings-view { padding: var(--sp-4, 16px) var(--sp-5, 18px); }
+.saa-sc { display: grid; grid-template-columns: 236px minmax(0, 1fr); gap: var(--sp-5, 20px); align-items: start; max-width: 1180px; }
+.saa-sc-side { position: sticky; top: var(--sp-4, 16px); display: flex; flex-direction: column; gap: var(--sp-2, 8px); }
+.saa-set-search { width: 100%; min-width: 0; height: var(--fld-h); }
+.saa-sc-nav { display: flex; flex-direction: column; gap: 2px; }
+.saa-sc-tab {
+  display: flex; align-items: center; gap: 10px; width: 100%; min-height: 34px; padding: 0 10px; border: 0; border-radius: var(--r-ctl, 6px);
+  background: transparent; color: var(--ink-2); font: inherit; font-size: var(--fs-body, 13px); text-align: left; cursor: pointer;
+  transition: background var(--dur-fast, .12s) var(--ease, ease);
+}
+.saa-sc-tab > svg { flex: none; width: 16px; height: 16px; }
+.saa-sc-tab:hover { background: var(--surface-2); color: var(--ink); }
+.saa-sc-tab.on { background: var(--accent-wash-2); color: var(--accent-strong); font-weight: 600; }
+.saa-sc-main { min-width: 0; display: flex; flex-direction: column; gap: var(--sp-4, 16px); }
+.saa-sc-sec { padding: var(--sp-3, 12px) var(--sp-5, 20px) var(--sp-4, 16px); background: var(--surface); border: 1px solid var(--hair); border-radius: var(--r-card, 8px); box-shadow: var(--saa-shadow); }
+.saa-sc-sec > h2 { margin: 4px 0 2px; font-size: var(--fs-subtitle, 16px); font-weight: 600; }
+.saa-sc-note { margin: 0 0 6px; line-height: 1.5; }
+.saa-sc-own { min-width: 0; }
+.saa-set-none { margin: 0; padding: var(--sp-4, 16px); }
+/* an item: its words on the left, its control on the right; a line between items */
+.saa-si { display: grid; grid-template-columns: minmax(0, 1fr) auto auto; align-items: center; gap: 6px var(--sp-4, 16px); padding: 12px 0; border-top: 1px solid var(--hair); scroll-margin: 80px; }
+.saa-si:first-of-type { border-top: 0; }
+/* a wide control (the table of the notifications): under the words, the whole width */
+.saa-si.wide { grid-template-columns: minmax(0, 1fr) auto; }
+.saa-si.wide > .saa-si-control { grid-column: 1 / -1; grid-row: 2; justify-content: flex-start; }
+.saa-si[hidden] { display: none; }
+.saa-si-text { min-width: 0; }
+.saa-si-text > .hint { margin: 2px 0 0; line-height: 1.5; }
+.saa-si-label { display: flex; align-items: center; gap: 8px; font-weight: 500; color: var(--ink); }
+.saa-si-why { margin: 3px 0 0; color: var(--warn); font-size: var(--fs-caption, 12px); }
+.saa-si.off .saa-si-label { color: var(--ink-2); }
+.saa-si-control { display: flex; align-items: center; justify-content: flex-end; flex-wrap: wrap; gap: 8px; min-width: 0; }
+.saa-si-control input[type="text"] { width: min(320px, 100%); }
+.saa-si-control select { max-width: 320px; }
+.saa-si.flash { animation: saa-flash-row 1.2s var(--ease, ease); }
+@keyframes saa-flash-row { 0%, 50% { background: var(--accent-wash-2); } }
+.saa-set-dot { flex: none; width: 8px; height: 8px; border-radius: 50%; background: var(--accent); }
 .saa-set-reset { min-height: 24px; min-width: 24px; }
-.saa-set-off { display: none; }
+/* a switch: the checkbox behind it does the work (keyboard, screen readers) */
+.saa-switch { position: relative; display: inline-flex; width: 40px; height: 22px; flex: none; cursor: pointer; }
+.saa-switch > input { position: absolute; inset: 0; width: 100%; height: 100%; margin: 0; opacity: 0; cursor: inherit; }
+.saa-switch > span { position: absolute; inset: 0; border-radius: var(--r-pill, 999px); background: var(--surface-2); border: 1px solid var(--rule); transition: background var(--dur-fast, .12s) var(--ease, ease); pointer-events: none; }
+.saa-switch > span::after { content: ""; position: absolute; top: 3px; left: 3px; width: 14px; height: 14px; border-radius: 50%; background: var(--ink-2); transition: transform var(--dur-fast, .12s) var(--ease, ease); }
+.saa-switch > input:checked + span { background: var(--accent); border-color: var(--accent); }
+.saa-switch > input:checked + span::after { transform: translateX(18px); background: var(--accent-ink); }
+.saa-switch > input:focus-visible + span { outline: 2px solid var(--accent); outline-offset: 2px; }
+.saa-switch > input:disabled + span { opacity: .45; }
+/* the program's own rows in a section: an instrument with its controls, a block with a title */
+.saa-set-inst { padding: 12px 0 6px; border-top: 1px solid var(--hair); }
+.saa-set-inst-head { display: flex; align-items: center; gap: 10px; margin-bottom: 4px; }
+.saa-set-inst-head > b { font-size: var(--fs-body, 13px); }
+.saa-set-row { display: grid; grid-template-columns: 190px minmax(0, 1fr); align-items: center; gap: 4px 12px; padding: 5px 0 5px 34px; }
+.saa-set-row > .hint { grid-column: 2; }
+.saa-set-row-label { color: var(--ink-2); }
+.saa-set-row-control { display: flex; align-items: center; gap: 8px; min-width: 0; }
+.saa-set-row-control input[type="text"] { flex: 1 1 auto; max-width: 360px; }
+.saa-set-block { padding: 12px 0 4px; border-top: 1px solid var(--hair); }
+.saa-set-block > h3 { margin: 0 0 6px; font-size: var(--fs-body, 13px); font-weight: 600; }
+.saa-set-block > p { margin: 4px 0; line-height: 1.5; }
+.saa-set-block.saa-note { margin-top: 8px; border-top: 0; }
+.saa-times-row input[type="time"] { width: auto; }
+.saa-svc[data-svc="running"] { color: color-mix(in srgb, var(--s3) 62%, var(--ink)); }
+.saa-svc[data-svc="stopped"], .saa-svc[data-svc="none"] { color: var(--warn); }
+.saa-ok { color: color-mix(in srgb, var(--s3) 62%, var(--ink)); }
+/* the notifications: a row per kind of event, a tick each for the window, Windows and the sound */
+.saa-ntable { display: grid; grid-template-columns: minmax(0, 1fr) repeat(3, 92px); border: 1px solid var(--hair); border-radius: var(--r-card, 8px); overflow: hidden; }
+.saa-ntable-row { display: contents; }
+.saa-ntable-row > span { display: flex; align-items: center; justify-content: center; min-height: 40px; padding: 6px 10px; border-top: 1px solid var(--hair); }
+.saa-ntable-row > span:first-child { flex-direction: column; align-items: flex-start; justify-content: center; gap: 1px; }
+.saa-ntable-row > span:first-child em { font-style: normal; }
+.saa-ntable-head > span { min-height: 32px; border-top: 0; background: var(--surface-2); color: var(--muted); font-size: var(--fs-caption, 12px); font-weight: 600; text-align: center; }
+.saa-ntable-row input[type="checkbox"] { width: 16px; height: 16px; margin: 0; }
+.saa-ntable-row:not(.saa-ntable-head):hover > span { background: var(--surface-2); }
+.saa-ntable-row[hidden] { display: none; }
+/* moving the experiments: what the check of the new place said, the progress */
+.saa-move-check { margin-top: 8px; }
+.saa-move-check p { margin: 2px 0; }
+.saa-move-progress { margin-top: 10px; }
+.saa-move-progress .saa-bar { height: 8px; }
+.saa-move-progress p { margin: 6px 0 0; }
+@media (max-width: 860px) {
+  .saa-sc { grid-template-columns: minmax(0, 1fr); }
+  .saa-sc-side { position: static; }
+  .saa-sc-nav { flex-direction: row; flex-wrap: wrap; }
+  .saa-sc-tab { width: auto; }
+  .saa-si { grid-template-columns: minmax(0, 1fr); }
+  .saa-si-control { justify-content: flex-start; }
+  .saa-set-row { grid-template-columns: minmax(0, 1fr); padding-left: 0; }
+  .saa-ntable { grid-template-columns: minmax(0, 1fr) repeat(3, 64px); }
+}
 .saa-card { min-width: 0; padding: 14px 18px 16px; background: var(--surface); border: 1px solid var(--hair); border-radius: 14px; box-shadow: var(--saa-shadow); }
 .saa-card > h2 { margin: 0 0 8px; font-size: 14px; font-weight: 600; }
 .saa-card > p { margin: 6px 0; line-height: 1.55; color: var(--ink-2); }
@@ -472,7 +622,6 @@
 .saa-field-row > select { flex: 0 1 200px; width: auto; }
 .saa-dialog .saa-field { grid-template-columns: 120px minmax(0, 1fr); }
 .saa-wide-input { width: 100%; }
-.saa-checks { display: flex; flex-direction: column; gap: 2px; margin: 4px 0 8px; }
 /* the automatic backup: the days field, the list of the backup's experiments */
 .saa-num { width: 90px; }
 /* About: what changed, by version */
@@ -487,9 +636,6 @@
 .saa-backup-act { display: inline-flex; align-items: center; gap: 8px; flex: 0 0 auto; }
 .saa-check { display: flex; align-items: flex-start; gap: 8px; margin: 4px 0; white-space: normal; line-height: 1.45; }
 .saa-check input { margin-top: 3px; }
-.saa-set-inst { padding: 10px 0 4px; border-top: 1px solid var(--hair); margin-top: 8px; }
-.saa-set-inst-head { display: flex; align-items: center; gap: 10px; }
-.saa-set-inst-head > b { font-size: 13px; }
 .saa-set-inst-head > .hint { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .saa-kv { display: grid; grid-template-columns: 130px minmax(0, 1fr); gap: 7px 12px; align-items: baseline; font-size: 12.5px; }
 .saa-kv > span:nth-child(odd) { color: var(--muted); }
@@ -499,10 +645,6 @@
 .saa-checklist svg { flex: none; width: 15px; height: 15px; margin-top: 2px; color: var(--saa-ok); }
 .saa-checklist li[data-ok="0"] { color: var(--warn); }
 .saa-checklist li[data-ok="0"] svg { color: var(--warn); }
-.saa-savebar {
-  position: sticky; bottom: 0; z-index: 5; display: flex; align-items: center; gap: 8px; margin: 16px -18px -18px; padding: 10px 18px;
-  background: var(--surface); border-top: 1px solid var(--hair); box-shadow: 0 -6px 18px rgba(14, 18, 19, .06); color: var(--warn); font-size: 12.5px; font-weight: 500;
-}
 .saa-notice { margin-top: 12px !important; padding: 10px 14px; border-left: 3px solid var(--accent); border-radius: 6px; background: var(--accent-wash); color: var(--ink) !important; }
 .saa-plain { margin: 4px 0 0; padding-left: 18px; color: var(--ink-2); font-size: 12.5px; line-height: 1.55; }
 .saa-plain li { margin: 3px 0; }
@@ -535,7 +677,6 @@
   .saa-shell .notice { margin: 10px 10px 0; }
   .saa-exp { margin: 10px 10px 0; }
   .saa-list { padding: 10px; }
-  .saa-savebar { margin: 12px -10px -10px; }
   .saa-banner { padding: 8px 10px 8px 12px; }
   .saa-field { grid-template-columns: minmax(0, 1fr); gap: 4px; }
   .saa-kv { grid-template-columns: minmax(0, 1fr); gap: 2px; }
