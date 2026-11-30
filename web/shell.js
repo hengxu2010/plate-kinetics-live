@@ -297,12 +297,17 @@ function readerOfDataset(ds) {
 
 /* ===================== building ===================== */
 let shell = null, overview, analysis, tilesBox, noteBox, sideNote, recentBox, navButtons = {}, readerBox, titleMain, titleSub,
-  settingsCard, settingsButton, dataTabs = null, bannerBox, eventsBox, olderButton = null, pageSave = null;
+  settingsCard, dataTabs = null, sideMore = null, bannerBox, eventsBox, olderButton = null, pageSave = null;
 
 function pageParts() {
   const bar = $('header.topbar');
   const parts = { bar, brand: bar && $('.brand', bar), tabs: $('#dsTabs'), actions: bar && $('.top-actions', bar), notice: $('#notice'), work: $('#workspace'), toasts: $('#toasts') };
-  return Object.values(parts).every(Boolean) ? parts : null;
+  if (!Object.values(parts).every(Boolean)) return null;
+  // the page's "⋯" of its datasets (close all / the others) and its switch of the datasets' names: the same ones in the
+  // side bar here (a page of before has neither)
+  parts.more = $('#dsSideMore');
+  parts.names = $('#dsNames');
+  return parts;
 }
 
 function mount(pkApp) {
@@ -363,14 +368,10 @@ function mount(pkApp) {
 /** The analysis settings, set once per kind of assay, become a strip across the top of the analysis view, shown on
     demand: open, they sit right above the curves and the plate they change. */
 function settingsStrip(p) {
+  // (opened and closed with the page's own button "Analysis settings", as in the desktop program and on the website)
   settingsCard = $('#settingsCard');
   if (!settingsCard) return;
   p.work.prepend(settingsCard);
-  settingsButton = h('button', { cls: 'btn saa-toggle', type: 'button', title: en('Threshold, lag time, plateau and the other settings of the algorithms'),
-    onclick: () => showSettings(settingsCard.hidden) }, en('Analysis settings'));
-  const menu = $('#btnMenu', p.actions);
-  if (menu) menu.before(settingsButton); else p.actions.append(settingsButton);
-  showSettings(prefs.settings === true, true);
 }
 
 function buildShell(p) {
@@ -391,9 +392,11 @@ function buildShell(p) {
     sideNote = h('div', { cls: 'saa-note saa-side-note', translate: 'no', hidden: true }),
     readerBox = h('div', { cls: 'saa-readers' }),
     h('div', { cls: 'saa-sec' }, h('span', null, en('Data')),
+      sideMore = p.more ? Object.assign(p.more, { className: 'saa-mini saa-more' }) : null,
       h('button', { cls: 'saa-mini', type: 'button', title: en('Import a data file'), 'aria-label': en('Import a data file'), onclick: () => { const b = $('#btnImport'); if (b) b.click(); } }, icon('plus'))),
     p.tabs,
     olderButton,
+    p.names ? h('div', { cls: 'saa-dsnames' }, p.names) : null,
     h('div', { cls: 'saa-side-foot' },
       online ? navAction('history', en('History'), openHistory) : nav('settings', en('Settings')),
       online ? null : navAction('help', en('Help'), openHelp),
@@ -454,14 +457,6 @@ function buildOverview() {
 }
 
 /* ===================== views ===================== */
-function showSettings(on, quiet) {
-  show(settingsCard, on);
-  settingsButton.setAttribute('aria-pressed', String(on));
-  if (quiet) return;
-  prefs.settings = on;
-  savePrefs();
-  if (on) settingsCard.scrollIntoView({ block: 'nearest' });
-}
 function go(next, quiet) {
   const views = { overview, analysis, experiments: filesView, bmg: omegaView, layouts: layoutsView, settings: settingsView, about: aboutView };
   if (mode !== 'shell' || !views[next] || (online && !editor() && editorView(next))) return;
@@ -521,6 +516,7 @@ function markTabs() {
     if (away) folded++;
   }
   dataTabs.classList.toggle('saa-show-older', !!prefs.showOlder);
+  if (sideMore) show(sideMore, S.ds.length > 0);          // (the page's "⋯": something to close)
   if (olderButton) {
     show(olderButton, folded > 0);
     setText(olderButton, prefs.showOlder ? say('Hide older experiments') : say('Show {0:older experiment}', folded));
@@ -558,7 +554,6 @@ function renderTitle() {
     return;
   }
   const ds = app.curDS(), inst = readerOfDataset(ds);
-  if (settingsButton) settingsButton.disabled = !ds;          // the settings strip is part of a dataset's view
   setText(titleMain, ds ? ds.name : say('Analysis'));
   const live = !!(inst && inst.run && ds.id.startsWith(inst.run.id));
   // for the run in view: where it stands, and what the feed has to say (waiting for the user, a failed read, auto-load off)
@@ -1995,7 +1990,7 @@ function renderSettings() {
 function versionsList() {
   const hl = health || {}, meta = name => (document.querySelector('meta[name="' + name + '"]') || {}).content || '';
   return h('div', { cls: 'saa-kv', translate: 'no' },
-    h('span', null, say('Program')), h('b', null, [hl.program || X.ME.name, hl.version || ''].filter(Boolean).join(' ')),
+    h('span', null, say('Program')), h('b', null, [hl.program || X.ME.name, X.shortVersion(hl.version)].filter(Boolean).join(' ')),
     h('span', null, say('Edition')), h('span', null, X.editionText(edition()) || '—'),
     h('span', null, say('Analysis page')), h('span', null, [hl.pageVersion || meta('application-version'), meta('application-build')].filter(Boolean).join(' · ') || '—'));
 }
@@ -2096,7 +2091,7 @@ function updateInfo(m) {
   if (upd.info.manual && !X.updateBanner(upd.info, inChinese()) && !(mode === 'shell' && view === 'about')) toast(updateLineText(), 4500);
 }
 /** What the last check for updates came to (About). */
-const updateLineText = () => X.updateLine(upd.info, { checking: upd.checking, current: String(hostInfo().version || (health && health.version) || ''), zh: inChinese() });
+const updateLineText = () => X.updateLine(upd.info, { checking: upd.checking, current: X.shortVersion(hostInfo().version || (health && health.version) || ''), zh: inChinese() });
 /** "Check for updates" (About; Retry of the notice). The window answers every check the user asks for. */
 function checkUpdates() {
   upd.checking = true;

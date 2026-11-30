@@ -1913,7 +1913,8 @@ namespace SAAControl.Setup
             using (RegistryKey key = machine.CreateSubKey(InstallShared.UninstallKey(settings.Name)))
             {
                 key.SetValue("DisplayName", settings.DisplayName);
-                key.SetValue("DisplayVersion", settings.Version);
+                // (shown in three parts, as everywhere: "3.21.1", Windows' fourth part left out when it is 0)
+                key.SetValue("DisplayVersion", System.Text.RegularExpressions.Regex.Replace(settings.Version ?? "", @"^(\d+\.\d+\.\d+)\.0$", "$1"));
                 key.SetValue("Publisher", InstallShared.Publisher);
                 key.SetValue("InstallLocation", folder);
                 key.SetValue("DisplayIcon", exe);

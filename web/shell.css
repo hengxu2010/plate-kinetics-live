@@ -59,6 +59,10 @@
 }
 .saa-mini svg { width: 15px; height: 15px; }
 .saa-mini:hover { background: var(--hair); color: var(--ink); }
+.saa-mini[hidden] { display: none; }
+/* the page's switch of the datasets' names (file name | name in the file), under the list as in its own side bar */
+.saa-dsnames { padding: 6px 4px 2px 10px; font-size: 11.5px; color: var(--muted); }
+.saa-dsnames:has(> .ds-names[hidden]) { display: none; }
 .saa-side-foot { margin-top: auto; padding-top: 12px; display: flex; flex-direction: column; gap: 2px; border-top: 1px solid var(--hair); }
 .saa-side-note { margin: 0 4px 6px; padding: 7px 10px; font-size: 12px; line-height: 1.45; }
 .saa-shell[data-offline="1"] .saa-readers, .saa-shell[data-offline="1"] .saa-title span { opacity: .45; }
@@ -102,7 +106,7 @@
 .saa-side .ds-tabs:empty::after { content: attr(data-empty); padding: 4px 10px; color: var(--muted); font-size: 12px; }
 .saa-side .ds-tab, .saa-side .ds-tabs.measure .ds-tab {
   flex: none; display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: center; gap: 0;
-  height: auto; min-width: 0; max-width: none; padding: 7px 4px 7px 10px;
+  height: auto; min-width: 0; max-width: none; padding: 7px 4px 7px 12px;
   border-color: transparent; background: transparent; position: relative;
 }
 .saa-side .ds-tab:hover { background: var(--surface-2); border-color: transparent; }
@@ -120,13 +124,25 @@
 .saa-side .ds-tab .mb { grid-column: 3; grid-row: 2; margin: 2px 0 0 4px; }
 .saa-side .ds-tab .mb ~ .x { grid-row: 1; }
 /* a run of an instrument: its badge in front; coloured while it is being measured */
-.saa-side .ds-tab[data-reader] { padding-left: 34px; }
+.saa-side .ds-tab[data-reader] { padding-left: 36px; }
 .saa-side .ds-tab[data-reader]::before {
-  content: attr(data-reader); position: absolute; left: 8px; top: 8px; width: 18px; height: 18px; border-radius: 5px;
+  content: attr(data-reader); position: absolute; left: 11px; top: 8px; width: 18px; height: 18px; border-radius: 5px;
   display: grid; place-items: center; background: var(--surface); border: 1px solid var(--hair-2); color: var(--ink-2);
   font: 600 10.5px/1 var(--font-mono);
 }
 .saa-side .ds-tab[data-live]::before { background: var(--saa-ok); border-color: var(--saa-ok); color: var(--accent-ink); }
+/* a row is moved by its grip at the left edge (shown on hover), as in the page's own side bar */
+.saa-side .ds-tab .grip {
+  position: absolute; left: 0; top: 4px; bottom: 4px; width: 10px; display: grid; place-items: center;
+  color: var(--muted); cursor: grab; opacity: 0; touch-action: none; border-radius: 4px;
+}
+.saa-side .ds-tab .grip svg { width: 6px; height: 12px; }
+.saa-side .ds-tab:hover .grip, .saa-side .ds-tab:focus-within .grip, .saa-side .ds-tab.on .grip { opacity: .75; }
+.saa-side .ds-tab .grip:hover { background: var(--hair); opacity: 1; }
+.saa-side .ds-tabs.dragging, .saa-side .ds-tabs.dragging .ds-tab, .saa-side .ds-tabs.dragging .grip { cursor: grabbing; }
+.saa-side .ds-tab.dragging { opacity: .45; }
+.saa-side .ds-tab.drop-before { box-shadow: inset 0 2px 0 var(--accent); }
+.saa-side .ds-tab.drop-after { box-shadow: inset 0 -2px 0 var(--accent); }
 
 /* ---------- top bar: the title of the view, then the page's own actions ---------- */
 .saa-shell .topbar { height: 56px; min-height: 56px; padding: 0 18px; gap: 16px; flex-wrap: nowrap; }
@@ -136,7 +152,7 @@
 .saa-title h1 { flex: 0 1 auto; min-width: 0; }
 .saa-title span { flex: 1 1 0; min-width: 0; color: var(--muted); font-size: 12.5px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 /* undo, save and export belong to the dataset of the analysis view */
-.saa-shell:not([data-view="analysis"]) :is(#btnUndo, #btnRedo, #btnSave, #btnSaveMore, #btnExport, .top-sep) { display: none; }
+.saa-shell:not([data-view="analysis"]) :is(#btnUndo, #btnRedo, #btnSave, #btnSaveMore, #btnExport, #btnSettings, .top-sep) { display: none; }
 
 /* ---------- the analysis view: the page's cards ---------- */
 .saa-shell .workspace { grid-template-columns: clamp(420px, 45%, 700px) minmax(0, 1fr); gap: 16px; padding: 16px 18px 24px; }
@@ -144,13 +160,9 @@
 .saa-shell .notice { margin: 14px 18px 0; }
 .saa-shell .card { border-radius: 13px; box-shadow: var(--saa-shadow); }
 .saa-shell .card-head h2 { font-size: 14px; }
-/* the analysis settings: a strip across the top, shown with the button in the top bar */
+/* the analysis settings: a strip across the top, shown with the page's own button in the top bar */
 .saa-shell .workspace > #settingsCard { grid-column: 1 / -1; scroll-margin-top: 72px; }
 .saa-shell #settingsCard .settings { grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 10px 24px; }
-.saa-toggle::after { content: ""; width: 6px; height: 6px; margin: -3px 1px 0 3px; border: solid currentColor; border-width: 0 1.5px 1.5px 0; transform: rotate(45deg); opacity: .7; }
-.saa-toggle[aria-pressed="true"] { background: var(--accent-wash-2); border-color: var(--accent); color: var(--accent-strong); }
-.saa-toggle[aria-pressed="true"]::after { transform: rotate(-135deg); margin-top: 3px; }
-.saa-shell:not([data-view="analysis"]) .saa-toggle { display: none; }
 @media (max-width: 1240px) {
   .saa-shell .workspace { grid-template-columns: minmax(0, 1fr); }
   .saa-shell #settingsCard .settings { grid-template-columns: repeat(2, minmax(0, 1fr)); }

@@ -27,7 +27,7 @@
 <meta name="description" content="Plate Kinetics Analysis: kinetic curves from 96- and 384-well plates. Import with automatic layout recognition, grouping, curve parameters, statistics, figures and reports. Runs in the browser, online or offline.">
 <meta name="author" content="hx_mao">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 26 26'%3E%3Crect width='26' height='26' rx='6' fill='%23077682'/%3E%3Cg fill='%23fff'%3E%3Ccircle cx='7' cy='9' r='2.7' fill-opacity='.45'/%3E%3Ccircle cx='13' cy='9' r='2.7' fill-opacity='.45'/%3E%3Ccircle cx='19' cy='9' r='2.7'/%3E%3Ccircle cx='7' cy='17' r='2.7' fill-opacity='.45'/%3E%3Ccircle cx='13' cy='17' r='2.7'/%3E%3Ccircle cx='19' cy='17' r='2.7' fill-opacity='.45'/%3E%3C/g%3E%3C/svg%3E">
-<title>孔板动力学分析 · v3.21.0</title>
+<title>孔板动力学分析 · v3.21.1</title>
 <script>
 /* A light / dark choice made in this browser is applied before the first paint (the rest lives at the end of the page). */
 try { var pkUi = JSON.parse(localStorage.getItem('pk.ui.v1') || 'null'); if (pkUi && (pkUi.theme === 'light' || pkUi.theme === 'dark')) document.documentElement.setAttribute('data-theme', pkUi.theme); } catch (e) { /* storage unavailable */ }
@@ -47,8 +47,8 @@ try { var pkUi = JSON.parse(localStorage.getItem('pk.ui.v1') || 'null'); if (pkU
   setTimeout(function () { root.className = root.className.replace(/\s*\bpk-wait\b/, ''); }, 3000);
 })();
 </script>
-<meta name="application-version" content="v3.21.0">
-<meta name="application-build" content="pk-v3-21-0-fc8cb824df57">
+<meta name="application-version" content="v3.21.1">
+<meta name="application-build" content="pk-v3-21-1-cf1ddb8c9d6d">
 <style>
 :root {
   /* Layout idea: inputs on the left (plate, groups, settings), outputs on the right (curves, results).
@@ -566,7 +566,7 @@ body.ds-side-on.ds-rail > .topbar { margin-left: calc(-1 * var(--rail-w)); }
   body.ds-side-on:not(.ds-rail) > .topbar { margin-left: calc(-1 * var(--rail-w)); }
   .ds-side:not(.rail) { box-shadow: 0 10px 34px rgba(0, 0, 0, .22); }
 }
-html.saa-mode-shell #dsSide, html.saa-mode-shell #btnSettings { display: none !important; }
+html.saa-mode-shell #dsSide { display: none !important; }
 /* a plate layout (no measurement data): the plate and the groups as ever, a card in place of the curves and results */
 body.layout-ds #chartCard, body.layout-ds #resultsCard, body.layout-ds #plateMode { display: none !important; }
 #layoutCard .lay-card { padding: 4px 18px 18px; }
@@ -1174,7 +1174,7 @@ html.pk-wait body { visibility: hidden; }
       <circle cx="7" cy="17" r="2.6" fill="currentColor" fill-opacity=".22"/><circle cx="13" cy="17" r="2.6" fill="var(--accent)" fill-opacity=".55"/><circle cx="19" cy="17" r="2.6" fill="currentColor" fill-opacity=".22"/>
     </svg>
     <div class="brand-copy">
-      <div class="brand-name"><span>Plate Kinetics Analysis</span><span class="brand-author" translate="no">by hx_mao</span><span class="brand-version" id="brandVersion" role="button" tabindex="0" translate="no" aria-label="Version v3.21.0">v3.21.0</span></div>
+      <div class="brand-name"><span>Plate Kinetics Analysis</span><span class="brand-author" translate="no">by hx_mao</span><span class="brand-version" id="brandVersion" role="button" tabindex="0" translate="no" aria-label="Version v3.21.1">v3.21.1</span></div>
       <div class="brand-sub">PLATE KINETICS · 96 / 384</div>
     </div>
   </div>
@@ -10584,6 +10584,8 @@ async function copyText(text) {
 function dateTag() { const d = new Date(); return d.getFullYear() + String(d.getMonth() + 1).padStart(2, '0') + String(d.getDate()).padStart(2, '0'); }
 
 /* ---------- about the app, and a copy of it for offline use ---------- */
+/** A version as it is shown: three parts ("3.21.1"; Windows' fourth part, when it is 0, is left out). */
+const shortVer = v => String(v || '').replace(/^(\d+\.\d+\.\d+)\.0$/, '$1');
 const APP = {
   version: (document.querySelector('meta[name="application-version"]') || {}).content || '',
   author: 'hx_mao',
@@ -10700,7 +10702,7 @@ function openAbout() {
       <p class="hint">${L('Version')} <span translate="no">${esc(APP.version)}</span> · ${L('Workbooks are read with SheetJS Community Edition 0.20.3 (Apache-2.0).')}</p>
       ${typeof DESK !== 'undefined' && DESK.active() && window.PKHost && window.PKHost.updater ? `<div class="about-upd">${typeof DESK.autoUpdate === 'boolean' ? `<label class="chk"><input type="checkbox" data-autoupd${DESK.autoUpdate ? ' checked' : ''}> ${esc(L('Check for updates automatically at start'))}</label>` : ''}<p class="hint">${esc(L('The check asks GitHub for the latest version number; no data are sent.'))}</p></div>` : ''}
     </div>`,
-    foot: `<span class="left" translate="no">${esc(typeof DESK !== 'undefined' && DESK.active() && window.PKHost && window.PKHost.standalone ? ('Plate Kinetics Analysis ' + (window.PKHost.version || APP.version)) : appFileName(APP.version))}</span>${typeof DESK !== 'undefined' && DESK.active() && window.PKHost && window.PKHost.updater ? `<button class="btn" type="button" data-upd>${esc(L('Check for updates'))}</button>` : ''}<button class="btn" type="button" data-cancel>${L('Close')}</button>${typeof DESK !== 'undefined' && DESK.active() && window.PKHost && window.PKHost.standalone ? '' : `<button class="btn primary" type="button" data-ok>${ICON.dl}${L('Download')}</button>`}`
+    foot: `<span class="left" translate="no">${esc(typeof DESK !== 'undefined' && DESK.active() && window.PKHost && window.PKHost.standalone ? ('Plate Kinetics Analysis ' + shortVer(window.PKHost.version || APP.version)) : appFileName(APP.version))}</span>${typeof DESK !== 'undefined' && DESK.active() && window.PKHost && window.PKHost.updater ? `<button class="btn" type="button" data-upd>${esc(L('Check for updates'))}</button>` : ''}<button class="btn" type="button" data-cancel>${L('Close')}</button>${typeof DESK !== 'undefined' && DESK.active() && window.PKHost && window.PKHost.standalone ? '' : `<button class="btn primary" type="button" data-ok>${ICON.dl}${L('Download')}</button>`}`
   });
   $('[data-cancel]', m.el).onclick = m.close;
   const updBtn = $('[data-upd]', m.el); if (updBtn) updBtn.onclick = () => { DESK.post({ cmd: 'checkUpdate', manual: true }); toast(L('Checking for updates…'), 2500); };
@@ -11203,7 +11205,7 @@ function renderPlate() {
   el.classList.toggle('mrow', mg.nL > 0);
   el.classList.toggle('frall', !!LP && lvOf(ds).allFr && otherFramed(ds));
   el.classList.remove('nm-2', 'nm-1', 'nm-0', 'sqe', 'sqsm', 'sq-0', 'sq-1', 'sq-2', 'sq-3', 'sq-4', 'sq-5');
-  el.style.gridTemplateColumns = hasM ? mg.colTpl : W.crop && W.nc < 12 ? `20px repeat(${W.nc}, ${wellTrack(W)})` : '';
+  el.style.gridTemplateColumns = hasM ? mg.colTpl : W.crop ? `${W.nc > 12 ? 16 : 20}px repeat(${W.nc}, ${wellTrack(W)})` : '';
   if (hasM) el.style.setProperty('--rmw', mg.rmw);
   if (LP) el.classList.add('nm-2');
   el.innerHTML = parts.join('');
@@ -11263,7 +11265,8 @@ function updatePlateSel() {
    (UI.skipEmpty): a selection of several wells - dragged, a row or column, Shift, all - takes only the wells with data;
    a well clicked alone is taken as it is (so an empty well can still be named or grouped). */
 function plateWin(ds) {
-  const full = { r0: 0, r1: ds.plate.rows - 1, c0: 0, c1: ds.plate.cols - 1, nr: ds.plate.rows, nc: ds.plate.cols, crop: false };
+  const fr = ds.plate.rows, fc = ds.plate.cols;
+  const full = { r0: 0, r1: fr - 1, c0: 0, c1: fc - 1, nr: fr, nc: fc, fr, fc, crop: false };
   if (!UI.plateCrop || ds.layout || layerSplit(ds)) return full;
   let r0 = Infinity, r1 = -1, c0 = Infinity, c1 = -1;
   for (const id of ds.order) {
@@ -11272,9 +11275,22 @@ function plateWin(ds) {
     if (w.r < r0) r0 = w.r; if (w.r > r1) r1 = w.r; if (w.c < c0) c0 = w.c; if (w.c > c1) c1 = w.c;
   }
   if (r1 < 0 || (r0 === 0 && c0 === 0 && r1 === full.r1 && c1 === full.c1)) return full;
-  return { r0, r1, c0, c1, nr: r1 - r0 + 1, nc: c1 - c0 + 1, crop: true };
+  return { r0, r1, c0, c1, nr: r1 - r0 + 1, nc: c1 - c0 + 1, fr, fc, crop: true };
 }
-const wellTrack = W => (W && W.crop && W.nc < 12 ? 'minmax(0, calc((100% - 20px) / 12))' : 'minmax(0, 1fr)');
+/** A well's column. The whole plate: an equal share of the width. "Data range only" (W.crop): no wider than the
+    column of a plate of 12 columns (a few columns are not stretched across the card), and never so wide that the part
+    shown is taller than the whole plate would be (many rows of a few columns: the card does not grow tall). */
+function wellTrack(W) {
+  if (!W || !W.crop) return 'minmax(0, 1fr)';
+  const big = n => n > 12, hd = n => (big(n) ? 16 : 20), gap = n => (big(n) ? 2 : 4), ar = n => (big(n) ? 1.02 : 1.16);
+  const wide = `calc((100% - ${hd(W.nc)}px) / ${Math.max(W.nc, 12)})`;
+  if (!(W.fr > 0 && W.fc > 0 && W.nr > 0)) return `minmax(0, ${wide})`;
+  // the rows of the part shown (wells and gaps) together as tall as the rows of the whole plate: a well of the whole
+  // plate is (100% - x) / fc wide, (its width / its aspect + its gap) a row
+  const k = (ar(W.nc) * W.fr) / (W.nr * ar(W.fc) * W.fc), x = hd(W.fc) + W.fc * gap(W.fc);
+  const c = +(ar(W.nc) * ((W.fr * gap(W.fc)) / W.nr - gap(W.nc))).toFixed(2);
+  return `minmax(0, min(${wide}, calc((100% - ${x}px) * ${+k.toFixed(5)} ${c < 0 ? '-' : '+'} ${Math.abs(c)}px)))`;
+}
 const inWin = (W, w) => w.r >= W.r0 && w.r <= W.r1 && w.c >= W.c0 && w.c <= W.c1;
 /** Whether "Skip empty wells" works on ds: switched on, and ds has data (a plate layout has none). */
 const skipEmptyOn = ds => UI.skipEmpty !== false && !ds.layout && ds.order.some(id => ds.wells[id].y);
@@ -12193,7 +12209,7 @@ function setupSettings() {
 
 /* ---------- dataset tabs, notice, empty state ---------- */
 function renderTabs() {
-  const grip = S.ds.length > 1 && !sideShell() && !COLLAB.active;
+  const grip = S.ds.length > 1 && !COLLAB.active;
   $('#dsTabs').innerHTML = S.ds.map((ds, i) => {
     const n = dataWells(ds).length;
     return `<div class="ds-tab${i === S.cur ? ' on' : ''}" data-i="${i}" role="tab" tabindex="0" aria-selected="${i === S.cur}" title="${esc(L('{0}{1} (double-click to rename)', ds.file || ds.name, ds.sheet ? ' · ' + ds.sheet : ''))}">
@@ -12206,7 +12222,8 @@ function renderTabs() {
 }
 /* ---------- the datasets down the left side ----------
    The page alone (the website, the desktop program) lists its datasets in a side bar; inside an instrument program its
-   shell takes the list (#dsTabs) into a side bar of its own and this one stays hidden. The bar is open, closed to a
+   shell takes the list (#dsTabs), the "⋯" menu (#dsSideMore) and the names switch (#dsNames) into a side bar of its own
+   and this one stays hidden: the same list, menu, switch and grips everywhere. The bar is open, closed to a
    narrow rail, or open by itself from two datasets on (UI.side: 'open', 'closed', 'auto' until the user chooses). The
    order of the list is the order of the project's datasets: a row is moved by its grip only - a drag that goes further
    than 4 px, the place shown by a line, Escape cancels - or with Alt+Up / Alt+Down while the row has the focus; a click
@@ -12274,7 +12291,7 @@ function setupSide() {
   for (const type of ['click', 'dblclick']) box.addEventListener(type, e => { if (e.target.closest('[data-grip]')) e.stopPropagation(); }, true);
   box.addEventListener('keydown', e => {
     const r = e.target;
-    if (!e.altKey || (e.key !== 'ArrowUp' && e.key !== 'ArrowDown') || !r.classList || !r.classList.contains('ds-tab') || sideShell()) return;
+    if (!e.altKey || (e.key !== 'ArrowUp' && e.key !== 'ArrowDown') || !r.classList || !r.classList.contains('ds-tab')) return;
     e.preventDefault();
     const i = +r.dataset.i, j = i + (e.key === 'ArrowUp' ? -1 : 1);
     if (moveDS(i, j)) { renderTabs(); const again = $(`#dsTabs .ds-tab[data-i="${j}"]`); if (again) again.focus(); }
@@ -12288,7 +12305,7 @@ function setupSide() {
   };
   box.addEventListener('pointerdown', e => {
     const g = e.target.closest('[data-grip]');
-    if (!g || e.button !== 0 || sideShell() || COLLAB.active) return;
+    if (!g || e.button !== 0 || COLLAB.active) return;
     e.preventDefault();
     const row = g.closest('.ds-tab');
     SIDE.drag = { from: +row.dataset.i, to: +row.dataset.i, x: e.clientX, y: e.clientY, on: false, row, id: e.pointerId };
@@ -15471,8 +15488,8 @@ function openImport(files, sorted) {
   });
   const q = s => $(s, m.el);
   const fi = document.createElement('input');
-  // (an experiment file can be picked here too, where the page opens it itself: not inside an instrument program)
-  fi.type = 'file'; fi.multiple = true; fi.hidden = true; fi.accept = $('#fileInput').accept + (window.SAAShell ? '' : ',.pkd');
+  // (an experiment file can be picked here too: the page opens it as what it is)
+  fi.type = 'file'; fi.multiple = true; fi.hidden = true; fi.accept = $('#fileInput').accept + ',.pkd';
   m.el.appendChild(fi);
   q('#impPick').onclick = () => fi.click();
   if (q('#impNewLay')) q('#impNewLay').onclick = () => { m.close(); if (!IMPORT) openNewLayout(prev ? prev.plate.rows : 8); };      // (closed: nothing chosen was lost)
@@ -19991,7 +20008,7 @@ const PKCollabCore = (() => {
 })();
 
 const COLLAB = (() => {
-  const K = PKCollabCore, BUILD = 'pk-v3-21-0-fc8cb824df57', API = '/api/collab/rooms';
+  const K = PKCollabCore, BUILD = 'pk-v3-21-1-cf1ddb8c9d6d', API = '/api/collab/rooms';
   const route = /^\/share\/([A-Za-z0-9_-]{20,128})\/?$/.exec(typeof location === 'undefined' ? '' : location.pathname);
   const c = { active: !!route, roomId: route ? route[1] : null, state: null, connected: false, closed: false,
     intents: [], conflicts: [], inFlight: null, undoStack: [], redoStack: [], seen: new Set(), deferred: [],
@@ -20852,7 +20869,7 @@ function pkDatasetInput(run, ci, n, info) {
     series.push({ id: w.id, y: numbers(w.y, 1), ovf: 0 });
   }
   const filters = run.channels.length !== 1 ? '' : info.excitation && info.emission ? info.excitation + '/' + info.emission : info.excitation || '';
-  const kind = /^Archimed/i.test(run.key) ? ['Archimed', 'RocGene Archimed'] : /^Omega/i.test(run.key) ? ['Omega', 'BMG Omega'] : ['Plate Kinetics Live', ''];
+  const kind = /^Archimed/i.test(run.key) ? ['Archimed', 'RocGene Archimed'] : /^Omega/i.test(run.key) ? ['Omega', 'BMG Omega'] : /^CFX/i.test(run.key) ? ['CFX Manager', 'Bio-Rad CFX'] : ['Plate Kinetics Live', ''];
   // when the run started (its times count from there), as the clock of the instrument PC read it: a zone the text may
   // carry is left out, as every start the page compares is such a clock time (splicing by actual time)
   const m = /^(\d{4})-(\d\d)-(\d\d)[T ](\d\d):(\d\d)(?::(\d\d))?/.exec(info.startedAt);
@@ -21120,10 +21137,8 @@ async function takeOwnFiles(files) {
   const rest = [];
   for (const f of files) {
     let own = false;
-    if (!window.SAAShell) {
-      try { own = await openOwnFile(f); }
-      catch (e) { own = true; toast(L('Cannot open: {~0}', e && e.message ? e.message : String(e)), 6000); }
-    }
+    try { own = await openOwnFile(f); }
+    catch (e) { own = true; toast(L('Cannot open: {~0}', e && e.message ? e.message : String(e)), 6000); }
     if (!own) rest.push(f);
   }
   return rest;

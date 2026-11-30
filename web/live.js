@@ -96,8 +96,6 @@ const ZH = {
     'Data': '数据',
     'Import a data file': '导入数据文件',
     'History': '历史记录',
-    'Analysis settings': '分析设置',
-    'Threshold, lag time, plateau and the other settings of the algorithms': '阈值、起峰时间、平台期等的算法设置',
     'Show the curves of this instrument': '看这台仪器的曲线',
     'Wells positive': '阳性孔',
     'Look back in this run: drag the dot; at the right end it is live again': '回看这个实验：拖动圆点；拖到最右边就回到实时',
@@ -2215,6 +2213,10 @@ function updateBanner(u, zh) {
 }
 /** The line beside "Check for updates" in About: what the last check (or the update under way) came to. o = { checking,
     current: the version of this program, zh }. A check of the window's own start says only what it found. */
+/** A version as it is shown: three parts ("3.21.1"; Windows' fourth part, when it is 0, is left out). */
+function shortVersion(v) {
+  return String(v == null ? '' : v).trim().replace(/^v?(\d+\.\d+\.\d+)\.0$/, '$1');
+}
 function updateLine(u, o) {
   if (o.checking) return say('Checking for updates…');
   if (!isObj(u)) return '';
@@ -2246,7 +2248,7 @@ const logic = { ZH, PROGRAM, PROGRAMS, ME, say: (fmt, ...args) => say(fmt, ...ar
   layoutNames, namesAnalysis, xlsxText, SYNC, textHash, revKey, versionOf, baseRevOf, conflictOf, KEEPALIVE_BYTES, keepaliveFits, sameAnnotation, createSync, syncTexts,
   FOLD_MS, runStartMs, datasetEndMs, foldable,
   wellId, wellPos, plateWells, wellRange, newLayout, editLayout, layoutTaken, layoutGroups, layoutMeta, settingsOf, settingsChanges, nextText, checkLines, editionText, fileNameOf,
-  updateTaken, UPDATE_ACTIONS, updateBanner, updateLine, protocolView };
+  updateTaken, UPDATE_ACTIONS, updateBanner, updateLine, shortVersion, protocolView };
 if (typeof module === 'object' && module.exports) module.exports = logic;      // loaded by the tests
 else window.SAALogic = logic;                                                 // in the page: for web/shell.js
 })();
