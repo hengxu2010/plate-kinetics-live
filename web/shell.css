@@ -642,6 +642,12 @@ button.saa-inbox-item:hover, button.saa-inbox-item:focus-visible { background: v
 .saa-backup-row { display: flex; align-items: center; justify-content: space-between; gap: var(--sp-3); padding: 6px 8px; border: 1px solid var(--border); border-radius: var(--r-card); }
 .saa-backup-name { display: flex; flex-direction: column; min-width: 0; gap: 2px; }
 .saa-backup-name > b { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+/* the restore: a list of ticks, the experiments that are here greyed (never replaced) */
+.saa-backup-list > h4 { margin: var(--sp-2) 0 2px; color: var(--text-3); font-size: var(--fs-2); font-weight: var(--fw-strong); }
+label.saa-backup-row { justify-content: flex-start; cursor: pointer; }
+label.saa-backup-row > .saa-backup-name { flex: 1 1 auto; }
+.saa-backup-row.here { cursor: default; }
+.saa-backup-row.here b { color: var(--text-2); }
 .saa-backup-act { display: inline-flex; align-items: center; gap: var(--sp-2); flex: 0 0 auto; }
 .saa-check { display: flex; align-items: flex-start; gap: var(--sp-2); margin: 4px 0; white-space: normal; line-height: 1.45; }
 .saa-check input { margin-top: 3px; }

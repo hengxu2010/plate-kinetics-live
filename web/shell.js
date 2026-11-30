@@ -2393,7 +2393,7 @@ function openSettingsView() {
   if (!ps.center) fbRender();
 }
 async function loadMove() {
-  try { ps.move = await api('/api/storage/move', { seconds: 15 }); ps.moveKnown = true; }
+  try { ps.move = await api('/api/data/move', { seconds: 15 }); ps.moveKnown = true; }
   catch (e) { if (e.status === 404) ps.moveKnown = false; }
   settingsChanged();
 }
@@ -2604,14 +2604,27 @@ function renderDataFolder(box) {
       h('span', null, say('Free space')), h('b', null, fin(hl.freeBytes) ? X.bytesText(hl.freeBytes) : '—')),
     h('p', { cls: 'hint' }, say('Experiments holds your files; System is the program\'s own (records, logs, settings).')),
     h('div', { cls: 'saa-card-actions' }, dataButton(say('Open data folder'), () => openFolder('')),
-      ps.moveKnown === false ? null : dataButton(say('Move the experiments…'), () => moveWizard(), 'sm'))));
-  if (ps.moveKnown === false) box.append(h('p', { cls: 'hint', translate: 'no' }, say('Moving the experiments to another place needs a newer version of the program.')));
-  if (mv && mv.oldKept && mv.state === 'done') {
+      ps.moveKnown === false ? null : dataButton(say('Move the data folder…'), () => moveWizard(), 'sm'))));
+  if (ps.moveKnown === false) box.append(h('p', { cls: 'hint', translate: 'no' }, say('Moving the data folder needs a newer version of the program.')));
+  // the folder of before, kept after a move until the user deletes it
+  if (mv && mv.oldFolder) {
     box.append(h('div', { cls: 'saa-set-block saa-note', translate: 'no' },
-      h('p', null, say('The experiments were moved to {0}. The old folder is still there: {1}. Delete it yourself once everything is in its new place.', mv.to || '', mv.oldKept)),
-      h('div', { cls: 'saa-card-actions' }, dataButton(say('Show the old folder'), () => openPath(mv.oldKept), 'sm'),
-        dataButton(say('All is well: do not remind me'), async () => { try { await api('/api/storage/move/done', { method: 'POST', body: {} }); ps.move = null; settingsChanged(); } catch (e) { failNote(e.message, e); } }, 'sm ghost'))));
+      h('p', null, say('The data folder was moved. The old folder is still there: {0}. Once everything is in its new place, it can be deleted.', mv.oldFolder)),
+      h('div', { cls: 'saa-card-actions' }, dataButton(say('Show the old folder'), () => openPath(mv.oldFolder), 'sm'),
+        dataButton(say('Delete the old folder…'), () => deleteOldFolder(mv.oldFolder), 'sm ghost'))));
   }
+}
+/** "Delete the old folder…": for good, after a question that says so (POST /api/data/move/delete-old). */
+async function deleteOldFolder(folder) {
+  if (readers().some(i => i.state === 'measuring')) { failNote(say('An experiment is measuring: the old folder can be deleted once it has ended.')); return; }
+  const yes = await confirmDialog(say('Delete the old data folder'), [say('{0} is deleted for good: it does not go to the Recycle Bin and cannot be brought back.', folder),
+    say('Delete it only once you have opened experiments from the new place.')], say('Delete for good'));
+  if (!yes) return;
+  try {
+    await api('/api/data/move/delete-old', { method: 'POST', body: { folder, confirm: true }, seconds: 300 });
+    toast(say('The old data folder was deleted.'));
+    loadMove();
+  } catch (e) { failNote(say('The old folder could not be deleted: {0}', e.message), e); }
 }
 /** The backup folder: a field (saved when it is left) and Choose… (the window's folder dialog); a warning when it is
     on the disk of the data. */
@@ -2624,21 +2637,17 @@ function renderBackupFolder(el) {
 }
 // (folders as examples in empty fields: the same in every language)
 const SAMPLE_BACKUP = 'E:' + String.fromCharCode(92) + 'Backup', SAMPLE_DATA = 'E:' + String.fromCharCode(92) + 'PlateKineticsLive-data';
-/** What the backup came to, and its actions: back up now, a full backup as one zip file, restore. */
+/** What the backup came to, and its actions: back up now, restore (a preview of what is in it first). */
 function renderBackupStatus(box) {
-  const st = state && state.backup, zip = st && st.zip;
+  const st = state && state.backup;
   const line = h('p', { cls: 'hint', translate: 'no', role: 'status' }, X.backupLine(st, inChinese()));
   liveBit(line, () => X.backupLine(state && state.backup, inChinese()));
   box.append(findable(h('div', { cls: 'saa-set-block', translate: 'no' }, h('h3', null, say('Last backup')), line,
-    zip && (zip.running || zip.file || zip.message) ? h('p', { cls: zip.ok === false ? 'saa-err' : 'hint', translate: 'no' }, zipLine(zip)) : null,
     h('div', { cls: 'saa-card-actions' },
       dataButton(say('Back up now'), () => backupNow(), 'sm'),
-      dataButton(say('Restore from backup…'), () => restoreFromBackup(), 'sm'),
-      ps.has.has('backup') ? dataButton(say('Save everything as one zip file…'), () => zipBackup(), 'sm ghost') : null)),
-    'program.backup.now', ['Back up now', 'Restore from backup', 'Backup', 'Save everything as one zip file']));
+      dataButton(say('Restore from backup…'), () => restoreFromBackup(), 'sm'))),
+    'program.backup.now', ['Back up now', 'Restore from backup', 'Backup']));
 }
-const zipLine = z => (z.running ? say('Packing the zip file… {0} of {1}', z.done || 0, z.total || '?') : z.ok === false ? say('The zip file could not be made: {0}', (inChinese() ? z.messageZh || z.message : z.message || z.messageZh) || '')
-  : z.file ? say('Zip file made: {0}', z.file) : '');
 /** The notifications: for each group of events a message in the window, a Windows notification, a sound. */
 function renderNotifyTable(el) {
   const events = wantOf('notify.events') || {}, off = !!itemBlocked({ needs: 'notify.events' });
@@ -2757,12 +2766,13 @@ function renderLiveBits() {
   for (const b of liveBits) { if (!b.el.isConnected) { liveBits.delete(b); continue; } try { setText(b.el, b.text()); } catch (e) { liveBits.delete(b); } }
 }
 
-/* ---------- moving the experiments to another place (P 5.5): a wizard ---------- */
-/** Choose a place, check its room and rights, copy, check every copy, switch; the old folder stays until the user
+/* ---------- moving the data folder to another place (P 5.5): a wizard ---------- */
+/** Choose a place, check its room and rights (POST /api/data/move/check), copy and check every copy (POST /api/data/move,
+    its progress GET /api/data/move), switch (the service starts again there); the old folder stays until the user
     deletes it. Not while an experiment is measuring (the program refuses too). */
 async function moveWizard() {
   const measuring = () => readers().some(i => i.state === 'measuring');
-  const path = h('input', { type: 'text', cls: 'saa-wide-input', maxlength: '260', placeholder: SAMPLE_DATA, 'aria-label': say('New place of the experiments') });
+  const path = h('input', { type: 'text', cls: 'saa-wide-input', maxlength: '240', placeholder: SAMPLE_DATA, 'aria-label': say('New place of the data folder') });
   const result = h('div', { cls: 'saa-move-check', translate: 'no', role: 'status' });
   const progress = h('div', { cls: 'saa-move-progress', translate: 'no', hidden: true }, h('div', { cls: 'saa-bar' }, h('i')), h('p', { cls: 'hint' }));
   let checked = null, close = null, timer = 0, startButton = null, checkButton = null, cancelButton = null;
@@ -2772,22 +2782,25 @@ async function moveWizard() {
     if (checkButton) checkButton.disabled = busyNow();
     if (cancelButton) show(cancelButton, busyNow());
   };
+  const words = p => String((inChinese() ? p.zh || p.messageZh || p.en || p.message : p.en || p.message || p.zh || p.messageZh) || '');
   const check = async () => {
     checked = null;
     result.replaceChildren(h('p', { cls: 'hint' }, say('Checking…')));
     try {
-      checked = await api('/api/storage/check?path=' + enc(path.value.trim()), { seconds: 60 });
+      checked = await api('/api/data/move/check', { method: 'POST', body: { folder: path.value.trim() }, seconds: 120 });
       const lines = [];
-      if (fin(checked.freeBytes)) lines.push(say('Free there: {0}; needed: {1}.', X.bytesText(checked.freeBytes), X.bytesText(checked.needBytes || 0)));
-      for (const p of Array.isArray(checked.problems) ? checked.problems : []) lines.push(String((inChinese() ? p.messageZh || p.message : p.message || p.messageZh) || ''));
-      result.replaceChildren(...[...lines.map(t => h('p', { cls: checked.ok ? 'hint' : 'saa-err' }, t)), checked.ok ? h('p', { cls: 'saa-ok' }, say('The place can be used.')) : null,
+      if (checked.target) lines.push(say('The data go to {0}.', checked.target));
+      if (fin(checked.free)) lines.push(say('Free there: {0}; needed: {1}.', X.bytesText(checked.free), X.bytesText(checked.size || 0)));
+      const problems = (Array.isArray(checked.problems) ? checked.problems : []).map(words).filter(Boolean);
+      result.replaceChildren(...[...lines.map(t => h('p', { cls: 'hint' }, t)), ...problems.map(t => h('p', { cls: 'saa-err' }, t)),
+        checked.ok ? h('p', { cls: 'saa-ok' }, say('The place can be used.')) : null,
         checked.ok && measuring() ? h('p', { cls: 'saa-why' }, say('An experiment is measuring: the move can start once it has ended.')) : null].filter(Boolean));
     } catch (e) { result.replaceChildren(h('p', { cls: 'saa-err' }, e.status === 404 ? say('This needs a newer version of the program.') : say('The place could not be checked: {0}', e.message))); }
     drawButtons();
   };
   const follow = async () => {
     clearTimeout(timer);
-    try { ps.move = await api('/api/storage/move', { seconds: 15 }); } catch (e) { /* asked again */ }
+    try { ps.move = await api('/api/data/move', { seconds: 15 }); } catch (e) { /* the service starts again after a move: asked again */ }
     const m = ps.move || {};
     show(progress, !!m.state && m.state !== 'idle');
     const part = fin(m.bytes) && m.bytes > 0 ? m.bytesDone / m.bytes : fin(m.files) && m.files > 0 ? m.filesDone / m.files : 0;
@@ -2795,27 +2808,27 @@ async function moveWizard() {
     setText(progress.querySelector('p'), moveText(m));
     drawButtons();
     if (busyNow()) timer = setTimeout(follow, 1000);
-    else if (m.state === 'done') { loadHealth().then(() => settingsChanged()); files.at = 0; }
+    else if (m.state === 'done') { setTimeout(() => { loadHealth().then(() => settingsChanged()); files.at = 0; }, 12000); }
   };
   const start = async () => {
     if (measuring()) { failNote(say('An experiment is measuring: the move can start once it has ended.')); return; }
-    const yes = await confirmDialog(en('Move the experiments'), [say('The experiment files are copied to {0}, every copy is checked, and then the program uses the new place.', path.value.trim()),
-      say('While it is moved nothing is recorded; the old folder is kept until you delete it yourself.')], en('Move'));
+    const yes = await confirmDialog(say('Move the data folder'), [say('The data folder is copied to {0} and every copy is checked; then the program uses the new place.', checked.target || path.value.trim()),
+      say('When it switches, the recording pauses for about 10 seconds (missed readings are caught up). The old folder is kept until you delete it.')], say('Move'));
     if (!yes) return;
-    try { await api('/api/storage/move?path=' + enc(path.value.trim()), { method: 'POST', body: {}, seconds: 60 }); follow(); }
-    catch (e) { failNote(e.data && e.data.error === 'measuring' ? say('An experiment is measuring: the move can start once it has ended.') : say('The move could not start: {0}', e.message), e); }
+    try { await api('/api/data/move', { method: 'POST', body: { folder: path.value.trim() }, seconds: 60 }); follow(); }
+    catch (e) { failNote(say('The move could not start: {0}', e.message), e); }
   };
   path.addEventListener('input', () => { checked = null; result.replaceChildren(); drawButtons(); });
   picks.dataMove = p => { path.value = p; check(); };
   ps.moveOpen = true;
-  close = dialog(en('Move the experiments'), [
-    h('p', { cls: 'hint' }, en('Choose a folder on another disk with enough room. The experiment files are copied there and checked; only then does the program use the new place. The old folder is kept until you delete it.')),
-    h('label', { cls: 'saa-field' }, h('span', null, en('New place')), h('span', { cls: 'saa-field-row' }, path, host() ? button(en('Choose…'), () => tellHost({ cmd: 'pickFolder', purpose: 'dataMove', path: path.value }), 'sm') : null)),
+  close = dialog(say('Move the data folder'), [
+    h('p', { cls: 'hint', translate: 'no' }, say('Choose a folder on another disk of this PC with enough room (not a network folder or a USB disk). The data folder is copied there and checked; only then does the program use the new place. The old folder is kept until you delete it.')),
+    h('label', { cls: 'saa-field', translate: 'no' }, h('span', null, say('New place')), h('span', { cls: 'saa-field-row' }, path, host() ? dataButton(say('Choose…'), () => tellHost({ cmd: 'pickFolder', purpose: 'dataMove', path: path.value }), 'sm') : null)),
     result, progress],
   shut => [button(en('Close'), shut),
-    checkButton = button(en('Check the place'), () => check(), 'sm'),
-    cancelButton = h('button', { cls: 'btn', type: 'button', onclick: () => { if (busyNow()) api('/api/storage/move/cancel', { method: 'POST', body: {} }).then(follow).catch(e => failNote(e.message, e)); }, hidden: true }, en('Cancel the move')),
-    startButton = button(en('Move'), () => start(), 'primary')], () => { clearTimeout(timer); delete picks.dataMove; ps.moveOpen = false; }, true);
+    checkButton = dataButton(say('Check the place'), () => check(), 'sm'),
+    cancelButton = h('button', { cls: 'btn', type: 'button', translate: 'no', onclick: () => { if (busyNow()) api('/api/data/move/cancel', { method: 'POST', body: {} }).then(follow).catch(e => failNote(e.message, e)); }, hidden: true }, say('Cancel the move')),
+    startButton = dataButton(say('Move'), () => start(), 'primary')], () => { clearTimeout(timer); delete picks.dataMove; ps.moveOpen = false; loadMove(); }, true);
   drawButtons();
   follow();
   return close;
@@ -2824,7 +2837,7 @@ const MOVE_STATES = { copying: en('Copying {0} of {1} files…'), verifying: en(
 function moveText(m) {
   if (!m || !m.state) return '';
   if (m.state === 'copying') return say(MOVE_STATES.copying, m.filesDone || 0, m.files || '?');
-  if (m.state === 'done') return say('Done: the program uses {0} now.', m.to || '');
+  if (m.state === 'done') return say('Done: the program uses {0} now. The background service starts again there in about 10 seconds.', m.to || m.current || '');
   if (m.state === 'failed') return say('The move failed: {0}. The old place is used as before.', (inChinese() ? m.messageZh || m.message : m.message || m.messageZh) || '');
   return MOVE_STATES[m.state] ? say(MOVE_STATES[m.state]) : '';
 }
@@ -2917,18 +2930,100 @@ async function backupNow() {
     setTimeout(poll, 1500);
   } catch (e) { failNote(say('The backup could not be started: {0}', e.message), e); }
 }
-/** Everything (experiments, layouts, settings) as one zip file in a folder the user chooses: the window's folder dialog
-    first, then POST /api/backup/zip; the progress is in /api/state's backup.zip. */
-function zipBackup() {
-  const go2 = folder => api('/api/backup/zip', { method: 'POST', body: { folder }, seconds: 30 })
-    .then(() => { toast(say('The zip file is being made in {0}.', folder), 5000); setTimeout(poll, 1500); })
-    .catch(e => failNote(e.status === 404 ? say('This needs a newer version of the program.') : say('The zip file could not be made: {0}', e.message), e));
-  if (host()) { picks.zip = p => { delete picks.zip; go2(p); }; tellHost({ cmd: 'pickFolder', purpose: 'zip', path: '' }); return; }
-  askText(en('Save everything as one zip file'), en('Folder'), '', en('Save')).then(folder => { if (folder) go2(folder); });
-}
+
 /** "Restore from backup…": what the backup holds (to search and look at first); one that is missing here goes back
     into Experiments, one that is here can come back as a copy beside it (nothing is replaced). */
 async function restoreFromBackup() {
+  let preview;
+  try { preview = await api('/api/backup/preview', { seconds: 120 }); }
+  catch (e) {
+    if (e.status === 404 && (!e.data || e.data.error === 'not found')) { restoreOneByOne(); return; }      // a program of before: one by one
+    failNote(say('The backup could not be read: {0}', e.message), e);
+    return;
+  }
+  const exps = (Array.isArray(preview.experiments) ? preview.experiments : []).filter(i => i && i.file);
+  const lays = (Array.isArray(preview.layouts) ? preview.layouts : []).filter(l => l && l.id);
+  const search = h('input', { type: 'search', cls: 'saa-wide-input', placeholder: say('Search the backup'), 'aria-label': say('Search the backup'), oninput: () => draw() });
+  const ticks = new Map(), layTicks = new Map(), MOST = 300;
+  const list = h('div', { cls: 'saa-backup-list', translate: 'no' });
+  const conflict = h('select', { 'aria-label': say('A layout that is here already'), translate: 'no' },
+    h('option', { value: 'skip' }, say('Keep the one here (skip)')), h('option', { value: 'copy' }, say('Keep both (the backup\'s as a copy)')), h('option', { value: 'replace' }, say('Replace the one here (it is kept as .bak)')));
+  const count = h('p', { cls: 'hint', translate: 'no', role: 'status' });
+  let go2 = null;
+  function draw() {
+    const words = X.searchWords(search.value);
+    const found = exps.filter(i => !words.length || words.every(w => [i.name, i.file, i.instrument, i.startedAt, X.statusText(i.status)].some(t => String(t || '').toLowerCase().includes(w))));
+    const rows = found.slice(0, MOST).map(i => {
+      const box = h('input', { type: 'checkbox', checked: !!ticks.get(i.file), disabled: !!i.here, 'aria-label': String(i.name || i.file), onchange: e => { ticks.set(i.file, e.target.checked); tally(); } });
+      return h('label', { cls: 'saa-backup-row' + (i.here ? ' here' : '') }, box,
+        h('span', { cls: 'saa-backup-name' }, h('b', null, String(i.name || i.file)),
+          h('span', { cls: 'hint' }, [i.startedAt ? String(i.startedAt).replace('T', ' ').slice(0, 16) : '', i.instrument || '', X.statusText(i.status)].filter(Boolean).join(' · '))),
+        h('span', { cls: 'hint' }, i.here ? say('On this PC: not replaced') : i.goneSince ? say('Deleted on this PC') : say('Missing here')));
+    });
+    const layRows = lays.map(l => h('label', { cls: 'saa-backup-row' }, h('input', { type: 'checkbox', checked: !!layTicks.get(l.id), disabled: !!l.same, 'aria-label': String(l.name || l.id), onchange: e => { layTicks.set(l.id, e.target.checked); tally(); } }),
+      h('span', { cls: 'saa-backup-name' }, h('b', null, String(l.name || l.id))),
+      h('span', { cls: 'hint' }, l.same ? say('The same one is here') : l.here ? say('Another version is here') : say('Missing here'))));
+    list.replaceChildren(...[h('h4', null, say('Experiments')), ...(rows.length ? rows : [h('p', { cls: 'hint' }, exps.length ? say('No experiment matches the search') : say('The backup holds no experiments yet.'))]),
+      found.length > MOST ? h('p', { cls: 'hint' }, say('Showing the first {0} of {1}.', MOST, found.length)) : null,
+      lays.length ? h('h4', null, say('Plate layouts')) : null, ...layRows].filter(Boolean));
+    tally();
+  }
+  function tally() {
+    const files = exps.filter(i => !i.here && ticks.get(i.file)).length, layouts = lays.filter(l => !l.same && layTicks.get(l.id));
+    setText(count, say('Ticked: {0:experiment}, {1:layout}.', files, layouts.length));
+    show(conflict.parentNode, layouts.some(l => l.here));
+    if (go2) go2.disabled = !files && !layouts.length;
+  }
+  async function restore(close) {
+    const files = exps.filter(i => !i.here && ticks.get(i.file)).map(i => i.file), layouts = lays.filter(l => !l.same && layTicks.get(l.id)).map(l => l.id);
+    if (!files.length && !layouts.length) return;
+    go2.disabled = true;
+    try {
+      const got = await api('/api/backup/restore', { method: 'POST', body: { files, layouts, layoutConflict: conflict.value }, seconds: 600 });
+      const skipped = Array.isArray(got && got.skipped) ? got.skipped : [];
+      close();
+      const done = (Array.isArray(got && got.restored) ? got.restored.length : 0), laid = (Array.isArray(got && got.layouts) ? got.layouts.length : 0);
+      if (skipped.length) failNote(say('Restored: {0:experiment}, {1:layout}. Not restored: {2}', done, laid, skipped.map(s => String(s.item || '') + ' (' + String((inChinese() ? s.reasonZh || s.reason : s.reason || s.reasonZh) || '') + ')').join('; ')));
+      else toast(say('Restored: {0:experiment}, {1:layout}.', done, laid), 6000);
+      loadFiles();
+      if (laid) layoutsChanged();
+    } catch (e) { go2.disabled = false; failNote(say('The backup could not be restored: {0}', e.message), e); }
+  }
+  dialog(say('Restore from the backup'), [
+    h('p', { cls: 'hint', translate: 'no' }, say('Tick what to bring back. An experiment that is on this PC is never replaced; for a plate layout that is here in another version, choose below.')),
+    search, list, h('label', { cls: 'saa-field', translate: 'no', hidden: true }, h('span', null, say('A layout that is here')), conflict), count,
+    preview.settings ? h('div', { cls: 'saa-card-actions' }, dataButton(say('Compare the settings in the backup…'), () => compareBackupSettings(), 'sm ghost')) : null],
+  close => [button(en('Close'), close), go2 = dataButton(say('Restore the ticked'), () => restore(close), 'primary')], null, true);
+  draw();
+}
+/** A setting by its id of the program's .pkset ("notify.volume", "notify.events.error.sound"): the name of its item in
+    the settings, in the language in use; the id itself for one the settings do not show. */
+function settingName(id) {
+  let best = null;
+  for (const sec of X.PROGRAM_SECTIONS) for (const i of sec.items) if (i.path && (id === i.path || String(id).startsWith(i.path + '.')) && (!best || i.path.length > best.path.length)) best = i;
+  return best ? say(best.label) + (best.path !== id ? ' (' + String(id).slice(best.path.length + 1) + ')' : '') : String(id);
+}
+async function compareBackupSettings() {
+  let pkset, found;
+  try {
+    pkset = await api('/api/backup/settings', { seconds: 60 });
+    found = await api('/api/settings/import?preview=1', { method: 'POST', body: pkset, seconds: 60 });
+  } catch (e) { failNote(say('The settings in the backup could not be read: {0}', e.message), e); return; }
+  const changes = Array.isArray(found && found.changes) ? found.changes : [];
+  if (!changes.length) { toast(say('The settings in the backup are the same as these.')); return; }
+  const text = v => (v === true ? say('On') : v === false ? say('Off') : v == null || v === '' ? '—' : typeof v === 'object' ? JSON.stringify(v) : String(v));
+  const boxes = changes.map(c => ({ c, box: h('input', { type: 'checkbox', checked: true }) }));
+  dialog(say('The settings in the backup'), [h('p', { cls: 'hint', translate: 'no' }, say('Tick what to take over from the backup; the rest stays as it is.')),
+    h('div', { cls: 'saa-backup-list', translate: 'no' }, boxes.map(({ c, box }) => h('label', { cls: 'saa-backup-row' }, box, h('span', null, settingName(c.id) + ': ' + text(c.from) + ' → ' + text(c.to)))))],
+  close => [button(en('Cancel'), close), dataButton(say('Take over'), async () => {
+    const ids = boxes.filter(b => b.box.checked).map(b => b.c.id);
+    if (!ids.length) { close(); return; }
+    try { settingsLoaded(await api('/api/settings/import', { method: 'POST', body: { pkset, ids }, seconds: 60 })); close(); toast(say('Settings taken over from the backup.')); }
+    catch (e) { failNote(say('The settings could not be taken over: {0}', e.message), e); }
+  }, 'primary')]);
+}
+/** A program of before (no preview): the experiments of the backup one by one, only those missing here. */
+async function restoreOneByOne() {
   const list = h('div', { cls: 'saa-backup-list', translate: 'no' }, skeletonRows(4));
   const search = h('input', { type: 'search', cls: 'saa-wide-input', placeholder: say('Search the backup'), 'aria-label': say('Search the backup'), oninput: () => draw() });
   let items = null, error = '';
@@ -2942,21 +3037,21 @@ async function restoreFromBackup() {
     list.replaceChildren(...found.slice(0, MOST).map(i => h('div', { cls: 'saa-backup-row' },
       h('div', { cls: 'saa-backup-name' }, h('b', null, String(i.name || i.file)),
         h('span', { cls: 'hint' }, [i.startedAt ? String(i.startedAt).replace('T', ' ').slice(0, 16) : '', i.instrument || '', X.statusText(i.status)].filter(Boolean).join(' · '))),
-      i.here ? h('span', { cls: 'saa-backup-act' }, h('span', { cls: 'hint' }, say('On this PC')), dataButton(say('Restore a copy'), () => restoreOne(i, true), 'sm ghost'))
-        : h('span', { cls: 'saa-backup-act' }, i.goneSince ? h('span', { cls: 'hint' }, say('Deleted on this PC')) : null, dataButton(say('Restore'), () => restoreOne(i, false), 'sm primary')))),
+      i.here ? h('span', { cls: 'hint' }, say('On this PC'))
+        : h('span', { cls: 'saa-backup-act' }, i.goneSince ? h('span', { cls: 'hint' }, say('Deleted on this PC')) : null, dataButton(say('Restore'), () => restoreOne(i), 'sm primary')))),
       ...(found.length > MOST ? [h('p', { cls: 'hint' }, say('Showing the first {0} of {1}.', MOST, found.length))] : []),
       ...(!found.length ? [h('p', { cls: 'hint' }, say('No experiment matches the search'))] : []));
   }
-  async function restoreOne(i, copy) {
+  async function restoreOne(i) {
     try {
-      const got = await api('/api/backup/restore?file=' + enc(i.file) + (copy ? '&as=copy' : ''), { method: 'POST', body: {}, seconds: 120 });
+      const got = await api('/api/backup/restore?file=' + enc(i.file), { method: 'POST', body: {}, seconds: 120 });
       i.here = true;
       toast(say('Restored: {0}', got && got.file ? got.file : i.name));
       draw();
       loadFiles();
-    } catch (e) { failNote(e.status === 400 && copy ? say('This needs a newer version of the program.') : say('The experiment could not be restored: {0}', e.message), e); }
+    } catch (e) { failNote(say('The experiment could not be restored: {0}', e.message), e); }
   }
-  dialog(en('Restore an experiment from the backup'), [h('p', { cls: 'hint' }, en('Nothing on this PC is replaced: an experiment that is missing here goes back into the Experiments folder; one that is here can come back as a copy beside it.')), search, list],
+  dialog(en('Restore an experiment from the backup'), [h('p', { cls: 'hint' }, en('Experiments that are on this PC now are not replaced: only those that are missing here can be restored. The restored file goes back into the Experiments folder.')), search, list],
     close => [button(en('Close'), close)], null, true);
   try { const got = await api('/api/backup/list', { seconds: 60 }); items = got && Array.isArray(got.items) ? got.items : []; }
   catch (e) { error = e.message; }
@@ -3038,6 +3133,8 @@ const autoUpdate = () => (typeof upd.auto === 'boolean' ? upd.auto : typeof host
 function updateInfo(m) {
   if (!updating() || !m || typeof m !== 'object') return;
   if (typeof m.auto === 'boolean') upd.auto = m.auto;
+  // a download the user cancelled: nothing to show but that
+  if (m.state === 'error' && m.cancelled === true) { upd.info = null; upd.hidden = true; upd.checking = false; clearTimeout(upd.timer); renderUpdate(); toast(say('The download of the update was cancelled.')); return; }
   upd.info = X.updateTaken(upd.info, m);
   tellUpdate(upd.info);
   upd.hidden = false;
@@ -3081,7 +3178,8 @@ function updateAction(a) {
   else if ((a === 'notes' || a === 'page') && u.url) window.open(u.url, '_blank', 'noopener');
   else if (a === 'retry') { upd.hidden = true; toast(say('Checking for updates…'), 2500); checkUpdates(); }
   // "Later" puts this version off (the window does not offer it again by itself); a failed update is only hidden
-  else if (a === 'later') { upd.hidden = true; if (u.state !== 'error') tellHost({ cmd: 'dismissUpdate', version: u.version }); renderUpdate(); }
+  else if (a === 'later') { upd.hidden = true; if (u.state !== 'error') tellHost({ cmd: 'dismissUpdate', version: u.version }); renderUpdate(); if (u.state !== 'error') setTimeout(loadSettings, 1500); }
+  else if (a === 'cancel') tellHost({ cmd: 'cancelUpdate' });
 }
 /** About: "Check for updates", what the last check came to, and the check at the window's start. Made once and put
     into About each time it is drawn, so that an answer that comes while About is shown changes them in place. */
@@ -3117,7 +3215,26 @@ function renderUpdate() {
   setAttr(upd.el, 'data-sev', b.sev);
   setAttr(upd.el, 'role', b.sev === 'error' ? 'alert' : 'status');
   upd.el.replaceChildren(icon(b.sev === 'error' ? 'alert' : 'info'), h('span', null, b.text),
-    h('span', { cls: 'saa-banner-acts' }, b.actions.map(a => dataButton(say(X.UPDATE_ACTIONS[a]), () => updateAction(a), a === 'notes' || a === 'later' ? 'sm ghost' : 'sm primary'))));
+    // (a download under way can be cancelled: the window stops it)
+    h('span', { cls: 'saa-banner-acts' }, b.actions.concat(upd.info && upd.info.state === 'downloading' ? ['cancel'] : []).map(a => dataButton(a === 'cancel' ? say('Cancel the download') : say(X.UPDATE_ACTIONS[a]), () => updateAction(a), a === 'notes' || a === 'later' || a === 'cancel' ? 'sm ghost' : 'sm primary'))));
+}
+
+/* ---------- the window ended unexpectedly last time ({ cmd: 'lastRunEnded', unclean, crash }): a notice at the top
+   with "Pack a problem report" ({ cmd: 'packReport' } -> { cmd: 'reportPacked', ok, path, name | error, errorZh }: a zip
+   on the Desktop with the logs, the crash reports, the settings and the versions, without paths or names) ---------- */
+let crashNote = null;
+function lastRunEnded(m) {
+  if (!m || m.unclean !== true || !bannerBox) return;
+  const at = m.crash && X.stampMs(m.crash.at);
+  if (!crashNote) crashNote = h('div', { cls: 'saa-banner', 'data-sev': 'warning', role: 'status', translate: 'no' });
+  crashNote.replaceChildren(icon('alert'), h('span', null, say('The program ended unexpectedly last time{0}. If it happens again, pack a problem report and pass it on.', fin(at) ? ' (' + X.clockText(at, Date.now()) + ')' : '')),
+    h('span', { cls: 'saa-banner-acts' }, dataButton(say('Pack a problem report'), () => { tellHost({ cmd: 'packReport' }); }, 'sm primary')),
+    h('button', { cls: 'saa-banner-x', type: 'button', title: say('Close this message'), 'aria-label': say('Close this message'), onclick: () => { crashNote.remove(); } }, icon('close')));
+  if (!crashNote.isConnected) bannerBox.prepend(crashNote);
+}
+function reportPacked(m) {
+  if (m && m.ok) { if (crashNote) crashNote.remove(); note(say('The problem report was saved on the Desktop: {0}', String(m.name || m.path || '')), { sticky: true }); }
+  else failNote(say('The problem report could not be made: {0}', String((m && (inChinese() ? m.errorZh || m.error : m.error || m.errorZh)) || '')));
 }
 
 /* ---------- the program's window: a .pkd file opened with a double click comes as a message { cmd: 'openRun', name, run, path, analysis } ---------- */
@@ -3151,6 +3268,8 @@ function windowMessage(e) {
   if (msg.cmd === 'folderPicked') { const take = picks[msg.purpose]; if (take && typeof msg.path === 'string' && msg.path) take(msg.path); return; }
   if (msg.cmd === 'serviceRestarted') { serviceRestarted(msg); return; }
   if (msg.cmd === 'askClose') { askClose(msg); return; }
+  if (msg.cmd === 'lastRunEnded') { lastRunEnded(msg); return; }
+  if (msg.cmd === 'reportPacked') { reportPacked(msg); return; }
   // the tray's "Settings", "About", "Check for updates": a part of the shell to show
   if (msg.cmd === 'showView') { if (running) showView(msg.view); else waitingView = msg.view; return; }
   if (msg.cmd !== 'openRun') return;
