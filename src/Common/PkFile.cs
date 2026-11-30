@@ -103,7 +103,7 @@ namespace SAAControl
         /// experiment). Throws when the file is no zip or cannot be read.</summary>
         public static string ProjectText(string path)
         {
-            using (var stream = new FileStream(path, FileMode.Open, FileAccess.Read, FileShare.ReadWrite | FileShare.Delete, 1 << 16))
+            using (var stream = new FileStream(LongPath.Extended(path), FileMode.Open, FileAccess.Read, FileShare.ReadWrite | FileShare.Delete, 1 << 16))
             using (var zip = new ZipArchive(stream, ZipArchiveMode.Read, false))
             {
                 ZipArchiveEntry entry = zip.GetEntry(ProjectEntry);
@@ -127,7 +127,7 @@ namespace SAAControl
         {
             try
             {
-                using (var stream = new FileStream(path, FileMode.Open, FileAccess.Read, FileShare.ReadWrite | FileShare.Delete, 1 << 16))
+                using (var stream = new FileStream(LongPath.Extended(path), FileMode.Open, FileAccess.Read, FileShare.ReadWrite | FileShare.Delete, 1 << 16))
                 using (var zip = new ZipArchive(stream, ZipArchiveMode.Read, false))
                     return zip.GetEntry(RunEntry) != null;
             }
@@ -213,7 +213,7 @@ namespace SAAControl
         /// NewerFormatException (a newer format), FormatException (JSON), or the file's IOException.</summary>
         public static Contents ReadFile(string path, bool withRun, bool withAnalysis = false, bool all = false)
         {
-            using (var stream = new FileStream(path, FileMode.Open, FileAccess.Read, FileShare.ReadWrite | FileShare.Delete, 1 << 16))
+            using (var stream = new FileStream(LongPath.Extended(path), FileMode.Open, FileAccess.Read, FileShare.ReadWrite | FileShare.Delete, 1 << 16))
                 return Read(stream, withRun, withAnalysis, all);
         }
 

@@ -100,8 +100,8 @@ namespace SAAControl
                     }
                     else
                     {
-                        string full = Path.GetFullPath(name);
-                        if (File.Exists(full)) found.Add(full);
+                        string full = name.Length >= LongPath.From ? name : Path.GetFullPath(name);
+                        if (File.Exists(LongPath.Extended(full))) found.Add(full);
                     }
                 }
                 catch (Exception) { }
@@ -120,7 +120,7 @@ namespace SAAControl
         {
             if (!file.EndsWith(PkFile.Extension, StringComparison.OrdinalIgnoreCase))
                 throw new InvalidOperationException("not an experiment file (.pkd)");
-            if (PkFile.IsProject(file))
+            if (PkFile.IsProject(LongPath.Extended(file)))
                 throw new InvalidOperationException("a project file is analysed by the page: open it in the window and export it there");
             PkFile.Contents read;
             try { read = PkFile.ReadFile(file, true, true); }
@@ -132,7 +132,7 @@ namespace SAAControl
             string stem = Path.GetFileNameWithoutExtension(file);
             string target = Path.Combine(folder, stem + XlsxFile.Extension);
             if (!overwrite)
-                for (int n = 2; File.Exists(target) && n < 1000; n++) target = Path.Combine(folder, stem + " (" + n + ")" + XlsxFile.Extension);
+                for (int n = 2; File.Exists(LongPath.Extended(target)) && n < 1000; n++) target = Path.Combine(folder, stem + " (" + n + ")" + XlsxFile.Extension);
             SafeFile.Write(target, bytes, XlsxFile.Validate, keepBackup: false);
             return target;
         }

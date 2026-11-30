@@ -201,6 +201,22 @@ namespace SAAControl
 
     public static class Diagnostics
     {
+        /// <summary>The longest data folder path that still leaves room for the experiment files' names (Excel opens no
+        /// workbook whose path is longer than 218 characters: Naming shortens the names, but only so far).</summary>
+        public const int LongestDataPath = 150;
+
+        /// <summary>The check of the PC "data-path": the data folder's own path is short enough.</summary>
+        public static Dictionary<string, object> DataPathCheck(string root)
+        {
+            int length = (root ?? "").Length;
+            bool ok = length <= LongestDataPath;
+            return Health.Check("data-path", ok,
+                ok ? "The data folder's path is short enough (" + length + " characters)."
+                   : "The data folder's path is long (" + length + " characters): the experiment files' names are shortened and Excel may not open their workbooks. Move the data folder to a shorter path (Settings > Data).",
+                ok ? "\u6570\u636e\u6587\u4ef6\u5939\u7684\u8def\u5f84\u957f\u5ea6\u5408\u9002\uff08" + length + " \u4e2a\u5b57\u7b26\uff09\u3002"
+                   : "\u6570\u636e\u6587\u4ef6\u5939\u7684\u8def\u5f84\u592a\u957f\uff08" + length + " \u4e2a\u5b57\u7b26\uff09\uff1a\u5b9e\u9a8c\u6587\u4ef6\u540d\u4f1a\u88ab\u622a\u77ed\uff0cExcel \u53ef\u80fd\u6253\u4e0d\u5f00\u5b83\u4eec\u7684\u8868\u683c\u3002\u8bf7\u628a\u6570\u636e\u6587\u4ef6\u5939\u642c\u5230\u8def\u5f84\u77ed\u4e00\u70b9\u7684\u5730\u65b9\uff08\u8bbe\u7f6e \u2192 \u6570\u636e\uff09\u3002");
+        }
+
         public static Dictionary<string, object> Build(Experiments experiments, List<string> measuring)
         {
             Dictionary<string, object> health = null;

@@ -18,6 +18,46 @@ using System.Threading;
 
 namespace SAAControl
 {
+    /// <summary>Paths longer than Windows' old limit (260 characters): Windows takes them in the extended form
+    /// "\\?\C:\..." ("\\?\UNC\server\share\..." for a network path) whatever its long-path setting says.</summary>
+    public static class LongPath
+    {
+        /// <summary>The length from which a path is given in the extended form (a folder's limit is 248).</summary>
+        public const int From = 240;
+
+        /// <summary>The path in the extended form when it is that long and full; else as it is.</summary>
+        public static string Extended(string path)
+        {
+            if (string.IsNullOrEmpty(path) || path.Length < From || path.StartsWith(@"\\?\", StringComparison.Ordinal)) return path;
+            string p = path.Replace('/', '\\');
+            if (p.Length >= 3 && char.IsLetter(p[0]) && p[1] == ':' && p[2] == '\\') return @"\\?\" + Clean(p);
+            if (p.StartsWith(@"\\", StringComparison.Ordinal) && !p.StartsWith(@"\\.\", StringComparison.Ordinal)) return @"\\?\UNC\" + Clean(p.Substring(2));
+            return path;
+        }
+
+        /// <summary>The path as people read it (the extended form's prefix taken off).</summary>
+        public static string Plain(string path)
+        {
+            if (path == null) return null;
+            if (path.StartsWith(@"\\?\UNC\", StringComparison.Ordinal)) return @"\\" + path.Substring(8);
+            if (path.StartsWith(@"\\?\", StringComparison.Ordinal)) return path.Substring(4);
+            return path;
+        }
+
+        // (the extended form is taken as it is: no "." and ".." in it, no doubled backslashes)
+        static string Clean(string p)
+        {
+            var parts = new System.Collections.Generic.List<string>();
+            foreach (string part in p.Split('\\'))
+            {
+                if (part.Length == 0 || part == ".") continue;
+                if (part == ".." ) { if (parts.Count > 1) parts.RemoveAt(parts.Count - 1); continue; }
+                parts.Add(part);
+            }
+            return string.Join("\\", parts);
+        }
+    }
+
     public static class SafeFile
     {
         public const string BackupSuffix = ".bak";
@@ -29,7 +69,8 @@ namespace SAAControl
         /// hideBackup). Throws IOException (or UnauthorizedAccessException) when the file cannot be written.</summary>
         public static void Write(string path, byte[] bytes, Action<byte[]> validate, bool keepBackup = true, bool hideBackup = false)
         {
-            string full = Path.GetFullPath(path);
+            // (a path longer than 260 characters in the extended form: everything below follows from it)
+            string full = LongPath.Extended(path.StartsWith(@"\\?\", StringComparison.Ordinal) || path.Length >= LongPath.From ? path : Path.GetFullPath(path));
             string dir = Path.GetDirectoryName(full);
             Directory.CreateDirectory(dir);                    // (re-created when someone removed it)
             string temp = TempName(dir);
@@ -71,7 +112,7 @@ namespace SAAControl
         /// <summary>The whole file, opened so that nobody is kept from replacing or deleting it meanwhile.</summary>
         public static byte[] ReadAll(string path)
         {
-            using (var stream = new FileStream(path, FileMode.Open, FileAccess.Read, FileShare.ReadWrite | FileShare.Delete, 1 << 16))
+            using (var stream = new FileStream(LongPath.Extended(path), FileMode.Open, FileAccess.Read, FileShare.ReadWrite | FileShare.Delete, 1 << 16))
             using (var memory = new MemoryStream())
             {
                 stream.CopyTo(memory);

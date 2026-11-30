@@ -536,6 +536,7 @@ namespace SAAControl
             var backup = new BackupRunner(layout, experiments.Settings, appName);
             backup.Start();
             lock (Health.Checks) if (!backupCheck) { backupCheck = true; Health.Checks.Add(() => BackupRunner.Current?.Checks() ?? Enumerable.Empty<Dictionary<string, object>>()); }
+            lock (Health.Checks) if (!pathCheck) { pathCheck = true; string root = layout.Root; Health.Checks.Add(() => new[] { Diagnostics.DataPathCheck(root) }); }
 
             try
             {
@@ -562,7 +563,7 @@ namespace SAAControl
             return 0;
         }
 
-        static bool backupCheck;
+        static bool backupCheck, pathCheck;
 
         /// <summary>The log the service writes to while it waits for another instance of the program: a file of its own
         /// beside the program's log. The program's log may be that instance's (when it records into the same data
