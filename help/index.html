@@ -232,6 +232,16 @@ footer { max-width: 1200px; margin: 0 auto; padding: 0 20px 36px; color: var(--m
 <a href="#zh-update">10. 更新</a>
 <a href="#zh-uninstall">11. 卸载</a>
 <a href="#zh-faq">12. 常见问题</a>
+<div class="grp">分析页面</div>
+<a href="#zh-analysis">分析页面一览</a>
+<a href="#zh-analysis-import">1. 导入数据和数据集</a>
+<a href="#zh-analysis-plate">2. 孔板和选孔</a>
+<a href="#zh-analysis-groups">3. 分组和分组层</a>
+<a href="#zh-analysis-curves">4. 动力学曲线</a>
+<a href="#zh-analysis-results">5. 分析结果</a>
+<a href="#zh-analysis-settings">6. 分析设置</a>
+<a href="#zh-analysis-export">7. 导出、报告和打印</a>
+<a href="#zh-analysis-save">8. 保存和项目文件</a>
 <div class="grp">IT 指南</div>
 <a href="#zh-it-req">1. 系统要求</a>
 <a href="#zh-it-install">2. 安装和静默安装</a>
@@ -246,6 +256,11 @@ footer { max-width: 1200px; margin: 0 auto; padding: 0 20px 36px; color: var(--m
 <a href="#zh-it-logs">11. 日志和隐私</a>
 <a href="#zh-it-former">12. 从 SAAControl 升级</a>
 <a href="#zh-it-cmd">13. 程序的命令行</a>
+<div class="grp">参考</div>
+<a href="#zh-shortcuts">快捷键一览</a>
+<a href="#zh-formats">文件格式</a>
+<a href="#zh-privacy">隐私</a>
+<a href="#zh-about">关于和版本</a>
 <div class="grp">其他</div>
 <a href="#zh-legal">许可与声明</a>
 </details>
@@ -263,7 +278,7 @@ footer { max-width: 1200px; margin: 0 auto; padding: 0 20px 36px; color: var(--m
 <li><b>安装。</b>以管理员身份运行 <code>PlateKineticsLive-Setup.exe</code>（读板仪）、<code>PlateKineticsLive-Archimed-Setup.exe</code>（Archimed PCR）或 <code>PlateKineticsLive-CFX-Setup.exe</code>（Bio-Rad CFX），按默认设置安装。装好后，后台服务立刻开始记录；以后开机自动启动，不需要有人登录，也不需要开着窗口。</li>
 <li><b>照常测量。</b>在 Omega 或 Archimed Analyzer 里开始实验。实验名取自 Omega 里填的 ID1（没填就用方案名），或 Archimed 的实验文件名。也可以事先在“设置 → 下一个实验”里给仪器定好名字和孔板布局。</li>
 <li><b>看实时曲线。</b>从开始菜单打开 Plate Kinetics Live。每台仪器一张卡片，显示第几轮和预计结束时间。测满 2 轮后，点“在分析里打开”看曲线；曲线随新数据自动更新。</li>
-<li><b>标注样本。</b>在分析页面里填样本名、分组和备注，调整阈值等分析设置。改动约 3 秒后自动存进这个实验，旁边显示“已保存 14:32”。按 <kbd>Ctrl</kbd>+<kbd>S</kbd> 立即保存，并更新 Excel 文件。</li>
+<li><b>标注样品。</b>在分析页面里填样品名称、分组和备注，调整阈值等分析设置。改动约 3 秒后自动存进这个实验，旁边显示“已保存 14:32”。按 <kbd>Ctrl</kbd>+<kbd>S</kbd> 立即保存，并更新 Excel 文件。</li>
 <li><b>找到文件。</b>点“打开数据文件夹”。每个实验在 <code>Experiments\年-月\</code> 里有两个文件：<code>.pkd</code>（完整的实验记录，双击就能打开）和同名的 <code>.xlsx</code>（“Full record”和“Basic data”两张表）。</li>
 <li><b>留意通知。</b>实验完成、提前停止、中断、很久没有新数据或没能保存时，屏幕右下角弹出 Windows 通知。窗口顶部的横幅说明出了什么问题、该怎么办。</li>
 </ol>
@@ -327,21 +342,24 @@ footer { max-width: 1200px; margin: 0 auto; padding: 0 20px 36px; color: var(--m
 <tr><td>提前停止</td><td>stopped early</td><td class="wrap-ok">在仪器软件里被停止，没有测满计划的轮数</td></tr>
 <tr><td>中断</td><td>interrupted</td><td class="wrap-ok">因电脑或软件出事而意外结束（写明原因）</td></tr>
 <tr><td>没看到结束</td><td>end not seen</td><td class="wrap-ok">程序没能确定实验是怎么结束的</td></tr>
-<tr><td>操作者</td><td>operator</td><td class="wrap-ok">做这个实验的人</td></tr>
-<tr><td>标注</td><td>annotation</td><td class="wrap-ok">样本名、分组、备注和分析设置</td></tr>
+<tr><td>操作人</td><td>operator</td><td class="wrap-ok">做这个实验的人</td></tr>
+<tr><td>标注</td><td>annotation</td><td class="wrap-ok">样品名称、分组、备注和分析设置</td></tr>
 </table></div>
 
 <h2 id="zh-live">2. 实时查看</h2>
+<h3 id="zh-view-overview">总览</h3>
+<p>窗口左边的“总览”把这台电脑上所有仪器的卡片放在一页：哪台在测、测到第几轮、什么时候结束、有没有问题，一眼看全。点一张卡片打开那台仪器；顶部的横幅说明现在有什么问题、该怎么办（第 9 节）。托盘图标的小点和总览说的是同一件事：绿 = 有仪器在测，琥珀 = 有警告，红 = 出错或后台服务没有回应。</p>
+<h3>每台仪器</h3>
 <p>每台仪器有一张卡片，显示：</p>
 <ul>
 <li>状态：空闲、测量中、已结束、提前结束或无法读取；</li>
-<li>实验名、方案、开始时间、操作者、第几轮（例如“第 12 / 300 轮”）、预计结束时间、温度和最新数据的时间；</li>
+<li>实验名、方案、开始时间、操作人、第几轮（例如“第 12 / 300 轮”）、预计结束时间、温度和最新数据的时间；</li>
 <li>实验意外结束时的时间和原因，例如“提前结束：03:10 电脑因 Windows 更新重启”（见第 3 节）。</li>
 </ul>
 <p>卡片上出现“已经 … 没有新数据了，请看一下仪器和 Omega 软件”时，是仪器软件很久没有写下新读数：请看一下仪器和仪器软件是否暂停、报错或在等人操作。</p>
 <p>点“在分析里打开”，这次实验的曲线就在分析页面里打开，并随新数据自动更新；关掉“自动载入曲线”后不再自动更新。测满 2 轮后才能显示曲线；曲线只支持 96 孔和 384 孔板。拖动卡片上的圆点可以回看这次实验较早的时候，拖到最右边就回到实时。</p>
 <p>结束超过 7 天的实验会从数据列表里收起；要看时在“实验”里打开。</p>
-<p><b>操作者</b>默认是实验开始时登录这台电脑的 Windows 用户。可以在“设置”里定一个默认操作者，也可以在每个实验的标注里修改。</p>
+<p><b>操作人</b>默认是实验开始时登录这台电脑的 Windows 用户。可以在“设置”里定一个默认操作人，也可以在每个实验的标注里修改。</p>
 
 <h2 id="zh-files">3. 实验和实验文件</h2>
 <h3>什么时候写文件</h3>
@@ -360,7 +378,7 @@ Experiments\2026-11\2026-11-20 14-05-32 Plate 7 - FLUOstar Omega 415-0123.xlsx</
 <div class="tw"><table>
 <tr><th>文件</th><th>内容</th></tr>
 <tr><td>README.txt</td><td class="wrap-ok">一页中英文说明</td></tr>
-<tr><td>info.json</td><td class="wrap-ok">基本信息：实验编号（每个实验唯一，改名也不变）、实验名、仪器型号、序列号、仪器软件和版本、开始和结束时间（带时区，例如 <code>2026-11-20T14:05:32+08:00</code>）、状态、完成和计划的轮数、中断原因、操作者、原始数据的 SHA-256 校验值、封存时间</td></tr>
+<tr><td>info.json</td><td class="wrap-ok">基本信息：实验编号（每个实验唯一，改名也不变）、实验名、仪器型号、序列号、仪器软件和版本、开始和结束时间（带时区，例如 <code>2026-11-20T14:05:32+08:00</code>）、状态、完成和计划的轮数、中断原因、操作人、原始数据的 SHA-256 校验值、封存时间</td></tr>
 <tr><td>run.json</td><td class="wrap-ok">原始数据：每一轮每个孔的读数、时间、温度、方案设置和事件</td></tr>
 <tr><td>analysis.json</td><td class="wrap-ok">保存的标注和分析结果（没保存过就没有这个文件）</td></tr>
 </table></div>
@@ -369,7 +387,7 @@ Experiments\2026-11\2026-11-20 14-05-32 Plate 7 - FLUOstar Omega 415-0123.xlsx</
 <h3>Excel 文件</h3>
 <p>和 .pkd 同名的 .xlsx 有三张表：</p>
 <ul>
-<li><b>Full record</b>（完整记录）：实验的全部信息——实验名和编号、仪器、软件、方案、起止时间和时区、状态、中断原因、轮数、目标温度、每个通道的滤光片和增益、操作者、原始数据的校验值；样本（孔号、内容、保存的样本名和分组）；每个通道一张数据表（轮次、时间 (s)、温度 (°C)、每孔一列，孔号下面一行是样本名）；保存的分析结果；事件。</li>
+<li><b>Full record</b>（完整记录）：实验的全部信息——实验名和编号、仪器、软件、方案、起止时间和时区、状态、中断原因、轮数、目标温度、每个通道的滤光片和增益、操作人、原始数据的校验值；样品（孔号、内容、保存的样品名称和分组）；每个通道一张数据表（轮次、时间 (s)、温度 (°C)、每孔一列，孔号下面一行是样品名称）；保存的分析结果；事件。</li>
 <li><b>Basic data</b>（基本数据）：只有数字——轮次、时间 (s)、温度 (°C)、每孔一列，每个通道一块。Excel、WPS、Prism 等都可以直接用。</li>
 <li><b>Protocol</b>（方案）：方案详情（见下），英文名称、中文名称、数值各占一列；读板仪的实验另有“Omega 原始值”：Omega 保存的每一项设置原样列出（不含 Omega 的用户账号）。</li>
 </ul>
@@ -407,8 +425,8 @@ Experiments\2026-11\2026-11-20 14-05-32 Plate 7 - FLUOstar Omega 415-0123.xlsx</
 <tr><td>原因不明</td><td class="wrap-ok">没找到线索</td></tr>
 </table></div>
 
-<h3>“实验”列表</h3>
-<p>“实验”里列出数据文件夹中的所有实验。可以按名字、样本名、仪器、日期搜索，按仪器、日期和状态筛选。对每个实验可以：</p>
+<h3 id="zh-view-experiments">“实验”列表</h3>
+<p>“实验”里列出数据文件夹中的所有实验。可以按名字、样品名称、仪器、日期搜索，按仪器、日期和状态筛选。对每个实验可以：</p>
 <ul>
 <li><b>打开</b>：在分析页面里打开，连同保存的标注；</li>
 <li><b>在文件夹中显示</b>；</li>
@@ -474,15 +492,25 @@ Experiments\2026-11\2026-11-20 14-05-32 Plate 7 - FLUOstar Omega 415-0123.xlsx</
 <h3>断电和坏文件</h3>
 <p>程序写文件时先写一个临时文件，确认写到磁盘上并读回核对后才替换原文件，同时留着上一版（.bak），所以断电不会留下写了一半的记录。启动时如果发现坏文件，程序把它挪到 <code>System\recovery\日期-时间\</code>（程序从不删除那里的文件），然后从 .bak 恢复；没有 .bak 就从仪器软件的文件重建。做了什么，窗口顶部的蓝色提示会说明。</p>
 <h3>磁盘空间</h3>
-<p>数据文件夹所在磁盘的剩余空间少于 5 GB 时出现警告，少于 1 GB 时出现错误。请尽快腾出空间，否则新数据可能无法保存。</p>
+<p>数据文件夹所在磁盘的剩余空间少于 5 GB 时出现警告，少于 1 GB 时出现错误。请尽快腾出空间，否则新数据可能无法保存。少于 1 GB 时程序只写记录和 .pkd，暂时不写 Excel，把空间留给实验。两个界限可以在“设置 → 数据和备份”里改。</p>
+<h3 id="zh-migrate">把数据文件夹搬到别处</h3>
+<p>数据文件夹默认在程序旁边。要搬到另一块更大的盘时，在“设置 → 数据和备份”里点“搬到别处…”：</p>
+<ol>
+<li>选新位置。程序先检查：那里能不能写、空间够不够、是不是空文件夹；有问题就说清楚，什么都不动。</li>
+<li>没有仪器在测量时才开始搬（有实验在测时会说明，等测完再搬）。</li>
+<li>程序复制每一个文件，再逐个核对；核对全部通过后才换到新位置，记录接着在新位置进行。</li>
+<li><b>旧文件夹一点不动</b>，留作备份。确认新位置一切正常后，点“新位置没问题”，再自己删掉旧文件夹。</li>
+<li>中途取消或出错：换回原来的位置，新位置里复制了一半的文件删掉，不留半成品。</li>
+</ol>
+<p>IT 人员也可以连程序一起搬：见 IT 指南第 10 节。</p>
 
 <h2 id="zh-annotations">5. 标注和自动保存</h2>
-<p>你在分析页面里给一个实验做的标注——样本名、分组、备注、操作者，以及分析设置（阈值、截断值等）——保存在这个实验里（.pkd 里的 analysis.json），System 里另存一份用来恢复。原始读数永远不会被改动。</p>
+<p>你在分析页面里给一个实验做的标注——样品名称、分组、备注、操作人，以及分析设置（阈值、截断值等）——保存在这个实验里（.pkd 里的 analysis.json），System 里另存一份用来恢复。原始读数永远不会被改动。</p>
 <h3>自动保存</h3>
 <ul>
 <li>最后一次改动约 3 秒后自动保存，窗口里显示“已保存 14:32”。</li>
 <li>按 <kbd>Ctrl</kbd>+<kbd>S</kbd>（或点“保存”）立即保存。</li>
-<li>打开一个实验时，它保存的标注自动载入。读板仪的实验还没保存过标注时，样本名先用 Omega 里输入的样本信息（如果有）。</li>
+<li>打开一个实验时，它保存的标注自动载入。读板仪的实验还没保存过标注时，样品名称先用 Omega 里输入的样品信息（如果有）。</li>
 </ul>
 <h3>Excel 什么时候更新</h3>
 <p>自动保存只写 .pkd，不会每次都重写 Excel。Excel 在这些时候更新：按 <kbd>Ctrl</kbd>+<kbd>S</kbd> 时；离开或关闭这个实验时；有改动时最多每 10 分钟一次。</p>
@@ -506,50 +534,81 @@ Experiments\2026-11\2026-11-20 14-05-32 Plate 7 - FLUOstar Omega 415-0123.xlsx</
 <p>从别处打开的 .pkd（不在 Experiments 里），标注由窗口直接存进那个文件。</p>
 
 <h2 id="zh-layouts">6. 孔板布局</h2>
-<p>测量之前可以先准备好孔板布局：每个孔的样本名和分组。</p>
+<p>测量之前可以先准备好孔板布局：每个孔的样品名称和分组。</p>
 <ul>
-<li>在“孔板布局”里新建、修改、删除布局；在孔板图上填样本名和分组（96 孔：8 行 × 12 列；384 孔：16 行 × 24 列）。</li>
-<li><b>从 Excel 导入</b>：表格里有一块孔板网格——行用字母（A–H 或 A–P），列用数字（1–12 或 1–24），格子里是样本名。导入后核对一下再保存。</li>
-<li><b>用于下一个实验</b>：在“设置 → 下一个实验”里给某台仪器选好名字和布局。这台仪器的下一个实验就用这个名字，样本名和分组按布局填好。用过一次就清除。</li>
+<li>在“孔板布局”里新建、修改、删除布局；在孔板图上填样品名称和分组（96 孔：8 行 × 12 列；384 孔：16 行 × 24 列）。</li>
+<li><b>从 Excel 导入</b>：表格里有一块孔板网格——行用字母（A–H 或 A–P），列用数字（1–12 或 1–24），格子里是样品名称。导入后核对一下再保存。</li>
+<li><b>用于下一个实验</b>：在“设置 → 下一个实验”里给某台仪器选好名字和布局。这台仪器的下一个实验就用这个名字，样品名称和分组按布局填好。用过一次就清除。</li>
 <li><b>保存了没有</b>：布局卡片上会写“已保存到布局 ✓”或“有改动还没保存到布局”，没保存时“保存排版”按钮会高亮。</li>
 <li><b>拷到别的电脑</b>：分析页面“布局 ▾”里的“把全部布局导出成文件…”和“从文件导入布局…”。导入时如果有同名的布局，可以选替换或者都留着。</li>
 </ul>
 
 <h2 id="zh-notify">7. 通知</h2>
-<p>出现下面这些事时，程序会通知你：</p>
+<p>出现下面这些事时，程序会通知你。每一类都可以在“设置 → 通知”里分别选：<b>窗口里提示</b>、<b>Windows 通知</b>、<b>提示音</b>。</p>
 <div class="tw"><table>
-<tr><th>通知</th><th>什么时候</th></tr>
-<tr><td>已完成</td><td class="wrap-ok">实验测完了所有轮</td></tr>
-<tr><td>提前停止</td><td class="wrap-ok">实验在仪器软件里被停止</td></tr>
-<tr><td>中断</td><td class="wrap-ok">实验意外结束（写明原因）</td></tr>
-<tr><td>长时间没有新数据</td><td class="wrap-ok">测量中的实验很久没有新读数</td></tr>
-<tr><td>没能保存</td><td class="wrap-ok">程序没能把数据写到磁盘上</td></tr>
+<tr><th>类别</th><th>什么时候</th><th>默认</th></tr>
+<tr><td>实验开始</td><td class="wrap-ok">一台仪器开始了新的实验</td><td class="wrap-ok">只在窗口里</td></tr>
+<tr><td>实验完成</td><td class="wrap-ok">实验测完了所有轮</td><td class="wrap-ok">窗口 + Windows 通知 + 提示音</td></tr>
+<tr><td>出错</td><td class="wrap-ok">提前停止、中断（写明原因）、长时间没有新数据、没能保存、自动备份失败、后台服务没有回应</td><td class="wrap-ok">窗口 + Windows 通知 + 提示音</td></tr>
+<tr><td>仪器软件关闭或没有响应</td><td class="wrap-ok">Omega、Archimed Analyzer 或 CFX Manager 不在了或不回应</td><td class="wrap-ok">窗口 + Windows 通知 + 提示音</td></tr>
+<tr><td>磁盘空间不多</td><td class="wrap-ok">数据文件夹或仪器软件所在的盘快满了</td><td class="wrap-ok">窗口 + Windows 通知</td></tr>
+<tr><td>有新版本</td><td class="wrap-ok">检查更新发现了新版本</td><td class="wrap-ok">只在窗口里</td></tr>
 </table></div>
 <ul>
-<li><b>安装版</b>：每个登录的用户在屏幕右下角有一个托盘图标，用 Windows 通知报告这些事，可以带提示音；点通知打开窗口。登录时，补报最近 12 小时里还没报过的事。后台服务 3 分钟没有回应时，托盘也会提醒（这时可能没有在记录）。</li>
-<li>窗口开着时，页面里也显示这些通知（安装版在页面里不再响铃，托盘已经响过）。</li>
+<li><b>安装版</b>：每个登录的用户在屏幕右下角有一个托盘图标，它发 Windows 通知、放提示音；点通知直接打开那个实验或那台仪器。登录时，补报最近 12 小时里还没报过的事。后台服务 3 分钟没有回应时，托盘也会提醒（这时可能没有在记录）。</li>
+<li><b>窗口里</b>：右上角的铃铛记着最近的通知（有几条没看过就显示几），点一条跳到那个实验或仪器。同一件事 10 分钟内不重复弹出。</li>
 <li><b>便携版</b>：只在窗口里通知，可以带提示音。</li>
+<li><b>勿扰时段</b>（例如夜里 22:00 到第二天 7:00）：这段时间里只记下，不弹 Windows 通知、不响；“出错也通知”打开时，出错类照样通知。Windows 自己的“勿扰”或“专注”打开时，通知可能不弹出，但仍在 Windows 的通知中心里。</li>
 </ul>
-<p>托盘菜单有：打开窗口、打开数据文件夹、退出。“退出”只关掉托盘图标，不影响记录；下次登录时它会自动出现。</p>
-<p>在“设置”里选择通知哪些事、是否响铃。Windows 的“勿扰”或“专注”打开时，通知可能不弹出，但仍在通知中心里。</p>
+<p>托盘菜单有：打开窗口；每台仪器一行状态；打开数据文件夹；设置；查看日志；检查更新；关于；“关掉这个图标（后台服务照常记录）”。关掉图标只关托盘，记录不受影响，下次登录时它会自动出现。</p>
 
 <h2 id="zh-settings">8. 设置</h2>
-<p>设置对这台电脑的所有用户都有效。</p>
-<div class="tw"><table>
-<tr><th>设置</th><th>说明</th></tr>
-<tr><td>仪器名称</td><td class="wrap-ok">每台仪器在屏幕上显示的名字。只用于显示，不会写进文件名。</td></tr>
-<tr><td>通知</td><td class="wrap-ok">通知哪些事，是否响铃。</td></tr>
-<tr><td>保持唤醒</td><td class="wrap-ok">有实验在测量时不让电脑睡眠（默认打开）。没有实验测量时，电脑照常按电源设置睡眠；程序不改电源计划。</td></tr>
-<tr><td>下一个实验</td><td class="wrap-ok">每台仪器下一个实验用的名字和孔板布局（见第 6 节）。</td></tr>
-<tr><td>默认操作者</td><td class="wrap-ok">新实验的操作者；不填就是登录电脑的 Windows 用户。</td></tr>
-<tr><td>数据文件夹</td><td class="wrap-ok">位置和剩余空间。</td></tr>
-<tr><td>电脑检查</td><td class="wrap-ok">插电时电脑会不会自动睡眠、有没有等着重启的 Windows 更新、磁盘空间够不够。</td></tr>
-<tr><td>版本</td><td class="wrap-ok">程序和分析页面的版本。</td></tr>
-<tr><td>自动备份</td><td class="wrap-ok">把实验文件复制到另一块硬盘、U 盘或网络文件夹（默认关闭），见第 4 节“自动备份”。</td></tr>
-<tr><td>支持文件</td><td class="wrap-ok">生成一个 zip（日志、版本、设置、程序当前状态和电脑检查结果），发给帮你解决问题的人。只有勾选时才包含实验文件；不勾选时，实验名、操作人、用户名和仪器序列号都换成了记号。</td></tr>
-</table></div>
-<p>设置页顶上可以<b>搜索</b>（中文、英文都行）。和默认值不同的设置旁边有一个圆点和“恢复默认”按钮；“全部恢复默认…”先列出会变的项再问。<b>导出设置…</b>把设置存成一个 .pkset 文件（不含路径和“下一个实验”），在另一台电脑上<b>导入设置…</b>时列出会改的项，勾选的才采用。改完都要点“保存设置”才生效。</p>
-<p>“关于”里有版本号、更新记录（每个版本改了什么、日期）、许可、科研用途声明和第三方组件说明；“帮助”（或分析页面里的 <kbd>F1</kbd>）打开这份说明书，<kbd>Ctrl</kbd>+<kbd>,</kbd> 打开设置。</p>
+<p>点窗口左边的“设置”（或按 <kbd>Ctrl</kbd>+<kbd>,</kbd>）打开设置。网站、桌面分析程序和 Live 用同一个设置页：左边是分类，右边是这一类的设置；网站和桌面分析程序只有和分析页面有关的分类，Live 另外有记录仪器的分类。</p>
+<ul>
+<li><b>搜索</b>：顶上的搜索框按名称和说明找，中文、英文都行（例如“自动保存”或“autosave”）。</li>
+<li>每一项都有一句说明。和默认值不同的项名字旁边有一个<b>圆点</b>和“<b>恢复默认</b>”按钮。</li>
+<li>每一项旁边的小字说明它存在哪里：<b>这台电脑</b>（对这台电脑的所有用户有效）、<b>这个用户</b>、<b>这个浏览器</b>，或<b>这个项目</b>（跟着项目文件走）。</li>
+<li>标着“<b>重启后生效</b>”的项，改了以后顶上出现“重启”按钮。</li>
+<li>底部：<b>导出设置…</b>把设置存成一个 .pkset 文件（不含路径、仪器名称和“下一个实验”的计划）；在另一台电脑上<b>导入设置…</b>先列出会变的项，勾选的才采用；<b>全部恢复默认…</b>先列出会变的项再问。</li>
+<li>大多数设置改了马上生效；“仪器”和“下一个实验”要点“保存设置”，保存后从下一个实验开始用，不影响正在测的实验。</li>
+</ul>
+<h3 id="zh-settings-general">常规</h3>
+<p>语言（跟随系统 / 中文 / English）；打开时先看什么（总览，或上次看的地方）。</p>
+<h3 id="zh-settings-window">窗口（Live）</h3>
+<p>点窗口的 × 时：每次问 / 关到托盘 / 关掉窗口。<b>不管选哪个，后台服务都照常记录</b>；第一次会问，并可以勾“记住我的选择”。还有登录 Windows 时是否自动打开窗口。</p>
+<h3 id="zh-settings-appearance">外观</h3>
+<p>主题（跟随系统 / 浅色 / 深色）、缩放（80%–200%）、紧凑 / 标准 / 宽松、强调色、减少动画、高对比度。</p>
+<h3 id="zh-settings-instruments">仪器（Live）</h3>
+<p>每台仪器在屏幕上的名字（只用于显示，不写进文件名）、是否记录这台仪器、多久读一次仪器软件的文件；保持唤醒（有实验在测时不让电脑睡眠，默认打开；程序不改电源计划）；默认操作人（不填就是登录电脑的 Windows 用户）。关掉一台<b>正在测量</b>的仪器的记录时，程序会先问清楚。</p>
+<h3 id="zh-settings-next">下一个实验（Live）</h3>
+<p>每台仪器下一个实验用的名字和孔板布局（第 6 节），用过一次就清除；“清除全部计划”一次清掉。</p>
+<h3 id="zh-settings-data">数据和备份（Live）</h3>
+<p>数据文件夹的位置和剩余空间、“搬到别处…”（第 4 节）；磁盘空间提醒的两个界限（默认 5 GB 警告、1 GB 错误）；旧实验自动归档（默认关闭：打开后，结束超过一定天数的月份文件夹打包成 zip，核对后再删原件）；<b>自动备份</b>（第 4 节“自动备份”）：备份文件夹、旧版本保留天数、立即备份、从备份恢复。</p>
+<h3 id="zh-settings-notifications">通知（Live）</h3>
+<p>每一类事件分别选窗口里提示 / Windows 通知 / 提示音（第 7 节），提示音的音量，勿扰时段和“出错也通知”。</p>
+<h3 id="zh-settings-files">文件和保存</h3>
+<p>另存为时从哪个文件夹开始、自动保存（开关；关掉时本机存的副本会删除，先问）、最近打开的文件留几个、清除最近打开的文件、打开时数据集用文件名还是文件里的名称。</p>
+<h3 id="zh-settings-display">显示和图表</h3>
+<p>时间单位、小数位数、日期和时间的写法、默认配色、曲线粗细、纵轴线性或对数、跳过空孔、只显示有数据的范围。</p>
+<h3 id="zh-settings-analysis">分析默认值</h3>
+<p>新数据集用的默认算法和参数、阈值、新数据集是否自动分组。已经打开的数据集用它自己的“分析设置”（分析页面第 6 节）。</p>
+<h3 id="zh-settings-export">导出</h3>
+<p>导出的 Excel 包含哪些表、图片格式和分辨率（96–600 dpi）、PDF 纸张大小和方向、字体、文件名的样子（例如“{实验名}_{日期}”）。</p>
+<h3 id="zh-settings-shortcuts">快捷键</h3>
+<p>全部快捷键的一览（参考里的“快捷键一览”），可以改键：按下新的组合键，和已有的冲突时会提示；可以恢复默认。</p>
+<h3 id="zh-settings-privacy">隐私</h3>
+<p>清除最近打开的文件、缓存和自动保存的副本。程序联网的情况见参考里的“隐私”。</p>
+<h3 id="zh-settings-updates">更新</h3>
+<p>自动检查更新（Live 默认关闭，桌面分析程序默认打开）、多久检查一次（每次启动 / 每天 / 每周）、渠道（正式版 / 测试版）、跳过的版本（可以清除）。更新怎么做见第 10 节。</p>
+<h3 id="zh-settings-network">网络</h3>
+<p>代理（跟随系统 / 不用 / 手动填地址和端口）；<b>离线模式</b>：打开后程序不发任何网络请求，连检查更新也不做。</p>
+<h3 id="zh-settings-advanced">高级</h3>
+<p>日志级别（普通 / 详细；详细 24 小时后自动回到普通）、打开日志文件夹、打开设置文件（给熟悉的人直接改）、全部恢复默认。</p>
+<h3 id="zh-settings-service">后台服务（Live）</h3>
+<p>后台服务现在的状态（运行中 / 已停止）、从什么时候开始运行、上次是怎么启动的（正常、出错后自动重启、更新）；“重启服务”需要管理员确认，有仪器在测时会先说明记录会停约 10 秒、不丢数据。</p>
+<h3 id="zh-settings-support">这台电脑的检查和技术支持（Live）</h3>
+<p><b>电脑检查</b>：插电时电脑会不会自动睡眠、有没有等着重启的 Windows 更新、磁盘空间、数据文件夹能不能写、仪器软件的版本、自动备份的情况；点“重新检查”马上查一次。<b>支持文件</b>：生成一个 zip（日志、版本、设置、程序状态和检查结果），发给帮你解决问题的人。只有勾选时才包含实验文件；不勾选时，实验名、操作人、用户名和仪器序列号都换成了记号。见第 9 节“获取帮助”。</p>
+<p>“关于”里有版本号、每个版本改了什么（带日期）、许可、科研用途声明和第三方组件说明（参考里的“关于和版本”）；“帮助”或 <kbd>F1</kbd> 打开这份说明书里当前部分的章节。</p>
 
 <h2 id="zh-problems">9. 问题和处理办法</h2>
 <p>有问题时，窗口顶部出现横幅：<span class="sev err">错误</span> 需要马上处理，<span class="sev wrn">警告</span> 需要留意，<span class="sev inf">提示</span> 看过可以关掉。</p>
@@ -637,6 +696,108 @@ Experiments\2026-11\2026-11-20 14-05-32 Plate 7 - FLUOstar Omega 415-0123.xlsx</
 <dt>可以用于临床诊断或受监管的记录吗？</dt>
 <dd>不可以。本程序仅供科研使用，不是医疗器械软件，也不符合 21 CFR Part 11 等电子记录法规；它不保存修改历史，没有电子签名。需要合规记录时，以仪器软件自己的记录为准。</dd>
 </dl>
+</section>
+
+<!-- ---------------------------------------------------------------- 分析页面 -->
+<section class="part" id="zh-analysis">
+<p class="kicker">分析页面</p>
+<h1>分析页面（Plate Kinetics Analysis）</h1>
+<p class="lead">看曲线、给孔命名和分组、算起峰时间、判阳性、出图和导出，都在分析页面里做。同一个页面用在三个地方，用法完全一样：Live 窗口左边的“分析”、桌面分析程序 Plate Kinetics Analysis、网站 <a href="https://tools.fow.mobi/kinetics/">tools.fow.mobi/kinetics</a>。</p>
+<div class="tw"><table>
+<tr><th>在哪里</th><th>打开什么</th><th>存到哪里</th></tr>
+<tr><td>Live 窗口</td><td class="wrap-ok">这台电脑记录的实验（实时更新），也可以导入别的文件</td><td class="wrap-ok">仪器的实验由程序自动存进它的 .pkd（第 5 节）；导入的表格存成项目文件</td></tr>
+<tr><td>桌面分析程序</td><td class="wrap-ok">.pkd 实验文件、项目文件、各种仪器导出的表格</td><td class="wrap-ok">本机文件，打开的是哪个文件就存回哪个文件</td></tr>
+<tr><td>网站</td><td class="wrap-ok">各种仪器导出的表格、项目文件</td><td class="wrap-ok">浏览器能写本机文件时存回文件，不能时下载一个文件；数据不上传</td></tr>
+</table></div>
+<p>页面从左到右：<b>数据集列表</b>（打开的每组数据一行）→ <b>孔板</b>和<b>分组</b> → <b>动力学曲线</b> → <b>分析结果</b>；<b>分析设置</b>在曲线上方展开。第一次打开时有 4 步<b>入门引导</b>（导入、选孔、看结果、保存），以后在“快捷键与操作说明”里点“再看一遍入门引导”。按 <kbd>F1</kbd> 打开这份说明书里当前部分的章节，<kbd>Ctrl</kbd>+<kbd>K</kbd> 打开命令面板：输入几个字（中文、英文都行）就能找到任何命令。</p>
+
+<h2 id="zh-analysis-import">1. 导入数据和数据集</h2>
+<ul>
+<li><b>导入数据</b>：点“导入数据”，或把文件拖进窗口。能读：QPS、QPSX、PCRD、RUC 仪器原始文件；XLSX、XLSM、XLSB、XLS、ODS；CSV / TXT（逗号、分号、制表符、空格分隔，小数点或小数逗号都行）；也可以直接粘贴一张表。</li>
+<li>表格的样子：孔在列（时间 | A1 | A2 …）、孔在行、每次读数一个 8×12 或 16×24 网格、长表（一行一个读数：孔、时间或循环、数值）都能认。孔可以写成 A1、A01、a1、1A，也可以带通道或名称。</li>
+<li>时间：秒、分、时、天、毫秒（单位写在表头里，例如 <code>Time [s]</code>），<code>h:mm:ss</code>，日期加时间，或“0 h 15 min”这样的文字。只有循环号或读数序号时，要填读数间隔，才能按时间分析。</li>
+<li>一个文件有几个通道时，每个通道是一个数据块：选一个，再点“同时导入其余通道”，每个通道各成一个数据集。</li>
+<li>认不出来时，在导入窗口里展开“手动指定数据区域与列”，自己指定表头、孔位和时间在哪里。导入前一定看一下预览。</li>
+<li><b>数据集</b>：每打开一组数据，左边列表多一行。点一行就切到它，双击改名；前面有“●”的有改动还没存进文件。<kbd>Ctrl</kbd>+<kbd>Tab</kbd> / <kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>Tab</kbd> 切到下一个 / 上一个（桌面版和 Live 里）。</li>
+<li>两段接着测的同一块板可以<b>拼接</b>成一个数据集（数据集菜单里“与另一个数据集拼接”），按实际时间接成一条曲线；按 <kbd>Ctrl</kbd>+<kbd>Z</kbd> 撤销。</li>
+<li><b>关闭</b>数据集只是把它从页面里拿走，不删文件。有没存进文件的改动时先问“保存后关闭 / 不保存，直接关闭 / 取消”。“关闭全部数据集”和“关闭其他数据集”也一样。</li>
+</ul>
+
+<h2 id="zh-analysis-plate">2. 孔板和选孔</h2>
+<ul>
+<li>拖动框选一块孔；按住 <kbd>Ctrl</kbd> 点击加上或去掉一个孔；按住 <kbd>Shift</kbd> 点击从上一次点的孔连选到这里；点行号、列号选整行整列，点左上角全选。</li>
+<li>先点一下孔板，就能用方向键移动，<kbd>Shift</kbd>+方向键扩大选区，空格选中或取消当前孔，<kbd>Esc</kbd> 清除选择。</li>
+<li>选中的孔可以命名（样品名称）、放进分组、改显示颜色、<b>排除</b>（不参加分析，数据还在）、清除名称和分组。</li>
+<li>“跳过空孔”：选一片孔时只取有数据的孔。“只显示有数据的范围”：孔板只画从第一个到最后一个有数据的行和列。</li>
+<li>右键孔板可以加<b>框线</b>：把选中的孔用粗线围起来，选颜色和粗细；可以删除一个或全部框线。</li>
+<li>曲线跟着选中的孔变；什么都没选时显示全部。</li>
+</ul>
+
+<h2 id="zh-analysis-groups">3. 分组和分组层</h2>
+<ul>
+<li><b>新建分组</b>：选中孔，点孔板下方任意一个彩色“+”。也可以按 <kbd>G</kbd>；数字键 <kbd>1</kbd>–<kbd>9</kbd> 把选中的孔放进列表里第 1–9 组，<kbd>0</kbd> 把它们移出分组。</li>
+<li><b>快速分组…</b>：按复孔排布（竖排或横排每 n 孔、整行、整列）一次建好全部分组。<b>按名称分组</b>：样品名称相同的孔归为一组。<b>粘贴布局</b>：从 Excel 复制一张孔板网格（格子里是样品名称）粘贴进来。</li>
+<li>点分组列表里的一组就选中它的孔；按住 <kbd>Ctrl</kbd> 或 <kbd>Shift</kbd> 多选几组。要改一个孔属于哪组，先在原来的组里把它的勾去掉，再放进新组：一次误点不会悄悄把孔挪走。</li>
+<li><b>分组层</b>：同一块板上可以有几套分组，例如一层按样品、一层按浓度。正在编辑的是<b>当前分组层</b>；分组层可以改名、复制、调整顺序、复制到其他数据集、存进布局库、删除。曲线和统计可以按几个分组层的组合来分。</li>
+<li><b>孔板布局</b>：把孔名和全部分组层存进布局库（“布局 ▾ → 存进布局库…”），以后套用到别的数据上；Live 里还可以用于下一个实验（用户手册第 6 节）。布局可以导出成文件、从文件导入；同名时默认“都留着”，不会悄悄替换。</li>
+</ul>
+
+<h2 id="zh-analysis-curves">4. 动力学曲线</h2>
+<ul>
+<li>拖动一个框放大；横着拖只放大时间轴；双击还原缩放。</li>
+<li>点一条曲线或它的名字选中那个孔（分组平均视图里选中整组）；按住 <kbd>Ctrl</kbd> 加选；<kbd>Alt</kbd>+点图例只看这一组。</li>
+<li><b>阈值线</b>（横虚线）：按住它（或纵轴）上下拖，松开就设定阈值，按纵轴的方式换算：信号值 → 固定值，F − F0 → 每孔基线 + 增量，F / F0 → 每孔基线 × 倍数。</li>
+<li><b>截止时间线</b>（竖虚线）：左右拖，拖到最右边 = 不设截止。“回放”让它从头走一遍，不改设置。</li>
+<li>用 <kbd>Tab</kbd> 移到坐标轴上，方向键、PageUp / PageDown、Home / End 试一个值，<kbd>Enter</kbd> 设定，<kbd>Esc</kbd> 退回。</li>
+<li>“复制图片”把曲线图放进剪贴板，可以直接粘贴到 PPT 或 Word。</li>
+</ul>
+
+<h2 id="zh-analysis-results">5. 分析结果</h2>
+<p>曲线下面的结果有四页：</p>
+<div class="tw"><table>
+<tr><th>页</th><th>内容</th></tr>
+<tr><td>每孔参数</td><td class="wrap-ok">每个孔的起峰时间、T50、最大荧光、达到平台期时间、最大斜率、AUC（曲线下面积），阳性或阴性</td></tr>
+<tr><td>分组统计</td><td class="wrap-ok">每组的平均值、SD、孔数和阳性孔数，这组判不判阳性；交叉表；组和组之间的 t 检验或 Mann–Whitney 检验</td></tr>
+<tr><td>参数对比图</td><td class="wrap-ok">各组的某个参数画在一起比较</td></tr>
+<tr><td>原始数据</td><td class="wrap-ok">每个孔每次读数的值</td></tr>
+</table></div>
+<ul>
+<li>点表头排序（再点倒序，第三次取消）；点表格里的一行就在孔板上选中那个孔或那组。</li>
+<li>勾选“仅选中孔”时，每孔参数、分组统计和对比图只用孔板上选中的孔。</li>
+</ul>
+
+<h2 id="zh-analysis-settings">6. 分析设置</h2>
+<p>点曲线上方的“分析设置”展开。“适用于”选所有数据集用同一套设置，还是每个数据集各用各的。</p>
+<div class="tw"><table>
+<tr><th>部分</th><th>管什么</th></tr>
+<tr><td>预处理</td><td class="wrap-ok">时间范围、扣除空白、基线取前几个读数、平滑和平滑窗口</td></tr>
+<tr><td>阈值和阳性判定</td><td class="wrap-ok">阈值的算法（固定值、阴性对照均值 + k·SD、每孔基线 + 增量或 × 倍数、百分比）、连续几个点高于阈值才算越过、截止时间、复孔里百分之多少阳性就判这组阳性</td></tr>
+<tr><td>起峰时间 · 平台期 · T50</td><td class="wrap-ok">各参数怎么算</td></tr>
+<tr><td>斜率 · 曲线下面积 · 单位</td><td class="wrap-ok">斜率窗口、面积范围、时间单位、纵轴名称</td></tr>
+</table></div>
+<p>“恢复默认”把分析设置改回默认值（先问）。新数据集用的默认值在设置中心的“分析默认值”里改（用户手册第 8 节）。</p>
+
+<h2 id="zh-analysis-export">7. 导出、报告和打印</h2>
+<ul>
+<li><b>导出数据…</b>（<kbd>Ctrl</kbd>+<kbd>E</kbd>）：存成 Excel（每孔参数、分组统计、原始数据等）。结果表也可以直接复制，粘贴到 Excel。</li>
+<li><b>PDF 报告</b>：排好版的 A4 报告（实验备注、孔板布局、曲线、统计和交叉表、每孔结果），可以直接打印或导出 PDF。</li>
+<li><b>分析报告 .html</b>：图和表放在一个网页里，用浏览器也能打印成 PDF。</li>
+<li><b>导出孔板布局</b>：图片（SVG、PNG）、PDF、带框线分组的 Excel 或 CSV。</li>
+<li><b>复制图片</b>：曲线图进剪贴板。</li>
+<li><b>打印</b>（<kbd>Ctrl</kbd>+<kbd>P</kbd>）：打印当前看到的内容。</li>
+<li>导出的每个表、图和报告都写着数据来自哪个实验或文件，以及分析页面的版本。图片格式、分辨率、PDF 纸张和方向、文件名的样子在设置中心的“导出”里改。</li>
+</ul>
+
+<h2 id="zh-analysis-save">8. 保存和项目文件</h2>
+<ul>
+<li><b>保存</b>（<kbd>Ctrl</kbd>+<kbd>S</kbd>）只存<b>当前这个数据集</b>所在的文件：打开的项目文件存回它；打开的实验文件把分析存回它，原始数据不动；新导入的表格第一次问存到哪里，以后直接存。</li>
+<li>保存旁边的箭头：<b>另存为…</b>（<kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>S</kbd>）、<b>全部保存</b>（<kbd>Ctrl</kbd>+<kbd>Alt</kbd>+<kbd>S</kbd>，每个有改动的文件各存各的）、<b>全部存成一个项目文件…</b>。</li>
+<li>看得清存没存：列表里前面有“●”的有改动还没存进文件；顶上显示当前数据集的文件名，还没存过的写“还没存成文件”。</li>
+<li>保护：不会用项目覆盖实验文件，也不会存进另一个正打开着的文件；文件在别处被改过时先问（覆盖 / 另存为… / 取消）；太大、存了以后打不开的项目不让存。</li>
+<li><b>自动保存</b>：没存进文件的工作改动后约半秒就自动存在本机（每个窗口、每个浏览器标签页各一份）。程序或电脑意外关掉，下次打开时全部回来。它不代替保存：要留下来的，请存成文件。在设置中心的“文件和保存”里可以关掉，关掉时本机存的副本会删除（先问）。</li>
+<li><b>项目文件</b>（.pkd）存一个或几个数据集，连同样品名称、分组、分析设置和实验备注。旧的项目文件（.json、.pkproj）照样能打开，保存时另存成 .pkd，不覆盖旧文件。文件格式见“参考 → 文件格式”。</li>
+<li>Live 里仪器测的实验由程序自动保存（列表里没有“●”），见用户手册第 5 节。</li>
+</ul>
 </section>
 
 <!-- ---------------------------------------------------------------- IT 指南 -->
@@ -731,7 +892,7 @@ PlateKineticsLive-CFX-Setup.exe /S /FULL</pre>
 <li>服务重新启动后，从仪器软件自己的文件里补回停着时漏掉的读数。</li>
 <li><b>保持唤醒</b>：有实验在测量、设置里又打开了“保持唤醒”时，服务向 Windows 请求系统保持运行（<code>powercfg /requests</code> 里能看到），没有实验测量时撤销。不改电源计划。</li>
 <li><b>电脑检查</b>每 10 分钟一次：插电时的睡眠设置、等待重启的 Windows 更新、磁盘空间。</li>
-<li><b>操作者</b>：实验开始时登录在电脑控制台上的用户。</li>
+<li><b>操作人</b>：实验开始时登录在电脑控制台上的用户。</li>
 <li>BMG 程序在 Program Files\BMG 下面和注册表记录的位置找 Omega，读 Omega 测量中的读数文件和各个 Omega 用户的数据库。Archimed 程序在 C–G 盘上找 Archimed Analyzer 的数据文件夹，读它的日志，并在这台电脑每个用户的桌面上找实验文件。都只读。</li>
 <li>窗口只显示服务记录的东西。服务没在运行时，窗口会说明，并可以请求启动它（需要管理员）。</li>
 </ul>
@@ -823,6 +984,100 @@ sc start PlateKineticsLive</pre>
 </table></div>
 </section>
 
+<!-- ---------------------------------------------------------------- 参考 -->
+<section class="part" id="zh-ref">
+<p class="kicker">参考</p>
+<h1>参考</h1>
+
+<h2 id="zh-shortcuts">快捷键一览</h2>
+<p>Mac 上把 <kbd>Ctrl</kbd> 换成 <kbd>⌘</kbd>。分析页面里点“快捷键与操作说明”（或按 <kbd>?</kbd>）也能看到这张表。</p>
+<h3>全软件</h3>
+<div class="tw"><table>
+<tr><th>按键</th><th>做什么</th></tr>
+<tr><td><kbd>Ctrl</kbd>+<kbd>K</kbd></td><td class="wrap-ok">命令面板：输入几个字（中文、英文都行）找到任何命令，回车执行</td></tr>
+<tr><td><kbd>F1</kbd></td><td class="wrap-ok">打开这份说明书里当前部分的章节</td></tr>
+<tr><td><kbd>Ctrl</kbd>+<kbd>,</kbd></td><td class="wrap-ok">打开设置</td></tr>
+<tr><td><kbd>Ctrl</kbd>+<kbd>Tab</kbd> / <kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>Tab</kbd></td><td class="wrap-ok">下一个 / 上一个数据集（桌面版和 Live 里；浏览器把这两个键留给自己的标签页）</td></tr>
+<tr><td><kbd>Ctrl</kbd>+<kbd>+</kbd> / <kbd>Ctrl</kbd>+<kbd>-</kbd> / <kbd>Ctrl</kbd>+<kbd>0</kbd></td><td class="wrap-ok">放大 / 缩小 / 还原（窗口记住缩放）</td></tr>
+<tr><td><kbd>F11</kbd></td><td class="wrap-ok">全屏</td></tr>
+<tr><td><kbd>Esc</kbd></td><td class="wrap-ok">关闭对话框，或清除选择</td></tr>
+</table></div>
+<h3>文件和编辑</h3>
+<div class="tw"><table>
+<tr><th>按键</th><th>做什么</th></tr>
+<tr><td><kbd>Ctrl</kbd>+<kbd>O</kbd></td><td class="wrap-ok">打开项目或实验文件</td></tr>
+<tr><td><kbd>Ctrl</kbd>+<kbd>S</kbd></td><td class="wrap-ok">保存当前数据集所在的文件</td></tr>
+<tr><td><kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>S</kbd></td><td class="wrap-ok">另存为…</td></tr>
+<tr><td><kbd>Ctrl</kbd>+<kbd>Alt</kbd>+<kbd>S</kbd></td><td class="wrap-ok">全部保存</td></tr>
+<tr><td><kbd>Ctrl</kbd>+<kbd>E</kbd></td><td class="wrap-ok">导出数据…</td></tr>
+<tr><td><kbd>Ctrl</kbd>+<kbd>Z</kbd></td><td class="wrap-ok">撤销（最多 100 步）</td></tr>
+<tr><td><kbd>Ctrl</kbd>+<kbd>Y</kbd> / <kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>Z</kbd></td><td class="wrap-ok">重做</td></tr>
+</table></div>
+<h3>孔板和分组</h3>
+<div class="tw"><table>
+<tr><th>按键</th><th>做什么</th></tr>
+<tr><td>拖动</td><td class="wrap-ok">框选一块孔</td></tr>
+<tr><td><kbd>Ctrl</kbd>+点击</td><td class="wrap-ok">加上或去掉一个孔；按住再拖动加上一片</td></tr>
+<tr><td><kbd>Shift</kbd>+点击</td><td class="wrap-ok">从上一次点的孔连选到这里</td></tr>
+<tr><td>方向键（先点一下孔板）</td><td class="wrap-ok">移动光标；按住 <kbd>Shift</kbd> 扩大选区</td></tr>
+<tr><td>空格 / <kbd>Enter</kbd></td><td class="wrap-ok">选中或取消当前孔 / 只选它</td></tr>
+<tr><td><kbd>Ctrl</kbd>+<kbd>A</kbd></td><td class="wrap-ok">全选</td></tr>
+<tr><td><kbd>G</kbd></td><td class="wrap-ok">新建一个分组（有选中的孔就放进去）</td></tr>
+<tr><td><kbd>1</kbd> … <kbd>9</kbd></td><td class="wrap-ok">把选中的孔放进列表里第 1–9 组</td></tr>
+<tr><td><kbd>0</kbd></td><td class="wrap-ok">把选中的孔移出分组</td></tr>
+<tr><td>右键孔板</td><td class="wrap-ok">框线：加、改颜色和粗细、删除</td></tr>
+</table></div>
+<h3>曲线图和表格</h3>
+<div class="tw"><table>
+<tr><th>操作</th><th>做什么</th></tr>
+<tr><td>拖动</td><td class="wrap-ok">放大框里的部分；横着拖只放大时间轴</td></tr>
+<tr><td>双击</td><td class="wrap-ok">还原缩放</td></tr>
+<tr><td>点曲线或它的名字</td><td class="wrap-ok">选中那个孔；按住 <kbd>Ctrl</kbd> 加选</td></tr>
+<tr><td><kbd>Alt</kbd>+点图例</td><td class="wrap-ok">只看这一组</td></tr>
+<tr><td>拖阈值线 / 截止时间线</td><td class="wrap-ok">设定阈值 / 截止时间（<kbd>Ctrl</kbd>+<kbd>Z</kbd> 撤销）</td></tr>
+<tr><td><kbd>Tab</kbd> 到坐标轴</td><td class="wrap-ok">方向键、PageUp / PageDown、Home / End 试值；<kbd>Enter</kbd> 设定；<kbd>Esc</kbd> 退回；空格回放（时间轴）</td></tr>
+<tr><td>点表头</td><td class="wrap-ok">排序；再点倒序，第三次取消</td></tr>
+<tr><td>点表格里的一行</td><td class="wrap-ok">在孔板上选中那个孔或那组</td></tr>
+<tr><td>双击数据集或分组层的名字</td><td class="wrap-ok">改名</td></tr>
+<tr><td>把文件拖进窗口</td><td class="wrap-ok">导入数据</td></tr>
+</table></div>
+
+<h2 id="zh-formats">文件格式</h2>
+<p>所有文件都是公开的格式，不用本程序也能读。</p>
+<div class="tw"><table>
+<tr><th>文件</th><th>是什么</th><th>里面</th></tr>
+<tr><td>实验文件 <code>.pkd</code></td><td class="wrap-ok">Live 为一个实验写的完整记录</td><td class="wrap-ok">zip：README.txt（中英文说明）、info.json（实验信息、原始数据的 SHA-256 校验值）、run.json（每轮每孔的读数、时间、温度、方案）、analysis.json（标注和分析，保存过才有）。原始读数在实验结束后封存，以后不会再改。详见用户手册第 3 节</td></tr>
+<tr><td>项目文件 <code>.pkd</code></td><td class="wrap-ok">分析页面存的工作</td><td class="wrap-ok">zip：README.txt、project.json（一个或几个数据集：数据、样品名称、分组和分组层、分析设置、实验备注）</td></tr>
+<tr><td>旧的项目文件 <code>.json</code>、<code>.pkproj</code></td><td class="wrap-ok">以前版本存的项目</td><td class="wrap-ok">照样能打开；保存时另存成 .pkd，不覆盖旧文件</td></tr>
+<tr><td>旧的实验文件 <code>.pk</code></td><td class="wrap-ok">2.11 以前的实验文件</td><td class="wrap-ok">内容和 .pkd 一样；把后缀改成 .pkd 就能打开（数据文件夹里的由程序自动改名）</td></tr>
+<tr><td>Excel <code>.xlsx</code>（每个实验旁边）</td><td class="wrap-ok">给不用本程序的人看</td><td class="wrap-ok">三张表：Full record（完整记录）、Basic data（只有数字）、Protocol（方案）。是副本，以 .pkd 为准</td></tr>
+<tr><td>Excel <code>.xlsx</code>（“导出数据…”）</td><td class="wrap-ok">分析结果</td><td class="wrap-ok">每孔参数、分组统计、原始数据等，注明数据来自哪个实验或文件，以及分析页面的版本</td></tr>
+<tr><td>设置文件 <code>.pkset</code></td><td class="wrap-ok">“导出设置…”存的设置</td><td class="wrap-ok">JSON 文本：每一项设置的名字和值，以及程序名、版本、导出时间。不含路径、仪器名称和“下一个实验”的计划。导入时先列出会变的项，勾选的才采用</td></tr>
+<tr><td>布局文件 <code>.json</code></td><td class="wrap-ok">“把全部布局导出成文件…”存的孔板布局</td><td class="wrap-ok">JSON 文本：每个布局的名称、孔板大小、每个孔的样品名称和分组、分组层、颜色和框线</td></tr>
+<tr><td>支持文件 <code>.zip</code></td><td class="wrap-ok">交给帮你的人看</td><td class="wrap-ok">日志、版本、设置、程序状态、电脑检查；只有勾选时才有实验文件。见“隐私”</td></tr>
+</table></div>
+<p>请不要手工改动 .pkd 里的文件：原始数据和校验值对不上时，程序会先问你再打开。</p>
+
+<h2 id="zh-privacy">隐私</h2>
+<ul>
+<li><b>不收集任何东西</b>：没有使用统计，没有崩溃自动上传，不向仪器发送命令。</li>
+<li><b>只有一件事会联网</b>：检查更新。你在“关于”里点“检查更新”，或打开了“自动检查更新”时，程序向 GitHub 问一下最新的版本号；点“立即更新”时从 GitHub 下载安装程序，核对 SHA-256 后才运行。不发送任何实验数据、电脑名或用户名。打开“离线模式”后，连这一件也不做。</li>
+<li><b>Live 的本机网页服务只对这台电脑开放</b>（127.0.0.1，还要口令），别的电脑连不上。实验室另外装的在线查看服务经过实验室自己的服务器读取，由实验室管理。</li>
+<li><b>网站</b>（tools.fow.mobi/kinetics）：页面在你的浏览器里运行，数据留在你的电脑上，不上传；只有“共享协作”会把这个房间的数据放到网站的服务器上，让房间里的人一起看。</li>
+<li><b>存在本机的东西</b>：实验文件和程序的记录在数据文件夹；页面的设置、自动保存的副本、最近打开的文件在这台电脑的这个用户下。</li>
+<li><b>怎么删</b>：设置中心的“隐私”里可以清除最近打开的文件、缓存和自动保存的副本；实验文件按普通文件删除（进回收站）。</li>
+<li><b>支持文件</b>：只有你自己保存并发出去才会离开这台电脑。不勾选“包括实验文件”时，实验名、操作人、用户名和仪器序列号都换成了记号。</li>
+</ul>
+
+<h2 id="zh-about">关于和版本</h2>
+<ul>
+<li>“关于”里有：程序和分析页面的版本号、每个版本改了什么（按日期，最新的在上面）、许可证、科研用途声明、第三方组件、隐私说明，还有“检查更新”。</li>
+<li>Plate Kinetics Live 的三个版本、桌面分析程序、分析页面用<b>同一个版本号</b>，例如 3.22.0：3 是大版本，22 是第几轮功能，0 是这一轮的第几次小修。</li>
+<li>每个版本的更新说明也在 GitHub 的发布页上，中英文都有。</li>
+<li>向别人说明问题时，请说出“关于”里的版本号，或附上支持文件。</li>
+</ul>
+</section>
+
 <!-- ---------------------------------------------------------------- 许可与声明 -->
 <section class="part" id="zh-legal">
 <p class="kicker">许可与声明</p>
@@ -863,6 +1118,16 @@ sc start PlateKineticsLive</pre>
 <a href="#en-update">10. Updating</a>
 <a href="#en-uninstall">11. Uninstalling</a>
 <a href="#en-faq">12. FAQ</a>
+<div class="grp">The analysis page</div>
+<a href="#en-analysis">The analysis page at a glance</a>
+<a href="#en-analysis-import">1. Importing data, datasets</a>
+<a href="#en-analysis-plate">2. The plate, selecting wells</a>
+<a href="#en-analysis-groups">3. Groups and grouping layers</a>
+<a href="#en-analysis-curves">4. Kinetic curves</a>
+<a href="#en-analysis-results">5. Results</a>
+<a href="#en-analysis-settings">6. Analysis settings</a>
+<a href="#en-analysis-export">7. Export, reports, printing</a>
+<a href="#en-analysis-save">8. Saving, project files</a>
 <div class="grp">IT guide</div>
 <a href="#en-it-req">1. Requirements</a>
 <a href="#en-it-install">2. Installing, silent installs</a>
@@ -877,6 +1142,11 @@ sc start PlateKineticsLive</pre>
 <a href="#en-it-logs">11. Logs and privacy</a>
 <a href="#en-it-former">12. Upgrading from SAAControl</a>
 <a href="#en-it-cmd">13. Command line</a>
+<div class="grp">Reference</div>
+<a href="#en-shortcuts">Keyboard shortcuts</a>
+<a href="#en-formats">File formats</a>
+<a href="#en-privacy">Privacy</a>
+<a href="#en-about">About and versions</a>
 <div class="grp">More</div>
 <a href="#en-legal">Licence and notices</a>
 </details>
@@ -949,20 +1219,23 @@ sc start PlateKineticsLive</pre>
 
 <h3>Terms</h3>
 <div class="tw"><table>
-<tr><th>English</th><th>中文</th><th>Meaning</th></tr>
-<tr><td>experiment</td><td>实验</td><td class="wrap-ok">One measurement, from start to end</td></tr>
-<tr><td>instrument</td><td>仪器</td><td class="wrap-ok">A plate reader or a PCR instrument</td></tr>
-<tr><td>protocol</td><td>方案</td><td class="wrap-ok">The measurement settings in the instrument software</td></tr>
-<tr><td>cycle</td><td>轮</td><td class="wrap-ok">One reading of the whole plate in a kinetic run</td></tr>
-<tr><td>completed</td><td>已完成</td><td class="wrap-ok">All planned cycles were measured</td></tr>
-<tr><td>stopped early</td><td>提前停止</td><td class="wrap-ok">Stopped in the instrument software before all planned cycles</td></tr>
-<tr><td>interrupted</td><td>中断</td><td class="wrap-ok">Ended unexpectedly because of the PC or the software (the reason is given)</td></tr>
-<tr><td>end not seen</td><td>没看到结束</td><td class="wrap-ok">The program could not tell how the run ended</td></tr>
-<tr><td>operator</td><td>操作者</td><td class="wrap-ok">Who ran the experiment</td></tr>
-<tr><td>annotation</td><td>标注</td><td class="wrap-ok">Sample names, groups, notes and analysis settings</td></tr>
+<tr><th>English</th><th lang="zh-CN">中文</th><th>Meaning</th></tr>
+<tr><td>experiment</td><td lang="zh-CN">实验</td><td class="wrap-ok">One measurement, from start to end</td></tr>
+<tr><td>instrument</td><td lang="zh-CN">仪器</td><td class="wrap-ok">A plate reader or a PCR instrument</td></tr>
+<tr><td>protocol</td><td lang="zh-CN">方案</td><td class="wrap-ok">The measurement settings in the instrument software</td></tr>
+<tr><td>cycle</td><td lang="zh-CN">轮</td><td class="wrap-ok">One reading of the whole plate in a kinetic run</td></tr>
+<tr><td>completed</td><td lang="zh-CN">已完成</td><td class="wrap-ok">All planned cycles were measured</td></tr>
+<tr><td>stopped early</td><td lang="zh-CN">提前停止</td><td class="wrap-ok">Stopped in the instrument software before all planned cycles</td></tr>
+<tr><td>interrupted</td><td lang="zh-CN">中断</td><td class="wrap-ok">Ended unexpectedly because of the PC or the software (the reason is given)</td></tr>
+<tr><td>end not seen</td><td lang="zh-CN">没看到结束</td><td class="wrap-ok">The program could not tell how the run ended</td></tr>
+<tr><td>operator</td><td lang="zh-CN">操作人</td><td class="wrap-ok">Who ran the experiment</td></tr>
+<tr><td>annotation</td><td lang="zh-CN">标注</td><td class="wrap-ok">Sample names, groups, notes and analysis settings</td></tr>
 </table></div>
 
 <h2 id="en-live">2. Watching a run</h2>
+<h3 id="en-view-overview">Overview</h3>
+<p>Overview, in the window's left bar, puts the cards of every instrument of this PC on one page: which one measures, which cycle, when it ends, whether something is wrong, at a glance. Click a card to open that instrument; the banners at the top say what is wrong and what to do (section 9). The tray icon's dot says the same: green = an instrument is measuring, amber = a warning, red = an error or the service is not answering.</p>
+<h3>Each instrument</h3>
 <p>Each instrument has a card that shows:</p>
 <ul>
 <li>its state: Idle, Measuring, Finished, Ended early or Cannot be read;</li>
@@ -1038,7 +1311,7 @@ Experiments\2026-11\2026-11-20 14-05-32 Plate 7 - FLUOstar Omega 415-0123.xlsx</
 <tr><td class="wrap-ok">reason unknown</td><td class="wrap-ok">Nothing was found</td></tr>
 </table></div>
 
-<h3>The Experiments list</h3>
+<h3 id="en-view-experiments">The Experiments list</h3>
 <p>Experiments lists every experiment in the data folder. Search by name, sample name, instrument or date; filter by instrument, date and status. For each experiment you can:</p>
 <ul>
 <li><b>Open</b> it in the analysis page, with its saved annotation;</li>
@@ -1105,7 +1378,17 @@ Experiments\2026-11\2026-11-20 14-05-32 Plate 7 - FLUOstar Omega 415-0123.xlsx</
 <h3>Power cuts and damaged files</h3>
 <p>The program writes a temporary file first, makes sure it is on the disk and reads it back before it replaces the file, and keeps the previous version (.bak): a power cut never leaves a half-written record. A damaged file found at start-up is moved to <code>System\recovery\date-time\</code> (the program never deletes anything there) and the file is restored from its .bak, else rebuilt from the instrument software's files. A blue note at the top of the window says what was done.</p>
 <h3>Disk space</h3>
-<p>Below 5 GB free on the data folder's disk a warning appears, below 1 GB an error: free some space soon, or new data may not be saved.</p>
+<p>Below 5 GB free on the data folder's disk a warning appears, below 1 GB an error: free some space soon, or new data may not be saved. Below 1 GB the program writes only its records and the .pkd files, no Excel, to keep the room for the runs. Both limits can be changed under Settings &gt; Data and backup.</p>
+<h3 id="en-migrate">Moving the data folder</h3>
+<p>The data folder is beside the program by default. To move it to a larger disk, click Move… under Settings &gt; Data and backup:</p>
+<ol>
+<li>Choose the new place. The program checks first whether it can write there, whether there is room and whether the folder is empty; if not, it says why and changes nothing.</li>
+<li>It starts only while no instrument is measuring (with a run measuring it says so: move after the run).</li>
+<li>It copies every file and checks each copy; only when all are right does it switch to the new place, and recording goes on there.</li>
+<li><b>The old folder is left as it was</b>, as a backup. When everything is right in the new place, click The new place is fine, then delete the old folder yourself.</li>
+<li>Cancelled or failed half way: the old place is used again and the half-copied files in the new place are removed.</li>
+</ol>
+<p>IT staff can also move the program with its data: IT guide, section 10.</p>
 
 <h2 id="en-annotations">5. Annotations and automatic saving</h2>
 <p>What you add to an experiment in the analysis page (sample names, groups, notes, the operator and the analysis settings such as threshold or cut-off) is saved in the experiment itself (analysis.json in the .pkd), with a copy in System for restoring. The raw readings are never changed.</p>
@@ -1147,40 +1430,71 @@ Experiments\2026-11\2026-11-20 14-05-32 Plate 7 - FLUOstar Omega 415-0123.xlsx</
 </ul>
 
 <h2 id="en-notify">7. Notifications</h2>
-<p>The program tells you when:</p>
+<p>The program tells you when the events below happen. For each kind you choose under Settings &gt; Notifications: <b>in the window</b>, <b>Windows notification</b>, <b>sound</b>.</p>
 <div class="tw"><table>
-<tr><th>Notification</th><th>When</th></tr>
-<tr><td>completed</td><td class="wrap-ok">a run measured all its cycles</td></tr>
-<tr><td>stopped early</td><td class="wrap-ok">a run was stopped in the instrument software</td></tr>
-<tr><td>interrupted</td><td class="wrap-ok">a run ended unexpectedly (with the reason)</td></tr>
-<tr><td>no new data</td><td class="wrap-ok">a run in progress has had no new reading for a long time</td></tr>
-<tr><td>could not be saved</td><td class="wrap-ok">the program could not write data to the disk</td></tr>
+<tr><th>Kind</th><th>When</th><th>By default</th></tr>
+<tr><td>Run started</td><td class="wrap-ok">an instrument started a new run</td><td class="wrap-ok">in the window only</td></tr>
+<tr><td>Run completed</td><td class="wrap-ok">a run measured all its cycles</td><td class="wrap-ok">window + Windows notification + sound</td></tr>
+<tr><td>Error</td><td class="wrap-ok">stopped early, interrupted (with the reason), no new data for long, could not be saved, the automatic backup failed, the service is not answering</td><td class="wrap-ok">window + Windows notification + sound</td></tr>
+<tr><td>Instrument software closed or not answering</td><td class="wrap-ok">Omega, Archimed Analyzer or CFX Manager is gone or does not answer</td><td class="wrap-ok">window + Windows notification + sound</td></tr>
+<tr><td>Disk space low</td><td class="wrap-ok">the disk of the data folder or of the instrument software is nearly full</td><td class="wrap-ok">window + Windows notification</td></tr>
+<tr><td>Update available</td><td class="wrap-ok">a check for updates found a new version</td><td class="wrap-ok">in the window only</td></tr>
 </table></div>
 <ul>
-<li><b>Installed edition</b>: every signed-in user has a tray icon at the bottom right that shows these as Windows notifications, with a sound if you like; a click on one opens the window. At sign-in it reports what happened in the last 12 hours and was not reported yet. When the service has not answered for 3 minutes, the tray says so too (nothing may be recording then).</li>
-<li>While the window is open, the page shows them as well (in the installed edition without sound: the tray has sounded already).</li>
+<li><b>Installed edition</b>: every signed-in user has a tray icon at the bottom right; it shows the Windows notifications and plays the sound, and a click on a notification opens that experiment or instrument. At sign-in it reports what happened in the last 12 hours and was not reported yet. When the service has not answered for 3 minutes, the tray says so too (nothing may be recording then).</li>
+<li><b>In the window</b>: the bell at the top right keeps the recent notifications (with the number not seen yet); click one to go to that experiment or instrument. The same event is not shown again within 10 minutes.</li>
 <li><b>Portable edition</b>: in the window only, with a sound if you like.</li>
+<li><b>Quiet hours</b> (say 22:00 to 07:00): events are only kept in the list, with no Windows notification and no sound; with Errors anyway on, errors still come through. With Windows' own Do not disturb or Focus on, notifications may not pop up but are still in Windows' notification centre.</li>
 </ul>
-<p>The tray menu has Open window, Open data folder and Quit. Quit only removes the tray icon; recording goes on, and the icon comes back at the next sign-in.</p>
-<p>Choose which events are notified, and the sound, in Settings. With Windows' Do not disturb or Focus on, notifications may not pop up but are still in the notification centre.</p>
+<p>The tray menu has: Open window; one line per instrument; Open data folder; Settings; Show the logs; Check for updates; About; Close this icon (the service keeps recording). Closing the icon only closes the tray; recording goes on, and the icon comes back at the next sign-in.</p>
 
 <h2 id="en-settings">8. Settings</h2>
-<p>Settings apply to every user of the PC.</p>
-<div class="tw"><table>
-<tr><th>Setting</th><th>What it does</th></tr>
-<tr><td>Instrument names</td><td class="wrap-ok">The name each instrument has on screen. Shown only, never used in file names.</td></tr>
-<tr><td>Notifications</td><td class="wrap-ok">Which events are notified, and the sound.</td></tr>
-<tr><td>Keep awake</td><td class="wrap-ok">The PC does not sleep while a run is measuring (on by default). When nothing measures, the PC sleeps as its power settings say; the program does not change the power plan.</td></tr>
-<tr><td>Next experiment</td><td class="wrap-ok">The name and plate layout of each instrument's next run (section 6).</td></tr>
-<tr><td>Default operator</td><td class="wrap-ok">The operator of new runs; empty means the Windows user signed in at the PC.</td></tr>
-<tr><td>Data folder</td><td class="wrap-ok">Where it is and the free space.</td></tr>
-<tr><td>PC checks</td><td class="wrap-ok">Whether the PC sleeps on mains power by itself, whether a Windows update waits for a restart, whether the disk has room.</td></tr>
-<tr><td>Versions</td><td class="wrap-ok">The versions of the program and of the analysis page.</td></tr>
-<tr><td>Automatic backup</td><td class="wrap-ok">Copies the experiment files to another disk, a USB disk or a network folder (off by default); see section 4, Automatic backup.</td></tr>
-<tr><td>Support bundle</td><td class="wrap-ok">A zip (logs, versions, settings, the program's current state and the PC checks) for whoever helps you. Experiment files are in it only when you tick that box; without them the experiments' names, the operators, the users' names and the serial numbers are replaced by marks.</td></tr>
-</table></div>
-<p>The settings can be <b>searched</b> at the top (in English or Chinese). A setting that differs from its default has a dot and a Default button beside it; Reset all… lists what changes before it asks. <b>Export settings…</b> saves them in a .pkset file (no paths, no next experiments); <b>Import settings…</b> on another PC lists what would change and takes over what is ticked. Every change takes effect with Save settings.</p>
-<p>About shows the version, what changed in each version (with dates), the licence, the research-use statement and the third-party notices; Help (or <kbd>F1</kbd> in the analysis page) opens this manual, <kbd>Ctrl</kbd>+<kbd>,</kbd> the settings.</p>
+<p>Click Settings in the window's left bar (or press <kbd>Ctrl</kbd>+<kbd>,</kbd>). The website, the desktop analysis program and Live share one settings page: the kinds of settings on the left, the settings of one kind on the right. The website and the desktop program have the kinds that belong to the analysis page; Live has the kinds for recording as well.</p>
+<ul>
+<li><b>Search</b>: the box at the top finds a setting by its name and its description, in English or Chinese (say “autosave” or “自动保存”).</li>
+<li>Every setting has one line saying what it does. A setting that differs from its default has a <b>dot</b> beside its name and a <b>Default</b> button.</li>
+<li>Small print beside each setting says where it is kept: <b>this PC</b> (for every user of the PC), <b>this user</b>, <b>this browser</b>, or <b>this project</b> (it goes with the project file).</li>
+<li>A setting marked <b>Restart to apply</b> shows a Restart button at the top once it is changed.</li>
+<li>At the bottom: <b>Export settings…</b> saves the settings in a .pkset file (no paths, no instrument names, no next-experiment plans); <b>Import settings…</b> on another PC lists what would change and takes over what is ticked; <b>Reset all…</b> lists what would change before it asks.</li>
+<li>Most settings take effect at once; Instruments and Next experiment take effect with Save settings, from the next run on, never in the middle of a run.</li>
+</ul>
+<h3 id="en-settings-general">General</h3>
+<p>Language (as Windows / <span lang="zh-CN">中文</span> / English); what to show first (the overview, or where you were last time).</p>
+<h3 id="en-settings-window">Window (Live)</h3>
+<p>When the window's × is clicked: ask every time / close to the tray / close the window. <b>Whatever you choose, the service keeps recording</b>; the first time it asks, with Remember my choice. Also whether the window opens when you sign in to Windows.</p>
+<h3 id="en-settings-appearance">Appearance</h3>
+<p>Theme (as Windows / light / dark), zoom (80%–200%), compact / standard / comfortable, accent colour, reduce motion, high contrast.</p>
+<h3 id="en-settings-instruments">Instruments (Live)</h3>
+<p>Each instrument's name on screen (shown only, never in file names), whether it is recorded, how often the instrument software's files are read; keep awake (the PC does not sleep while a run measures; on by default; the power plan is not changed); the default operator (empty: the Windows user signed in at the PC). Turning recording off for an instrument that is <b>measuring</b> is asked about first.</p>
+<h3 id="en-settings-next">Next experiment (Live)</h3>
+<p>The name and plate layout of each instrument's next run (section 6), used once; Clear all plans clears them at once.</p>
+<h3 id="en-settings-data">Data and backup (Live)</h3>
+<p>Where the data folder is and its free space, Move… (section 4); the two disk-space limits (by default 5 GB for a warning, 1 GB for an error); archiving old experiments (off by default: when on, month folders whose runs ended more than a number of days ago are packed into a zip, checked, then the originals removed); the <b>automatic backup</b> (section 4, Automatic backup): backup folder, days to keep earlier copies, Back up now, Restore from the backup.</p>
+<h3 id="en-settings-notifications">Notifications (Live)</h3>
+<p>For each kind of event: in the window / Windows notification / sound (section 7); the volume of the sound; quiet hours and Errors anyway.</p>
+<h3 id="en-settings-files">Files and saving</h3>
+<p>The folder Save as… starts in; autosave (on or off; turning it off deletes the copy kept on this computer, after asking); how many recent files to keep; Clear recent files; whether a dataset is named after its file or after the name inside it.</p>
+<h3 id="en-settings-display">Display and charts</h3>
+<p>Time unit, decimals, how dates and times are written, default colours, line width, linear or log y-axis, Skip empty wells, Data range only.</p>
+<h3 id="en-settings-analysis">Analysis defaults</h3>
+<p>The method and parameters, threshold and automatic grouping that new datasets get. A dataset that is open keeps its own analysis settings (analysis page, section 6).</p>
+<h3 id="en-settings-export">Export</h3>
+<p>Which sheets an exported workbook has, image format and resolution (96–600 dpi), PDF paper size and orientation, font, how file names are made (say “{experiment}_{date}”).</p>
+<h3 id="en-settings-shortcuts">Keyboard shortcuts</h3>
+<p>All keyboard shortcuts (Reference, Keyboard shortcuts); change one by pressing the new keys; a clash with another is shown; back to the defaults at any time.</p>
+<h3 id="en-settings-privacy">Privacy</h3>
+<p>Clear the recent files, the cache and the autosave copy. What goes online: Reference, Privacy.</p>
+<h3 id="en-settings-updates">Updates</h3>
+<p>Check for updates automatically (off by default in Live, on in the desktop analysis program), how often (at each start / daily / weekly), channel (stable / beta), skipped versions (can be cleared). How updating works: section 10.</p>
+<h3 id="en-settings-network">Network</h3>
+<p>Proxy (as Windows / none / by hand, with address and port); <b>offline mode</b>: the program sends no network request at all, not even a check for updates.</p>
+<h3 id="en-settings-advanced">Advanced</h3>
+<p>Log level (normal / detailed; detailed goes back to normal after 24 hours), Open the log folder, Open the settings file (for people who know it), Reset all.</p>
+<h3 id="en-settings-service">Service (Live)</h3>
+<p>Whether the service runs, since when, and how it last started (normal, restarted after an error, update); Restart the service needs an administrator, and with a run measuring it says first that recording pauses for about 10 seconds and nothing is lost.</p>
+<h3 id="en-settings-support">This PC and support (Live)</h3>
+<p><b>PC checks</b>: whether the PC sleeps on mains power by itself, whether a Windows update waits for a restart, disk space, whether the data folder can be written, the instrument software's version, the automatic backup; Check again checks now. <b>Support file</b>: a zip (logs, versions, settings, the program's state and the checks) for whoever helps you. Experiment files are in it only when you tick that box; without them the experiments' names, the operators, the users' names and the serial numbers are replaced by marks. See section 9, Getting help.</p>
+<p>About shows the version, what changed in each version (with dates), the licence, the research-use statement and the third-party notices (Reference, About and versions); Help or <kbd>F1</kbd> opens this manual at the chapter of the part you are in.</p>
 
 <h2 id="en-problems">9. Problems and what to do</h2>
 <p>Problems appear as banners at the top of the window: <span class="sev err">error</span> needs action now, <span class="sev wrn">warning</span> needs attention, <span class="sev inf">info</span> can be dismissed once read.</p>
@@ -1190,13 +1504,13 @@ Experiments\2026-11\2026-11-20 14-05-32 Plate 7 - FLUOstar Omega 415-0123.xlsx</
 <tr><td class="wrap-ok"><span class="sev wrn">warning</span> Disk space low (below 5 GB)</td><td class="wrap-ok">Delete or move files you do not need.</td></tr>
 <tr><td class="wrap-ok"><span class="sev err">error</span> Disk space critical (below 1 GB)</td><td class="wrap-ok">Free space now, or new data may not be saved.</td></tr>
 <tr><td class="wrap-ok"><span class="sev inf">info</span> Files were repaired at start-up</td><td class="wrap-ok">After a power cut or a crash the program repaired records when it started; the banner says what it did. Damaged files are in <code>System\recovery</code>. Dismiss it once read.</td></tr>
-<tr><td class="wrap-ok">The recorder is stuck</td><td class="wrap-ok">The instrument still measures but the program no longer moves on. It restarts itself within 10 minutes; if it stays, restart the PC after the run and send the support bundle. This is not the card's “No new data … please check the instrument”, which means the instrument software itself wrote nothing new.</td></tr>
+<tr><td class="wrap-ok">The recorder is stuck</td><td class="wrap-ok">The instrument still measures but the program no longer moves on. It restarts itself within 10 minutes; if it stays, restart the PC after the run and send the support file. This is not the card's “No new data … please check the instrument”, which means the instrument software itself wrote nothing new.</td></tr>
 <tr><td class="wrap-ok">This version of the instrument software is not verified</td><td class="wrap-ok">This Omega or Archimed Analyzer version has not been verified; the record may be incomplete or wrong. Check the results in the instrument software and report the version.</td></tr>
-<tr><td class="wrap-ok">Cannot be read</td><td class="wrap-ok">The program cannot read the instrument software's files. Check that the instrument software is installed and works; else send the support bundle.</td></tr>
+<tr><td class="wrap-ok">Cannot be read</td><td class="wrap-ok">The program cannot read the instrument software's files. Check that the instrument software is installed and works; else send the support file.</td></tr>
 <tr><td class="wrap-ok">The PC goes to sleep by itself</td><td class="wrap-ok">The power settings let the PC sleep on mains power. The program keeps it awake while a run measures, but ask IT to set sleep on mains power to Never.</td></tr>
 <tr><td class="wrap-ok">A restart is pending</td><td class="wrap-ok">A Windows update waits to restart the PC. Restart while no run measures, before Windows does it in the middle of one.</td></tr>
 <tr><td class="wrap-ok">The PC cannot be kept awake</td><td class="wrap-ok">The program could not keep the PC awake during a run. Check the power settings and keep the PC from sleeping while it measures.</td></tr>
-<tr><td class="wrap-ok">The program restarted after an error</td><td class="wrap-ok">The program stopped with an error and Windows restarted it; readings it missed are read back from the instrument software's files. If it happens again, send the support bundle.</td></tr>
+<tr><td class="wrap-ok">The program restarted after an error</td><td class="wrap-ok">The program stopped with an error and Windows restarted it; readings it missed are read back from the instrument software's files. If it happens again, send the support file.</td></tr>
 </table></div>
 <h3>Other situations</h3>
 <div class="tw"><table>
@@ -1268,6 +1582,108 @@ Experiments\2026-11\2026-11-20 14-05-32 Plate 7 - FLUOstar Omega 415-0123.xlsx</
 <dt>May it be used for diagnosis or regulated records?</dt>
 <dd>No. The program is for research use only. It is not medical device software and not an electronic records system under 21 CFR Part 11 or similar rules: it keeps no change history and has no electronic signatures. Where records must comply, the instrument software's own records are the reference.</dd>
 </dl>
+</section>
+
+<!-- ---------------------------------------------------------------- The analysis page -->
+<section class="part" id="en-analysis">
+<p class="kicker">The analysis page</p>
+<h1>The analysis page (Plate Kinetics Analysis)</h1>
+<p class="lead">Curves, well names and groups, lag times, positive calls, figures and exports are all done in the analysis page. The same page is used in three places and works the same in each: Analysis in the left bar of the Live window, the desktop program Plate Kinetics Analysis, and the website <a href="https://tools.fow.mobi/kinetics/">tools.fow.mobi/kinetics</a>.</p>
+<div class="tw"><table>
+<tr><th>Where</th><th>What it opens</th><th>Where it saves</th></tr>
+<tr><td>Live window</td><td class="wrap-ok">The experiments this PC records (live), and any other file you import</td><td class="wrap-ok">An instrument's experiment is saved into its .pkd by the program (user guide, section 5); imported tables go into project files</td></tr>
+<tr><td>Desktop program</td><td class="wrap-ok">.pkd experiment files, project files, exports of many instruments</td><td class="wrap-ok">Files on this PC: back into the file a dataset came from</td></tr>
+<tr><td>Website</td><td class="wrap-ok">Exports of many instruments, project files</td><td class="wrap-ok">Back into the file when the browser may write it, else a download; nothing is uploaded</td></tr>
+</table></div>
+<p>From left to right: the <b>list of datasets</b> (one row per set of data that is open) → the <b>plate</b> and the <b>groups</b> → the <b>kinetic curves</b> → the <b>results</b>; the <b>analysis settings</b> open above the curves. The first time, a 4-step <b>tour</b> shows the way (import, select wells, the results, save); see it again under Shortcuts and tips, Show the tour again. <kbd>F1</kbd> opens the chapter of this manual for the part you are in; <kbd>Ctrl</kbd>+<kbd>K</kbd> opens the command palette: type a few letters (English or Chinese) to find any command.</p>
+
+<h2 id="en-analysis-import">1. Importing data, datasets</h2>
+<ul>
+<li><b>Import data</b>: click Import data, or drop files on the window. It reads QPS, QPSX, PCRD and RUC native files; XLSX, XLSM, XLSB, XLS and ODS; CSV / TXT (commas, semicolons, tabs, spaces; decimal points or decimal commas); a table can also be pasted.</li>
+<li>Tables with wells in columns (Time | A1 | A2 …), wells in rows, one 8×12 or 16×24 grid per reading, and long tables (one reading per row: well, time or cycle, value) are recognized. Wells may be written A1, A01, a1, 1A, with a channel or a name attached.</li>
+<li>Times: seconds, minutes, hours, days or milliseconds (with the unit in the heading, as in <code>Time [s]</code>), <code>h:mm:ss</code>, date and time, or text such as “0 h 15 min”. With only cycle or reading numbers, enter the reading interval to analyse by time.</li>
+<li>A file with several channels has one data block per channel: choose one and use Add the other channels; every channel becomes a dataset of its own.</li>
+<li>When a table is not recognized, open Map data range and columns manually in the import window and point out the header, the wells and the time yourself. Always look at the preview before importing.</li>
+<li><b>Datasets</b>: every set of data that is open is a row in the list on the left. Click a row to switch to it, double-click to rename it; a “●” in front means changes not in a file yet. <kbd>Ctrl</kbd>+<kbd>Tab</kbd> / <kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>Tab</kbd> go to the next / previous one (in the desktop program and in Live).</li>
+<li>Two runs of the same plate one after the other can be <b>spliced</b> into one dataset (Splice with another dataset, in the dataset's menu): one curve by the actual times; <kbd>Ctrl</kbd>+<kbd>Z</kbd> undoes it.</li>
+<li><b>Closing</b> a dataset only takes it off the page; no file is deleted. With changes not in a file it asks first: Save and close / Close without saving / Cancel. Close all datasets and Close the other datasets do the same.</li>
+</ul>
+
+<h2 id="en-analysis-plate">2. The plate, selecting wells</h2>
+<ul>
+<li>Drag to select a block of wells; <kbd>Ctrl</kbd>-click adds or removes a well; <kbd>Shift</kbd>-click selects the range from the well clicked last; click a row or column header for the whole row or column, the corner for all.</li>
+<li>Click the plate once, then the arrow keys move the cursor, <kbd>Shift</kbd>+arrows extend the selection, Space toggles the current well and <kbd>Esc</kbd> clears the selection.</li>
+<li>Selected wells can be named (sample name), put into a group, given a display colour, <b>excluded</b> (left out of the analysis, the data stay), or have their names and groups cleared.</li>
+<li>Skip empty wells: a block selection takes only the wells with data. Data range only: the plate shows only the rows and columns from the first to the last with data.</li>
+<li>Right-click the plate for <b>frames</b>: a thick line around the selected wells, with its colour and thickness; delete one or all.</li>
+<li>The curves follow the selected wells; with nothing selected all are shown.</li>
+</ul>
+
+<h2 id="en-analysis-groups">3. Groups and grouping layers</h2>
+<ul>
+<li><b>New group</b>: select wells, then click any coloured “+” below the plate, or press <kbd>G</kbd>. The keys <kbd>1</kbd>–<kbd>9</kbd> put the selected wells into group 1–9 of the list, <kbd>0</kbd> removes them from their group.</li>
+<li><b>Quick groups…</b> builds all groups at once from the replicate layout (every n wells down or across, whole rows, whole columns). <b>Group by name</b>: wells with the same sample name form one group. <b>Paste layout</b>: paste a plate grid of sample names copied from Excel.</li>
+<li>Click a group in the list to select its wells; <kbd>Ctrl</kbd> or <kbd>Shift</kbd> select several groups. To move a well to another group, untick it in its group first, then add it to the new one: a stray click never moves wells by itself.</li>
+<li><b>Grouping layers</b>: one plate can have several sets of groups, say one by sample and one by concentration. The one being edited is the <b>active layer</b>; a layer can be renamed, copied, moved, copied to other datasets, saved to the layouts and deleted. Curves and statistics can be split by a combination of layers.</li>
+<li><b>Plate layouts</b>: Layouts ▾ → Save to layouts… keeps the well names and every grouping layer, to apply to other data later; in Live a layout can also be used for the next experiment (user guide, section 6). Layouts can be exported to a file and imported from one; a layout of a name that is there already is kept beside it by default (Keep both), never replaced silently.</li>
+</ul>
+
+<h2 id="en-analysis-curves">4. Kinetic curves</h2>
+<ul>
+<li>Drag a box to zoom in; a horizontal drag zooms the time axis only; double-click resets the zoom.</li>
+<li>Click a curve or its name to select its well (its whole group in the group-mean view); hold <kbd>Ctrl</kbd> to add; <kbd>Alt</kbd>-click the legend to show only that group.</li>
+<li><b>Threshold line</b> (dashed, horizontal): hold it (or the y-axis) and drag; releasing sets the threshold in the method of the y-axis: signal → fixed value, F − F0 → baseline + increment, F / F0 → baseline × factor.</li>
+<li><b>Cut-off line</b> (dashed, vertical): drag it left or right; at the right end there is no cut-off. Replay runs it through the run once and sets nothing.</li>
+<li><kbd>Tab</kbd> to an axis: the arrow keys, PageUp / PageDown, Home / End try a value, <kbd>Enter</kbd> sets it, <kbd>Esc</kbd> goes back.</li>
+<li>Copy image puts the chart on the clipboard, ready to paste into slides or a document.</li>
+</ul>
+
+<h2 id="en-analysis-results">5. Results</h2>
+<p>The results below the curves have four pages:</p>
+<div class="tw"><table>
+<tr><th>Page</th><th>What is on it</th></tr>
+<tr><td>Per-well parameters</td><td class="wrap-ok">Each well's lag time, T50, maximum fluorescence, time to plateau, maximum slope, AUC (area under the curve), positive or negative</td></tr>
+<tr><td>Group statistics</td><td class="wrap-ok">Each group's mean, SD, number of wells and of positive wells, whether the group is called positive; the cross table; t-tests or Mann–Whitney tests between groups</td></tr>
+<tr><td>Comparison plot</td><td class="wrap-ok">One parameter of the groups side by side</td></tr>
+<tr><td>Raw data</td><td class="wrap-ok">Every reading of every well</td></tr>
+</table></div>
+<ul>
+<li>Click a column header to sort (again to reverse, a third time to clear); click a row to select that well or group on the plate.</li>
+<li>With Selected only ticked, the per-well table, group statistics and comparison plot use only the wells selected on the plate.</li>
+</ul>
+
+<h2 id="en-analysis-settings">6. Analysis settings</h2>
+<p>Click Analysis settings above the curves. Apply to chooses whether all datasets share one set of settings or each keeps its own.</p>
+<div class="tw"><table>
+<tr><th>Part</th><th>What it sets</th></tr>
+<tr><td>Preprocessing</td><td class="wrap-ok">Time window, blank subtraction, baseline points, smoothing and its window</td></tr>
+<tr><td>Threshold &amp; positive call</td><td class="wrap-ok">How the threshold is found (fixed value, negative-control mean + k·SD, baseline + increment or × factor, percent), how many points in a row must be above it, the cut-off time, the share of positive replicates that makes a group positive</td></tr>
+<tr><td>Lag · plateau · T50</td><td class="wrap-ok">How each of them is computed</td></tr>
+<tr><td>Slope · AUC · units</td><td class="wrap-ok">Slope window, AUC, time unit, y-axis label</td></tr>
+</table></div>
+<p>Reset to defaults puts the analysis settings back (it asks first). The defaults that new datasets get are set in the settings, Analysis defaults (user guide, section 8).</p>
+
+<h2 id="en-analysis-export">7. Export, reports, printing</h2>
+<ul>
+<li><b>Export data…</b> (<kbd>Ctrl</kbd>+<kbd>E</kbd>): an Excel workbook (per-well parameters, group statistics, raw data and more). The result tables can also be copied and pasted into Excel.</li>
+<li><b>PDF report</b>: a formatted A4 report (experiment notes, plate layout, curves, statistics and cross table, per-well results), to print or to export as a PDF.</li>
+<li><b>Report .html</b>: the figures and tables in one web page, which a browser can print to PDF as well.</li>
+<li><b>Export plate layout</b>: as an image (SVG, PNG), PDF, Excel with the frames and groups, or CSV.</li>
+<li><b>Copy image</b>: the chart onto the clipboard.</li>
+<li><b>Print</b> (<kbd>Ctrl</kbd>+<kbd>P</kbd>): prints what is in view.</li>
+<li>Every exported table, figure and report says which experiment or file the data came from and the version of the analysis page. Image format and resolution, PDF paper and orientation and the file names are set in the settings, Export.</li>
+</ul>
+
+<h2 id="en-analysis-save">8. Saving, project files</h2>
+<ul>
+<li><b>Save</b> (<kbd>Ctrl</kbd>+<kbd>S</kbd>) saves only the file of <b>the dataset in view</b>: a project file that was opened gets it back; an experiment file gets its analysis back, its raw data untouched; an imported table asks once where to keep it, and later Saves write there.</li>
+<li>The arrow beside Save: <b>Save as…</b> (<kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>S</kbd>), <b>Save all</b> (<kbd>Ctrl</kbd>+<kbd>Alt</kbd>+<kbd>S</kbd>: every file with changes, each into its own), <b>Save all in one project file…</b>.</li>
+<li>Saved or not: a “●” in the list marks changes not in a file yet; the top shows the file of the dataset in view, or “not in a file yet”.</li>
+<li>Guards: a project is never written over an experiment file nor into the file of another dataset that is open; a file changed elsewhere is asked about first (Overwrite / Save as… / Cancel); a project too large to be opened again is not saved.</li>
+<li><b>Autosave</b>: work that is not in a file is kept on this computer about half a second after each change (one copy per window and browser tab). If the program or the PC stops unexpectedly, it all comes back at the next start. It does not replace saving: save what you want to keep in a file. It can be turned off in the settings, Files and saving; the copy kept on this computer is deleted then (it asks first).</li>
+<li><b>Project files</b> (.pkd) hold one or more datasets with their sample names, groups, analysis settings and experiment notes. Older project files (.json, .pkproj) open as before; saving makes a .pkd and leaves the old file alone. See Reference, File formats.</li>
+<li>In Live, the experiments of the instruments are saved by the program (no “●” in the list); see user guide, section 5.</li>
+</ul>
 </section>
 
 <!-- ---------------------------------------------------------------- IT guide -->
@@ -1434,7 +1850,7 @@ sc start PlateKineticsLive</pre>
 <tr><td><code>%TEMP%\&lt;name&gt;-setup.log</code></td><td class="wrap-ok">Install, update, move, uninstall</td></tr>
 <tr><td>Windows event logs</td><td class="wrap-ok">The Service Control Manager logs the service's starts, stops and failures. The program reads (never writes) the System and Application logs to find why a run was interrupted</td></tr>
 </table></div>
-<p><b>Privacy</b>: the program sends no data anywhere. Only a support bundle that you save and send yourself leaves the PC: it holds the logs, versions, settings, the program's state and the PC checks, and experiment files only when that box is ticked.</p>
+<p><b>Privacy</b>: the program sends no data anywhere. Only a support file that you save and send yourself leaves the PC: it holds the logs, versions, settings, the program's state and the PC checks, and experiment files only when that box is ticked.</p>
 <p>The program only reads the instrument software's files (shared reading); it never writes, locks or changes them and never sends commands to an instrument.</p>
 
 <h2 id="en-it-former">12. Upgrading from SAAControl</h2>
@@ -1452,6 +1868,100 @@ sc start PlateKineticsLive</pre>
 <tr><td><code>--start-service</code></td><td class="wrap-ok">Start the service (administrator)</td></tr>
 <tr><td><code>--service</code></td><td class="wrap-ok">Used by Windows to run the service; do not run it by hand</td></tr>
 </table></div>
+</section>
+
+<!-- ---------------------------------------------------------------- Reference -->
+<section class="part" id="en-ref">
+<p class="kicker">Reference</p>
+<h1>Reference</h1>
+
+<h2 id="en-shortcuts">Keyboard shortcuts</h2>
+<p>On a Mac, use <kbd>⌘</kbd> for <kbd>Ctrl</kbd>. In the analysis page, Shortcuts and tips (or <kbd>?</kbd>) shows this list too.</p>
+<h3>Everywhere</h3>
+<div class="tw"><table>
+<tr><th>Keys</th><th>What they do</th></tr>
+<tr><td><kbd>Ctrl</kbd>+<kbd>K</kbd></td><td class="wrap-ok">Command palette: find any command by a few letters (English or Chinese), Enter runs it</td></tr>
+<tr><td><kbd>F1</kbd></td><td class="wrap-ok">This manual, at the chapter of the part you are in</td></tr>
+<tr><td><kbd>Ctrl</kbd>+<kbd>,</kbd></td><td class="wrap-ok">Settings</td></tr>
+<tr><td><kbd>Ctrl</kbd>+<kbd>Tab</kbd> / <kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>Tab</kbd></td><td class="wrap-ok">Next / previous dataset (desktop program and Live; a browser keeps these keys for its own tabs)</td></tr>
+<tr><td><kbd>Ctrl</kbd>+<kbd>+</kbd> / <kbd>Ctrl</kbd>+<kbd>-</kbd> / <kbd>Ctrl</kbd>+<kbd>0</kbd></td><td class="wrap-ok">Zoom in / out / back to 100% (the window remembers it)</td></tr>
+<tr><td><kbd>F11</kbd></td><td class="wrap-ok">Full screen</td></tr>
+<tr><td><kbd>Esc</kbd></td><td class="wrap-ok">Close a dialog, or clear the selection</td></tr>
+</table></div>
+<h3>Files and editing</h3>
+<div class="tw"><table>
+<tr><th>Keys</th><th>What they do</th></tr>
+<tr><td><kbd>Ctrl</kbd>+<kbd>O</kbd></td><td class="wrap-ok">Open a project or experiment file</td></tr>
+<tr><td><kbd>Ctrl</kbd>+<kbd>S</kbd></td><td class="wrap-ok">Save the file of the dataset in view</td></tr>
+<tr><td><kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>S</kbd></td><td class="wrap-ok">Save as…</td></tr>
+<tr><td><kbd>Ctrl</kbd>+<kbd>Alt</kbd>+<kbd>S</kbd></td><td class="wrap-ok">Save all</td></tr>
+<tr><td><kbd>Ctrl</kbd>+<kbd>E</kbd></td><td class="wrap-ok">Export data…</td></tr>
+<tr><td><kbd>Ctrl</kbd>+<kbd>Z</kbd></td><td class="wrap-ok">Undo (up to 100 steps)</td></tr>
+<tr><td><kbd>Ctrl</kbd>+<kbd>Y</kbd> / <kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>Z</kbd></td><td class="wrap-ok">Redo</td></tr>
+</table></div>
+<h3>Plate and groups</h3>
+<div class="tw"><table>
+<tr><th>Keys</th><th>What they do</th></tr>
+<tr><td>Drag</td><td class="wrap-ok">Select a block of wells</td></tr>
+<tr><td><kbd>Ctrl</kbd>-click</td><td class="wrap-ok">Add or remove a well; hold it while dragging to add a block</td></tr>
+<tr><td><kbd>Shift</kbd>-click</td><td class="wrap-ok">Select the range from the well clicked last</td></tr>
+<tr><td>Arrow keys (click the plate first)</td><td class="wrap-ok">Move the cursor; hold <kbd>Shift</kbd> to extend the selection</td></tr>
+<tr><td>Space / <kbd>Enter</kbd></td><td class="wrap-ok">Toggle the current well / select only it</td></tr>
+<tr><td><kbd>Ctrl</kbd>+<kbd>A</kbd></td><td class="wrap-ok">Select all</td></tr>
+<tr><td><kbd>G</kbd></td><td class="wrap-ok">New group (with the selected wells in it, if any)</td></tr>
+<tr><td><kbd>1</kbd> … <kbd>9</kbd></td><td class="wrap-ok">Put the selected wells into group 1–9 of the list</td></tr>
+<tr><td><kbd>0</kbd></td><td class="wrap-ok">Remove the selected wells from their group</td></tr>
+<tr><td>Right-click the plate</td><td class="wrap-ok">Frames: add, colour, thickness, delete</td></tr>
+</table></div>
+<h3>Chart and tables</h3>
+<div class="tw"><table>
+<tr><th>Action</th><th>What it does</th></tr>
+<tr><td>Drag</td><td class="wrap-ok">Zoom into the box; a horizontal drag zooms the time axis only</td></tr>
+<tr><td>Double-click</td><td class="wrap-ok">Reset the zoom</td></tr>
+<tr><td>Click a curve or its name</td><td class="wrap-ok">Select its well; hold <kbd>Ctrl</kbd> to add</td></tr>
+<tr><td><kbd>Alt</kbd>-click the legend</td><td class="wrap-ok">Show only this group</td></tr>
+<tr><td>Drag the threshold / cut-off line</td><td class="wrap-ok">Set the threshold / the cut-off (<kbd>Ctrl</kbd>+<kbd>Z</kbd> undoes it)</td></tr>
+<tr><td><kbd>Tab</kbd> to an axis</td><td class="wrap-ok">Arrow keys, PageUp / PageDown, Home / End try a value; <kbd>Enter</kbd> sets; <kbd>Esc</kbd> goes back; Space replays (time axis)</td></tr>
+<tr><td>Click a column header</td><td class="wrap-ok">Sort; again to reverse, a third time to clear</td></tr>
+<tr><td>Click a table row</td><td class="wrap-ok">Select that well or group on the plate</td></tr>
+<tr><td>Double-click a dataset or layer name</td><td class="wrap-ok">Rename it</td></tr>
+<tr><td>Drop files on the window</td><td class="wrap-ok">Import data</td></tr>
+</table></div>
+
+<h2 id="en-formats">File formats</h2>
+<p>Every file is in an open format that can be read without this program.</p>
+<div class="tw"><table>
+<tr><th>File</th><th>What it is</th><th>What is in it</th></tr>
+<tr><td>Experiment file <code>.pkd</code></td><td class="wrap-ok">The complete record Live writes for one run</td><td class="wrap-ok">A zip: README.txt (in English and Chinese), info.json (the run's facts, the SHA-256 of the raw data), run.json (every reading of every well per cycle, times, temperatures, protocol), analysis.json (annotation and analysis, once saved). The raw readings are sealed when the run ends and never change. See user guide, section 3</td></tr>
+<tr><td>Project file <code>.pkd</code></td><td class="wrap-ok">The work saved by the analysis page</td><td class="wrap-ok">A zip: README.txt, project.json (one or more datasets: data, sample names, groups and grouping layers, analysis settings, experiment notes)</td></tr>
+<tr><td>Older project files <code>.json</code>, <code>.pkproj</code></td><td class="wrap-ok">Projects saved by earlier versions</td><td class="wrap-ok">Open as before; saving makes a .pkd and leaves the old file alone</td></tr>
+<tr><td>Older experiment files <code>.pk</code></td><td class="wrap-ok">Experiment files before 2.11</td><td class="wrap-ok">The same content as .pkd; rename to .pkd to open (the program renames those in its data folder itself)</td></tr>
+<tr><td>Excel <code>.xlsx</code> (beside each experiment)</td><td class="wrap-ok">For people without this program</td><td class="wrap-ok">Three sheets: Full record, Basic data (numbers only), Protocol. A copy: the .pkd is the record</td></tr>
+<tr><td>Excel <code>.xlsx</code> (Export data…)</td><td class="wrap-ok">The results of an analysis</td><td class="wrap-ok">Per-well parameters, group statistics, raw data and more, with the experiment or file the data came from and the version of the analysis page</td></tr>
+<tr><td>Settings file <code>.pkset</code></td><td class="wrap-ok">Settings saved by Export settings…</td><td class="wrap-ok">JSON text: the name and value of each setting, the program, its version and the time of export. No paths, no instrument names, no next-experiment plans. Import settings… lists what would change and takes over what is ticked</td></tr>
+<tr><td>Layouts file <code>.json</code></td><td class="wrap-ok">Plate layouts saved by Export all layouts to a file…</td><td class="wrap-ok">JSON text: each layout's name, plate size, the sample name and group of each well, grouping layers, colours and frames</td></tr>
+<tr><td>Support file <code>.zip</code></td><td class="wrap-ok">For whoever helps you</td><td class="wrap-ok">Logs, versions, settings, the program's state, the PC checks; experiment files only when ticked. See Privacy</td></tr>
+</table></div>
+<p>Please do not change the files inside a .pkd by hand: when the raw data no longer match their checksum, the program asks before it opens the file.</p>
+
+<h2 id="en-privacy">Privacy</h2>
+<ul>
+<li><b>Nothing is collected</b>: no usage statistics, no automatic crash upload, no command ever sent to an instrument.</li>
+<li><b>One thing goes online</b>: the check for updates. When you click Check for updates in About, or have turned on automatic checks, the program asks GitHub for the latest version number; Update now downloads the installer from GitHub and runs it only when its SHA-256 matches. No experiment data, PC name or user name is sent. With offline mode on, not even that.</li>
+<li><b>Live's local web server is open to this PC only</b> (127.0.0.1, with a token); other PCs cannot reach it. An online view, where a lab has one, is a separate service that reads through the lab's own server, managed by the lab.</li>
+<li><b>The website</b> (tools.fow.mobi/kinetics): the page runs in your browser and the data stay on your computer; only a shared room puts that room's data on the website's server, for the people in the room.</li>
+<li><b>What is kept on this computer</b>: experiment files and the program's records in the data folder; the page's settings, the autosave copy and the recent files under this user on this computer.</li>
+<li><b>How to delete it</b>: the settings, Privacy, clear the recent files, the cache and the autosave copy; experiment files are deleted as any file (to the Recycle Bin).</li>
+<li><b>Support file</b>: it leaves this PC only when you save it and send it yourself. Without Include experiment files, the experiments' names, the operators, the users' names and the serial numbers are replaced by marks.</li>
+</ul>
+
+<h2 id="en-about">About and versions</h2>
+<ul>
+<li>About shows the versions of the program and of the analysis page, what changed in each version (by date, newest first), the licence, the research-use statement, the third-party notices, the privacy notice, and Check for updates.</li>
+<li>The three Plate Kinetics Live programs, the desktop analysis program and the analysis page share <b>one version number</b>, such as 3.22.0: 3 is the major version, 22 the round of features, 0 the fix within that round.</li>
+<li>The release notes of every version are also on the GitHub release page, in English and Chinese.</li>
+<li>When you report a problem, give the version number from About, or attach a support file.</li>
+</ul>
 </section>
 
 <!-- ---------------------------------------------------------------- Licence -->
@@ -1526,14 +2036,35 @@ sc start PlateKineticsLive</pre>
   });
   window.addEventListener('afterprint', function () { root.classList.remove('print-quick'); });
 
-  /* A link to the other language's part (#en-... while Chinese is shown) switches the language. */
-  function followHash() {
-    var m = /^#(zh|en)-/.exec(location.hash);
-    if (m && m[1] !== lang()) {
-      setLang(m[1], false);
-      var target = document.getElementById(location.hash.slice(1));
-      if (target) target.scrollIntoView();
+  /* A link to a chapter. "#zh-..." / "#en-..." shows that language (a link to the other language's part switches it).
+     A bare topic ("#settings-data", as F1 of the programs may send it) is that chapter in the language shown. A chapter
+     that is not there falls back to the nearest one above it ("settings-x" -> "settings"), else to the top: an older
+     manual or a newer topic never leaves the reader on an empty page. */
+  function chapter(topic) {
+    var t = topic;
+    while (t) {
+      var el = document.getElementById(lang() + '-' + t);
+      if (el) return el;
+      var cut = t.lastIndexOf('-');
+      t = cut > 0 ? t.slice(0, cut) : '';
     }
+    return null;
+  }
+  function followHash() {
+    var hash;
+    try { hash = decodeURIComponent(location.hash.slice(1)); } catch (e) { hash = location.hash.slice(1); }
+    if (!/^[a-z0-9-]{1,60}$/.test(hash)) return;
+    var m = /^(zh|en)-(.+)$/.exec(hash);
+    if (m && m[1] !== lang()) setLang(m[1], false);
+    var target = document.getElementById(hash);
+    if (!target || target.closest('.wrap.lang-' + (lang() === 'zh' ? 'en' : 'zh'))) target = chapter(m ? m[2] : hash);
+    if (target) {
+      target.scrollIntoView();
+      if (target.id !== hash && history.replaceState) history.replaceState(null, '', '#' + target.id);
+    } else {
+      window.scrollTo(0, 0);
+    }
+    spy();
   }
   window.addEventListener('hashchange', followHash);
 
