@@ -1,0 +1,12 @@
+<Project>
+  <!-- The one version number (from 3.21.1: the page, the desktop analysis program and the three recording programs share
+       it): the analysis page's stamp, <meta name="application-version" content="v3.22.0"> in
+       web\PlateKineticsAnalysis.html (tools/stamp_page.py sets it). Every project's default version is read from there,
+       so that a build without -Version (release/build.ps1 gives the same number) is never another one. Imported by the
+       Directory.Build.props of this folder and of the Archimed and CFX programs. -->
+  <PropertyGroup>
+    <PageFile>$(MSBuildThisFileDirectory)..\web\PlateKineticsAnalysis.html</PageFile>
+    <PageVersion Condition="Exists('$(PageFile)')">$([System.Text.RegularExpressions.Regex]::Match($([System.IO.File]::ReadAllText('$(PageFile)')), 'name="application-version" content="v?([0-9]+(\.[0-9]+){1,3})"').Groups[1].Value)</PageVersion>
+    <PageVersion Condition="'$(PageVersion)' == ''">0.0.0</PageVersion>
+  </PropertyGroup>
+</Project>

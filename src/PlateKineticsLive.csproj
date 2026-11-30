@@ -12,7 +12,8 @@
     <AutomaticallyUseReferenceAssemblyPackages>false</AutomaticallyUseReferenceAssemblyPackages>
     <FrameworkPathOverride>C:\Windows\Microsoft.NET\Framework64\v4.0.30319</FrameworkPathOverride>
     <EnableDefaultCompileItems>false</EnableDefaultCompileItems>
-    <Version>2.2.0</Version>
+    <!-- (the page's stamp: Version.props; build.ps1 gives the same number with SAAControlVersion) -->
+    <Version>$(PageVersion)</Version>
     <Version Condition="'$(SAAControlVersion)' != ''">$(SAAControlVersion)</Version>
     <Company>hx_mao</Company>
     <Product>Plate Kinetics Live</Product>

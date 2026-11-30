@@ -26,7 +26,8 @@ namespace SAAControl
         public static string ProgramVersion()
         {
             var v = Assembly.GetEntryAssembly()?.GetName().Version;
-            return v != null ? Updater.VersionText(v) : "3.18.0";
+            // (a program file without a version: the version of the page beside it, the one number of every program)
+            return v != null ? Updater.VersionText(v) : (Health.PageVersion() ?? "").TrimStart('v');
         }
 
         [DllImport("user32.dll")]
