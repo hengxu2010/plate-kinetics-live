@@ -764,6 +764,26 @@ const ZH = {
     'The problem report could not be made: {0}': '问题报告没能做好：{0}',
     'Experiments that are on this PC now are not replaced: only those that are missing here can be restored. The restored file goes back into the Experiments folder.': '这台电脑上已有的实验不会被覆盖，只能恢复这里没有的。恢复的文件放回 Experiments 文件夹。',
     'Cancel the download': '取消下载',
+    // what is new after an update, About's version information, the palette's experiments, the window's recent files
+    'Settings: {0}': '设置：{0}',
+    'Open experiment {0}': '打开实验 {0}',
+    'open experiment file': '打开 实验 文件',
+    'The recent files of this window were cleared.': '已清除这个窗口的最近文件。',
+    'Released': '发布日期',
+    'Time zone': '时区',
+    'The version information was copied.': '版本信息已复制。',
+    'Updated to v{0}.': '已更新到 v{0}。',
+    'What is new': '看看更新了什么',
+    'What is new in v{0}': 'v{0} 更新了什么',
+    'Every version is listed under About.': '所有版本的更新说明都在"关于"里。',
+    'Open About': '打开"关于"',
+    'Copy version information': '复制版本信息',
+    'Read the licences': '查看许可证',
+    'How often the program asks GitHub for the latest version number.': '程序多久向 GitHub 查询一次最新版本号。',
+    'The port of the proxy, e.g. 8080.': '代理的端口，例如 8080。',
+    'Clear the recent files of this window': '清除这个窗口的最近文件',
+    'The list of files opened in this window, also in the taskbar\'s jump list. The files themselves stay.': '这个窗口打开过的文件列表，包括任务栏跳转列表里的。文件本身不受影响。',
+    'Clear the recent files': '清除最近文件'
   },
   // messages of the backends with variable parts: {0} any text, {#0} a number, {~0} a message that is translated too
   patterns: [
@@ -2717,19 +2737,20 @@ const PROGRAM_SECTIONS = [
     ITEM('program.notify.clear', '', 'action', en('Clear the list of notifications'), en('The list under the bell at the top of this window. Nothing else is deleted.'), { button: en('Clear the list') })] },
   { id: 'updates', title: en('Updates'), order: 82, icon: 'update', items: [
     ITEM('program.update.autoCheck', 'update.autoCheck', 'toggle', en('Check for updates automatically'), en('Asks GitHub for the latest version number; nothing else is sent. An update is never installed without you.'), { needs: 'update' }),
-    ITEM('program.update.frequency', 'update.frequency', 'choice', en('How often'), '', { options: [['start', en('When the window opens')], ['daily', en('Once a day')], ['weekly', en('Once a week')]], needs: 'update' }),
+    ITEM('program.update.frequency', 'update.frequency', 'choice', en('How often'), en('How often the program asks GitHub for the latest version number.'), { options: [['start', en('When the window opens')], ['daily', en('Once a day')], ['weekly', en('Once a week')]], needs: 'update' }),
     ITEM('program.update.channel', 'update.channel', 'choice', en('Which versions'), en('Test versions come earlier and may have faults: not for a PC that measures.'), { options: [['stable', en('Releases')], ['beta', en('Releases and test versions')]], needs: 'update' }),
     ITEM('program.update.skipped', 'update.skipped', 'custom', en('Skipped versions'), en('Versions put off with “Later” are not offered again by themselves.'), { needs: 'update' })] },
   { id: 'network', title: en('Network'), order: 84, icon: 'network', items: [
     ITEM('program.network.offline', 'network.offline', 'toggle', en('Offline mode'), en('The program sends no request to the internet at all: updates are not checked. The backup to a network folder still works.'), { needs: 'network' }),
     ITEM('program.network.proxy', 'network.proxy', 'choice', en('Proxy'), en('Only the check for updates goes through it.'), { options: [['system', en('As Windows')], ['none', en('No proxy')], ['manual', en('This proxy')]], needs: 'network' }),
     ITEM('program.network.proxyHost', 'network.proxyHost', 'text', en('Proxy address'), en('A name or an IP address, without http://.'), { maxLength: 200, placeholder: 'proxy.example.org', export: false, needs: 'network' }),
-    ITEM('program.network.proxyPort', 'network.proxyPort', 'number', en('Proxy port'), '', { min: 1, max: 65535, export: false, needs: 'network' })] },
+    ITEM('program.network.proxyPort', 'network.proxyPort', 'number', en('Proxy port'), en('The port of the proxy, e.g. 8080.'), { min: 1, max: 65535, export: false, needs: 'network' })] },
   { id: 'service', title: en('Service and logs'), order: 92, icon: 'service', items: [
     ITEM('program.log.level', 'log.level', 'choice', en('Log'), en('A detailed log helps to find a fault; it goes back to normal by itself after 24 hours.'), { options: [['normal', en('Normal log')], ['verbose', en('Detailed log, for 24 hours')]], needs: 'log' }),
     ITEM('program.log.open', '', 'action', en('Log folder'), en('The program\'s logs, one file a day.'), { button: en('Open') }),
     ITEM('program.settingsFile', '', 'action', en('Settings file'), en('settings.json, for whoever helps you. A broken file is replaced by its backup.'), { button: en('Open') })] },
   { id: 'support', title: en('This PC and support'), order: 95, icon: 'help', items: [
+    ITEM('program.privacy.clearRecent', '', 'action', en('Clear the recent files of this window'), en('The list of files opened in this window, also in the taskbar\'s jump list. The files themselves stay.'), { button: en('Clear the recent files'), export: false }),
     ITEM('program.privacy.supportNames', 'privacy.supportNames', 'toggle', en('Keep the experiments\' names in the support file'), en('Off: names, operators, users and serial numbers are replaced by marks.'), { needs: 'privacy.supportNames' })] }
 ];
 /** A program item by its id. */
@@ -2820,6 +2841,25 @@ function updateBanner(u, zh) {
 }
 /** The line beside "Check for updates" in About: what the last check (or the update under way) came to. o = { checking,
     current: the version of this program, zh }. A check of the window's own start says only what it found. */
+/** Two versions in order: < 0, 0, > 0 ("v3.22.0" and "3.22.0.0" are the same). */
+function compareVersions(a, b) {
+  const parts = v => String(v == null ? '' : v).trim().replace(/^v/i, '').split('.').map(n => parseInt(n, 10) || 0);
+  const x = parts(a), y = parts(b);
+  for (let i = 0; i < Math.max(x.length, y.length); i++) { const d = (x[i] || 0) - (y[i] || 0); if (d) return d < 0 ? -1 : 1; }
+  return 0;
+}
+/** What is new since a version: the entries of the page's history (S.history(): { v, date, items }) after "since", up to
+    and with "now", newest first. */
+function newSince(history, since, now) {
+  return (Array.isArray(history) ? history : []).filter(h => isObj(h) && h.v && compareVersions(h.v, since) > 0 && compareVersions(h.v, now) <= 0)
+    .sort((a, b) => compareVersions(b.v, a.v));
+}
+/** The time zone of this PC, to be seen beside times: "Asia/Shanghai (UTC+08:00)". */
+function timeZoneText(zone, offsetMinutes) {
+  const m = -offsetMinutes, sign = m < 0 ? '-' : '+', abs = Math.abs(m);
+  const utc = 'UTC' + sign + String(Math.floor(abs / 60)).padStart(2, '0') + ':' + String(abs % 60).padStart(2, '0');
+  return zone ? zone + ' (' + utc + ')' : utc;
+}
 /** A version as it is shown: three parts ("3.21.1"; Windows' fourth part, when it is 0, is left out). */
 function shortVersion(v) {
   return String(v == null ? '' : v).trim().replace(/^v?(\d+\.\d+\.\d+)\.0$/, '$1');
@@ -2857,7 +2897,7 @@ const logic = { ZH, PROGRAM, PROGRAMS, ME, say: (fmt, ...args) => say(fmt, ...ar
   wellId, wellPos, plateWells, wellRange, newLayout, editLayout, layoutTaken, layoutGroups, layoutMeta, settingsOf, settingsChanges, nextText, backupOf, sameDisk, backupLine, missingLine,
   NOTIFY_GROUPS, NOTIFY_LABELS, NOTIFY_NOTES, eventGroup, SETTINGS_MERGED: MERGED, settingsDefaults, settingsHas, settingAt, settingWith, settingDefault, settingsApplied, isTime, settingWords, settingFound,
   minutesOf, inQuiet, NOTIFY_REPEAT_MS, noticeKey, notifyPlan, inboxWith, PROGRAM_SECTIONS, programItem, checkLines, editionText, fileNameOf,
-  updateTaken, UPDATE_ACTIONS, updateBanner, updateLine, shortVersion, protocolView };
+  updateTaken, UPDATE_ACTIONS, updateBanner, updateLine, shortVersion, compareVersions, newSince, timeZoneText, protocolView };
 if (typeof module === 'object' && module.exports) module.exports = logic;      // loaded by the tests
 else window.SAALogic = logic;                                                 // in the page: for web/shell.js
 })();

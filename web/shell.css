@@ -654,6 +654,11 @@ label.saa-backup-row > .saa-backup-name { flex: 1 1 auto; }
 .saa-plain li { margin: 3px 0; }
 .saa-about a { color: var(--accent); }
 
+/* ===================== the states of the shell's own controls (G 7.3-2): pressed, focus, disabled ===================== */
+:is(.saa-nav-item, .saa-mini, .saa-bell, .saa-sc-tab, .saa-banner-x, .saa-event-x, .saa-toast-x, .saa-older, .saa-reader-main, .saa-inbox-item):active { background: var(--accent-wash-2); }
+:is(.saa-nav-item, .saa-mini, .saa-bell, .saa-sc-tab, .saa-banner-x, .saa-event-x, .saa-toast-x, .saa-older, .saa-reader-main, .saa-chart-hit):focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; }
+:is(.saa-nav-item, .saa-mini, .saa-bell, .saa-sc-tab, .saa-older):disabled { opacity: .45; cursor: default; background: transparent; }
+
 /* ===================== small windows ===================== */
 @media (max-width: 1180px) {
   .saa-shell .topbar { height: auto; flex-wrap: wrap; padding: 8px 18px; }

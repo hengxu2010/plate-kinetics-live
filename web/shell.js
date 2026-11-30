@@ -438,6 +438,17 @@ function shellCommands() {
   }
   if (updating()) list.push(c(en('Check for updates'), en('update new version github'), () => { go('about'); checkUpdates(); }));
   list.push(c(en('About the program'), en('version licence about'), () => go('about')));
+  // the program's sections of the settings (the page's palette has the settings' items)
+  if (!online) for (const sec of X.PROGRAM_SECTIONS) list.push(c(say('Settings: {0}', say(sec.title)), X.settingWords([sec.title].concat(sec.items.map(i => i.label)), sec.id), () => openSettings(sec.id)));
+  // the experiments: the newest of the Experiments folder (read when the palette is opened first), else the runs recorded
+  if (!(online && !editor())) {
+    if (!files.list && !files.loading) loadFiles();
+    const exps = (files.list || []).filter(e => e && !e.problem).slice().sort((a, b) => String(b.startedAt || '').localeCompare(String(a.startedAt || ''))).slice(0, 60);
+    for (const e of exps) list.push(c(say('Open experiment {0}', e.name || e.file || ''), [X.instrumentText(e.instrument), String(e.startedAt || '').replace('T', ' ').slice(0, 16), e.operator || '', en('open experiment file')].join(' ').toLowerCase(),
+      () => openFile(e, { disabled: false })));
+    if (!exps.length) for (const r of (recent || []).slice(0, 30)) list.push(c(say('Open experiment {0}', r.protocol ? X.runName(r.protocol) : r.id), [X.reader(r.key).name, String(r.startedAt || '').replace('T', ' ').slice(0, 16), en('open experiment file')].join(' ').toLowerCase(),
+      () => openRecorded(r.key, r.id, { label: r.label, protocol: r.protocol, startedAt: r.startedAt })));
+  }
   const views = { [en('Show the experiments')]: 'experiments', [en('Show all BMG experiments')]: 'bmg', [en('Show the plate layouts')]: 'layouts' };
   return list.filter(x => !views[x.label] || may(views[x.label]));
 }
@@ -703,7 +714,8 @@ async function poll() {
     if (Date.now() - recentAt > 60000) loadRecent();
     if (view === 'experiments' && Date.now() - files.at > 30000) loadFiles();      // a run that is measured is written every cycle
   } catch (e) { console.error(e); }
-  pollTimer = setTimeout(poll, 2000);
+  // (a window in the background or minimized asks every 15 s; back in front it asks at once: start())
+  pollTimer = setTimeout(poll, document.visibilityState === 'hidden' ? 15000 : 2000);
 }
 function render() {
   const list = readers();
@@ -2464,7 +2476,8 @@ const ITEM_EXTRA = {
   'program.network.proxyPort': () => ({ when: () => wantOf('network.proxy') === 'manual' }),
   'program.network.proxy': (i) => ({ disabled: () => itemBlocked(i) || (wantOf('network.offline') ? say('Offline mode is on.') : '') }),
   'program.log.open': () => ({ run: () => openProgramFile('logs') }),
-  'program.settingsFile': () => ({ run: () => openProgramFile('settings') })
+  'program.settingsFile': () => ({ run: () => openProgramFile('settings') }),
+  'program.privacy.clearRecent': () => ({ when: () => !!host(), run: () => { tellHost({ cmd: 'clearRecent' }); toast(say('The recent files of this window were cleared.')); } })
 };
 /** Rows the search of the center finds (page.md: data-set-item, data-find), in a section's own drawing. */
 const findable = (el, id, labels, more) => { el.setAttribute('data-set-item', id); el.setAttribute('data-find', X.settingWords(labels, more)); return el; };
@@ -3051,11 +3064,36 @@ async function restoreOneByOne() {
   draw();
 }
 function versionsList() {
+  return h('div', { cls: 'saa-kv', translate: 'no' }, versionFacts().flatMap(([label, value]) => [h('span', null, label), h(label === say('Program') ? 'b' : 'span', null, value)]));
+}
+/** The facts of the versions, as About shows them and "Copy version information" copies them: [label, value]. */
+function versionFacts() {
   const hl = health || {}, meta = name => (document.querySelector('meta[name="' + name + '"]') || {}).content || '';
-  return h('div', { cls: 'saa-kv', translate: 'no' },
-    h('span', null, say('Program')), h('b', null, [hl.program || X.ME.name, X.shortVersion(hl.version)].filter(Boolean).join(' ')),
-    h('span', null, say('Edition')), h('span', null, X.editionText(edition()) || '—'),
-    h('span', null, say('Analysis page')), h('span', null, [hl.pageVersion || meta('application-version'), meta('application-build')].filter(Boolean).join(' · ') || '—'));
+  let released = '';
+  try { const list = app && app.S && typeof app.S.history === 'function' ? app.S.history() : []; released = list && list[0] ? String(list[0].date || '') : ''; } catch (e) { released = ''; }
+  let zone = '';
+  try { zone = Intl.DateTimeFormat().resolvedOptions().timeZone || ''; } catch (e) { zone = ''; }
+  return [[say('Program'), [hl.program || X.ME.name, X.shortVersion(hl.version)].filter(Boolean).join(' ')],
+    [say('Edition'), X.editionText(edition()) || '—'],
+    [say('Analysis page'), [hl.pageVersion || meta('application-version'), meta('application-build')].filter(Boolean).join(' · ') || '—'],
+    ...(released ? [[say('Released'), released]] : []),
+    [say('Time zone'), X.timeZoneText(zone, new Date().getTimezoneOffset())]];
+}
+/** "Copy version information": the facts of the versions as text, for whoever helps (nothing about the experiments). */
+async function copyVersions() {
+  const text = versionFacts().map(([label, value]) => label + ': ' + value).concat(['Windows: ' + (/Windows NT [\d.]+/.exec(navigator.userAgent) || ['?'])[0]]).join(LF);
+  try {
+    if (navigator.clipboard && navigator.clipboard.writeText) await navigator.clipboard.writeText(text);
+    else throw new Error('no clipboard');
+  } catch (e) {
+    const area = h('textarea', { style: 'position:fixed;left:-9999px' });
+    area.value = text;
+    document.body.appendChild(area);
+    area.select();
+    try { document.execCommand('copy'); } catch (err) { /* shown below */ }
+    area.remove();
+  }
+  toast(say('The version information was copied.'));
 }
 async function supportBundle() {
   try {
@@ -3081,6 +3119,7 @@ async function renderAbout(fetch) {
   try { history = app && app.S && typeof app.S.history === 'function' ? app.S.history() || [] : []; } catch (e) { history = []; }
   about.body.replaceChildren(...[
     card(h('span', { translate: 'no' }, (health && health.program) || X.ME.name), versionsList(),
+      h('div', { cls: 'saa-card-actions' }, button(en('Copy version information'), () => copyVersions(), 'sm ghost')),
       host() && !online ? updateCheck() : null,
       app && app.S && typeof app.S.showTour === 'function' ? h('div', { cls: 'saa-card-actions' }, button(en('Show the tour again'), () => showTourAgain(), 'sm')) : null,
       h('p', { cls: 'saa-notice', translate: 'no' }, h('b', null, X.chineseOf(research)), h('br'), h('span', null, research))),
@@ -3092,8 +3131,10 @@ async function renderAbout(fetch) {
         : h('p', { cls: 'hint', translate: 'no' }, say('The checks could not be read.')),
       h('div', { cls: 'saa-card-actions' }, button(en('Check again'), () => renderAbout(true), 'sm'))) : null,
     card(en('Licence'),
+      h('p', { translate: 'no' }, 'Copyright (c) 2026 hx_mao'),
       h('p', null, en('MIT License. Free to use, copy, change and pass on, also in other laboratories, provided the copyright and licence notice is kept.')),
-      h('p', null, en('The program is provided as is, without warranty of any kind. The results of an analysis are the user\'s to check.'))),
+      h('p', null, en('The program is provided as is, without warranty of any kind. The results of an analysis are the user\'s to check.')),
+      online ? null : h('div', { cls: 'saa-card-actions' }, button(en('Read the licences'), () => openHelp('about'), 'sm ghost'))),
     card(en('Instrument makers'),
       h('p', null, en('This program reads the files of the instrument software; it does not control the instruments. It is not made, endorsed or supported by BMG LABTECH, RocGene or Bio-Rad. Omega and MARS are trademarks of BMG LABTECH; Archimed is a trademark of RocGene; CFX and CFX Manager are trademarks of Bio-Rad.'))),
     card(en('Privacy'),
@@ -3210,6 +3251,32 @@ function renderUpdate() {
   upd.el.replaceChildren(icon(b.sev === 'error' ? 'alert' : 'info'), h('span', null, b.text),
     // (a download under way can be cancelled: the window stops it)
     h('span', { cls: 'saa-banner-acts' }, b.actions.concat(upd.info && upd.info.state === 'downloading' ? ['cancel'] : []).map(a => dataButton(a === 'cancel' ? say('Cancel the download') : say(X.UPDATE_ACTIONS[a]), () => updateAction(a), a === 'notes' || a === 'later' || a === 'cancel' ? 'sm ghost' : 'sm primary'))));
+}
+
+/* ---------- after an update: the first start says what is new (P 10-4), once; About lists every version ---------- */
+let newNote = null;
+function whatsNew() {
+  if (mode !== 'shell' || online || !app || !app.S || typeof app.S.history !== 'function' || !bannerBox) return;
+  const now = X.shortVersion(((document.querySelector('meta[name="application-version"]') || {}).content || '').replace(/^v/i, ''));
+  if (!now) return;
+  const seen = prefs.seenVersion;
+  if (seen !== now) { prefs.seenVersion = now; savePrefs(); }
+  // (the first start of the program on this PC has nothing to compare with: nothing is said)
+  if (!seen || X.compareVersions(seen, now) >= 0) return;
+  let fresh = [];
+  try { fresh = X.newSince(app.S.history(), seen, now); } catch (e) { fresh = []; }
+  if (!fresh.length) return;
+  newNote = h('div', { cls: 'saa-banner', 'data-sev': 'info', role: 'status', translate: 'no' }, icon('info'),
+    h('span', null, say('Updated to v{0}.', now)),
+    h('span', { cls: 'saa-banner-acts' }, dataButton(say('What is new'), () => { showWhatsNew(fresh, now); newNote.remove(); }, 'sm primary')),
+    h('button', { cls: 'saa-banner-x', type: 'button', title: say('Close this message'), 'aria-label': say('Close this message'), onclick: () => newNote.remove() }, icon('close')));
+  bannerBox.prepend(newNote);
+}
+function showWhatsNew(fresh, now) {
+  dialog(say('What is new in v{0}', now), [h('div', { cls: 'saa-history', translate: 'no' }, fresh.slice(0, 5).map(v => [h('h3', null, String(v.v || ''), ' ', h('span', { cls: 'hint' }, String(v.date || ''))),
+    h('ul', { cls: 'saa-plain' }, (Array.isArray(v.items) ? v.items : []).map(t => h('li', null, String(t))))])),
+    h('p', { cls: 'hint', translate: 'no' }, say('Every version is listed under About.'))],
+  close => [button(en('Close'), close), dataButton(say('Open About'), () => { close(); go('about'); }, 'sm ghost')], null, true);
 }
 
 /* ---------- the window ended unexpectedly last time ({ cmd: 'lastRunEnded', unclean, crash }): a notice at the top
@@ -3341,6 +3408,10 @@ function start() {
     document.addEventListener('pointerdown', e => { if (e.target && e.target.closest && e.target.closest('#dsTabs [data-close]')) syncNow(); }, true);
     document.addEventListener('click', guardClose, true);
     document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') syncSoon(); });
+  }
+  // back in front: what changed meanwhile is asked for at once (in the background the program is asked every 15 s)
+  document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible' && running) poll(); });
+  if (app) {
     // closing the page: what is changed goes now, with a request that outlives the page
     window.addEventListener('pagehide', () => { try { sync.flush(); } catch (e) { /* the page is going */ } });
     // online: signed in or out of editing (online.js)
@@ -3358,6 +3429,7 @@ function start() {
   renderBell();
   poll();
   running = true;
+  whatsNew();
   for (const msg of waiting.splice(0)) openPk(msg);
   if (waitingView) { showView(waitingView); waitingView = ''; }
   window.addEventListener('beforeunload', savePrefs);
