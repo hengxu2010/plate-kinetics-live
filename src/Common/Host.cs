@@ -533,6 +533,7 @@ namespace SAAControl
                     Environment.Exit(Watchdog.ExitCode);
                 };
             // the automatic backup to another disk or a network folder (off until the settings turn it on: Backup.cs)
+            ArchiveRunner.Current = new ArchiveRunner(layout, experiments.Settings);
             var backup = new BackupRunner(layout, experiments.Settings, appName);
             backup.Start();
             lock (Health.Checks) if (!backupCheck) { backupCheck = true; Health.Checks.Add(() => BackupRunner.Current?.Checks() ?? Enumerable.Empty<Dictionary<string, object>>()); }

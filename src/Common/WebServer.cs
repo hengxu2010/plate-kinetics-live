@@ -142,7 +142,7 @@ namespace SAAControl
             ["/api/service"] = new[] { "GET" }, ["/api/diagnostics"] = new[] { "GET" },
             ["/api/data/move"] = new[] { "GET", "POST" }, ["/api/data/move/check"] = new[] { "POST" }, ["/api/data/move/cancel"] = new[] { "POST" },
             ["/api/data/move/delete-old"] = new[] { "POST" }, ["/api/backup/preview"] = new[] { "GET" }, ["/api/backup/settings"] = new[] { "GET" },
-            ["/api/backup/zip"] = new[] { "POST" }, ["/api/storage/check"] = new[] { "GET" }, ["/api/storage/move"] = new[] { "GET", "POST" },
+            ["/api/backup/zip"] = new[] { "POST" }, ["/api/archive"] = new[] { "GET" }, ["/api/experiments/unarchive"] = new[] { "POST" }, ["/api/storage/check"] = new[] { "GET" }, ["/api/storage/move"] = new[] { "GET", "POST" },
             ["/api/storage/move/cancel"] = new[] { "POST" }, ["/api/storage/move/done"] = new[] { "POST" },
         };
         static readonly HashSet<string> NeedWatcher = new HashSet<string> { "/api/state", "/api/run", "/api/runs" };
@@ -234,6 +234,10 @@ namespace SAAControl
                     return (DataMove.Current ?? throw new ApiError(409, "this process does not record"))
                            .DeleteOld(posted.TryGetValue("folder", out object of) ? of as string : null, posted.TryGetValue("confirm", out object c) && c is bool yes && yes);
                 }
+                case "/api/archive":
+                    return ArchiveRunner.Current?.Status() ?? new Dictionary<string, object> { ["enabled"] = false, ["months"] = new List<object>(), ["held"] = new List<object>() };
+                case "/api/experiments/unarchive":
+                    return new Dictionary<string, object> { ["files"] = (long)ExperimentArchive.Unarchive(experiments.Layout, First(query, "month")) };
                 case "/api/backup/zip":
                     return (BackupRunner.Current ?? throw new ApiError(409, "this process does not record: the backup is the background service's"))
                            .StartZip(Body(body).TryGetValue("folder", out object zf) ? zf as string : null);

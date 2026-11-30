@@ -2212,7 +2212,14 @@ namespace SAAControl
             var items = found.OrderByDescending(item => item["startedAt"] as string ?? "", StringComparer.Ordinal)
                              .ThenBy(item => item["file"] as string ?? "", StringComparer.Ordinal)
                              .Select(item => (object)item).ToList();
-            return new Dictionary<string, object> { ["items"] = items, ["removed"] = removed };
+            // archived experiments (ExperimentArchive) are not ones the user deleted: listed apart, put back by month
+            var archived = ExperimentArchive.Runs(Layout);
+            removed = removed.Where(r => !(r is Dictionary<string, object> d && d.TryGetValue("runId", out object id) && id is string runId && archived.ContainsKey(runId))).ToList();
+            return new Dictionary<string, object>
+            {
+                ["items"] = items, ["removed"] = removed,
+                ["archived"] = archived.Values.OrderByDescending(a => a.TryGetValue("startedAt", out object at) ? at as string ?? "" : "", StringComparer.Ordinal).Select(a => (object)a).ToList(),
+            };
         }
 
         /// <summary>The line of the list for one .pkd; a file that cannot be read is listed as "damaged" (or "newer").</summary>

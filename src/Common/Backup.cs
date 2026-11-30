@@ -684,6 +684,9 @@ namespace SAAControl
             while (!stop.WaitOne(0))
             {
                 try { Look(DateTime.Now); }
+                catch (Exception error) { Log.Warning("the look of the backup failed (" + error.Message + ")"); }
+                // the archiving of old experiments looks on the same thread (after the backup: it needs a good one)
+                try { ArchiveRunner.Current?.Look(DateTime.Now); }
                 catch (Exception error) { Log.Error("the look for a due backup failed", error); }
                 WaitHandle.WaitAny(new WaitHandle[] { stop, wake }, LookEvery);
             }
