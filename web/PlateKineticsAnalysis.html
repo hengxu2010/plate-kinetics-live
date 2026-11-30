@@ -50,7 +50,7 @@ try { if ((pkUi && pkUi.contrast === true) || (window.matchMedia && matchMedia('
 })();
 </script>
 <meta name="application-version" content="v3.22.0">
-<meta name="application-build" content="pk-v3-22-0-670b3a1d4708">
+<meta name="application-build" content="pk-v3-22-0-be27e8450f6c">
 <style>
 :root {
   /* Layout idea: inputs on the left (plate, groups, settings), outputs on the right (curves, results).
@@ -1000,6 +1000,17 @@ input.cmdp-q { width: 100%; height: 36px; font-size: 14px; }
 .cmdp-it.on { background: var(--accent-wash-2); }
 .cmdp-it .kb { margin-left: auto; font: 11.5px var(--font-mono); color: var(--ink-2); white-space: nowrap; }
 .cmdp-none { margin: 6px 10px; }
+/* the first use: a short tour in a corner, and the part of the page a step is about */
+.pk-tour { position: fixed; right: 16px; bottom: 16px; z-index: 90; width: min(340px, calc(100vw - 32px)); padding: 10px 12px 12px 16px; background: var(--surface); color: var(--ink); border: 1px solid var(--hair-2); border-radius: 12px; box-shadow: var(--shadow); }
+.pk-tour-head { display: flex; align-items: center; justify-content: space-between; }
+.pk-tour-n { font: 11px var(--font-mono); color: var(--muted); }
+.pk-tour h3 { margin: 0 0 6px; font-size: 14px; font-weight: 600; }
+.pk-tour p { margin: 0 0 12px; color: var(--ink-2); font-size: 12.5px; line-height: 1.5; }
+.pk-tour-foot { display: flex; align-items: center; gap: 6px; }
+.pk-tour .toast-x { color: var(--ink-2); }
+.pk-tour .toast-x:hover, .pk-tour .toast-x:focus-visible { background: var(--surface-2); }
+.pk-tour-spot { outline: 3px solid var(--accent) !important; outline-offset: 3px; box-shadow: 0 0 0 7px var(--accent-wash-2) !important; }
+@media (forced-colors: active) { .pk-tour { border: 2px solid CanvasText; } .pk-tour-spot { outline-color: Highlight !important; } }
 .help h4 { margin: 12px 0 7px; font: 600 10.5px var(--font-mono); letter-spacing: 0.08em; text-transform: uppercase; color: var(--muted); }
 .help h4:first-child { margin-top: 0; }
 .keys { display: grid; grid-template-columns: 240px minmax(0, 1fr); gap: 6px 18px; margin: 0; }
@@ -4750,6 +4761,21 @@ const LOCALES = {
       'High contrast: off': '关闭高对比度',
       'cmd|High contrast: on': '高对比度 外观 看不清',
       'cmd|High contrast: off': '高对比度 外观',
+      // the first use: a short tour
+      'Getting started': '入门',
+      'Close the tour': '关闭引导',
+      'Skip the tour': '跳过引导',
+      'Show the tour again': '再看一遍入门引导',
+      'cmd|Show the tour again': '引导 入门 新手 第一次 教程',
+      'Select wells': '选孔',
+      'See the results': '看结果',
+      'Next': '下一步',
+      'Previous step': '上一步',
+      'Click “Import data”, or drop files on the window: the tables of plate readers and qPCR instruments are recognized by themselves. “Try the example data” needs no file.': '点“导入数据”，或把文件拖到窗口里：读板仪和荧光定量 PCR 仪导出的表格会自动识别。没有文件也可以点“先看示例数据”。',
+      'Drag across the plate to select wells, then name them or put them into a group (the keys 1–9 do it too). The curves follow what is selected.': '在孔板上拖动来选孔，然后给它们命名或放进分组（也可以按数字键 1–9）。曲线会跟着选中的孔变。',
+      'The curves and the table of results (lag time, rate and more, for every well and group) are made as you go. “Analysis settings” sets the threshold and the rest.': '曲线和结果表（每个孔、每个分组的起峰时间、速率等）会随时算好。阈值等在“分析设置”里调。',
+      'Ctrl+S saves the dataset in front into its file: names, groups, settings and notes. “●” marks a dataset that is not in a file yet. F1 opens the help.': 'Ctrl+S 把当前数据集存进它的文件：命名、分组、设置和备注都在里面。前面有“●”的数据集还有内容没存成文件。按 F1 打开帮助。',
+      'The experiments of the instruments are saved by the program on its own. A table you import is saved with Ctrl+S into its file; “●” marks a dataset that is not in a file yet.': '仪器测的实验由程序自动保存。自己导入的表格用 Ctrl+S 存进它的文件；前面有“●”的数据集还有内容没存成文件。',
       '“{0}” contains {1:dataset}. Add them alongside your current datasets, or replace everything open?': '“{0}”包含 {1} 个数据集。要添加到当前工作区保留原有数据，还是替换当前打开的全部数据？'
     },
     patterns: [
@@ -10486,6 +10512,7 @@ function flush() {
   rafId = 0;
   if (S.restoring) return;             // the saved session is still being read back: boot() draws once it is in
   if (!S.shown) { S.shown = true; document.documentElement.classList.remove('pk-wait'); }      // hidden until this first drawing
+  tourMaybe();                         // (the first time the page is in view in this browser: the tour)
   const d = new Set(dirty);
   dirty.clear();
   if (syncSet()) for (const p of ['tabs', 'notice', 'plate', 'sel', 'groups', 'settings', 'chart', 'results']) d.add(p);   // another dataset's own settings
@@ -19885,7 +19912,7 @@ function loadDemo(grouped) {
 
 /* ===================== this browser: theme, autosave, help ===================== */
 /* Choices that belong to the browser rather than to a project, so they are kept out of S.view and of project files. */
-const UI = { theme: 'auto', contrast: false, autosave: true, told: false, themeApplied: false, autoGroup: false, frameColor: FRAME_DEFAULT, frameWidth: 'medium', chartShape: 'wide', dsNames: 'file', settingsOpen: false, side: 'auto', skipEmpty: true, plateCrop: false };
+const UI = { theme: 'auto', contrast: false, tourDone: false, autosave: true, told: false, themeApplied: false, autoGroup: false, frameColor: FRAME_DEFAULT, frameWidth: 'medium', chartShape: 'wide', dsNames: 'file', settingsOpen: false, side: 'auto', skipEmpty: true, plateCrop: false };
 function loadUi() {
   try {
     const o = JSON.parse(localStorage.getItem('pk.ui.v1') || 'null');
@@ -19893,6 +19920,7 @@ function loadUi() {
     if (['auto', 'light', 'dark'].includes(o.theme)) UI.theme = o.theme;
     if (typeof o.autosave === 'boolean') UI.autosave = o.autosave;
     if (typeof o.contrast === 'boolean') UI.contrast = o.contrast;
+    if (typeof o.tourDone === 'boolean') UI.tourDone = o.tourDone;
     if (typeof o.autoGroup === 'boolean') UI.autoGroup = o.autoGroup;
     if (okFrameColor(o.frameColor) && okFrameColor(o.frameColor) !== FRAME_OLD_DEFAULT) UI.frameColor = okFrameColor(o.frameColor);
     if (FRAME_WIDTHS.includes(o.frameWidth)) UI.frameWidth = o.frameWidth;
@@ -19906,7 +19934,7 @@ function loadUi() {
   } catch (e) { /* storage unavailable */ }
 }
 function saveUi() {
-  try { localStorage.setItem('pk.ui.v1', JSON.stringify({ theme: UI.theme, contrast: UI.contrast, autosave: UI.autosave, told: UI.told, autoGroup: UI.autoGroup, frameColor: UI.frameColor, frameWidth: UI.frameWidth, chartShape: UI.chartShape, dsNames: UI.dsNames, settingsOpen: UI.settingsOpen, side: UI.side, skipEmpty: UI.skipEmpty, plateCrop: UI.plateCrop })); } catch (e) { /* storage unavailable */ }
+  try { localStorage.setItem('pk.ui.v1', JSON.stringify({ theme: UI.theme, contrast: UI.contrast, tourDone: UI.tourDone, autosave: UI.autosave, told: UI.told, autoGroup: UI.autoGroup, frameColor: UI.frameColor, frameWidth: UI.frameWidth, chartShape: UI.chartShape, dsNames: UI.dsNames, settingsOpen: UI.settingsOpen, side: UI.side, skipEmpty: UI.skipEmpty, plateCrop: UI.plateCrop })); } catch (e) { /* storage unavailable */ }
 }
 /** 'auto' follows the system (and leaves alone a data-theme set by a host page); 'light' / 'dark' pin it. High contrast
     (data-contrast="more"): chosen here, or asked for by the system (prefers-contrast: more). */
@@ -20188,8 +20216,9 @@ function openHelp() {
     ]]
   ];
   const body = '<div class="help" translate="no">' + sections.map(([title, rows]) => `<h4>${esc(title)}</h4><dl class="keys">${rows.map(([key, text, plain]) => `<dt>${plain ? esc(key) : key}</dt><dd>${esc(text)}</dd>`).join('')}</dl>`).join('') + '</div>';
-  const m = openModal({ title: L('Shortcuts and tips'), body, foot: `<button class="btn primary" type="button" data-ok>${L('Got it')}</button>` });
+  const m = openModal({ title: L('Shortcuts and tips'), body, foot: `<button class="btn" type="button" data-tour-again>${L('Show the tour again')}</button><span class="spacer"></span><button class="btn primary" type="button" data-ok>${L('Got it')}</button>` });
   $('[data-ok]', m.el).onclick = m.close;
+  $('[data-tour-again]', m.el).onclick = () => { m.close(); openTour(0, true); };
 }
 
 /* ---------- the command palette (Ctrl+K) and the keys of the whole window ----------
@@ -20248,7 +20277,8 @@ function paletteCommands() {
     [UI.contrast ? 'High contrast: off' : 'High contrast: on', '', 'appearance contrast accessibility', () => { UI.contrast = !UI.contrast; saveUi(); applyTheme(); }],
     ['Language: Chinese', '', 'zh', S.lang !== 'zh' && C.LOCALES.zh && (() => setLang('zh'))],
     ['Language: English', '', 'en', S.lang !== 'en' && (() => setLang('en'))],
-    ['Try the example data', '', 'demo example', !S.ds.some(d => d.isDemo) && (() => loadDemo())]
+    ['Try the example data', '', 'demo example', !S.ds.some(d => d.isDemo) && (() => loadDemo())],
+    ['Show the tour again', '', 'getting started first steps guide introduction', () => openTour(0, true)]
   ].filter(c => typeof c[3] === 'function').map(([label, keys, words, run]) => ({ label, keys, words, cmd: 'cmd|' + label, run }));
   let more = [];
   try { more = typeof S.commands === 'function' ? S.commands() : []; } catch (e) { more = []; }
@@ -20330,6 +20360,78 @@ function windowKey(e) {
     e.preventDefault(); stepDS(e.shiftKey ? -1 : 1); return true;
   }
   return false;
+}
+
+/* ---------- the first use: a short tour ----------
+   Four steps in a corner of the window - import, select wells, the results, save - shown once in this browser, the
+   first time the page is in view (in a program: its analysis view; never in a shared room or the online view, where
+   nothing is imported or saved). It never covers the page: what a step is about is marked when it is in view.
+   Closed with x, Skip, Done or Esc; "Show the tour again" in the help, in the commands and for a program S.showTour(). */
+const TOUR = { el: null, at: 0, timer: 0 };
+function tourSteps() {
+  const prog = typeof S.saveInProgram === 'function';
+  return [
+    { title: 'Import data', spot: '#btnImport', text: 'Click “Import data”, or drop files on the window: the tables of plate readers and qPCR instruments are recognized by themselves. “Try the example data” needs no file.' },
+    { title: 'Select wells', spot: '#plate', text: 'Drag across the plate to select wells, then name them or put them into a group (the keys 1–9 do it too). The curves follow what is selected.' },
+    { title: 'See the results', spot: '#chartFig', text: 'The curves and the table of results (lag time, rate and more, for every well and group) are made as you go. “Analysis settings” sets the threshold and the rest.' },
+    { title: 'Save', spot: '#btnSave', text: prog ? 'The experiments of the instruments are saved by the program on its own. A table you import is saved with Ctrl+S into its file; “●” marks a dataset that is not in a file yet.'
+      : 'Ctrl+S saves the dataset in front into its file: names, groups, settings and notes. “●” marks a dataset that is not in a file yet. F1 opens the help.' }
+  ];
+}
+/** After a drawing: the tour, the first time the page is in view in this browser. */
+function tourMaybe() {
+  if (UI.tourDone || TOUR.el || TOUR.timer || COLLAB.active) return;
+  TOUR.timer = setTimeout(() => {
+    TOUR.timer = 0;
+    if (UI.tourDone || TOUR.el || COLLAB.active || document.documentElement.classList.contains('saa-view-only') || $('.modal-back') || !pageInView()) return;
+    openTour(0);
+  }, 800);
+}
+/** Whether the page itself is in view (in a program, its analysis view is the one shown). */
+function pageInView() {
+  return ['#workspace', '#emptyState'].some(id => { const el = $(id); return !!el && !el.hidden && el.getClientRects().length > 0; });
+}
+/** The tour, from step `at` (it counts as seen from now on). asked: opened by the user (its main button has the focus;
+    shown by itself it leaves the focus where it is). */
+function openTour(at, asked) {
+  closeTour();
+  UI.tourDone = true;
+  saveUi();
+  const el = document.createElement('div');
+  el.className = 'pk-tour';
+  el.setAttribute('role', 'dialog');
+  el.setAttribute('aria-modal', 'false');
+  el.setAttribute('aria-labelledby', 'pkTourTitle');
+  document.body.appendChild(el);
+  TOUR.el = el;
+  TOUR.at = clamp(at || 0, 0, tourSteps().length - 1);
+  el.addEventListener('click', e => {
+    const b = e.target.closest('[data-tour]');
+    if (!b) return;
+    const k = b.dataset.tour, n = tourSteps().length;
+    if (k === 'next' && TOUR.at < n - 1) { TOUR.at++; tourDraw(true); }
+    else if (k === 'back' && TOUR.at > 0) { TOUR.at--; tourDraw(true); }
+    else if (k !== 'back') closeTour();
+  });
+  el.addEventListener('keydown', e => { if (e.key === 'Escape') { e.stopPropagation(); closeTour(); } });
+  tourDraw(!!asked);
+}
+/** Draws the step the tour is at (focus: its main button has the focus). */
+function tourDraw(focus) {
+  const el = TOUR.el;
+  if (!el) return;
+  const steps = tourSteps(), s = steps[TOUR.at], last = TOUR.at === steps.length - 1;
+  el.innerHTML = `<div class="pk-tour-head" translate="no"><span class="pk-tour-n">${L('Getting started')} · ${TOUR.at + 1} / ${steps.length}</span><button class="toast-x" type="button" data-tour="x" aria-label="${esc(L('Close the tour'))}" title="${esc(L('Close the tour'))}">${ICON.x}</button></div>
+    <h3 id="pkTourTitle" translate="no">${esc(L(s.title))}</h3><p translate="no">${esc(L(s.text))}</p>
+    <div class="pk-tour-foot" translate="no"><button class="btn sm ghost" type="button" data-tour="skip">${esc(L(last ? 'Close' : 'Skip the tour'))}</button><span class="spacer"></span>${TOUR.at ? `<button class="btn sm" type="button" data-tour="back">${esc(L('Previous step'))}</button>` : ''}<button class="btn sm primary" type="button" data-tour="next">${esc(L(last ? 'Done' : 'Next'))}</button></div>`;
+  for (const x of $$('.pk-tour-spot')) x.classList.remove('pk-tour-spot');
+  const spot = $(s.spot);
+  if (spot && spot.getClientRects().length) spot.classList.add('pk-tour-spot');
+  if (focus) { const b = $('[data-tour="next"]', el); if (b) try { b.focus({ preventScroll: true }); } catch (e) { /* ignore */ } }
+}
+function closeTour() {
+  for (const x of $$('.pk-tour-spot')) x.classList.remove('pk-tour-spot');
+  if (TOUR.el) { TOUR.el.remove(); TOUR.el = null; }
 }
 
 /* ===================== the page in another language ===================== */
@@ -20432,6 +20534,7 @@ function applyLang() {
   // now, including when no new selection message arrives after a language change.
   COLLAB.renderBar();
   if (typeof fitTabs === 'function') fitTabs();
+  if (typeof TOUR !== 'undefined' && TOUR.el) tourDraw(false);
 }
 /** The ready-made y-axis names follow the language as long as they were not edited. */
 function syncSigLabel() {
@@ -20575,7 +20678,7 @@ const PKCollabCore = (() => {
 })();
 
 const COLLAB = (() => {
-  const K = PKCollabCore, BUILD = 'pk-v3-22-0-670b3a1d4708', API = '/api/collab/rooms';
+  const K = PKCollabCore, BUILD = 'pk-v3-22-0-be27e8450f6c', API = '/api/collab/rooms';
   const route = /^\/share\/([A-Za-z0-9_-]{20,128})\/?$/.exec(typeof location === 'undefined' ? '' : location.pathname);
   const c = { active: !!route, roomId: route ? route[1] : null, state: null, connected: false, closed: false,
     intents: [], conflicts: [], inFlight: null, undoStack: [], redoStack: [], seen: new Set(), deferred: [],
@@ -21233,6 +21336,7 @@ function init() {
   loadUi();
   applyTheme();
   applyLang();
+  S.showTour = () => openTour(0, true);         // (a program the page is in: its help can show the tour again)
   $('#langSeg').addEventListener('click', e => { const b = e.target.closest('[data-lang]'); if (b) setLang(b.dataset.lang); });
   $('#btnMenu').addEventListener('click', e => openMenu(e.currentTarget));
   window.addEventListener('beforeunload', e => {
