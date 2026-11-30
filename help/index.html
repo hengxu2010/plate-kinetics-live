@@ -479,11 +479,12 @@ Experiments\2026-11\2026-11-20 14-05-32 Plate 7 - FLUOstar Omega 415-0123.xlsx</
 <li>备份文件夹和数据在同一块盘上时会提醒：那样盘坏了两份一起没。</li>
 <li>后台服务以这台电脑的系统账户写备份，网络文件夹要允许这台电脑写入（请 IT 设置共享权限）。备份不会传到网上。</li>
 </ul>
-<h3 id="zh-restore">从备份恢复一个实验</h3>
+<h3 id="zh-restore">从备份恢复</h3>
 <ol>
 <li>打开“设置 → 备份”，点“从备份恢复…”。</li>
-<li>列表里是备份里的全部实验，可以搜索名称、日期、仪器。电脑上现在有的实验标“电脑上有”，不会被覆盖。</li>
-<li>在要找回的实验旁边点“恢复”。文件放回 <code>Experiments\年-月\</code> 原来的位置，实验列表里马上能看到。</li>
+<li>先看清单：备份里的全部实验和孔板布局，可以搜索名称、日期、仪器。电脑上现在有的实验标“电脑上有”，不会被覆盖。</li>
+<li>勾选要找回的，点“恢复勾选的”。实验放回 <code>Experiments\年-月\</code> 原来的位置，实验列表里马上能看到。和电脑上同名的布局，可以选跳过、存一份副本或替换。</li>
+<li>备份里也有当时的设置：点“对比备份里的设置…”，先列出和现在不同的项，勾选的才拿回来。</li>
 </ol>
 <p>手工恢复也可以：打开备份文件夹，把 <code>Experiments\年-月\名字.pkd</code> 复制到程序数据文件夹的 <code>Experiments\年-月\</code> 里，程序会自己找到它。要更早的版本，到 <code>versions\时间\Experiments\</code> 里找。.pkd 也可以直接双击，在分析软件里打开看。</p>
 <p>换了一台新电脑时：装好程序后，把备份里 <code>Experiments\</code> 下的文件夹整个复制到新电脑数据文件夹的 <code>Experiments\</code> 里即可；布局在 <code>System\layouts\</code>，可以在“孔板布局”里导入。</p>
@@ -493,13 +494,13 @@ Experiments\2026-11\2026-11-20 14-05-32 Plate 7 - FLUOstar Omega 415-0123.xlsx</
 <p>程序写文件时先写一个临时文件，确认写到磁盘上并读回核对后才替换原文件，同时留着上一版（.bak），所以断电不会留下写了一半的记录。启动时如果发现坏文件，程序把它挪到 <code>System\recovery\日期-时间\</code>（程序从不删除那里的文件），然后从 .bak 恢复；没有 .bak 就从仪器软件的文件重建。做了什么，窗口顶部的蓝色提示会说明。</p>
 <h3>磁盘空间</h3>
 <p>数据文件夹所在磁盘的剩余空间少于 5 GB 时出现警告，少于 1 GB 时出现错误。请尽快腾出空间，否则新数据可能无法保存。少于 1 GB 时程序只写记录和 .pkd，暂时不写 Excel，把空间留给实验。两个界限可以在“设置 → 数据”里改。</p>
-<h3 id="zh-migrate">把数据文件夹搬到别处</h3>
-<p>数据文件夹默认在程序旁边。要搬到另一块更大的盘时，在“设置 → 数据”里点“搬到别处…”：</p>
+<h3 id="zh-migrate">迁移数据文件夹</h3>
+<p>数据文件夹默认在程序旁边。要搬到另一块更大的盘时，在“设置 → 数据”里点“迁移数据文件夹…”：</p>
 <ol>
 <li>选新位置。程序先检查：那里能不能写、空间够不够、是不是空文件夹；有问题就说清楚，什么都不动。</li>
 <li>没有仪器在测量时才开始搬（有实验在测时会说明，等测完再搬）。搬的过程中有实验开始了，就停下来，删掉新位置里复制的文件，照旧在原来的位置记录。</li>
 <li>程序复制每一个文件，读回来核对 SHA-256；全部对上才换到新位置。后台服务在新位置重新启动，停下的这一会儿漏掉的读数会补上。</li>
-<li><b>旧文件夹一点不动</b>，留作备份。确认新位置一切正常后，可以在这里点“删除旧文件夹”，也可以自己删。</li>
+<li><b>旧文件夹一点不动</b>，留作备份。确认新位置一切正常后，可以点“删除旧文件夹…”：它会再问一次，因为这是<b>永久删除</b>，不进回收站，删了就找不回来；有实验正在测量时要等测完。也可以自己删。</li>
 <li>中途取消或出错：换回原来的位置，新位置里复制了一半的文件删掉，不留半成品。</li>
 </ol>
 <p>IT 人员也可以连程序一起搬：见 IT 指南第 10 节。</p>
@@ -583,9 +584,9 @@ Experiments\2026-11\2026-11-20 14-05-32 Plate 7 - FLUOstar Omega 415-0123.xlsx</
 <h3 id="zh-settings-next">下一个实验（Live）</h3>
 <p>每台仪器下一个实验用的名字和孔板布局（第 6 节），用过一次就清除；“清除全部计划”一次清掉。</p>
 <h3 id="zh-settings-data">数据（Live）</h3>
-<p>数据文件夹的位置和剩余空间、“搬到别处…”（第 4 节）；磁盘空间提醒的两个界限（默认 5 GB 警告、1 GB 错误）；旧实验自动归档（默认关闭：打开后，结束超过一定天数的月份文件夹打包成 zip，核对后再删原件）。</p>
+<p>数据文件夹的位置和剩余空间、“迁移数据文件夹…”（第 4 节）；磁盘空间提醒的两个界限（默认 5 GB 警告、1 GB 错误）。</p>
 <h3 id="zh-settings-backup">备份（Live）</h3>
-<p>自动备份（第 4 节“自动备份”）：备份文件夹、多久备份一次（每天或每周）、实验结束后要不要再备份一次、旧版本保留天数、立即备份、把实验、布局和设置打包成一个 zip（每一项都读回核对）、从备份恢复（先列出备份里的实验和布局，勾选要恢复的；电脑上已有的实验从不被替换，同名的布局可以选跳过、旁边留一份或替换）。</p>
+<p>自动备份（第 4 节“自动备份”）：备份文件夹、多久备份一次（每天或每周）、实验结束后要不要再备份一次、旧版本保留天数、立即备份、从备份恢复（第 4 节“从备份恢复”：先看清单再勾选，电脑上已有的实验不会被覆盖；备份里的设置先对比再勾选拿回）。</p>
 <h3 id="zh-settings-notifications">通知（Live）</h3>
 <p>每一类事件分别选窗口里提示 / Windows 通知 / 提示音（第 7 节），提示音的音量，勿扰时段和“出错也通知”。</p>
 <h3 id="zh-settings-files">文件和保存</h3>
@@ -626,6 +627,7 @@ Experiments\2026-11\2026-11-20 14-05-32 Plate 7 - FLUOstar Omega 415-0123.xlsx</
 <tr><td class="wrap-ok">电脑会自动睡眠</td><td class="wrap-ok">电源设置让电脑插着电也会睡眠。测量中程序会阻止睡眠，但最好请 IT 把插电时的“睡眠”设成“从不”。</td></tr>
 <tr><td class="wrap-ok">等待重启</td><td class="wrap-ok">Windows 更新在等着重启电脑。请在没有实验测量时重启，免得 Windows 在测量中途自己重启。</td></tr>
 <tr><td class="wrap-ok">无法保持唤醒</td><td class="wrap-ok">程序没能让电脑在测量中保持唤醒。请检查电源设置，测量期间别让电脑睡眠。</td></tr>
+<tr><td class="wrap-ok"><span class="sev wrn">警告</span> 程序上次异常退出</td><td class="wrap-ok">程序或窗口上次没有正常结束，已经写下了一份报告。如果再次出现，点横幅里的“打包问题报告”：日志、报告、设置和版本打成一个 zip 放到桌面（里面没有实验，用户名和电脑名换成了记号），交给帮你的人。</td></tr>
 <tr><td class="wrap-ok">程序出错后已重启</td><td class="wrap-ok">程序因错误停止，Windows 已经自动重启它；漏掉的读数会从仪器软件的文件里补回。反复出现时请发支持文件。</td></tr>
 </table></div>
 <h3>其他情况</h3>
@@ -1367,11 +1369,12 @@ Experiments\2026-11\2026-11-20 14-05-32 Plate 7 - FLUOstar Omega 415-0123.xlsx</
 <li>A backup folder on the same disk as the data is pointed out: a disk that fails would take both.</li>
 <li>The background service writes the backup as the PC's system account: a network folder must let this PC write to it (IT sets the share's permissions). Nothing goes to the internet.</li>
 </ul>
-<h3 id="en-restore">Restoring an experiment from the backup</h3>
+<h3 id="en-restore">Restoring from the backup</h3>
 <ol>
 <li>Open Settings &gt; Backup and click Restore from backup….</li>
-<li>The list shows every experiment in the backup; search by name, date or instrument. An experiment that is on this PC now is marked On this PC and is never replaced.</li>
-<li>Click Restore beside the experiment. The file goes back to its place in <code>Experiments\year-month\</code> and is in the Experiments list at once.</li>
+<li>First the list: every experiment and plate layout in the backup; search by name, date or instrument. An experiment that is on this PC now is marked On this PC and is never replaced.</li>
+<li>Tick what you want back and click Restore the ticked. The experiments go back to their place in <code>Experiments\year-month\</code> and are in the Experiments list at once. A layout of the same name as one on this PC can be skipped, kept as a copy beside it, or replace it.</li>
+<li>The backup holds the settings of that time too: Compare the settings in the backup… lists what differs from now, and only what you tick is taken back.</li>
 </ol>
 <p>By hand: open the backup folder and copy <code>Experiments\year-month\name.pkd</code> into <code>Experiments\year-month\</code> of the program's data folder; the program finds it by itself. Earlier versions are in <code>versions\time\Experiments\</code>. A .pkd also opens in the analysis program with a double-click.</p>
 <p>On a new PC: install the program, then copy the folders of the backup's <code>Experiments\</code> into the <code>Experiments\</code> of the new data folder; the layouts are in <code>System\layouts\</code> and can be imported under Plate layouts.</p>
@@ -1382,12 +1385,12 @@ Experiments\2026-11\2026-11-20 14-05-32 Plate 7 - FLUOstar Omega 415-0123.xlsx</
 <h3>Disk space</h3>
 <p>Below 5 GB free on the data folder's disk a warning appears, below 1 GB an error: free some space soon, or new data may not be saved. Below 1 GB the program writes only its records and the .pkd files, no Excel, to keep the room for the runs. Both limits can be changed under Settings &gt; Data.</p>
 <h3 id="en-migrate">Moving the data folder</h3>
-<p>The data folder is beside the program by default. To move it to a larger disk, click Move… under Settings &gt; Data:</p>
+<p>The data folder is beside the program by default. To move it to a larger disk, click Move the data folder… under Settings &gt; Data:</p>
 <ol>
 <li>Choose the new place. The program checks first whether it can write there, whether there is room and whether the folder is empty; if not, it says why and changes nothing.</li>
 <li>It starts only while no instrument is measuring (with a run measuring it says so: move after the run). Should a run begin during the move, the move stops, the copies in the new place are removed and recording goes on in the old place.</li>
 <li>It copies every file and reads each copy back to check its SHA-256; only when all match does it switch to the new place. The service starts again there, and the readings missed meanwhile are caught up.</li>
-<li><b>The old folder is left as it was</b>, as a backup. When everything is right in the new place, delete the old folder here (Delete the old folder) or yourself.</li>
+<li><b>The old folder is left as it was</b>, as a backup. When everything is right in the new place, click Delete the old folder…: it asks once more, because this deletes <b>for good</b> (not to the Recycle Bin, never to be brought back), and waits while a run is measuring. You may also delete it yourself.</li>
 <li>Cancelled or failed half way: the old place is used again and the half-copied files in the new place are removed.</li>
 </ol>
 <p>IT staff can also move the program with its data: IT guide, section 10.</p>
@@ -1471,9 +1474,9 @@ Experiments\2026-11\2026-11-20 14-05-32 Plate 7 - FLUOstar Omega 415-0123.xlsx</
 <h3 id="en-settings-next">Next experiment (Live)</h3>
 <p>The name and plate layout of each instrument's next run (section 6), used once; Clear all plans clears them at once.</p>
 <h3 id="en-settings-data">Data (Live)</h3>
-<p>Where the data folder is and its free space, Move… (section 4); the two disk-space limits (by default 5 GB for a warning, 1 GB for an error); archiving old experiments (off by default: when on, month folders whose runs ended more than a number of days ago are packed into a zip, checked, then the originals removed).</p>
+<p>Where the data folder is and its free space, Move the data folder… (section 4); the two disk-space limits (by default 5 GB for a warning, 1 GB for an error).</p>
 <h3 id="en-settings-backup">Backup (Live)</h3>
-<p>The automatic backup (section 4, Automatic backup): backup folder, how often (every day or every week), whether to back up again after each run, days to keep earlier copies, Back up now, the experiments, layouts and settings packed into one zip (every entry read back and checked), Restore from the backup (it lists the experiments and layouts in the backup, you tick what to restore; an experiment that is on the PC already is never replaced, a layout of the same name can be skipped, kept beside it or replaced).</p>
+<p>The automatic backup (section 4, Automatic backup): backup folder, how often (every day or every week), whether to back up again after each run, days to keep earlier copies, Back up now, Restore from backup… (section 4, Restoring from the backup: the list first, then tick; an experiment on this PC is never replaced; the settings in the backup are compared first and taken back when ticked).</p>
 <h3 id="en-settings-notifications">Notifications (Live)</h3>
 <p>For each kind of event: in the window / Windows notification / sound (section 7); the volume of the sound; quiet hours and Errors anyway.</p>
 <h3 id="en-settings-files">Files and saving</h3>
@@ -1514,6 +1517,7 @@ Experiments\2026-11\2026-11-20 14-05-32 Plate 7 - FLUOstar Omega 415-0123.xlsx</
 <tr><td class="wrap-ok">The PC goes to sleep by itself</td><td class="wrap-ok">The power settings let the PC sleep on mains power. The program keeps it awake while a run measures, but ask IT to set sleep on mains power to Never.</td></tr>
 <tr><td class="wrap-ok">A restart is pending</td><td class="wrap-ok">A Windows update waits to restart the PC. Restart while no run measures, before Windows does it in the middle of one.</td></tr>
 <tr><td class="wrap-ok">The PC cannot be kept awake</td><td class="wrap-ok">The program could not keep the PC awake during a run. Check the power settings and keep the PC from sleeping while it measures.</td></tr>
+<tr><td class="wrap-ok"><span class="sev wrn">Warning</span> The program ended unexpectedly last time</td><td class="wrap-ok">The program or a window did not end as it should last time; a report was written. If it happens again, click Pack a problem report in the banner: the logs, the reports, the settings and the versions in one zip on the desktop (no experiments in it; the user's and the PC's names replaced by marks), to pass on to whoever helps you.</td></tr>
 <tr><td class="wrap-ok">The program restarted after an error</td><td class="wrap-ok">The program stopped with an error and Windows restarted it; readings it missed are read back from the instrument software's files. If it happens again, send the support file.</td></tr>
 </table></div>
 <h3>Other situations</h3>
