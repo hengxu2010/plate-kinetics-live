@@ -52,7 +52,7 @@ try { if (pkUi && (pkUi.density === 'compact' || pkUi.density === 'comfortable')
 })();
 </script>
 <meta name="application-version" content="v3.22.0">
-<meta name="application-build" content="pk-v3-22-0-86cda15bc930">
+<meta name="application-build" content="pk-v3-22-0-e025f590ef93">
 <style>
 :root {
   /* Layout idea: inputs on the left (plate, groups, settings), outputs on the right (curves, results).
@@ -1386,7 +1386,10 @@ html.setc-on, html.setc-on body { overflow: hidden; }
 .setc-sec h3 { margin: 0 0 4px; font-size: var(--fs-6); font-weight: var(--fw-strong); }
 .setc-note { margin: 0 0 12px; }
 .setc-items { display: flex; flex-direction: column; gap: 4px; margin-top: 10px; }
-.setc-item { display: grid; grid-template-columns: minmax(0, 1fr) auto 74px; align-items: center; gap: 8px 16px; padding: 12px 14px; border: 1px solid var(--hair); border-radius: var(--r-card); background: var(--surface); }
+/* a row: the words, the control, "Default" - the control beside the words while both fit (the words keep 220 px at
+   least), else under them; each row by its own width */
+.setc-item { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 16px; padding: 12px 14px; border: 1px solid var(--hair); border-radius: var(--r-card); background: var(--surface); }
+.setc-txt { flex: 1 1 220px; min-width: min(220px, 100%); }
 .setc-item.off .setc-name, .setc-item.off .setc-desc:not(.setc-why) { color: var(--muted); }
 .setc-item.flash { box-shadow: 0 0 0 2px var(--accent); transition: box-shadow var(--dur-slow) var(--ease); }
 .setc-item.bad { border-color: var(--pos); }
@@ -1399,12 +1402,12 @@ html.setc-on, html.setc-on body { overflow: hidden; }
 .setc-tag { font: 400 var(--fs-1)/16px var(--font-sans); padding: 0 6px; border-radius: var(--r-pill); border: 1px solid var(--hair-2); color: var(--muted); font-weight: var(--fw-regular); }
 .setc-tag.warn { border-color: var(--warn); color: var(--warn); }
 .setc mark { background: color-mix(in srgb, var(--warn) 30%, transparent); color: inherit; border-radius: 2px; padding: 0 1px; }
-.setc-ctl { display: flex; align-items: center; justify-content: flex-end; min-width: 0; }
+.setc-ctl { flex: 0 1 auto; display: flex; align-items: center; justify-content: flex-start; min-width: 0; max-width: 100%; }
 .setc-ctl select { max-width: 320px; }
 .setc-ctl input[type="text"] { width: 240px; }
-.setc-defc { display: flex; justify-content: flex-end; }
-.setc-item.wide { grid-template-columns: minmax(0, 1fr) 74px; }
-.setc-item.wide .setc-ctl { grid-column: 1 / -1; grid-row: 2; justify-content: flex-start; overflow-x: auto; }
+.setc-defc { flex: 0 0 74px; display: flex; justify-content: flex-end; margin-left: auto; }
+.setc-item.wide .setc-defc { order: 1; }
+.setc-item.wide .setc-ctl { order: 2; flex: 1 1 100%; overflow-x: auto; }
 .setc-num { display: inline-flex; align-items: center; gap: 6px; }
 .setc-seg { flex-wrap: wrap; }
 .setc-seg button { min-height: 28px; height: auto; }
@@ -1416,11 +1419,11 @@ html.setc-on, html.setc-on body { overflow: hidden; }
 .setc-sw[aria-checked="true"] .setc-knob::after { transform: translateX(20px); background: var(--accent-ink); }
 .setc-sw:disabled { opacity: 0.45; cursor: not-allowed; }
 .setc-swt { min-width: 26px; text-align: left; }
-.setc-sws { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; max-width: 330px; justify-content: flex-end; }
+.setc-sws { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; max-width: 330px; justify-content: flex-start; }
 .setc-swatch { width: 26px; height: 26px; border-radius: 50%; border: 2px solid var(--surface); box-shadow: 0 0 0 1px var(--hair-2); background: var(--c); cursor: pointer; padding: 0; }
 .setc-swatch[aria-checked="true"] { box-shadow: 0 0 0 2px var(--ink); }
 .setc-own input[type="color"] { width: 30px; height: 26px; border-radius: var(--r-ctl); }
-.setc-checks { display: flex; flex-wrap: wrap; gap: 6px 14px; justify-content: flex-end; max-width: 420px; }
+.setc-checks { display: flex; flex-wrap: wrap; gap: 6px 14px; justify-content: flex-start; max-width: 420px; }
 .setc-key { display: inline-flex; align-items: center; gap: 2px; min-width: 120px; min-height: 30px; padding: 2px 8px; justify-content: center; border: 1px dashed var(--hair-2); border-radius: var(--r-ctl); background: var(--surface); color: var(--ink); font: inherit; cursor: pointer; }
 .setc-key:hover { border-color: var(--rule); background: var(--surface-2); }
 .setc-key.grab { border-style: solid; border-color: var(--accent); box-shadow: 0 0 0 2px var(--accent-wash-2); }
@@ -1452,8 +1455,6 @@ html.setc-on, html.setc-on body { overflow: hidden; }
   .setc-nav { flex-direction: row; overflow-x: auto; border-right: 0; border-bottom: 1px solid var(--hair); padding: 6px; }
   .setc-cat { width: auto; white-space: nowrap; }
   .setc-cat.on::before { display: none; }
-  .setc-item { grid-template-columns: minmax(0, 1fr) 74px; }
-  .setc-ctl { grid-column: 1 / -1; justify-content: flex-start; grid-row: 2; }
   .setc-body { padding: 14px 12px 30px; }
   .setc-fixrow { grid-template-columns: minmax(0, 1fr); gap: 2px; }
 }
@@ -2933,7 +2934,7 @@ const LOCALES = {
       'Quick groups…': '快速分组…',
       'Wells with the same name form one group': '名称相同的孔归为一组',
       'Group by name': '按名称分组',
-      'Paste a plate layout (table of sample names) copied from Excel': '从 Excel 复制板布局（样品名称表）后粘贴',
+      'Paste a plate layout (table of sample names) copied from Excel': '从 Excel 复制孔板布局（样品名称表）后粘贴',
       'Paste layout': '粘贴布局',
       'Colour all groups at once: a different colour per group, or shades of one colour': '一次给全部分组配好颜色：每组不同颜色，或同一颜色深浅渐变',
       'Colours…': '配色…',
@@ -2961,7 +2962,7 @@ const LOCALES = {
       'A plate without measurement data: name the wells and make the groups as on data; then import data into it, or save it to the layouts.': '这是一块还没有测量数据的孔板：像对数据一样命名、分组；之后可以把数据导入进来，或者存进布局库。',
       '“{0}”: name the wells and make the groups on the plate': '“{0}”：在孔板上给孔命名、建分组',
       '{0} grouping layers': '{0} 个分组层',
-      'Into “{0}”: what is ticked replaces that part of the dataset (also when the layout has none of it); the rest stays as it is. Undo is available.': '套用到“{0}”：勾选的部分替换数据集里的对应内容（布局里没有的也会清空），其余不变。可以撤销。',
+      'Into “{0}”: what is ticked replaces that part of the dataset (also when the layout has none of it); the rest stays as it is. Undo is available.': '套用到“{0}”：勾选的部分替换数据集里的对应内容（布局里没有的也会清除），其余不变。可以撤销。',
       'Groups: its {0} grouping layers (in place of those of the dataset)': '分组：它的 {0} 个分组层（替换数据集现有的分组层）',
       'Keeps the names of the wells, the excluded wells and every grouping layer with its groups, colours and frames.': '保存孔的名称、排除的孔，以及每个分组层的分组、颜色和框线。',
       'Save the layout': '保存布局',
@@ -3154,7 +3155,7 @@ const LOCALES = {
       'not a supported Absolute Database file': '不是受支持的 Absolute Database 文件',
       'The fixed reading interval must be a number greater than zero; nothing has been converted to actual time yet.': '固定读数间隔必须是大于零的数值；当前尚未转换为实际时间。',
       'The Excel reader did not load: open the complete HTML file again.': 'Excel 解析组件未加载，请重新打开完整 HTML 文件。',
-      'This workbook is encrypted: remove its password in Excel before importing.': '此工作簿已加密，请先在 Excel 中移除打开密码后再导入。',
+      'This workbook is encrypted: remove its password in Excel before importing.': '此工作簿已加密，请先在 Excel 中去掉打开密码后再导入。',
       'The instrument file is not a complete compressed data file: make sure it was saved completely in the original software.': '仪器文件不是完整的压缩数据文件，请确认已在原软件中保存完成。',
       'each well’s own ': '各孔各自的 ',
       'cycling acquisition': '循环采集',
@@ -3232,7 +3233,7 @@ const LOCALES = {
       'Dataset': '数据集',
       'Source file': '源文件',
       'Negative wells': '阴性孔',
-      'Plate layout': '板布局',
+      'Plate layout': '孔板布局',
       'Synchronized': '已同步',
       'Well groups': '孔分组',
       'Time axis': '时间轴',
@@ -3320,7 +3321,7 @@ const LOCALES = {
       '(not used)': '（未使用）',
       'Significance tests': '显著性检验',
       ', blank-subtracted': '，已扣空白',
-      'Paste plate layout': '粘贴板布局',
+      'Paste plate layout': '粘贴孔板布局',
       'Project opened': '项目已打开',
       'Open and synchronize': '打开并同步',
       'A well identifier is invalid': '孔标识无效',
@@ -3391,7 +3392,7 @@ const LOCALES = {
       ' (the wells have no names yet)': '（孔还没有名称）',
       ' (already 4 sets)': '（已有 4 套）',
       'Nothing to save': '没有可保存的数据',
-      'The item being changed has been removed': '修改对象已被移除',
+      'The item being changed has been removed': '修改对象已被删除',
       'the project lacks required information': '项目缺少必要信息',
       'Plateau amplitude %': '平台期振幅百分比',
       'AUC baseline': 'AUC 积分方式',
@@ -3423,7 +3424,7 @@ const LOCALES = {
       'A dataset identifier is invalid or duplicated': '数据集标识无效或重复',
       'there are more wells than the plate format has': '孔的数量超过所选板型',
       'some wells refer to a group that no longer exists': '部分孔的分组已不存在',
-      'the item to remove no longer exists': '要移除的内容已不存在',
+      'the item to remove no longer exists': '要删除的内容已不存在',
       'Redo a step you undid': '重做自己已撤销的操作',
       'Time parameters for positive wells only': '仅报告阳性孔时间参数',
       'Restore the owner key of the creator': '恢复创建者的管理凭据',
@@ -3433,7 +3434,7 @@ const LOCALES = {
       'Mean difference (A − B)': '均值差 (A − B)',
       'row': '行',
       'Choose at least one item to export': '请至少选择一项导出内容',
-      'Plate layout applied (undo available)': '板布局已应用（可撤销）',
+      'Plate layout applied (undo available)': '孔板布局已应用（可撤销）',
       'A grouping-set identifier is invalid or duplicated': '分组层标识无效或重复',
       'the import notes are nested too deeply': '导入说明的层级过多',
       'the import notes have too many entries': '导入说明的项目过多',
@@ -3494,7 +3495,7 @@ const LOCALES = {
       'Ungrouped: {0:well} with data': '未分组：{0} 孔有数据',
       'None of the selected wells is in a (visible) group': '选中的孔都不在（可见的）分组里',
       'Test': '检验方法',
-      'Remove': '移除',
+      'Remove': '删除',
       'Opening a project replaces all current datasets.': '打开项目会替换当前所有数据集。',
       'Chart': '曲线图',
       'legend': '图例',
@@ -3597,7 +3598,7 @@ const LOCALES = {
       'This saved version is no longer available. Open the version list again': '这个保存的版本已不可用，请重新查看版本列表',
       'The room is unavailable, closed or expired. The copy on this page can still be downloaded': '房间已不可用、关闭或到期；本页副本仍可下载',
       'Synchronize or resolve the unsent draft before working with versions': '请先同步或处理未提交的草稿，再进行版本操作',
-      'Someone removed an item your draft refers to: download the draft, then resolve it': '他人移除了草稿涉及的对象，请下载草稿后处理',
+      'Someone removed an item your draft refers to: download the draft, then resolve it': '他人删除了草稿涉及的对象，请下载草稿后处理',
       'What this step touched has been changed since; nothing was undone or redone': '这一步涉及的内容已被修改，未执行撤销或重做',
       'Computed with the method chosen under “Analysis settings → Lag time”': '按“分析设置 → 起峰时间”中选择的方法计算',
       'Cleared the names of {0:well}': '已清除 {0} 孔的名称',
@@ -3691,10 +3692,10 @@ const LOCALES = {
       'Reset the analysis settings of “{0}” to the defaults?': '要把“{0}”的分析设置恢复为默认值吗？',
       'Reset the analysis settings of all {0} datasets to the defaults?': '要把全部 {0} 个数据集的分析设置恢复为默认值吗？',
       'Reset the analysis settings to the defaults?': '要把分析设置恢复为默认值吗？',
-      'Close “{0}”? It is removed from the workspace; the project file keeps it until you save.': '要关闭“{0}”吗？它会从工作区移除；在下次保存之前，项目文件里仍有它。',
+      'Close “{0}”? It is removed from the workspace; the project file keeps it until you save.': '要关闭“{0}”吗？它会从工作区移出；在下次保存之前，项目文件里仍有它。',
       'Close the dialog': '关闭对话框',
       'What you added or typed here will be lost.': '这里添加或输入的内容将会丢失。',
-      ' (replaced by the layout)': '（由板布局代替）',
+      ' (replaced by the layout)': '（由孔板布局代替）',
       'Downloaded as {0} (not confirmed)': '已下载为 {0}（未确认是否保存）',
       'Your last session ({0:dataset}) was added': '上次的工作（{0} 个数据集）已一并加入',
       'This project is already open (“{0}”). Replace the datasets on the page with what the file holds, or add its {1:dataset} once more alongside them?': '这个项目已经打开了（“{0}”）。要用文件里的内容替换页面上的数据集，还是把它的 {1} 个数据集再添加一份？',
@@ -3722,7 +3723,7 @@ const LOCALES = {
       'The room has just been updated. Check it or resolve the conflicts, then try again; the draft on this page is kept': '房间内容刚有更新，请核对或处理冲突后重试；本页草稿仍保留',
       'The data exceeds the room limit. Select fewer datasets, or download the project and continue locally': '数据量超过房间上限，请减少所选数据集或下载到本地继续分析',
       'plate-kinetics_': '孔板动力学_',
-      'Applied the plate layout of “{0}” (undo available)': '已套用“{0}”的板布局（可撤销）',
+      'Applied the plate layout of “{0}” (undo available)': '已套用“{0}”的孔板布局（可撤销）',
       'Created {0:group} (undo available)': '已建立 {0} 个分组（可撤销）',
       'Created {0:group} from the well names': '已按名称建立 {0} 个分组',
       'This is a shared room. Imported data is temporarily saved on the server and synchronized with participants.': '当前是共享房间，导入的数据会临时保存到服务器并同步给参与者。',
@@ -3984,7 +3985,7 @@ const LOCALES = {
       'None of the selected wells has a value for {0} (e.g. all negative).': '选中的孔的{0}都没有数值（例如全部为阴性）。',
       'Remove the selected wells from their group (key 0)': '把选中的孔移出分组（按 0）',
       'Ungroup': '移出分组',
-      'Apply the plate layout of “{0}” (names, groups, colours)': '套用当前数据集“{0}”的板布局（名称、分组、颜色）',
+      'Apply the plate layout of “{0}” (names, groups, colours)': '套用当前数据集“{0}”的孔板布局（名称、分组、颜色）',
       'You are using an offline copy now; the download is a fresh copy of the same app, without your data.': '你现在打开的就是离线文件；这里下载到的是同一份程序的全新副本，不含你的数据。',
       '{0} dataset(s) had no wells in the chosen range and were skipped': '有 {0} 个数据集在所选范围内没有孔，已跳过',
       'The other blocks of this file with the same wells and number of readings (other channels, for example): ': '这个文件里孔位和读数个数与当前数据块相同的其它数据块（例如其它通道）：',
@@ -4130,8 +4131,8 @@ const LOCALES = {
       'The check asks GitHub for the latest version number; no data are sent.': '检查更新只向 GitHub 查询最新版本号，不发送任何数据。',
       '+ positive · hatched = excluded': '+ 为阳性 · 斜线为已排除',
       'PDF report (direct print / save as PDF)': 'PDF 报告（直接导出 / 打印）',
-      'Print or save a formatted A4 PDF report directly (layout, curves, group statistics, cross table and per-well results)': '直接调起排版好的 A4 PDF 导出/打印（含实验记录、高清孔板排布、曲线、统计/交叉表与每孔结果）',
-      'Opened as printable HTML file: open it in a browser and print to PDF': '已降级保存为可打印 HTML 文件：用浏览器打开即可另存为 PDF',
+      'Print or save a formatted A4 PDF report directly (layout, curves, group statistics, cross table and per-well results)': '直接调起排版好的 A4 PDF 导出/打印（含实验备注、高清孔板布局、曲线、统计/交叉表与每孔结果）',
+      'Opened as printable HTML file: open it in a browser and print to PDF': '已降级保存为可打印 HTML 文件：用浏览器打开即可导出 PDF',
       'Date': '日期',
       'Operator': '操作人',
       'Instrument / Protocol': '仪器 / 方案',
@@ -4144,7 +4145,7 @@ const LOCALES = {
       'Insert template…': '套用模板…',
       '+ Timestamp': '+ 时间戳',
       '+ Analysis summary': '+ 分析摘要',
-      'Standard kinetics / SAA log': '标准动力学 / SAA 实验记录',
+      'Standard kinetics / SAA log': '标准动力学 / SAA 实验备注',
       'Comparison / troubleshooting note': '条件对比 / 问题排查记录',
       'Objective': '实验目的',
       'Samples & dilution': '样品与稀释方案',
@@ -4220,7 +4221,7 @@ const LOCALES = {
       'Rename': '改名',
       'Copy to a new set': '复制为新方案',
       'Delete this set': '删除此方案',
-      'The chart, group statistics and comparison plot use the active set; the exported “Per-well parameters” sheet lists the groups of every set.': '曲线图、分组统计和参数对比按当前方案分组；导出时“每孔参数”会列出每套方案的分组。',
+      'The chart, group statistics and comparison plot use the active set; the exported “Per-well parameters” sheet lists the groups of every set.': '曲线图、分组统计和参数对比按当前分组层分组；导出时“每孔参数”会列出每个分组层的分组。',
       'Your changes are still on this page. You can download the draft first; taking the content of the room discards the matching local change.': '你的修改仍保留在本页。可以先下载草稿；采用房间内容会放弃对应的本地修改。',
       'Colour · {~0}': '颜色 · {~0}',
       'Custom': '自定义',
@@ -4240,7 +4241,7 @@ const LOCALES = {
       'QPS · QPSX · PCRD · RUC · Excel · CSV / TXT, several files at once': 'QPS · QPSX · PCRD · RUC · Excel · CSV / TXT，可一次选多个文件',
       'Or paste a table (in Excel select the data including the well headers and the time column, copy, then paste)': '或者粘贴表格（在 Excel 中选中数据区域，包括孔位表头和时间列，复制后粘贴）',
       'Read pasted data': '识别粘贴内容',
-      'Import plate-reader data to start': '导入酶标仪数据开始分析',
+      'Import plate-reader data to start': '导入读板仪数据开始分析',
       'Time-course data from 96- or 384-well plates (fluorescence, absorbance or luminescence). Reads native QPS / QPSX / PCRD / RUC files, Excel workbooks of every kind, CSV and TXT: drag files into the window or paste from Excel.': '96 / 384 孔板的时间–信号动力学数据（荧光、吸光度、发光均可）。支持 QPS / QPSX / PCRD / RUC 原始文件、各类 Excel、CSV 和 TXT。直接拖入文件，或从 Excel 复制后粘贴。',
       'Try the example data': '先看示例数据',
       'Recognizes common export layouts: wells in rows, wells in columns, one plate per time point, long tables': '自动识别常见导出格式：孔在行、孔在列、每个时间点一张板、长表',
@@ -4306,8 +4307,8 @@ const LOCALES = {
       'cut-off {0}': '截止 {0}',
       'cut-off set to {0}': '截止已设为 {0}',
       '(was: {0})': '（原：{0}）',
-      'release to set · Esc cancels': '松开即设定 · Esc 取消',
-      'Enter sets · Esc cancels': 'Enter 设定 · Esc 取消',
+      'release to set · Esc cancels': '松开就设好 · Esc 取消',
+      'Enter sets · Esc cancels': 'Enter 设好 · Esc 取消',
       'release: no change': '松开不改变',
       'baseline + {0}': '每孔基线 + {0}',
       'baseline × {0}': '每孔基线 × {0}',
@@ -4321,7 +4322,7 @@ const LOCALES = {
       'Drag along the time axis and let go to set the cut-off': '沿时间轴左右拖动，松开就设为截止时间',
       'Drag along the y-axis and let go to set the threshold': '沿纵轴上下拖动，松开就设为阈值',
       'Drag the threshold on the Signal, F − F0 or F / F0 axis': '阈值请在信号值、F−F0 或 F/F0 纵轴上拖',
-      '↕ Hold the dashed horizontal line (threshold) and drag; release sets it (Ctrl+Z undoes)': '↕ 按住虚线横线（阈值）上下拖，松开就设定（Ctrl+Z 可撤销）',
+      '↕ Hold the dashed horizontal line (threshold) and drag; release sets it (Ctrl+Z undoes)': '↕ 按住虚线横线（阈值）上下拖，松开就设好（Ctrl+Z 可撤销）',
       '↔ Hold the dashed vertical line (cut-off) and drag; at the right end = no cut-off': '↔ 按住虚线竖线（截止时间）左右拖，拖到最右边 = 不设',
       'Experiment notes': '实验备注',
       'Experiment notes · {0}': '实验备注 · {0}',
@@ -4343,7 +4344,7 @@ const LOCALES = {
       'Show all': '全部显示',
       'Hide all': '全部隐藏',
       'Tab to an axis': 'Tab 到坐标轴',
-      'Arrow keys, PageUp / PageDown, Home / End try a value; Enter sets; Esc goes back; Space replays (time axis)': '方向键、PageUp / PageDown、Home / End 试值；Enter 设定；Esc 返回；空格键回放（时间轴）',
+      'Arrow keys, PageUp / PageDown, Home / End try a value; Enter sets; Esc goes back; Space replays (time axis)': '方向键、PageUp / PageDown、Home / End 试值；Enter 设好；Esc 返回；空格键回放（时间轴）',
       'All {0} wells with data': '全部有数据的 {0} 孔',
       'Replicate layout': '复孔排列',
       'Down columns: every': '竖排：同一列每',
@@ -4372,10 +4373,10 @@ const LOCALES = {
       'Excel workbook .xlsx': 'Excel 工作簿 .xlsx',
       'CSV files in a .zip': 'CSV 文件包 .zip',
       'Single CSV (curves only)': '单个 CSV（只含曲线）',
-      'One web page with the curve charts, comparison plots and tables; open it in a browser to print it or save it as a PDF': '一个网页文件，包含曲线图、参数对比图和各张表格；用浏览器打开后可以打印或另存为 PDF',
+      'One web page with the curve charts, comparison plots and tables; open it in a browser to print it or save it as a PDF': '一个网页文件，包含曲线图、参数对比图和各张表格；用浏览器打开后可以打印或导出 PDF',
       'Report .html (figures and tables, printable to PDF)': '分析报告 .html（图和表，可打印成 PDF）',
       'Contents': '包含内容',
-      'Plate layout (with colours)': '板布局（带颜色）',
+      'Plate layout (with colours)': '孔板布局（带颜色）',
       'export|Analysis settings': '分析设置说明',
       'Wells to export': '导出哪些孔',
       'All wells with data': '全部有数据的孔',
@@ -4454,9 +4455,9 @@ const LOCALES = {
       'Physical time, from the label over each grid': '实际时间（取自每个板图上方的标注）',
       'Refresh the preview after changing row numbers. Each grid is read as plate rows A, B, C … from its first row, and the wells as columns 1, 2, 3 … from well A1. A grid without values ends the reading when the number of grids is 0.': '修改行号后请刷新预览。每个板图从第一行起依次作为 A、B、C… 行，从 A1 孔起依次作为第 1、2、3… 列。板图个数为 0 时，遇到没有数值的板图即停止读取。',
       'BMG content codes: B blank, N negative control, P positive control, S standard, X sample': 'BMG 内容代码：B 空白，N 阴性对照，P 阳性对照，S 标准品，X 样品',
-      'Use the content codes of the file for the roles: the “{0}” wells as the blank (subtracted from every curve), the “{1}” wells as the negative control': '按文件中的内容代码设定角色：“{0}”孔作为空白（从每条曲线中扣除），“{1}”孔作为阴性对照',
-      'Use the content codes of the file for the roles: the “{0}” wells as the blank (subtracted from every curve)': '按文件中的内容代码设定角色：“{0}”孔作为空白（从每条曲线中扣除）',
-      'Use the content codes of the file for the roles: the “{0}” wells as the negative control': '按文件中的内容代码设定角色：“{0}”孔作为阴性对照',
+      'Use the content codes of the file for the roles: the “{0}” wells as the blank (subtracted from every curve), the “{1}” wells as the negative control': '按文件中的内容代码设置角色：“{0}”孔作为空白（从每条曲线中扣除），“{1}”孔作为阴性对照',
+      'Use the content codes of the file for the roles: the “{0}” wells as the blank (subtracted from every curve)': '按文件中的内容代码设置角色：“{0}”孔作为空白（从每条曲线中扣除）',
+      'Use the content codes of the file for the roles: the “{0}” wells as the negative control': '按文件中的内容代码设置角色：“{0}”孔作为阴性对照',
       'Program': '程序',
       'Source: {0} · {1} · exported {2}': '来源：{0} · {1} · 导出于 {2}',
       'Selection and groups': '选择与分组',
@@ -4538,7 +4539,7 @@ const LOCALES = {
       '“{0}” has changes that are not saved. Save them before opening another project?': '“{0}”有还没保存的改动。打开另一个项目之前要先保存吗？',
       'Do not save': '不保存',
       'Save the project under another name or in another place': '把项目另存为别的名字或别的位置',
-      'Each set keeps its own groups and colours, frames and excluded wells; switch between sets at any time. The names of the wells are the same in every set.': '每套方案各自保存分组和颜色、框线、排除的孔，可以随时切换；孔的名称在各套方案里都一样。',
+      'Each set keeps its own groups and colours, frames and excluded wells; switch between sets at any time. The names of the wells are the same in every set.': '每个分组层各自保存分组和颜色、框线、排除的孔，可以随时切换；孔的名称在各套方案里都一样。',
       'No groups, frames or excluded wells; the names of the wells stay': '没有分组、框线和排除的孔；孔的名称保留',
       'What the copy takes': '复制哪些内容',
       'Groups and colours': '分组和颜色',
@@ -4546,7 +4547,7 @@ const LOCALES = {
       'Copy to other datasets…': '复制到其他数据集…',
       'Save as layout…': '存进布局库…',
       'Open or import another dataset first': '请先打开或导入另一个实验',
-      'Each set has its own groups, colours, frames and excluded wells; the chart, the statistics and the exports use the active set. The exported “Per-well parameters” sheet lists the groups of every set.': '每套方案有自己的分组、颜色、框线和排除的孔；曲线图、统计和导出都按当前方案。导出的“每孔参数”表会列出每套方案的分组。',
+      'Each set has its own groups, colours, frames and excluded wells; the chart, the statistics and the exports use the active set. The exported “Per-well parameters” sheet lists the groups of every set.': '每个分组层有自己的分组、颜色、框线和排除的孔；曲线图、统计和导出都按当前分组层。导出的“每孔参数”表会列出每个分组层的分组。',
       'Copy the grouping set to other datasets': '把分组层复制到其他数据集',
       '“{0}” goes to each dataset ticked as a new grouping set; their own sets stay as they are.': '“{0}”会作为新的分组层加到勾选的每个实验里，它们原有的分组层不变。',
       'Only datasets with a {0}-well plate can take it, each up to 4 grouping sets.': '只有 {0} 孔板的实验可以加，每个实验最多 4 套方案。',
@@ -4585,7 +4586,7 @@ const LOCALES = {
       'Layout “{0}” saved': '已保存布局“{0}”',
       'The layout could not be saved: {~0}': '布局没能保存：{~0}',
       '“{0}” is a layout for a {1}-well plate; “{2}” has a {3}-well plate: it cannot be applied': '“{0}”是 {1} 孔板的布局，“{2}”是 {3} 孔板，不能套用',
-      'Into “{0}”, grouping set “{1}”: what is ticked replaces that part of the dataset (also when the layout has none of it); the rest stays as it is. Undo is available.': '套用到“{0}”的分组层“{1}”：勾选的部分会替换这个实验原有的内容（布局里没有的就清空），其余不变。可以撤销。',
+      'Into “{0}”, grouping set “{1}”: what is ticked replaces that part of the dataset (also when the layout has none of it); the rest stays as it is. Undo is available.': '套用到“{0}”的分组层“{1}”：勾选的部分会替换这个实验原有的内容（布局里没有的就清除），其余不变。可以撤销。',
       'lay|Names': '名称',
       'lay|Groups': '分组',
       'lay|Frames': '框线',
@@ -4751,7 +4752,7 @@ const LOCALES = {
       'export|Grouping layer': '按哪个分组层',
       ' (layer: {0})': '（分组层：{0}）',
       'Keeps the names of the wells and the excluded wells, and of the grouping layer “{0}” the groups with their colours and the frames.': '保存孔的名称和排除的孔，以及分组层“{0}”的分组和颜色、框线。',
-      'Into “{0}”, grouping layer “{1}”: what is ticked replaces that part of the dataset (also when the layout has none of it); the rest stays as it is. Undo is available.': '套用到“{0}”的分组层“{1}”：勾选的部分会替换这个实验原有的内容（布局里没有的就清空），其余不变。可以撤销。',
+      'Into “{0}”, grouping layer “{1}”: what is ticked replaces that part of the dataset (also when the layout has none of it); the rest stays as it is. Undo is available.': '套用到“{0}”的分组层“{1}”：勾选的部分会替换这个实验原有的内容（布局里没有的就清除），其余不变。可以撤销。',
       'Build as a new grouping layer (keep the active layer “': '建成一个新的分组层（保留当前分组层“',
       'Created {1:group} in the new layer “{0}” (undo available)': '已在新分组层“{0}”中建立 {1} 个分组（可撤销）',
       'Rename a dataset tab or a grouping layer': '给数据集标签或分组层改名',
@@ -4896,11 +4897,11 @@ const LOCALES = {
       'Everything is saved in its file.': '都已经存在各自的文件里。',
       '{0} have changes that are not saved in a file.': '{0} 有改动还没存进文件。',
       'Save and close': '保存后关闭',
-      'Were the files downloaded and kept? Closing removes the datasets from this page.': '文件都下载并留好了吗？关闭后这些数据集会从这一页上移除。',
+      'Were the files downloaded and kept? Closing removes the datasets from this page.': '文件都下载并留好了吗？关闭后这些数据集会从这一页上移出。',
       '“{0}” was saved as a download only ({1}): whether the file was kept is not known.': '“{0}”只是以下载的方式保存过（{1}），不知道文件有没有留好。',
       '“{0}” has changes that are not saved in a file (its experiment notes too).': '“{0}”有改动还没存进文件（实验备注也是）。',
       '“{0}” has changes that are not saved in a file: names, groups and colours are lost when it is closed.': '“{0}”有改动还没存进文件：关闭后名称、分组和颜色都会丢失。',
-      'Was “{0}” downloaded and kept? Closing removes the dataset from this page.': '“{0}”下载并留好了吗？关闭后这个数据集会从这一页上移除。',
+      'Was “{0}” downloaded and kept? Closing removes the dataset from this page.': '“{0}”下载并留好了吗？关闭后这个数据集会从这一页上移出。',
       'The program closes to install the update. Some datasets have changes that are not saved.': '安装更新时程序会关闭。有些数据集还有没保存的改动。',
       'Save all and update': '全部保存后更新',
       'Ungrouped: {0:well}': '未分组：{0} 孔',
@@ -4984,7 +4985,7 @@ const LOCALES = {
       'cmd|Close all datasets': '关闭 全部',
       'cmd|Close the other datasets': '关闭 其他',
       'cmd|New plate layout…': '新建 布局 排版 孔板',
-      'cmd|Manage layouts…': '布局 管理 重命名 删除',
+      'cmd|Manage layouts…': '布局 管理 改名 删除',
       'cmd|Quick groups…': '分组 重复',
       'cmd|Group by name': '分组 名称',
       'cmd|Colours…': '颜色 配色',
@@ -5393,7 +5394,10 @@ const LOCALES = {
       'The report is on the desktop: {0}. Pass it on yourself; it holds no experiment data.': '报告已经放在桌面上：{0}。请自己交给别人；里面没有实验数据。',
       'The report could not be packed: {~0}': '报告没能打包：{~0}',
       'Cancel the download': '取消下载',
-      'The download was cancelled; nothing was installed.': '已取消下载，什么都没有安装。'
+      'The download was cancelled; nothing was installed.': '已取消下载，什么都没有安装。',
+      'Search the settings (English or Chinese)': '搜索设置（中文或英文）',
+      'This PC': '这台电脑',
+      'Changes take effect at once and are kept on this PC.': '改了马上生效，保存在这台电脑上。'
     },
     patterns: [
       ['The instrument file lacks {0}', '仪器文件缺少 {0}'],
@@ -21618,9 +21622,12 @@ const SETC_ICONS = {
 const setcIcon = n => (typeof n === 'string' && /^\s*<svg[\s>]/.test(n) ? n : `<svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${SETC_ICONS[n] || SETC_ICONS.dot}</svg>`);
 const setcDomId = id => 'setc-' + String(id).replace(/[^A-Za-z0-9_-]/g, '_');
 /** Where a value lives, as a small tag. */
-const SCOPES = { browser: 'This browser', computer: 'This computer', project: 'Also saved in the project', user: 'This user' };
+const SCOPES = { browser: 'This browser', computer: 'This PC', project: 'Also saved in the project', user: 'This user' };
+/** Whether the page is in the window of a program (Live, the desktop program) rather than in a browser (the website,
+    the online view of an instrument PC). */
+const inProgramWindow = () => (typeof window !== 'undefined' && !!window.PKHost && !!(window.PKHost.window || window.PKHost.desktop)) || (typeof window !== 'undefined' && !!window.SAAShell && !window.SAAOnline);
 function setcScope(it) {
-  if (it.scope === 'browser' && deskHost()) return 'This computer';
+  if (it.scope === 'browser' && inProgramWindow()) return 'This PC';
   return SCOPES[it.scope] || '';
 }
 /** The control of a setting. */
@@ -21700,7 +21707,7 @@ function setcFrame() {
   el.className = 'setc';
   el.setAttribute('translate', 'no');
   el.innerHTML = `<div class="setc-head"><h2 id="setcTitle" data-t="Settings"></h2>
-      <div class="setc-search"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><circle cx="7" cy="7" r="4.5"/><path d="m10.5 10.5 3 3"/></svg><input type="search" class="setc-q" autocomplete="off" spellcheck="false" data-t-placeholder="Search the settings (English or 中文)" data-t-aria-label="Search the settings"></div>
+      <div class="setc-search"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><circle cx="7" cy="7" r="4.5"/><path d="m10.5 10.5 3 3"/></svg><input type="search" class="setc-q" autocomplete="off" spellcheck="false" data-t-placeholder="Search the settings (English or Chinese)" data-t-aria-label="Search the settings"></div>
       <span class="spacer"></span><div class="setc-restart" hidden><span data-t="Some changes take effect after a restart."></span><button type="button" class="btn sm primary" data-restart data-t="Restart"></button></div>
       <button type="button" class="btn icon ghost setc-x" data-t-aria-label="Close the settings" data-t-title="Close (Esc)">${ICON.x}</button></div>
     <div class="setc-main"><nav class="setc-nav" data-t-aria-label="Categories"></nav><div class="setc-body" tabindex="-1"></div></div>
@@ -21751,6 +21758,8 @@ function setcRender() {
   const el = SETC.el;
   if (!el || !SETC.open) return;
   setcFrameTexts(el);
+  // (the categories are drawn again: a category that had the focus has it again afterwards)
+  const had = document.activeElement, hadCat = had && had.closest && had.closest('.setc-nav') && had.dataset ? had.dataset.sec : '';
   const secs = setcSections(), terms = setcTerms(SETC.q), found = setcSearch(SETC.q);
   if (!secs.some(s => s.id === SETC.at)) SETC.at = secs.length ? secs[0].id : '';
   const counts = new Map();
@@ -21759,8 +21768,9 @@ function setcRender() {
   $('.setc-nav', el).innerHTML = secs.map(s => {
     const n = counts.get(s.id) || 0, on = !terms.length && s.id === SETC.at, dirty = setcSecDirty(s);
     const dim = terms.length && !n && !setcHit(terms, [s.title, L(s.title), zhOf(s.title), s.words || ''].join(' ').toLowerCase());
-    return `<button type="button" class="setc-cat${on ? ' on' : ''}${dim ? ' dim' : ''}" data-sec="${esc(s.id)}"${on ? ' aria-current="page"' : ''}>${setcIcon(s.icon)}<span class="setc-catn">${esc(L(s.title))}</span>${dirty ? `<span class="setc-unsaved" title="${esc(L('Not saved'))}">●</span>` : ''}${n ? `<span class="setc-count" title="${esc(terms.length ? L('Found') : L('Changed from the default'))}">${n}</span>` : ''}</button>`;
+    return `<button type="button" class="setc-cat${on ? ' on' : ''}${dim ? ' dim' : ''}" data-sec="${esc(s.id)}"${on ? ' aria-current="page"' : ''}${terms.length || on ? '' : ' tabindex="-1"'}>${setcIcon(s.icon)}<span class="setc-catn">${esc(L(s.title))}</span>${dirty ? `<span class="setc-unsaved" title="${esc(L('Not saved'))}">●</span>` : ''}${n ? `<span class="setc-count" title="${esc(terms.length ? L('Found') : L('Changed from the default'))}">${n}</span>` : ''}</button>`;
   }).join('');
+  if (hadCat) { const n = $(`[data-sec="${CSS.escape(hadCat)}"]`, $('.setc-nav', el)); if (n) n.focus({ preventScroll: true }); }
   const body = $('.setc-body', el), keep = body.scrollTop;
   const show = terms.length ? secs : secs.filter(s => s.id === SETC.at);
   const parts = [];
@@ -21798,7 +21808,7 @@ function setcRender() {
   }
   if (!terms.length) body.scrollTop = keep;
   $('.setc-restart', el).hidden = !SETC.restart.size;
-  $('.setc-kept', el).textContent = COLLAB.active ? L('Settings of the room are shared with everyone in it.') : deskHost() ? L('Changes take effect at once and are kept on this computer.') : L('Changes take effect at once and are kept in this browser.');
+  $('.setc-kept', el).textContent = COLLAB.active ? L('Settings of the room are shared with everyone in it.') : inProgramWindow() ? L('Changes take effect at once and are kept on this PC.') : L('Changes take effect at once and are kept in this browser.');
   if (SETC.flash) {
     const row = $(`[data-set-item="${CSS.escape(SETC.flash)}"]`, body);
     SETC.flash = '';
@@ -21824,6 +21834,9 @@ async function setcGo(id) {
   setcRender();
   const b = $('.setc-body', SETC.el);
   if (b) b.scrollTop = 0;
+  const n = $(`.setc-nav [data-sec="${CSS.escape(id)}"]`, SETC.el);        // (the focus stays on the category clicked)
+  if (n && SETC.el.contains(document.activeElement) === false) n.focus({ preventScroll: true });
+  else if (n && document.activeElement && document.activeElement.closest && document.activeElement.closest('.setc-nav')) n.focus({ preventScroll: true });
 }
 /** A program's category with unsaved changes: Save, Discard or stay. true when it may be left. */
 async function setcLeaveOk() {
@@ -21861,7 +21874,10 @@ function setcOpen(where) {
   const q = $('.setc-q', SETC.el);
   if (q) q.value = SETC.q;
   setcRender();
-  if (!SETC.flash && !SETC.host) setTimeout(() => { const n = $('.setc-cat.on', SETC.el) || q; if (n) n.focus({ preventScroll: true }); }, 0);
+  // the focus into the center at once (and again after the first drawing: its categories are drawn anew)
+  const into = () => { if (!SETC.open || SETC.flash || SETC.host) return; if (SETC.el.contains(document.activeElement)) return; const n = $('.setc-cat.on', SETC.el) || q; if (n) n.focus({ preventScroll: true }); };
+  into();
+  setTimeout(into, 0);
 }
 async function setcClose() {
   if (!SETC.open) return;
@@ -22976,7 +22992,7 @@ const PKCollabCore = (() => {
 })();
 
 const COLLAB = (() => {
-  const K = PKCollabCore, BUILD = 'pk-v3-22-0-86cda15bc930', API = '/api/collab/rooms';
+  const K = PKCollabCore, BUILD = 'pk-v3-22-0-e025f590ef93', API = '/api/collab/rooms';
   const route = /^\/share\/([A-Za-z0-9_-]{20,128})\/?$/.exec(typeof location === 'undefined' ? '' : location.pathname);
   const c = { active: !!route, roomId: route ? route[1] : null, state: null, connected: false, closed: false,
     intents: [], conflicts: [], inFlight: null, undoStack: [], redoStack: [], seen: new Set(), deferred: [],
@@ -23764,7 +23780,14 @@ function init() {
     if ($('.modal-back')) { if (is('help') && !$('.modal-back .help')) { e.preventDefault(); openHelpKey(); } return; }
     // the settings center over the page (or its keys being changed): only its own keys and those of the window
     if (SETC.keyGrab) return;
-    if (setcIsOpen() && !SETC.host) { if (is('settings')) { e.preventDefault(); setcClose(); } return; }
+    if (setcIsOpen() && !SETC.host) {
+      if (e.key === 'Escape' && !popEl) { e.preventDefault(); setcClose(); }
+      else if (is('settings')) { e.preventDefault(); setcClose(); }
+      else if (is('palette')) { e.preventDefault(); openPalette(); }
+      else if (is('help')) { e.preventDefault(); openHelpKey(); }
+      else if (is('keys')) { e.preventDefault(); openKeys(); }
+      return;
+    }
     if (SETC.el && SETC.el.contains(e.target)) return;
     if (windowKey(e)) return;          // the command palette, the help, the settings, the shortcuts, the datasets
     const tag = (e.target.tagName || '').toLowerCase();
