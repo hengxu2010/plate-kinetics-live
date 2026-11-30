@@ -27,7 +27,7 @@
 <meta name="description" content="Plate Kinetics Analysis: kinetic curves from 96- and 384-well plates. Import with automatic layout recognition, grouping, curve parameters, statistics, figures and reports. Runs in the browser, online or offline.">
 <meta name="author" content="hx_mao">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 26 26'%3E%3Crect width='26' height='26' rx='6' fill='%23077682'/%3E%3Cg fill='%23fff'%3E%3Ccircle cx='7' cy='9' r='2.7' fill-opacity='.45'/%3E%3Ccircle cx='13' cy='9' r='2.7' fill-opacity='.45'/%3E%3Ccircle cx='19' cy='9' r='2.7'/%3E%3Ccircle cx='7' cy='17' r='2.7' fill-opacity='.45'/%3E%3Ccircle cx='13' cy='17' r='2.7'/%3E%3Ccircle cx='19' cy='17' r='2.7' fill-opacity='.45'/%3E%3C/g%3E%3C/svg%3E">
-<title>孔板动力学分析 · v3.22.0</title>
+<title>孔板动力学分析 · v3.23.0</title>
 <script>
 /* A light / dark choice made in this browser is applied before the first paint (the rest lives at the end of the page). */
 try { var pkUi = JSON.parse(localStorage.getItem('pk.ui.v1') || 'null'); if (pkUi && (pkUi.theme === 'light' || pkUi.theme === 'dark')) document.documentElement.setAttribute('data-theme', pkUi.theme); } catch (e) { /* storage unavailable */ }
@@ -51,8 +51,8 @@ try { if (pkUi && (pkUi.density === 'compact' || pkUi.density === 'comfortable')
   setTimeout(function () { root.className = root.className.replace(/\s*\bpk-wait\b/, ''); }, 3000);
 })();
 </script>
-<meta name="application-version" content="v3.22.0">
-<meta name="application-build" content="pk-v3-22-0-a66843f8c0a9">
+<meta name="application-version" content="v3.23.0">
+<meta name="application-build" content="pk-v3-23-0-68f5112f30b7">
 <style>
 :root {
   /* Layout idea: inputs on the left (plate, groups, settings), outputs on the right (curves, results).
@@ -1502,7 +1502,7 @@ html.setc-on, html.setc-on body { overflow: hidden; }
       <circle cx="7" cy="17" r="2.6" fill="currentColor" fill-opacity=".22"/><circle cx="13" cy="17" r="2.6" fill="var(--accent)" fill-opacity=".55"/><circle cx="19" cy="17" r="2.6" fill="currentColor" fill-opacity=".22"/>
     </svg>
     <div class="brand-copy">
-      <div class="brand-name"><span>Plate Kinetics Analysis</span><span class="brand-author" translate="no">by hx_mao</span><span class="brand-version" id="brandVersion" role="button" tabindex="0" translate="no" aria-label="Version v3.22.0">v3.22.0</span></div>
+      <div class="brand-name"><span>Plate Kinetics Analysis</span><span class="brand-author" translate="no">by hx_mao</span><span class="brand-version" id="brandVersion" role="button" tabindex="0" translate="no" aria-label="Version v3.23.0">v3.23.0</span></div>
       <div class="brand-sub">PLATE KINETICS · 96 / 384</div>
     </div>
   </div>
@@ -5034,6 +5034,11 @@ const LOCALES = {
       'cmd|High contrast: off': '高对比度 外观',
       // About: what changed, by version
       'What is new: the versions': '更新历史（按版本）',
+      'Settings center: every setting in one place, searchable, each with what it does, a mark when changed and Reset; export and import': '设置中心：所有设置集中在一处，能搜索，每项有说明、改过的标记和“恢复默认”；能导出导入',
+      'Instrument programs: move the data folder, backup with restore of what you tick, archive of old experiments, notifications by kind with quiet hours, proxy and offline mode': '仪器程序：迁移数据文件夹、备份并按勾选恢复、旧实验归档、按类别的通知和勿扰时段、代理和离线模式',
+      'A start page; the Fluent look in light, dark and high contrast, with the accent colour and density of your choice': '开始页；Fluent 风格的浅色、深色和高对比度，强调色和紧凑程度可以自己选',
+      'Find (Ctrl+F), print (Ctrl+P), right-click menus, the command palette (Ctrl+K) and keys you can change; everything can be done by keyboard': '查找（Ctrl+F）、打印（Ctrl+P）、右键菜单、命令面板（Ctrl+K），快捷键可以改；全部操作都能只用键盘完成',
+      'Undo for every change; a damaged file is read as far as it goes; after a crash you choose what to recover': '所有改动都能撤销；坏文件能读多少读多少；崩溃后自己选要恢复哪些内容',
       'Save saves the dataset in front into its own file; the arrow beside Save: Save as…, Save all, Save all in one project file…': '“保存”只保存当前数据集所在的文件；保存旁边的箭头里有：另存为…、全部保存、全部存成一个项目文件…',
       '“●” marks every dataset that holds something that is in no file; closing asks only when something would be lost': '有内容还没存成文件的数据集前面有“●”；只有真的会丢东西时，关闭才会问',
       'A project is never saved over an experiment file, and one too large to be opened again is not made': '不会用项目覆盖实验文件；太大、存了打不开的项目不让存',
@@ -11657,6 +11662,13 @@ const appFileName = version => 'PlateKineticsAnalysis' + (version ? '_' + versio
 /** What changed, by version (newest first; dates as YYYY-MM-DD): shown in About (a program the page is in may show
     it in its own About: S.history). A new version adds its entry at the top. */
 const HISTORY = [
+  { v: '3.23.0', date: '2026-12-01', items: [
+    'Settings center: every setting in one place, searchable, each with what it does, a mark when changed and Reset; export and import',
+    'Instrument programs: move the data folder, backup with restore of what you tick, archive of old experiments, notifications by kind with quiet hours, proxy and offline mode',
+    'A start page; the Fluent look in light, dark and high contrast, with the accent colour and density of your choice',
+    'Find (Ctrl+F), print (Ctrl+P), right-click menus, the command palette (Ctrl+K) and keys you can change; everything can be done by keyboard',
+    'Undo for every change; a damaged file is read as far as it goes; after a crash you choose what to recover'
+  ] },
   { v: '3.22.0', date: '2026-11-30', items: [
     'Save saves the dataset in front into its own file; the arrow beside Save: Save as…, Save all, Save all in one project file…',
     '“●” marks every dataset that holds something that is in no file; closing asks only when something would be lost',
@@ -23595,7 +23607,7 @@ const PKCollabCore = (() => {
 })();
 
 const COLLAB = (() => {
-  const K = PKCollabCore, BUILD = 'pk-v3-22-0-a66843f8c0a9', API = '/api/collab/rooms';
+  const K = PKCollabCore, BUILD = 'pk-v3-23-0-68f5112f30b7', API = '/api/collab/rooms';
   const route = /^\/share\/([A-Za-z0-9_-]{20,128})\/?$/.exec(typeof location === 'undefined' ? '' : location.pathname);
   const c = { active: !!route, roomId: route ? route[1] : null, state: null, connected: false, closed: false,
     intents: [], conflicts: [], inFlight: null, undoStack: [], redoStack: [], seen: new Set(), deferred: [],
