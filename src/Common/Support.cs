@@ -252,8 +252,12 @@ namespace SAAControl
         System.Text.RegularExpressions.Regex pattern;
 
         /// <summary>A text to replace by a mark (shorter than 3 characters, or a common word: left as it is).</summary>
+        /// <summary>The experiments' names stay (settings: privacy.supportNames); people, users and serial numbers still go.</summary>
+        public bool KeepExperiments;
+
         public void Add(string text, string mark)
         {
+            if (KeepExperiments && mark == Experiment) return;
             text = (text ?? "").Trim();
             if (text.Length < 3 || Common.Contains(text) || words.ContainsKey(text)) return;
             words[text] = mark;
@@ -278,7 +282,8 @@ namespace SAAControl
         /// <summary>The words of this data folder, its state and its settings.</summary>
         public static Redactor For(DataLayout layout, Dictionary<string, object> state, Dictionary<string, object> settings)
         {
-            var r = new Redactor();
+            var r = new Redactor { KeepExperiments = settings != null && settings.TryGetValue("privacy", out object pv) && pv is Dictionary<string, object> privacy
+                                                     && privacy.TryGetValue("supportNames", out object sn) && sn is bool keep && keep };
             string T(Dictionary<string, object> d, string key) => d != null && d.TryGetValue(key, out object v) ? v as string : null;
             // the users of the PC (a Windows user is an operator unless one is given)
             try { r.Add(Session.ThisUser(), User); } catch (Exception) { }
@@ -377,10 +382,16 @@ namespace SAAControl
 
         /// <summary>Opens the manual in its program (the browser, a PDF reader); false when there is none. A language
         /// ("zh", "en") opens the manual's page in it, in the default browser.</summary>
-        public static bool Open(string language = null)
+        /// <summary>The anchor of a topic of the manual ("#zh-settings-data"; "#settings-data" without a language); "" for none
+        /// or a topic that is not a plain word.</summary>
+        public static string Anchor(string lang, string topic) =>
+            topic == null || !Regex.IsMatch(topic, "^[a-z0-9-]{1,40}$") ? "" : "#" + (lang != null ? lang + "-" : "") + topic;
+
+        public static bool Open(string language = null, string topic = null)
         {
             string lang = language == null ? null : language.StartsWith("zh", StringComparison.OrdinalIgnoreCase) ? "zh"
                         : language.StartsWith("en", StringComparison.OrdinalIgnoreCase) ? "en" : null;
+            string anchor = Anchor(lang, topic);
             string manual = Find(lang);
             if (manual == null) return false;
             // (the shell opens files on a thread of its own kind: a request's thread is not one)
@@ -390,7 +401,8 @@ namespace SAAControl
                 try
                 {
                     // Windows drops "?lang=" from a file it opens by its type: the address goes to the default browser itself
-                    if (lang != null && manual.EndsWith(".html", StringComparison.OrdinalIgnoreCase) && InBrowser(new Uri(manual).AbsoluteUri + "?lang=" + lang)) return;
+                    if ((lang != null || anchor.Length > 0) && manual.EndsWith(".html", StringComparison.OrdinalIgnoreCase)
+                        && InBrowser(new Uri(manual).AbsoluteUri + (lang != null ? "?lang=" + lang : "") + anchor)) return;
                     Process.Start(new ProcessStartInfo(manual) { UseShellExecute = true });
                 }
                 catch (Exception error) { failure = error; }

@@ -59,7 +59,7 @@ namespace SAAControl
         public static readonly string[] NotifyEvents = { "started", "completed", "error", "disconnected", "diskLow", "updateAvailable" };
         /// <summary>The events of the runs (Problems.EventKinds) that are errors.</summary>
         public static readonly string[] ErrorEventKinds = { "stopped", "interrupted", "stuck", "save-failed" };
-        static readonly HashSet<string> ItemByItem = new HashSet<string> { "notify", "backup", "general", "update", "network", "log", "data" };
+        static readonly HashSet<string> ItemByItem = new HashSet<string> { "notify", "backup", "general", "update", "network", "log", "data", "privacy" };
         public const string LiveFormat = "plate-kinetics-live-settings/2", AnalysisFormat = "plate-kinetics-analysis-settings/2";
         public const int MostSkipped = 50, MostReadSeconds = 60, MostDiskGB = 500, MostArchiveDays = 3650, FewestArchiveDays = 30;
         static readonly CultureInfo Inv = CultureInfo.InvariantCulture;
@@ -87,7 +87,7 @@ namespace SAAControl
         {
             var sections = new Dictionary<string, object>();
             if (kind == SettingsKind.Live)
-                sections["general"] = new Dictionary<string, object> { ["startView"] = "overview", ["closeAction"] = "ask", ["openWindowAtSignIn"] = false };
+                sections["general"] = new Dictionary<string, object> { ["startView"] = "overview", ["closeAction"] = "ask", ["openWindowAtSignIn"] = false, ["language"] = "" };
             sections["update"] = new Dictionary<string, object>
             {
                 // the recorder connects nowhere by itself (its manual promises it); the analysis program checks
@@ -97,7 +97,11 @@ namespace SAAControl
             sections["network"] = new Dictionary<string, object> { ["proxy"] = "system", ["proxyHost"] = "", ["proxyPort"] = 0L, ["offline"] = false };
             sections["log"] = new Dictionary<string, object> { ["level"] = "normal", ["verboseUntil"] = null };
             if (kind == SettingsKind.Live)
+            {
                 sections["data"] = new Dictionary<string, object> { ["diskWarnGB"] = 5L, ["diskCriticalGB"] = 1L, ["archiveAfterDays"] = 0L };
+                // the support file keeps the experiments' names (else they are replaced by marks)
+                sections["privacy"] = new Dictionary<string, object> { ["supportNames"] = false };
+            }
             return sections;
         }
 
@@ -130,7 +134,7 @@ namespace SAAControl
                          .ToDictionary(item => item.Key, item => Copy(item.Value));
             if (Kind == SettingsKind.Analysis)
                 // (an analysis program's file never takes the recorder's items)
-                foreach (string live in new[] { "instruments", "notify", "keepAwake", "nextExperiment", "operatorDefault", "backup", "general", "data" }) unknown.Remove(live);
+                foreach (string live in new[] { "instruments", "notify", "keepAwake", "nextExperiment", "operatorDefault", "backup", "general", "data", "privacy" }) unknown.Remove(live);
         }
 
         Dictionary<string, object> WithUnknown(Dictionary<string, object> settings)
@@ -349,7 +353,13 @@ namespace SAAControl
                     check.OneOf(given, general, "startView", "overview", "last");
                     check.OneOf(given, general, "closeAction", "ask", "tray", "exit");
                     check.Bool(given, general, "openWindowAtSignIn");
+                    // the program's language (the tray's menu, the dialogs): "" = Windows' own
+                    check.OneOf(given, general, "language", "", "zh", "en");
                 }
+                var privacy = (Dictionary<string, object>)result["privacy"];
+                var pc = new Checker(strict, "privacy");
+                var givenPrivacy = pc.Given(raw, "privacy");
+                if (givenPrivacy != null) pc.Bool(givenPrivacy, privacy, "supportNames");
                 NormalizeNotify(raw, posted, result);
                 var data = (Dictionary<string, object>)result["data"];
                 check = new Checker(strict, "data");
@@ -509,6 +519,16 @@ namespace SAAControl
         // ---- what the parts of the program read
 
         public string StartView => Text("general", "startView") ?? "overview";
+
+        /// <summary>The program's language: "zh", "en", or "" (Windows' own).</summary>
+        public string Language => Text("general", "language") ?? "";
+
+        /// <summary>The support file keeps the experiments' names.</summary>
+        public bool SupportNames => Flag("privacy", "supportNames");
+
+        /// <summary>The language of settings as GET /api/settings gives them ("zh", "en"; null: Windows' own).</summary>
+        public static string LanguageOf(Dictionary<string, object> settings) =>
+            Section(settings, "general") is Dictionary<string, object> g && g.TryGetValue("language", out object l) && (l as string == "zh" || l as string == "en") ? (string)l : null;
         public string CloseAction => Text("general", "closeAction") ?? "ask";
         public bool OpenWindowAtSignIn => Flag("general", "openWindowAtSignIn");
 

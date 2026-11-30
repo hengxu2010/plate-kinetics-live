@@ -395,7 +395,30 @@ namespace SAAControl
         /// experiment file at source there with the page's analysis - raw data copied byte for byte, as SaveAnalysisTo
         /// does it; never into the Experiments folder (the program's to write). Answered {cmd: "analysisSaved", path,
         /// name, ok, savedAt, cancelled, error}.</summary>
-        void SaveExperimentAs(string source, string suggestedName, Dictionary<string, object> analysis)
+        /// <summary>Where a "Save as" dialog begins (the page's settings: documents, desktop, downloads); null: the folder of
+        /// the last save.</summary>
+        static string StartFolder(string startIn)
+        {
+            try
+            {
+                switch (startIn)
+                {
+                    case "documents": return Environment.GetFolderPath(Environment.SpecialFolder.MyDocuments);
+                    case "desktop": return Environment.GetFolderPath(Environment.SpecialFolder.DesktopDirectory);
+                    case "downloads":
+                        if (SHGetKnownFolderPath(new Guid("374DE290-123F-4565-9164-39C4925E467B"), 0, IntPtr.Zero, out IntPtr path) == 0)
+                            try { return Marshal.PtrToStringUni(path); } finally { Marshal.FreeCoTaskMem(path); }
+                        return Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.UserProfile), "Downloads");
+                    default: return null;
+                }
+            }
+            catch (Exception) { return null; }
+        }
+
+        [DllImport("shell32.dll")]
+        static extern int SHGetKnownFolderPath([MarshalAs(UnmanagedType.LPStruct)] Guid id, uint flags, IntPtr token, out IntPtr path);
+
+        void SaveExperimentAs(string source, string suggestedName, Dictionary<string, object> analysis, string startIn = null)
         {
             string error = null, savedAt = null, target = null;
             try
@@ -410,7 +433,9 @@ namespace SAAControl
                     Filter = "Plate Kinetics file (*.pkd)|*.pkd",
                 })
                 {
-                    if (lastExportFolder != null && Directory.Exists(lastExportFolder)) dlg.InitialDirectory = lastExportFolder;
+                    string first = StartFolder(startIn);
+                    if (first != null && Directory.Exists(first)) dlg.InitialDirectory = first;
+                    else if (lastExportFolder != null && Directory.Exists(lastExportFolder)) dlg.InitialDirectory = lastExportFolder;
                     else { try { dlg.InitialDirectory = Path.GetDirectoryName(from); } catch (Exception) { } }
                     if (dlg.ShowDialog(this) != DialogResult.OK)
                     {
@@ -507,8 +532,15 @@ namespace SAAControl
                         BeginInvoke(new Action(() => SaveAnalysisTo(target, analysis)));
                         break;
                     }
+                    case "language":
+                    {
+                        // the program's language (the page's choice): the window's dialogs speak it
+                        string lang = Field("lang");
+                        Runtime.Language = lang == "zh" || lang == "en" ? lang : null;
+                        break;
+                    }
                     case "help":
-                        if (!Help.Open(Field("lang")))
+                        if (!Help.Open(Field("lang"), Field("topic")))
                             // "The manual is not there (the Help folder beside the program)."
                             MessageBox.Show(this, Runtime.Say("\u627e\u4e0d\u5230\u8bf4\u660e\u4e66\uff08\u7a0b\u5e8f\u65c1\u8fb9\u7684 Help \u6587\u4ef6\u5939\uff09\u3002",
                                                               "The manual is not there (the Help folder beside the program)."), Text, MessageBoxButtons.OK, MessageBoxIcon.Information);
@@ -519,7 +551,7 @@ namespace SAAControl
                     case "exportPdf":
                     {
                         bool landscape = message.TryGetValue("landscape", out object ls) && ls is bool b && b;
-                        var _ = ExportPdfAsync(Field("html"), Field("filename"), landscape);
+                        var _ = ExportPdfAsync(Field("html"), Field("filename"), landscape, Field("pageSize") == "Letter" ? "Letter" : "A4");
                         break;
                     }
                     case "openLogFolder":
@@ -571,18 +603,30 @@ namespace SAAControl
                         if (grants.MayReveal(Field("path"), RecentPaths())) RevealFile(Field("path"));
                         else if (!string.IsNullOrWhiteSpace(Field("path"))) Log.Warning("the page asked to show a file in Explorer that this window did not hand out: not shown");
                         break;
+                    case "pinRecent":
+                    case "removeRecent":
+                    case "recentMax":
+                    {
+                        string recentPath = Field("path");
+                        object value = command == "recentMax" ? (message.TryGetValue("n", out object n) ? n : null) : message.TryGetValue("pinned", out object pv) ? pv : null;
+                        BeginInvoke(new Action(() => ChangeRecent(command, recentPath, value)));
+                        break;
+                    }
                     case "clearRecent":
                         SaveRecent(new List<Dictionary<string, object>>());
                         Post(new Dictionary<string, object> { ["cmd"] = "recentFiles", ["items"] = new List<object>() });
                         break;
                     case "saveProjectFile":
-                        BeginInvoke(new Action(() => SaveProjectFile(Field("path"), Field("suggestedName"), Field("text"), Field("base64"))));
+                    {
+                        string startIn = Field("startIn");
+                        BeginInvoke(new Action(() => SaveProjectFile(Field("path"), Field("suggestedName"), Field("text"), Field("base64"), startIn)));
+                    }
                         break;
                     case "saveExperimentAs":
                         {
                             var analysis = message.TryGetValue("analysis", out object an) ? an as Dictionary<string, object> : null;
-                            string source = Field("source"), suggested = Field("suggestedName");
-                            BeginInvoke(new Action(() => SaveExperimentAs(source, suggested, analysis)));
+                            string source = Field("source"), suggested = Field("suggestedName"), startIn = Field("startIn");
+                            BeginInvoke(new Action(() => SaveExperimentAs(source, suggested, analysis, startIn)));
                         }
                         break;
                     case "autosaveWrite":
@@ -592,7 +636,9 @@ namespace SAAControl
                     {
                         bool reset = message.TryGetValue("reset", out object r) && r is bool rb && rb;
                         double delta = message.TryGetValue("delta", out object d) && d != null ? Convert.ToDouble(d) : 0;
-                        BeginInvoke(new Action(() => ApplyZoom(reset ? 1.0 : savedZoom + delta)));
+                        // {to: 1.25}: the zoom as a value (the page's setting), else a step or the reset
+                        double? to = message.TryGetValue("to", out object t) && t != null ? Convert.ToDouble(t, System.Globalization.CultureInfo.InvariantCulture) : (double?)null;
+                        BeginInvoke(new Action(() => ApplyZoom(to ?? (reset ? 1.0 : savedZoom + delta))));
                         break;
                     }
                     case "toggleFullscreen":
@@ -1265,7 +1311,7 @@ namespace SAAControl
 
         void OnPageReadyMessage()
         {
-            Post(new Dictionary<string, object> { ["cmd"] = "recentFiles", ["items"] = LoadRecent().Cast<object>().ToList() });
+            TellRecent(LoadRecent());
             // (a page loaded again: the autosave it gave last is on the disk before it is read back)
             if (Standalone) autosave.Complete(TimeSpan.FromSeconds(3));
             if (Standalone && File.Exists(AutosaveFilePath) && toOpenLocal.Count == 0)
@@ -1475,7 +1521,8 @@ namespace SAAControl
         Dictionary<string, object> HostInfo() => new Dictionary<string, object>
         {
             ["window"] = true, ["desktop"] = true, ["standalone"] = Standalone, ["analysisOnly"] = AnalysisOnly,
-            ["nativePdf"] = true, ["updater"] = true, ["autoUpdate"] = AutoUpdate, ["appName"] = appName,
+            ["nativePdf"] = true, ["updater"] = true, ["autoUpdate"] = AutoUpdate, ["appName"] = appName, ["zoomTo"] = true, ["zoom"] = savedZoom,
+            ["recentPins"] = true, ["pdfPageSize"] = true, ["saveStartIn"] = true, ["helpTopics"] = true,
             ["version"] = !string.IsNullOrWhiteSpace(CurrentVersion) ? CurrentVersion : AnalysisRunner.ProgramVersion(),
             ["user"] = Session.ThisUser(), ["pc"] = Session.Machine(), ["edition"] = Runtime.Edition, ["recordsHere"] = RecordsHere,
         };
@@ -1524,9 +1571,9 @@ namespace SAAControl
 
         /// <summary>The page's report as a PDF file the user chooses (nobody waits for this task: whatever goes wrong is
         /// logged and told to the page here).</summary>
-        async Task ExportPdfAsync(string html, string filename, bool landscape)
+        async Task ExportPdfAsync(string html, string filename, bool landscape, string pageSize = "A4")
         {
-            try { await WritePdfAsync(html, filename, landscape); }
+            try { await WritePdfAsync(html, filename, landscape, pageSize); }
             catch (Exception error)
             {
                 Log.Warning("native PDF export failed: " + error.Message);
@@ -1534,7 +1581,7 @@ namespace SAAControl
             }
         }
 
-        async Task WritePdfAsync(string html, string filename, bool landscape)
+        async Task WritePdfAsync(string html, string filename, bool landscape, string pageSize = "A4")
         {
             if (string.IsNullOrEmpty(html) || wvEnv == null)
             {
@@ -1610,6 +1657,9 @@ namespace SAAControl
                         await Task.Delay(120);
                         var ps = hidden.CoreWebView2.Environment.CreatePrintSettings();
                         ps.Orientation = landscape ? CoreWebView2PrintOrientation.Landscape : CoreWebView2PrintOrientation.Portrait;
+                        // the paper (inches): A4 or US Letter
+                        ps.PageWidth = pageSize == "Letter" ? 8.5 : 8.27;
+                        ps.PageHeight = pageSize == "Letter" ? 11.0 : 11.69;
                         ps.ShouldPrintBackgrounds = true;
                         ps.ShouldPrintHeaderAndFooter = false;
                         // CSS @page sets exact A4 margins (13mm 14mm / 10mm 12mm); keep WebView2 margins 0 to avoid double margins
@@ -1660,32 +1710,55 @@ namespace SAAControl
             await step;
         }
 
+        /// <summary>The recent files (recent.json: {"max", "items": [{"path", "pinned"}]}; a list of before is read too): each
+        /// with its name, whether it is there now ("exists"; one that is not stays listed, greyed, until removed) and
+        /// whether it is pinned (pinned ones first; never dropped for newer ones).</summary>
         List<Dictionary<string, object>> LoadRecent()
         {
             var list = new List<Dictionary<string, object>>();
             try
             {
                 if (!File.Exists(RecentFilePath)) return list;
-                if (Json.Parse(File.ReadAllText(RecentFilePath, System.Text.Encoding.UTF8)) is List<object> arr)
-                {
-                    foreach (object o in arr)
-                        if (o is Dictionary<string, object> d && d.TryGetValue("path", out object p) && p is string ps && File.Exists(ps))
-                            list.Add(new Dictionary<string, object> { ["path"] = ps, ["name"] = Path.GetFileName(ps) });
-                }
+                object read = Json.Parse(File.ReadAllText(RecentFilePath, System.Text.Encoding.UTF8));
+                var items = read is Dictionary<string, object> file && file.TryGetValue("items", out object i) ? i as List<object> : read as List<object>;
+                if (read is Dictionary<string, object> withMax && withMax.TryGetValue("max", out object m) && m is long max && max >= 5 && max <= 50) recentMax = (int)max;
+                foreach (object o in items ?? new List<object>())
+                    if (o is Dictionary<string, object> d && d.TryGetValue("path", out object p) && p is string ps && ps.Length > 0
+                        && !list.Any(x => string.Equals(x["path"] as string, ps, StringComparison.OrdinalIgnoreCase)))
+                        list.Add(new Dictionary<string, object>
+                        {
+                            ["path"] = ps, ["name"] = Path.GetFileName(ps), ["exists"] = File.Exists(ps),
+                            ["pinned"] = d.TryGetValue("pinned", out object pn) && pn is bool pinned && pinned,
+                        });
             }
             catch (Exception) { }
-            return list;
+            return list.OrderByDescending(x => (bool)x["pinned"]).ToList();
         }
+
+        int recentMax = 10;
 
         void SaveRecent(List<Dictionary<string, object>> list)
         {
             try
             {
+                // the pinned ones always, the others as many as the setting keeps
+                var kept = list.Where(x => x.TryGetValue("pinned", out object p) && p is bool b && b).ToList();
+                kept.AddRange(list.Where(x => !(x.TryGetValue("pinned", out object p) && p is bool b && b)).Take(Math.Max(0, recentMax - kept.Count)));
+                list.Clear();
+                list.AddRange(kept);
                 Directory.CreateDirectory(userDir);
-                File.WriteAllText(RecentFilePath, Json.Serialize(list.Cast<object>().ToList(), ensureAscii: false), new System.Text.UTF8Encoding(false));
+                var file = new Dictionary<string, object>
+                {
+                    ["max"] = (long)recentMax,
+                    ["items"] = kept.Select(x => (object)new Dictionary<string, object> { ["path"] = x["path"], ["pinned"] = x.TryGetValue("pinned", out object p) && p is bool b && b }).ToList(),
+                };
+                File.WriteAllText(RecentFilePath, Json.Serialize(file, ensureAscii: false), new System.Text.UTF8Encoding(false));
             }
             catch (Exception) { }
         }
+
+        void TellRecent(List<Dictionary<string, object>> list) =>
+            Post(new Dictionary<string, object> { ["cmd"] = "recentFiles", ["items"] = list.Cast<object>().ToList(), ["max"] = (long)recentMax });
 
         IEnumerable<string> RecentPaths() => LoadRecent().Select(d => d["path"] as string);
 
@@ -1693,12 +1766,32 @@ namespace SAAControl
         {
             if (string.IsNullOrWhiteSpace(path) || !File.Exists(path)) return;
             string full = Path.GetFullPath(path);
-            var list = LoadRecent().Where(d => !string.Equals(d["path"] as string, full, StringComparison.OrdinalIgnoreCase)).ToList();
-            list.Insert(0, new Dictionary<string, object> { ["path"] = full, ["name"] = Path.GetFileName(full) });
-            if (list.Count > 10) list = list.Take(10).ToList();
+            var list = LoadRecent();
+            bool pinned = list.Any(d => string.Equals(d["path"] as string, full, StringComparison.OrdinalIgnoreCase) && (bool)d["pinned"]);
+            list = list.Where(d => !string.Equals(d["path"] as string, full, StringComparison.OrdinalIgnoreCase)).ToList();
+            list.Insert(pinned ? 0 : list.Count(d => (bool)d["pinned"]), new Dictionary<string, object> { ["path"] = full, ["name"] = Path.GetFileName(full), ["exists"] = true, ["pinned"] = pinned });
             SaveRecent(list);
             Taskbar.AddRecent(full);
-            Post(new Dictionary<string, object> { ["cmd"] = "recentFiles", ["items"] = list.Cast<object>().ToList() });
+            TellRecent(list);
+        }
+
+        /// <summary>{cmd: "pinRecent", path, pinned}, {cmd: "removeRecent", path}, {cmd: "recentMax", n}: only files of the
+        /// list the window keeps itself.</summary>
+        void ChangeRecent(string command, string path, object value)
+        {
+            var list = LoadRecent();
+            var item = list.FirstOrDefault(d => string.Equals(d["path"] as string, path ?? "", StringComparison.OrdinalIgnoreCase));
+            if (command == "recentMax")
+            {
+                if (value == null) return;
+                recentMax = Math.Max(5, Math.Min(50, Convert.ToInt32(Convert.ToDouble(value, System.Globalization.CultureInfo.InvariantCulture))));
+            }
+            else if (item == null) return;
+            else if (command == "pinRecent") item["pinned"] = value is bool on && on;
+            else if (command == "removeRecent") list.Remove(item);
+            list = list.OrderByDescending(x => (bool)x["pinned"]).ToList();
+            SaveRecent(list);
+            TellRecent(list);
         }
 
         void RevealFile(string path)
@@ -1834,7 +1927,7 @@ namespace SAAControl
         /// <summary>"Save" of the project. Written without a dialog only into a project file (.pkproj, .pka, .json) this
         /// window handed out itself - one it opened for the page, or one a "Save as" dialog of it returned; for any other
         /// path, as for none, the user chooses the place.</summary>
-        void SaveProjectFile(string existingPath, string suggestedName, string text, string base64 = null)
+        void SaveProjectFile(string existingPath, string suggestedName, string text, string base64 = null, string startIn = null)
         {
             byte[] bytes;
             try { bytes = base64 != null ? Convert.FromBase64String(base64) : text != null ? new System.Text.UTF8Encoding(false).GetBytes(text) : null; }
@@ -1878,7 +1971,9 @@ namespace SAAControl
                         Filter = "Plate Kinetics file (*.pkd)|*.pkd|All files (*.*)|*.*",
                     })
                     {
-                        if (lastExportFolder != null && Directory.Exists(lastExportFolder)) dlg.InitialDirectory = lastExportFolder;
+                        string first = StartFolder(startIn);
+                        if (first != null && Directory.Exists(first)) dlg.InitialDirectory = first;
+                        else if (lastExportFolder != null && Directory.Exists(lastExportFolder)) dlg.InitialDirectory = lastExportFolder;
                         if (dlg.ShowDialog(this) != DialogResult.OK)
                         {
                             Post(new Dictionary<string, object> { ["cmd"] = "projectSaved", ["ok"] = false, ["cancelled"] = true });
@@ -1915,6 +2010,7 @@ namespace SAAControl
             savedZoom = Math.Max(WindowPlacement.MinZoom, Math.Min(WindowPlacement.MaxZoom, Math.Round(factor, 2)));
             try { if (view != null) view.ZoomFactor = savedZoom; } catch (Exception) { }
             SavePlacement();
+            TellZoom();
         }
 
         void ToggleFullscreen()
@@ -1970,6 +2066,7 @@ namespace SAAControl
                 zoomed.ZoomFactorChanged += (s, e) =>
                 {
                     try { savedZoom = Math.Max(WindowPlacement.MinZoom, Math.Min(WindowPlacement.MaxZoom, Math.Round(zoomed.ZoomFactor, 2))); } catch (Exception) { }
+                    TellZoom();
                 };
                 core.Settings.AreDevToolsEnabled = false;
                 core.Settings.IsStatusBarEnabled = false;
@@ -2049,6 +2146,15 @@ namespace SAAControl
         static extern bool SetForegroundWindow(IntPtr window);
 
         bool jumpListMade;
+        double toldZoom = -1;
+
+        /// <summary>{cmd: "zoomChanged", zoom}: the page's zoom setting shows the zoom as it is (Ctrl+wheel changes it too).</summary>
+        void TellZoom()
+        {
+            if (Math.Abs(toldZoom - savedZoom) < 0.001 || !pageReady) return;
+            toldZoom = savedZoom;
+            Post(new Dictionary<string, object> { ["cmd"] = "zoomChanged", ["zoom"] = savedZoom });
+        }
 
         /// <summary>The jump list's "Open files..." (the desktop analysis program): the dialog, once the window is there.</summary>
         public void RequestPick()

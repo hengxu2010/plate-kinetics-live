@@ -351,6 +351,17 @@ namespace SAAControl
                         if (days is long d && d >= 1 && d <= BackupSettings.MostKeepDays) backup["keepDays"] = d;
                         else Refuse("backup.keepDays must be a whole number from 1 to " + BackupSettings.MostKeepDays);
                     }
+                    // how often (every day, every week) and whether a run's end brings a backup a few minutes later
+                    if (b.TryGetValue("every", out object every))
+                    {
+                        if (every is string e && (e == "day" || e == "week")) backup["every"] = e;
+                        else Refuse("backup.every must be day or week");
+                    }
+                    if (b.TryGetValue("afterRun", out object afterRun))
+                    {
+                        if (afterRun is bool ar) backup["afterRun"] = ar;
+                        else Refuse("backup.afterRun must be true or false");
+                    }
                     if (backup["enabled"] is bool enabled && enabled && ((string)backup["folder"]).Length == 0)
                     {
                         if (strict) throw new ApiError(400, "choose the backup folder before the backup is turned on",

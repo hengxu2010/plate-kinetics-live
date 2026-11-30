@@ -48,6 +48,8 @@ namespace SAAControl
         public bool Enabled;
         public string Folder = "";
         public int KeepDays = DefaultKeepDays;
+        public string Every = "day";           // "day" | "week"
+        public bool AfterRun = true;           // a run's end brings a backup a few minutes later
 
         public static BackupSettings From(object value)
         {
@@ -57,11 +59,19 @@ namespace SAAControl
                 s.Enabled = d.TryGetValue("enabled", out object e) && e is bool b && b;
                 s.Folder = d.TryGetValue("folder", out object f) ? (f as string ?? "").Trim() : "";
                 if (d.TryGetValue("keepDays", out object k) && k is long days && days >= 1 && days <= MostKeepDays) s.KeepDays = (int)days;
+                if (d.TryGetValue("every", out object ev) && ev as string == "week") s.Every = "week";
+                if (d.TryGetValue("afterRun", out object ar) && ar is bool after) s.AfterRun = after;
             }
             return s;
         }
 
-        public Dictionary<string, object> ToJson() => new Dictionary<string, object> { ["enabled"] = Enabled, ["folder"] = Folder, ["keepDays"] = (long)KeepDays };
+        public Dictionary<string, object> ToJson() => new Dictionary<string, object>
+        {
+            ["enabled"] = Enabled, ["folder"] = Folder, ["keepDays"] = (long)KeepDays, ["every"] = Every, ["afterRun"] = AfterRun,
+        };
+
+        /// <summary>The time between two backups.</summary>
+        public TimeSpan Interval => Every == "week" ? TimeSpan.FromDays(7) : BackupRunner.Every;
 
         public static Dictionary<string, object> Defaults() => new BackupSettings().ToJson();
     }
@@ -723,8 +733,8 @@ namespace SAAControl
             if (failed && sameTarget && now - lastAt.Value < RetryAfter) return null;
             if (!sameTarget) return "new-folder";
             if (failed) return "again";                // (a backup that failed is tried again an hour later)
-            if (runEndedUtc.HasValue && DateTime.UtcNow - runEndedUtc.Value >= AfterRunEnd) return "run-ended";
-            if (!lastOk.HasValue || now - lastOk.Value >= Every) return "daily";
+            if (s.AfterRun && runEndedUtc.HasValue && DateTime.UtcNow - runEndedUtc.Value >= AfterRunEnd) return "run-ended";
+            if (!lastOk.HasValue || now - lastOk.Value >= s.Interval) return "daily";
             return null;
         }
 
@@ -785,12 +795,117 @@ namespace SAAControl
             {
                 DateTime? lastOk = sameTarget ? Time(l, "lastOkAt") : null;
                 DateTime? lastAt = sameTarget ? Time(l, "lastAt") : null;
-                DateTime next = lastOk.HasValue ? lastOk.Value + Every : DateTime.Now;
+                DateTime next = lastOk.HasValue ? lastOk.Value + s.Interval : DateTime.Now;
                 if (lastAt.HasValue && status["ok"] is bool b && !b) next = lastAt.Value + RetryAfter;
-                if (runEndedUtc.HasValue) next = new[] { next, (runEndedUtc.Value + AfterRunEnd).ToLocalTime() }.Min();
+                if (s.AfterRun && runEndedUtc.HasValue) next = new[] { next, (runEndedUtc.Value + AfterRunEnd).ToLocalTime() }.Min();
                 status["nextAt"] = Clock.Iso(next < DateTime.Now ? DateTime.Now : next);
             }
+            lock (zipGate) status["zip"] = new Dictionary<string, object>(zip);
             return status;
+        }
+
+        // ---- "Back up now into a zip" (POST /api/backup/zip {folder}): the experiments, the layouts and the settings in
+        //      one zip file in a folder the user chooses; every entry read back with the SHA-256 of its file
+
+        readonly object zipGate = new object();
+        Dictionary<string, object> zip = new Dictionary<string, object> { ["state"] = "idle" };
+        Thread zipThread;
+
+        /// <summary>POST /api/backup/zip: starts it ({"state": "running"}); its progress is /api/state "backup"."zip":
+        /// {"state": idle|running|done|failed, "done", "total", "file", "message", "messageZh"}.</summary>
+        public Dictionary<string, object> StartZip(string folder)
+        {
+            if (string.IsNullOrWhiteSpace(folder)) throw new ApiError(400, "choose the folder for the zip", "\u8bf7\u9009\u62e9\u653e zip \u7684\u6587\u4ef6\u5939");
+            var (en, zh) = BackupJob.FolderProblem(folder.Trim(), layout.Root);
+            if (en != null) throw new ApiError(400, en, zh);
+            lock (zipGate)
+            {
+                if (zip["state"] as string == "running") throw new ApiError(409, "a zip is being made already", "\u6b63\u5728\u6253\u5305");
+                zip = new Dictionary<string, object> { ["state"] = "running", ["done"] = 0L, ["total"] = 0L, ["file"] = null, ["message"] = "", ["messageZh"] = "" };
+                string target = folder.Trim();
+                zipThread = new Thread(() => MakeZip(target)) { IsBackground = true, Name = "backup-zip", Priority = ThreadPriority.BelowNormal };
+                zipThread.Start();
+                return new Dictionary<string, object>(zip);
+            }
+        }
+
+        /// <summary>For the tests: until the zip is made.</summary>
+        public bool WaitZip(TimeSpan time) => zipThread == null || zipThread.Join(time);
+
+        void MakeZip(string folder)
+        {
+            string part = null;
+            try
+            {
+                Directory.CreateDirectory(folder);
+                var sources = new List<(string Name, string Path)>();
+                foreach (string file in Directory.Exists(layout.Experiments) ? Directory.GetFiles(layout.Experiments, "*" + PkFile.Extension, SearchOption.AllDirectories) : new string[0])
+                    sources.Add(("Experiments/" + file.Substring(layout.Experiments.TrimEnd('\\').Length + 1).Replace('\\', '/'), file));
+                if (File.Exists(layout.Settings)) sources.Add(("System/settings.json", layout.Settings));
+                if (Directory.Exists(layout.Layouts))
+                    foreach (string file in Directory.GetFiles(layout.Layouts, "*.json")) sources.Add(("System/layouts/" + Path.GetFileName(file), file));
+                lock (zipGate) zip["total"] = (long)sources.Count;
+                string name = InstallShared.DisplayName(appName) + " backup " + DateTime.Now.ToString("yyyyMMdd-HHmm", CultureInfo.InvariantCulture);
+                string path = Path.Combine(folder, name + ".zip");
+                for (int n = 2; File.Exists(path) && n < 100; n++) path = Path.Combine(folder, name + " (" + n + ").zip");
+                part = path + ".part";
+                var hashes = new Dictionary<string, string>(StringComparer.Ordinal);
+                var skipped = new List<string>();
+                using (var stream = new FileStream(part, FileMode.CreateNew, FileAccess.Write, FileShare.None, 1 << 16, FileOptions.WriteThrough))
+                using (var archive = new System.IO.Compression.ZipArchive(stream, System.IO.Compression.ZipArchiveMode.Create))
+                {
+                    long done = 0;
+                    foreach (var (entryName, file) in sources)
+                    {
+                        byte[] bytes;
+                        try { bytes = SafeFile.ReadAll(file); }
+                        catch (Exception) { skipped.Add(entryName); continue; }
+                        // (an experiment file that is not complete - half written, damaged - is not put in)
+                        if (entryName.StartsWith("Experiments/", StringComparison.Ordinal))
+                            try { PkFile.Validate(bytes); } catch (Exception) { skipped.Add(entryName); continue; }
+                        var entry = archive.CreateEntry(entryName, System.IO.Compression.CompressionLevel.Optimal);
+                        using (var output = entry.Open()) output.Write(bytes, 0, bytes.Length);
+                        using (var sha = System.Security.Cryptography.SHA256.Create()) hashes[entryName] = BitConverter.ToString(sha.ComputeHash(bytes));
+                        lock (zipGate) zip["done"] = ++done;
+                    }
+                    var readme = archive.CreateEntry("README.txt");
+                    using (var writer = new StreamWriter(readme.Open(), new UTF8Encoding(true)))
+                        writer.Write(("A backup of " + InstallShared.DisplayName(appName) + " (" + Clock.Now() + "): the experiment files (Experiments), the settings and the plate layouts (System).\n" +
+                                      "To restore an experiment, copy its .pkd back into the program's Experiments folder.\n" +
+                                      "\u8fd9\u662f\u4e00\u4efd\u5907\u4efd\uff1a\u5b9e\u9a8c\u6587\u4ef6\uff08Experiments\uff09\u3001\u8bbe\u7f6e\u548c\u5e03\u5c40\uff08System\uff09\u3002\u8981\u6062\u590d\u4e00\u4e2a\u5b9e\u9a8c\uff0c\u628a\u5b83\u7684 .pkd \u590d\u5236\u56de\u7a0b\u5e8f\u7684 Experiments \u6587\u4ef6\u5939\u3002\n" +
+                                      (skipped.Count > 0 ? "\nnot in it (not complete or not readable): " + string.Join(", ", skipped) + "\n" : "")).Replace("\n", "\r\n"));
+                }
+                // read back: every entry with the SHA-256 of its file
+                using (var check = System.IO.Compression.ZipFile.OpenRead(part))
+                    foreach (var entry in check.Entries)
+                    {
+                        if (!hashes.TryGetValue(entry.FullName, out string wanted)) continue;
+                        using (var input = entry.Open())
+                        using (var sha = System.Security.Cryptography.SHA256.Create())
+                            if (BitConverter.ToString(sha.ComputeHash(input)) != wanted) throw new IOException("the zip's copy of " + entry.FullName + " is not the same as the file");
+                    }
+                File.Move(part, path);
+                part = null;
+                Log.Info("a backup zip was made: " + path + " (" + hashes.Count + " files" + (skipped.Count > 0 ? ", " + skipped.Count + " not complete" : "") + ")");
+                lock (zipGate)
+                {
+                    zip["state"] = "done";
+                    zip["file"] = path;
+                    zip["message"] = hashes.Count + " files in " + Path.GetFileName(path) + (skipped.Count > 0 ? "; " + skipped.Count + " not complete, not in it" : "");
+                    zip["messageZh"] = "\u5df2\u6253\u5305 " + hashes.Count + " \u4e2a\u6587\u4ef6\u5230 " + Path.GetFileName(path) + (skipped.Count > 0 ? "\uff1b" + skipped.Count + " \u4e2a\u4e0d\u5b8c\u6574\u7684\u6ca1\u6709\u653e\u8fdb\u53bb" : "");
+                }
+            }
+            catch (Exception error)
+            {
+                if (part != null) try { File.Delete(part); } catch (Exception) { }
+                Log.Warning("the backup zip could not be made (" + error.Message + ")");
+                lock (zipGate)
+                {
+                    zip["state"] = "failed";
+                    zip["message"] = "The zip could not be made: " + error.Message;
+                    zip["messageZh"] = "\u6ca1\u80fd\u6253\u5305\uff1a" + error.Message;
+                }
+            }
         }
 
         string SafeTarget(string folder)

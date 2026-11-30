@@ -63,6 +63,8 @@ namespace SAAControl
         /// <summary>POST /api/data/move/check.</summary>
         public Dictionary<string, object> Check(string folder)
         {
+            if (folder != null && folder.TrimEnd('\\', '/').EndsWith(InstallShared.DataFolder, StringComparison.OrdinalIgnoreCase))
+                folder = Path.GetDirectoryName(folder.TrimEnd('\\', '/'));   // (the data folder's own name given: its parent is meant)
             var problems = new List<object>();
             string target = null;
             long size = 0, free = -1, longest = 0;
@@ -231,6 +233,9 @@ namespace SAAControl
                 if (now.Count > 0)
                     throw new IOException("an instrument began measuring (" + string.Join(", ", now) + "): the data folder stays where it is, the copy is removed");
                 Set("switching");
+                // (empty folders are made too: System must be there for the new folder to count as a data folder)
+                foreach (string dir in new[] { InstallShared.SystemFolder, InstallShared.ExperimentsFolder })
+                    Directory.CreateDirectory(Path.Combine(to, dir));
                 File.WriteAllText(Path.Combine(to, InstallShared.SystemFolder, StateFile),
                                   Json.Serialize(new Dictionary<string, object> { ["from"] = root, ["at"] = Clock.Now(), ["oldKept"] = true }, ensureAscii: false),
                                   new UTF8Encoding(false));
@@ -308,10 +313,38 @@ namespace SAAControl
                 {
                     ["state"] = state, ["from"] = layout.Root, ["to"] = to, ["files"] = files, ["filesDone"] = filesDone,
                     ["bytes"] = bytes, ["bytesDone"] = Interlocked.Read(ref bytesDone), ["message"] = message, ["messageZh"] = messageZh,
-                    ["current"] = layout.Root, ["oldFolder"] = OldFolder(layout),
+                    ["current"] = layout.Root, ["oldFolder"] = OldFolder(layout), ["oldKept"] = OldFolder(layout) != null && !Acknowledged(layout),
                 };
                 return answer;
             }
+        }
+
+        /// <summary>The check in the shell's words (GET /api/storage/check): {"ok", "path", "freeBytes", "needBytes",
+        /// "writable", "empty", "problems": [{"message", "messageZh"}]}.</summary>
+        public static Dictionary<string, object> ShellCheck(Dictionary<string, object> check)
+        {
+            var problems = ((List<object>)check["problems"]).OfType<Dictionary<string, object>>().ToList();
+            bool Has(string word) => problems.Any(p => ((string)p["en"]).IndexOf(word, StringComparison.OrdinalIgnoreCase) >= 0);
+            return new Dictionary<string, object>
+            {
+                ["ok"] = check["ok"], ["path"] = check["target"], ["freeBytes"] = check["free"],
+                ["needBytes"] = (long)check["size"] + Spare, ["writable"] = !Has("cannot write"), ["empty"] = !Has("with files in it"),
+                ["problems"] = problems.Select(p => (object)new Dictionary<string, object> { ["message"] = p["en"], ["messageZh"] = p["zh"] }).ToList(),
+            };
+        }
+
+        /// <summary>POST /api/storage/move/done: the user saw that the new place works; the old folder is not offered any
+        /// more (it stays where it is, the user deletes it himself).</summary>
+        public void Acknowledge()
+        {
+            try
+            {
+                string path = Path.Combine(layout.SystemDir, StateFile);
+                if (!File.Exists(path) || !(Json.Parse(File.ReadAllText(path, Encoding.UTF8)) is Dictionary<string, object> moved)) return;
+                moved["acknowledged"] = true;
+                File.WriteAllText(path, Json.Serialize(moved, ensureAscii: false), new UTF8Encoding(false));
+            }
+            catch (Exception error) { Log.Warning("the end of the move could not be noted (" + error.Message + ")"); }
         }
 
         /// <summary>The folder the data came from at the last move, while it is still there (System\data-move.json).</summary>
@@ -325,6 +358,17 @@ namespace SAAControl
                 return !string.IsNullOrEmpty(from) && Directory.Exists(from) && !SamePath(from, layout.Root) ? from : null;
             }
             catch (Exception) { return null; }
+        }
+
+        static bool Acknowledged(DataLayout layout)
+        {
+            try
+            {
+                string path = Path.Combine(layout.SystemDir, StateFile);
+                return File.Exists(path) && Json.Parse(File.ReadAllText(path, Encoding.UTF8)) is Dictionary<string, object> moved
+                       && moved.TryGetValue("acknowledged", out object a) && a is bool yes && yes;
+            }
+            catch (Exception) { return false; }
         }
 
         static bool SamePath(string a, string b) =>

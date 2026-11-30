@@ -206,10 +206,16 @@ namespace SAAControl
         {
             get
             {
+                string chosen = Language;
+                if (chosen == "zh") return true;
+                if (chosen == "en") return false;
                 try { return CultureInfo.CurrentUICulture.TwoLetterISOLanguageName.Equals("zh", StringComparison.OrdinalIgnoreCase); }
                 catch (Exception) { return false; }
             }
         }
+
+        /// <summary>The program's language as the settings say (general.language: "zh", "en"); null: Windows' own.</summary>
+        public static volatile string Language;
 
         /// <summary>The words in the language of the dialogs and the tray (Chinese or English).</summary>
         public static string Say(string zh, string en) => Chinese ? zh : en;

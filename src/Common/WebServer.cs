@@ -142,6 +142,8 @@ namespace SAAControl
             ["/api/service"] = new[] { "GET" }, ["/api/diagnostics"] = new[] { "GET" },
             ["/api/data/move"] = new[] { "GET", "POST" }, ["/api/data/move/check"] = new[] { "POST" }, ["/api/data/move/cancel"] = new[] { "POST" },
             ["/api/data/move/delete-old"] = new[] { "POST" }, ["/api/backup/preview"] = new[] { "GET" }, ["/api/backup/settings"] = new[] { "GET" },
+            ["/api/backup/zip"] = new[] { "POST" }, ["/api/storage/check"] = new[] { "GET" }, ["/api/storage/move"] = new[] { "GET", "POST" },
+            ["/api/storage/move/cancel"] = new[] { "POST" }, ["/api/storage/move/done"] = new[] { "POST" },
         };
         static readonly HashSet<string> NeedWatcher = new HashSet<string> { "/api/state", "/api/run", "/api/runs" };
 
@@ -232,6 +234,31 @@ namespace SAAControl
                     return (DataMove.Current ?? throw new ApiError(409, "this process does not record"))
                            .DeleteOld(posted.TryGetValue("folder", out object of) ? of as string : null, posted.TryGetValue("confirm", out object c) && c is bool yes && yes);
                 }
+                case "/api/backup/zip":
+                    return (BackupRunner.Current ?? throw new ApiError(409, "this process does not record: the backup is the background service's"))
+                           .StartZip(Body(body).TryGetValue("folder", out object zf) ? zf as string : null);
+                // the move of the data folder under the names the shell uses (the same as /api/data/move*)
+                case "/api/storage/check":
+                {
+                    var check = (DataMove.Current ?? throw new ApiError(409, "this process does not record: the move is the background service's")).Check(First(query, "path"));
+                    return DataMove.ShellCheck(check);
+                }
+                case "/api/storage/move":
+                {
+                    var move = DataMove.Current ?? throw new ApiError(409, "this process does not record: the move is the background service's");
+                    if (method == "GET") return move.Status();
+                    try { return move.Start(First(query, "path") ?? (body != null && body.Length > 0 && Body(body).TryGetValue("path", out object mp) ? mp as string : null)); }
+                    catch (ApiError error) when (error.Status == 409 && Service.MeasuringNow(watcher).Count > 0)
+                    {
+                        throw new ApiError(409, "measuring", error.MessageZh, new Dictionary<string, object> { ["message"] = error.Message, ["messageZh"] = error.MessageZh });
+                    }
+                }
+                case "/api/storage/move/cancel":
+                    (DataMove.Current ?? throw new ApiError(409, "this process does not record")).Cancel();
+                    return new Dictionary<string, object> { ["ok"] = true };
+                case "/api/storage/move/done":
+                    (DataMove.Current ?? throw new ApiError(409, "this process does not record")).Acknowledge();
+                    return new Dictionary<string, object> { ["ok"] = true };
                 case "/api/backup/preview":
                     return (BackupRunner.Current ?? throw new ApiError(409, "this process does not record: the backup is the background service's"))
                            .Preview(experiments.HasFile, experiments.Layouts);
@@ -303,7 +330,7 @@ namespace SAAControl
                 }
                 case "/api/open-help":
                     if (!InUserSession) throw new ApiError(409, "the background service cannot open the manual; the program's window does");
-                    return Help.Open(First(query, "lang") is string lang && lang.Length > 0 ? lang : null) ? new Dictionary<string, object> { ["ok"] = true } : null;
+                    return Help.Open(First(query, "lang") is string lang && lang.Length > 0 ? lang : null, First(query, "topic")) ? new Dictionary<string, object> { ["ok"] = true } : null;
                 default: return null;
             }
         }

@@ -88,7 +88,7 @@ namespace SAAControl
 
         readonly string appName, shown, exe, dataDir;
         readonly int port;
-        readonly bool chinese = CultureInfo.CurrentUICulture.TwoLetterISOLanguageName.Equals("zh", StringComparison.OrdinalIgnoreCase);
+        bool chinese => Runtime.Chinese;           // (the program's language: settings general.language, else Windows')
         readonly NotifyIcon icon;
         readonly Control invoker = new Control();
         readonly System.Windows.Forms.Timer timer = new System.Windows.Forms.Timer { Interval = 2000 };
@@ -126,20 +126,7 @@ namespace SAAControl
             atSignIn = SignInStart();
             invoker.CreateControl();
 
-            var open = new ToolStripMenuItem(Say("\u6253\u5f00\u7a97\u53e3", "Open window"), null, (s, e) => OpenWindow());
-            open.Font = new Font(open.Font, FontStyle.Bold);
-            menu.Items.Add(open);
-            menu.Items.Add(new ToolStripSeparator());
-            menu.Items.Add(instrumentsEnd);              // (the instruments' lines go before it: SetLines)
-            menu.Items.Add(new ToolStripMenuItem(Say("\u6253\u5f00\u6570\u636e\u6587\u4ef6\u5939", "Open data folder"), null, (s, e) => OpenDataFolder()));
-            menu.Items.Add(new ToolStripMenuItem(Say("\u8bbe\u7f6e", "Settings"), null, (s, e) => OpenWindow("settings")));
-            menu.Items.Add(new ToolStripMenuItem(Say("\u67e5\u770b\u65e5\u5fd7", "Show the logs"), null, (s, e) => OpenLogFolder()));
-            menu.Items.Add(new ToolStripMenuItem(Say("\u68c0\u67e5\u66f4\u65b0", "Check for updates"), null, (s, e) => OpenWindow("update")));
-            menu.Items.Add(new ToolStripMenuItem(Say("\u5173\u4e8e", "About"), null, (s, e) => OpenWindow("about")));
-            menu.Items.Add(new ToolStripSeparator());
-            // only the icon ends: the background service goes on recording (it is never stopped from here)
-            menu.Items.Add(new ToolStripMenuItem(Say("\u5173\u6389\u8fd9\u4e2a\u56fe\u6807\uff08\u540e\u53f0\u670d\u52a1\u7167\u5e38\u8bb0\u5f55\uff09",
-                                                     "Close this icon (the background service keeps recording)"), null, (s, e) => End()));
+            BuildMenu();
             Icon plain = LoadIcon(exe);
             icons[TrayStatus.Normal] = plain;
             icons[TrayStatus.Measuring] = TrayStatus.WithDot(plain, Color.FromArgb(0x2e, 0x9d, 0x4b));
@@ -156,6 +143,34 @@ namespace SAAControl
         }
 
         string Say(string zh, string en) => chinese ? zh : en;
+
+        /// <summary>The menu, in the program's language (made again when the language changes).</summary>
+        void BuildMenu()
+        {
+            foreach (ToolStripItem old in menu.Items.Cast<ToolStripItem>().ToList())
+            {
+                menu.Items.Remove(old);
+                if (old != instrumentsEnd) old.Dispose();
+            }
+            instrumentLines.Clear();
+            var open = new ToolStripMenuItem(Say("\u6253\u5f00\u7a97\u53e3", "Open window"), null, (s, e) => OpenWindow());
+            open.Font = new Font(open.Font, FontStyle.Bold);
+            menu.Items.Add(open);
+            menu.Items.Add(new ToolStripSeparator());
+            menu.Items.Add(instrumentsEnd);              // (the instruments' lines go before it: SetLines)
+            menu.Items.Add(new ToolStripMenuItem(Say("\u6253\u5f00\u6570\u636e\u6587\u4ef6\u5939", "Open data folder"), null, (s, e) => OpenDataFolder()));
+            menu.Items.Add(new ToolStripMenuItem(Say("\u8bbe\u7f6e", "Settings"), null, (s, e) => OpenWindow("settings")));
+            menu.Items.Add(new ToolStripMenuItem(Say("\u67e5\u770b\u65e5\u5fd7", "Show the logs"), null, (s, e) => OpenLogFolder()));
+            menu.Items.Add(new ToolStripMenuItem(Say("\u68c0\u67e5\u66f4\u65b0", "Check for updates"), null, (s, e) => OpenWindow("update")));
+            menu.Items.Add(new ToolStripMenuItem(Say("\u5173\u4e8e", "About"), null, (s, e) => OpenWindow("about")));
+            menu.Items.Add(new ToolStripSeparator());
+            // only the icon ends: the background service goes on recording (it is never stopped from here)
+            menu.Items.Add(new ToolStripMenuItem(Say("\u5173\u6389\u8fd9\u4e2a\u56fe\u6807\uff08\u540e\u53f0\u670d\u52a1\u7167\u5e38\u8bb0\u5f55\uff09",
+                                                     "Close this icon (the background service keeps recording)"), null, (s, e) => End()));
+            string lines = shownLines;
+            shownLines = "";
+            if (lines.Length > 0) SetLines(lines.Split('\n').ToList());
+        }
 
         void Tick()
         {
@@ -286,6 +301,13 @@ namespace SAAControl
             {
                 settings = newSettings;
                 settingsAt = DateTime.UtcNow;
+                // the program's language changed (settings general.language): the menu speaks it from now on
+                string language = SettingsStore.LanguageOf(newSettings);
+                if (language != Runtime.Language)
+                {
+                    Runtime.Language = language;
+                    BuildMenu();
+                }
             }
             if (state == null)
             {
