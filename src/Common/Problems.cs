@@ -199,6 +199,20 @@ namespace SAAControl
         public static bool AsService;
         public static DataLayout Layout;
         public static SettingsStore Settings;
+
+        /// <summary>Windows speaks Chinese to this user (its display language): the program's own dialogs and its tray
+        /// speak one language, Chinese then, else English.</summary>
+        public static bool Chinese
+        {
+            get
+            {
+                try { return CultureInfo.CurrentUICulture.TwoLetterISOLanguageName.Equals("zh", StringComparison.OrdinalIgnoreCase); }
+                catch (Exception) { return false; }
+            }
+        }
+
+        /// <summary>The words in the language of the dialogs and the tray (Chinese or English).</summary>
+        public static string Say(string zh, string en) => Chinese ? zh : en;
     }
 
     public static class Problems

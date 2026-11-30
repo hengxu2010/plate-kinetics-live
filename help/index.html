@@ -271,7 +271,7 @@ footer { max-width: 1200px; margin: 0 auto; padding: 0 20px 36px; color: var(--m
 <h3>记住三件事</h3>
 <ul>
 <li>安装版关掉窗口不影响记录；便携版只在程序开着时记录。</li>
-<li>备份整个 <code>PlateKineticsLive-data</code> 文件夹（包括隐藏的 System），不要只备份 Experiments。</li>
+<li>在“设置 → 自动备份”里选一个备份文件夹（另一块硬盘、U 盘或网络文件夹）并打开自动备份：硬盘坏了，实验还在。</li>
 <li>误删了实验文件，可以在“实验”列表里恢复。</li>
 </ul>
 </div>
@@ -446,8 +446,30 @@ Experiments\2026-11\2026-11-20 14-05-32 Plate 7 - FLUOstar Omega 415-0123.xlsx</
 <li>Experiments：这台电脑的所有用户都可以在里面新建、改名、移动、删除文件和文件夹。</li>
 <li>System：用户只能看，只有后台服务和管理员能写。</li>
 </ul>
-<h3>备份</h3>
-<p>请备份<b>整个</b> PlateKineticsLive-data 文件夹，包括隐藏的 System 文件夹：原始记录和恢复所需的一切都在 System 里，只备份 Experiments 不够。恢复时把整个文件夹放回程序旁边（安装版请 IT 先停止后台服务，见 IT 指南第 3 节）。</p>
+<h3 id="zh-backup">自动备份</h3>
+<p>实验文件平时只在这台电脑的硬盘上。硬盘坏了、中了病毒、被误删，就都没了。所以请打开自动备份，把实验复制到<b>另一个地方</b>：</p>
+<ol>
+<li>打开“设置”，找到“自动备份”。</li>
+<li>“备份文件夹”填另一块硬盘、U 盘或网络文件夹，例如 <code>E:\实验备份</code> 或 <code>\\服务器\共享\实验备份</code>（网络文件夹不要用盘符，要写成 <code>\\服务器\共享</code> 的形式；安装版可以点“选择…”）。</li>
+<li>勾选“自动备份”，点“保存设置”。几分钟内做第一次备份，之后<b>每天一次</b>，每个实验<b>结束后再一次</b>。也可以点“立即备份”。</li>
+</ol>
+<ul>
+<li>只备份<b>完整</b>的实验文件（.pkd），还有布局库和设置。每一份复制以后都会读回来核对校验值，对上了才算成功。坏了的文件不备份，备份里原来那份好的保留不动。</li>
+<li>备份放在 <code>备份文件夹\PlateKineticsLive-backup\电脑名\程序名\</code>：<code>Experiments\</code> 里是每个实验最新的一份（电脑上删掉的实验也一直留着），<code>versions\</code> 里是被新版本替换下来的旧份，保留“旧版本保留天数”那么多天（默认 14 天）。</li>
+<li>“设置”和“电脑检查”里显示上次备份的时间和结果。备份失败（U 盘没插、网络断了、盘满了）时，窗口顶部和托盘都会提示，一小时后自动再试。</li>
+<li>备份文件夹和数据在同一块盘上时会提醒：那样盘坏了两份一起没。</li>
+<li>后台服务以这台电脑的系统账户写备份，网络文件夹要允许这台电脑写入（请 IT 设置共享权限）。备份不会传到网上。</li>
+</ul>
+<h3 id="zh-restore">从备份恢复一个实验</h3>
+<ol>
+<li>打开“设置 → 自动备份”，点“从备份恢复…”。</li>
+<li>列表里是备份里的全部实验，可以搜索名称、日期、仪器。电脑上现在有的实验标“电脑上有”，不会被覆盖。</li>
+<li>在要找回的实验旁边点“恢复”。文件放回 <code>Experiments\年-月\</code> 原来的位置，实验列表里马上能看到。</li>
+</ol>
+<p>手工恢复也可以：打开备份文件夹，把 <code>Experiments\年-月\名字.pkd</code> 复制到程序数据文件夹的 <code>Experiments\年-月\</code> 里，程序会自己找到它。要更早的版本，到 <code>versions\时间\Experiments\</code> 里找。.pkd 也可以直接双击，在分析软件里打开看。</p>
+<p>换了一台新电脑时：装好程序后，把备份里 <code>Experiments\</code> 下的文件夹整个复制到新电脑数据文件夹的 <code>Experiments\</code> 里即可；布局在 <code>System\layouts\</code>，可以在“孔板布局”里导入。</p>
+<h3>手工备份整个数据文件夹</h3>
+<p>想连程序自己的记录一起备份时，请备份<b>整个</b> PlateKineticsLive-data 文件夹，包括隐藏的 System 文件夹。恢复时把整个文件夹放回程序旁边（安装版请 IT 先停止后台服务，见 IT 指南第 3 节）。</p>
 <h3>断电和坏文件</h3>
 <p>程序写文件时先写一个临时文件，确认写到磁盘上并读回核对后才替换原文件，同时留着上一版（.bak），所以断电不会留下写了一半的记录。启动时如果发现坏文件，程序把它挪到 <code>System\recovery\日期-时间\</code>（程序从不删除那里的文件），然后从 .bak 恢复；没有 .bak 就从仪器软件的文件重建。做了什么，窗口顶部的蓝色提示会说明。</p>
 <h3>磁盘空间</h3>
@@ -862,7 +884,7 @@ sc start PlateKineticsLive</pre>
 <h3>Three things to remember</h3>
 <ul>
 <li>Installed edition: closing the window does not stop recording. The portable edition records only while it is open.</li>
-<li>Back up the whole <code>PlateKineticsLive-data</code> folder, including the hidden System folder, not only Experiments.</li>
+<li>In Settings &gt; Automatic backup, choose a backup folder (another disk, a USB disk or a network folder) and turn the backup on: should the disk fail, the experiments are still there.</li>
 <li>Deleted an experiment file by mistake? Restore it from the Experiments list.</li>
 </ul>
 </div>
@@ -1037,8 +1059,30 @@ Experiments\2026-11\2026-11-20 14-05-32 Plate 7 - FLUOstar Omega 415-0123.xlsx</
 <li>Experiments: every user of the PC may add, rename, move and delete files and folders in it.</li>
 <li>System: users may only read it; only the service and administrators write.</li>
 </ul>
-<h3>Backup</h3>
-<p>Back up the <b>whole</b> PlateKineticsLive-data folder, including the hidden System folder: the original records and everything needed to restore are in System, so Experiments alone is not enough. To restore, put the whole folder back beside the program (installed edition: IT stops the service first, see IT guide section 3).</p>
+<h3 id="en-backup">Automatic backup</h3>
+<p>The experiment files are on this PC's disk only. A disk that fails, a virus or a mistake can take them all. So turn the automatic backup on: it copies the experiments to <b>another place</b>.</p>
+<ol>
+<li>Open Settings and find Automatic backup.</li>
+<li>As the backup folder, give another disk, a USB disk or a network folder, for example <code>E:\Backup</code> or <code>\\server\share\Backup</code> (a network folder by its network path, not by a drive letter; the installed edition has Choose…).</li>
+<li>Tick Back up automatically and click Save settings. The first backup comes within a few minutes, then <b>once a day</b>, and again <b>after every experiment</b>. Back up now starts one at once.</li>
+</ol>
+<ul>
+<li>Only <b>complete</b> experiment files (.pkd) are backed up, with the plate layouts and the settings. Every copy is read back and its checksum compared; only then it counts. A damaged file is not backed up: the good copy in the backup stays as it was.</li>
+<li>The backup is in <code>backup folder\PlateKineticsLive-backup\PC\program\</code>: <code>Experiments\</code> holds the newest copy of every experiment (experiments deleted on the PC stay there), <code>versions\</code> the copies replaced by newer ones, kept for the days of the settings (14 by default).</li>
+<li>Settings and the checks of the PC show when the last backup was and how it went. A backup that fails (a USB disk not plugged in, the network down, a full disk) is shown at the top of the window and by the tray, and tried again an hour later.</li>
+<li>A backup folder on the same disk as the data is pointed out: a disk that fails would take both.</li>
+<li>The background service writes the backup as the PC's system account: a network folder must let this PC write to it (IT sets the share's permissions). Nothing goes to the internet.</li>
+</ul>
+<h3 id="en-restore">Restoring an experiment from the backup</h3>
+<ol>
+<li>Open Settings &gt; Automatic backup and click Restore from backup….</li>
+<li>The list shows every experiment in the backup; search by name, date or instrument. An experiment that is on this PC now is marked On this PC and is never replaced.</li>
+<li>Click Restore beside the experiment. The file goes back to its place in <code>Experiments\year-month\</code> and is in the Experiments list at once.</li>
+</ol>
+<p>By hand: open the backup folder and copy <code>Experiments\year-month\name.pkd</code> into <code>Experiments\year-month\</code> of the program's data folder; the program finds it by itself. Earlier versions are in <code>versions\time\Experiments\</code>. A .pkd also opens in the analysis program with a double-click.</p>
+<p>On a new PC: install the program, then copy the folders of the backup's <code>Experiments\</code> into the <code>Experiments\</code> of the new data folder; the layouts are in <code>System\layouts\</code> and can be imported under Plate layouts.</p>
+<h3>Backing up the whole data folder by hand</h3>
+<p>To back up the program's own records as well, back up the <b>whole</b> PlateKineticsLive-data folder, including the hidden System folder. To restore, put the whole folder back beside the program (installed edition: IT stops the service first, see IT guide section 3).</p>
 <h3>Power cuts and damaged files</h3>
 <p>The program writes a temporary file first, makes sure it is on the disk and reads it back before it replaces the file, and keeps the previous version (.bak): a power cut never leaves a half-written record. A damaged file found at start-up is moved to <code>System\recovery\date-time\</code> (the program never deletes anything there) and the file is restored from its .bak, else rebuilt from the instrument software's files. A blue note at the top of the window says what was done.</p>
 <h3>Disk space</h3>

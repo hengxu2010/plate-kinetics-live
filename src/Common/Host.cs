@@ -473,6 +473,10 @@ namespace SAAControl
             // it again), and the PC is checked every 10 minutes (sleep, a pending restart, the instruments' disks)
             Watchdog.Start(asService);
             PcChecks.Start(layout.Root);
+            // the automatic backup to another disk or a network folder (off until the settings turn it on: Backup.cs)
+            var backup = new BackupRunner(layout, experiments.Settings, appName);
+            backup.Start();
+            lock (Health.Checks) if (!backupCheck) { backupCheck = true; Health.Checks.Add(() => BackupRunner.Current?.Checks() ?? Enumerable.Empty<Dictionary<string, object>>()); }
 
             try
             {
@@ -484,6 +488,7 @@ namespace SAAControl
             {
                 service.Closing = true;                // first: a new start waits until this one is gone
                 Watchdog.Stop();
+                backup.Stop();
                 try { watcher.Stop(); } catch (Exception error) { Log.Error("stopping the watcher failed", error); }
                 // workbooks still behind their saved analyses (the rest are made at the next start)
                 experiments.Close(TimeSpan.FromSeconds(10));
@@ -497,6 +502,8 @@ namespace SAAControl
             }
             return 0;
         }
+
+        static bool backupCheck;
 
         /// <summary>The log the service writes to while it waits for another instance of the program: a file of its own
         /// beside the program's log. The program's log may be that instance's (when it records into the same data

@@ -640,6 +640,7 @@ function render() {
   for (const group of [tiles, rows]) for (const x of group.values()) show(x.el, list.some(inst => inst.key === x.key));
   renderTitle();
   renderStrip();
+  if (set.backupLine && set.backupLine.isConnected) setText(set.backupLine, X.backupLine(state && state.backup, inChinese()));
 }
 
 /* ---------- problems: one banner each, errors first; "recovered" and the like can be closed ---------- */
@@ -1980,7 +1981,8 @@ function renderSettings() {
         h('span', null, say('Experiments')), h('code', { cls: 'saa-path' }, experimentsFolder() || '—'),
         h('span', null, say('Free space')), h('b', null, fin(hl.freeBytes) ? X.bytesText(hl.freeBytes) : '—')),
       h('div', { cls: 'saa-card-actions' }, button(en('Open data folder'), () => openFolder(''))),
-      h('p', { cls: 'hint' }, en('Back up the whole data folder. Experiments holds your files; System is the program\'s own (records, logs, settings).'))),
+      h('p', { cls: 'hint' }, en('Experiments holds your files; System is the program\'s own (records, logs, settings). The automatic backup below copies the experiment files to another place.'))),
+    d.backup ? backupCard(d, changed, check, text, hl) : null,
     card(en('Checks of this PC'),
       health ? h('ul', { cls: 'saa-checklist', translate: 'no' }, X.checkLines(health, zh).map(c => h('li', { 'data-ok': c.ok ? '1' : '0' }, icon(c.ok ? 'check' : 'alert'), h('span', null, c.text))))
         : h('p', { cls: 'hint', translate: 'no' }, say('The checks could not be read.')),
@@ -1991,6 +1993,84 @@ function renderSettings() {
       h('label', { cls: 'chk saa-check' }, set.withData = h('input', { type: 'checkbox' }), h('span', null, en('Include the experiment files (larger; holds your data)'))),
       h('div', { cls: 'saa-card-actions' }, button(en('Save a support file…'), () => supportBundle(), 'sm'))));
   changed();
+}
+/* ---------- the automatic backup (Backup.cs): its settings, its status, "Back up now", "Restore from backup…" ---------- */
+/** The card of the backup in Settings: the draft's choices (saved with the other settings), and what the last backup
+    came to (/api/state "backup", kept up to date by render()). */
+function backupCard(d, changed, check, text, hl) {
+  const b = d.backup;
+  const days = h('input', { type: 'number', min: '1', max: '365', step: '1', value: String(b.keepDays), cls: 'saa-num', 'aria-label': en('Keep earlier versions for (days)'),
+    oninput: e => { const n = Math.round(Number(e.target.value)); if (n >= 1 && n <= 365) { b.keepDays = n; changed(); } } });
+  const folder = text(b.folder, 'E:\\Backup', en('Backup folder'), v => { b.folder = v.trim(); renderBackupWarning(); }, 200);
+  set.backupFolder = folder;
+  set.backupWarning = h('p', { cls: 'saa-err', role: 'status' }, en('The backup folder is on the same disk as the data: if that disk fails, both are lost. Choose another disk, a USB disk or a network folder.'));
+  set.backupLine = h('p', { cls: 'hint', translate: 'no', role: 'status' }, X.backupLine(state && state.backup, inChinese()));
+  const out = card(en('Automatic backup'),
+    h('p', { cls: 'hint' }, en('Copies the experiment files to another disk, a USB disk or a network folder: once a day and again after every experiment. Only complete files are copied, and every copy is read back and checked. Nothing is sent to the internet.')),
+    check(en('Back up automatically'), b.enabled, on => { b.enabled = on; }),
+    h('label', { cls: 'saa-field' }, h('span', null, en('Backup folder')),
+      h('span', { cls: 'saa-field-row' }, folder, host() && !online ? button(en('Choose…'), () => tellHost({ cmd: 'pickBackupFolder', path: b.folder }), 'sm') : null)),
+    h('label', { cls: 'saa-field' }, h('span', null, en('Keep earlier versions for (days)')), days),
+    h('p', { cls: 'hint' }, en('The newest copy of every experiment is always kept, also of experiments deleted on this PC; copies replaced by newer ones are kept this many days.')),
+    set.backupWarning, set.backupLine,
+    h('div', { cls: 'saa-card-actions' }, button(en('Back up now'), () => backupNow(), 'sm'), button(en('Restore from backup…'), () => restoreFromBackup(), 'sm')),
+    h('p', { cls: 'hint' }, en('The background service writes the backup as this PC\'s system account: a network folder must let this PC write to it, and is written as \\\\server\\share\\folder.')));
+  set.backupData = (hl && hl.dataFolder) || '';
+  renderBackupWarning();
+  return out;
+}
+function renderBackupWarning() {
+  const b = set.draft && set.draft.backup;
+  show(set.backupWarning, !!(b && b.folder && set.backupData && X.sameDisk(b.folder, set.backupData)));
+}
+/** The window's folder dialog chose a backup folder ({ cmd: 'backupFolderPicked', path }): into the draft. */
+function backupFolderPicked(m) {
+  if (!set.draft || !m || typeof m.path !== 'string' || !m.path) return;
+  set.draft.backup = Object.assign(X.backupOf(set.draft.backup), { folder: m.path });
+  renderSettings();
+}
+async function backupNow() {
+  if (setDirty()) { toast(say('Save the settings first.'), 5000); return; }
+  try {
+    await api('/api/backup/run', { method: 'POST', body: {} });
+    toast(say('The backup has started.'));
+    setTimeout(poll, 1500);
+  } catch (e) { toast(say('The backup could not be started: {0}', e.message), 8000); }
+}
+/** "Restore from backup…": the experiments in the backup; one that is not on this PC now goes back into Experiments. */
+async function restoreFromBackup() {
+  if (setDirty()) { toast(say('Save the settings first.'), 5000); return; }
+  const list = h('div', { cls: 'saa-backup-list', translate: 'no' }, h('p', { cls: 'hint' }, say('Reading the backup…')));
+  const search = h('input', { type: 'search', cls: 'saa-wide-input', placeholder: say('Search the backup'), 'aria-label': say('Search the backup'), oninput: () => draw() });
+  let items = null, error = '';
+  const MOST = 300;
+  function draw() {
+    if (error) { list.replaceChildren(h('p', { cls: 'saa-err' }, say('The backup could not be read: {0}', error))); return; }
+    if (!items) return;
+    if (!items.length) { list.replaceChildren(h('p', { cls: 'hint' }, say('The backup holds no experiments yet.'))); return; }
+    const words = X.searchWords(search.value);
+    const found = items.filter(i => !words.length || words.every(w => [i.name, i.file, i.instrument, i.startedAt, X.statusText(i.status)].some(t => String(t || '').toLowerCase().includes(w))));
+    list.replaceChildren(...found.slice(0, MOST).map(i => h('div', { cls: 'saa-backup-row' },
+      h('div', { cls: 'saa-backup-name' }, h('b', null, String(i.name || i.file)),
+        h('span', { cls: 'hint' }, [i.startedAt ? String(i.startedAt).replace('T', ' ').slice(0, 16) : '', i.instrument || '', X.statusText(i.status)].filter(Boolean).join(' · '))),
+      i.here ? h('span', { cls: 'hint' }, say('On this PC'))
+        : h('span', { cls: 'saa-backup-act' }, i.goneSince ? h('span', { cls: 'hint' }, say('Deleted on this PC')) : null, dataButton(say('Restore'), () => restoreOne(i), 'sm primary')))),
+      found.length > MOST ? h('p', { cls: 'hint' }, say('Showing the first {0} of {1}.', MOST, found.length)) : null);
+  }
+  async function restoreOne(i) {
+    try {
+      const got = await api('/api/backup/restore?file=' + enc(i.file), { method: 'POST', body: {}, seconds: 120 });
+      i.here = true;
+      toast(say('Restored: {0}', got && got.file ? got.file : i.name));
+      draw();
+      loadFiles();
+    } catch (e) { toast(say('The experiment could not be restored: {0}', e.message), 10000); }
+  }
+  dialog(en('Restore an experiment from the backup'), [h('p', { cls: 'hint' }, en('Experiments that are on this PC now are not replaced: only those that are missing here can be restored. The restored file goes back into the Experiments folder.')), search, list],
+    close => [button(en('Close'), close)], null, true);
+  try { const got = await api('/api/backup/list', { seconds: 60 }); items = got && Array.isArray(got.items) ? got.items : []; }
+  catch (e) { error = e.message; }
+  draw();
 }
 function versionsList() {
   const hl = health || {}, meta = name => (document.querySelector('meta[name="' + name + '"]') || {}).content || '';
@@ -2178,6 +2258,7 @@ function windowMessage(e) {
     return;
   }
   if (msg.cmd === 'focus') { if (running) { poll(); syncSoon(); } return; }
+  if (msg.cmd === 'backupFolderPicked') { backupFolderPicked(msg); return; }
   if (msg.cmd !== 'openRun') return;
   if (running) openPk(msg); else waiting.push(msg);
 }

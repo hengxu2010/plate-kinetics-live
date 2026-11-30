@@ -345,6 +345,48 @@ namespace SAAControl
                 ["ok"] = error == null, ["savedAt"] = savedAt, ["error"] = error });
         }
 
+        /// <summary>"Choose..." of the backup folder (Settings): Windows' folder dialog. A folder on a network drive letter is
+        /// given as its network path (\\server\share\...): the background service does not see a user's drive letters.
+        /// Answered {cmd: "backupFolderPicked", path} (path null: cancelled).</summary>
+        void PickBackupFolder(string start)
+        {
+            string chosen = null;
+            try
+            {
+                using (var dialog = new FolderBrowserDialog
+                {
+                    ShowNewFolderButton = true,
+                    // "Choose the backup folder: another disk, a USB disk or a network folder"
+                    Description = Runtime.Say("\u9009\u62e9\u5907\u4efd\u6587\u4ef6\u5939\uff1a\u53e6\u4e00\u5757\u786c\u76d8\u3001U \u76d8\u6216\u7f51\u7edc\u6587\u4ef6\u5939",
+                                              "Choose the backup folder: another disk, a USB disk or a network folder"),
+                })
+                {
+                    try { if (!string.IsNullOrWhiteSpace(start) && Directory.Exists(start)) dialog.SelectedPath = start; } catch (Exception) { }
+                    if (dialog.ShowDialog(this) == DialogResult.OK) chosen = NetworkPath(dialog.SelectedPath);
+                }
+            }
+            catch (Exception error) { Log.Warning("the folder dialog could not be shown (" + error.Message + ")"); }
+            Post(new Dictionary<string, object> { ["cmd"] = "backupFolderPicked", ["path"] = chosen });
+        }
+
+        /// <summary>A path on a network drive letter as its network path (\\server\share\...); any other path as it is.</summary>
+        public static string NetworkPath(string path)
+        {
+            if (string.IsNullOrEmpty(path) || path.Length < 2 || path[1] != ':') return path;
+            try
+            {
+                var buffer = new System.Text.StringBuilder(1024);
+                int size = buffer.Capacity;
+                if (WNetGetConnectionW(path.Substring(0, 2), buffer, ref size) == 0 && buffer.Length > 0)
+                    return buffer.ToString().TrimEnd('\\') + path.Substring(2);
+            }
+            catch (Exception) { }
+            return path;
+        }
+
+        [DllImport("mpr.dll", CharSet = CharSet.Unicode)]
+        static extern int WNetGetConnectionW(string localName, System.Text.StringBuilder remoteName, ref int length);
+
         /// <summary>A message of the page (only of the program's own page).</summary>
         void OnWebMessage(object sender, CoreWebView2WebMessageReceivedEventArgs e)
         {
@@ -378,6 +420,12 @@ namespace SAAControl
                     {
                         bool landscape = message.TryGetValue("landscape", out object ls) && ls is bool b && b;
                         var _ = ExportPdfAsync(Field("html"), Field("filename"), landscape);
+                        break;
+                    }
+                    case "pickBackupFolder":
+                    {
+                        string start = Field("path");
+                        BeginInvoke(new Action(() => PickBackupFolder(start)));
                         break;
                     }
                     case "pickProjectFile":

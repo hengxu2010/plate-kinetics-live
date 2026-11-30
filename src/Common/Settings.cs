@@ -6,7 +6,8 @@
 //    "notify": {"sound": true, "kinds": ["completed", "stopped", "interrupted", "stuck", "save-failed"]},
 //    "keepAwake": true,                                               the PC does not sleep while a run is measuring
 //    "nextExperiment": {"<key>": {"name": "...", "layoutId": "..."}}, used once, by the next run of that instrument
-//    "operatorDefault": ""}                                           who runs the experiments ("" = the Windows user)
+//    "operatorDefault": "",                                           who runs the experiments ("" = the Windows user)
+//    "backup": {"enabled": false, "folder": "", "keepDays": 14}}      the automatic backup (Backup.cs): off until a folder is chosen
 // A layout: {"id", "name", "plate": {"rows", "cols"}, "wells": {"A1": {"name", "group"}}, "updatedAt"}; a layout saved
 // by the analysis page (its menu "Layouts", from 2026-11-26) can also have "groups": [{"name", "color"}] (the groups in
 // order, with their colours), "excluded": ["A1", ...] (wells left out of the analysis) and "frames": {"width": "medium" |
@@ -42,6 +43,10 @@ namespace SAAControl
         /// <summary>Layouts that exist (to check a next experiment's layout); null: not checked.</summary>
         public Func<string, bool> LayoutExists { get; set; }
 
+        /// <summary>Why a folder cannot be the backup folder ((English, Chinese), nulls when it can: BackupJob.FolderProblem);
+        /// null: not checked.</summary>
+        public Func<string, (string En, string Zh)> BackupFolderProblem { get; set; }
+
         static Dictionary<string, object> Load(string file)
         {
             foreach (string path in new[] { file, file + SafeFile.BackupSuffix })
@@ -63,6 +68,7 @@ namespace SAAControl
             ["keepAwake"] = true,
             ["nextExperiment"] = new Dictionary<string, object>(),
             ["operatorDefault"] = "",
+            ["backup"] = BackupSettings.Defaults(),
         };
 
         /// <summary>The settings as GET /api/settings gives them (a copy).</summary>
@@ -71,8 +77,8 @@ namespace SAAControl
             lock (gate) return (Dictionary<string, object>)Copy(current);
         }
 
-        /// <summary>POST /api/settings: the items given replace those kept (each top-level item as a whole; "notify" item
-        /// by item); unknown items are ignored. Throws ApiError(400) for a value that is not allowed. Returns the settings
+        /// <summary>POST /api/settings: the items given replace those kept (each top-level item as a whole; "notify" and
+        /// "backup" item by item); unknown items are ignored. Throws ApiError(400) for a value that is not allowed. Returns the settings
         /// as saved.</summary>
         public Dictionary<string, object> Update(Dictionary<string, object> posted)
         {
@@ -82,8 +88,9 @@ namespace SAAControl
                 var next = (Dictionary<string, object>)Copy(current);
                 foreach (var item in posted)
                 {
-                    if (item.Key == "notify" && item.Value is Dictionary<string, object> notify && next["notify"] is Dictionary<string, object> kept)
-                        foreach (var part in notify) kept[part.Key] = part.Value;
+                    // ("notify" and "backup" item by item: what is not given stays as it is)
+                    if ((item.Key == "notify" || item.Key == "backup") && item.Value is Dictionary<string, object> parts && next[item.Key] is Dictionary<string, object> kept)
+                        foreach (var part in parts) kept[part.Key] = part.Value;
                     else if (next.ContainsKey(item.Key)) next[item.Key] = item.Value;
                 }
                 next = Normalize(next, posted);
@@ -186,8 +193,52 @@ namespace SAAControl
                 if (op == null || op is string) result["operatorDefault"] = Plain(op as string, 100);
                 else Refuse("operatorDefault must be text");
             }
+            if (raw.TryGetValue("backup", out object backupValue))
+            {
+                var backup = (Dictionary<string, object>)result["backup"];
+                if (backupValue is Dictionary<string, object> b)
+                {
+                    if (b.TryGetValue("enabled", out object on))
+                    {
+                        if (on is bool yes) backup["enabled"] = yes;
+                        else Refuse("backup.enabled must be true or false");
+                    }
+                    if (b.TryGetValue("folder", out object folderValue))
+                    {
+                        if (folderValue == null || folderValue is string)
+                        {
+                            string folder = Plain(folderValue as string, 260);
+                            // a folder posted anew is checked (the one kept may be a USB disk that is not plugged in now)
+                            if (strict && folder.Length > 0 && folder != KeptBackupFolder() && BackupFolderProblem != null)
+                            {
+                                var (en, zh) = BackupFolderProblem(folder);
+                                if (en != null) throw new ApiError(400, en, zh);
+                            }
+                            backup["folder"] = folder;
+                        }
+                        else Refuse("backup.folder must be text");
+                    }
+                    if (b.TryGetValue("keepDays", out object days))
+                    {
+                        if (days is long d && d >= 1 && d <= BackupSettings.MostKeepDays) backup["keepDays"] = d;
+                        else Refuse("backup.keepDays must be a whole number from 1 to " + BackupSettings.MostKeepDays);
+                    }
+                    if (backup["enabled"] is bool enabled && enabled && ((string)backup["folder"]).Length == 0)
+                    {
+                        if (strict) throw new ApiError(400, "choose the backup folder before the backup is turned on",
+                                                       "\u8bf7\u5148\u9009\u5907\u4efd\u6587\u4ef6\u5939\uff0c\u518d\u6253\u5f00\u81ea\u52a8\u5907\u4efd");
+                        backup["enabled"] = false;
+                    }
+                }
+                else if (backupValue != null) Refuse("backup must be an object");
+            }
             return result;
         }
+
+        /// <summary>The backup folder that is kept ("" when none).</summary>
+        string KeptBackupFolder() =>
+            current != null && current.TryGetValue("backup", out object kept) && kept is Dictionary<string, object> backup
+            && backup.TryGetValue("folder", out object folder) ? folder as string ?? "" : "";
 
         /// <summary>The layout of the plan that is kept for an instrument's next experiment; "" when there is none.</summary>
         string KeptLayout(string key) =>

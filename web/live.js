@@ -386,8 +386,47 @@ const ZH = {
     'Recorded with every new experiment. Leave it empty to record the Windows user who is logged on. It can be changed for each experiment in the analysis.':
       '每个新实验都会记下操作人。留空则记下当前登录的 Windows 用户。每个实验都可以在分析页面里单独修改。',
     'Free space': '剩余空间',
-    'Back up the whole data folder. Experiments holds your files; System is the program\'s own (records, logs, settings).':
-      '备份时请备份整个数据文件夹。Experiments 里是您的实验文件；System 是程序自己用的（记录、日志、设置）。',
+    'Experiments holds your files; System is the program\'s own (records, logs, settings). The automatic backup below copies the experiment files to another place.':
+      'Experiments 里是您的实验文件；System 是程序自己用的（记录、日志、设置）。下面的“自动备份”会把实验文件复制到别的地方。',
+    // the automatic backup
+    'Automatic backup': '自动备份',
+    'Copies the experiment files to another disk, a USB disk or a network folder: once a day and again after every experiment. Only complete files are copied, and every copy is read back and checked. Nothing is sent to the internet.':
+      '把实验文件复制到另一块硬盘、U 盘或网络文件夹：每天一次，每个实验结束后再一次。只复制完整的实验文件，每一份都读回来核对。不会传到网上。',
+    'Back up automatically': '自动备份',
+    'Backup folder': '备份文件夹',
+    'Choose…': '选择…',
+    'Keep earlier versions for (days)': '旧版本保留天数',
+    'The newest copy of every experiment is always kept, also of experiments deleted on this PC; copies replaced by newer ones are kept this many days.':
+      '每个实验最新的一份一直保留（电脑上删掉的实验也保留）；被新版本替换下来的旧份保留这么多天。',
+    'The backup folder is on the same disk as the data: if that disk fails, both are lost. Choose another disk, a USB disk or a network folder.':
+      '备份文件夹和数据在同一块硬盘上：这块盘坏了，两份一起没。请选另一块硬盘、U 盘或网络文件夹。',
+    'The background service writes the backup as this PC\'s system account: a network folder must let this PC write to it, and is written as \\\\server\\share\\folder.':
+      '备份由后台服务以这台电脑的系统账户写入：网络文件夹要允许这台电脑写入，并写成 \\\\服务器\\共享\\文件夹 的形式。',
+    'Back up now': '立即备份',
+    'Restore from backup…': '从备份恢复…',
+    'Save the settings first.': '请先保存设置。',
+    'The backup has started.': '已开始备份。',
+    'The backup could not be started: {0}': '备份没能开始：{0}',
+    'Off: the experiments are only on this PC\'s disk.': '已关闭：实验只在这台电脑的硬盘上。',
+    'On. The first backup comes within a few minutes.': '已打开，几分钟内做第一次备份。',
+    'Backing up now…': '正在备份…',
+    'Last backup {0}: {1}': '上次备份 {0}：{1}',
+    'The last backup failed ({0}): {1}': '上次备份失败（{0}）：{1}',
+    'Last good backup: {0}.': '上一次成功的备份：{0}。',
+    'Next backup: {0}.': '下次备份：{0}。',
+    'Restore an experiment from the backup': '从备份恢复实验',
+    'Experiments that are on this PC now are not replaced: only those that are missing here can be restored. The restored file goes back into the Experiments folder.':
+      '电脑上现在有的实验不会被覆盖，只能恢复这里没有的实验。恢复的文件放回 Experiments 文件夹。',
+    'Search the backup': '在备份里查找',
+    'Reading the backup…': '正在读取备份…',
+    'The backup could not be read: {0}': '备份没能读取：{0}',
+    'The backup holds no experiments yet.': '备份里还没有实验。',
+    'On this PC': '电脑上有',
+    'Deleted on this PC': '电脑上已删除',
+    'Restore': '恢复',
+    'Restored: {0}': '已恢复：{0}',
+    'The experiment could not be restored: {0}': '实验没能恢复：{0}',
+    'Showing the first {0} of {1}.': '只显示前 {0} 个，共 {1} 个。',
     'Checks of this PC': '电脑检查',
     'The checks could not be read.': '检查结果没能读取。',
     'Check again': '重新检查',
@@ -2090,7 +2129,8 @@ function layoutMeta(layout) {
 }
 
 /* ---------- settings (GET/POST /api/settings) ---------- */
-/** The settings with everything in place: { instruments, notify: { sound, kinds }, keepAwake, nextExperiment, operatorDefault }. */
+/** The settings with everything in place: { instruments, notify: { sound, kinds }, keepAwake, nextExperiment, operatorDefault }, and
+    { backup } where the program has the automatic backup. */
 function settingsOf(raw) {
   const s = isObj(raw) ? raw : {}, notify = isObj(s.notify) ? s.notify : {};
   const instruments = {}, next = {};
@@ -2101,7 +2141,9 @@ function settingsOf(raw) {
     if (isObj(n) && ((n.name && String(n.name).trim()) || n.layoutId)) next[k] = { name: n.name ? String(n.name).trim() : '', layoutId: n.layoutId ? String(n.layoutId) : '' };
   }
   return { instruments, notify: { sound: notify.sound !== false, kinds: Array.isArray(notify.kinds) ? EVENT_KINDS.filter(k => notify.kinds.includes(k)) : EVENT_KINDS.slice() },
-    keepAwake: s.keepAwake !== false, nextExperiment: next, operatorDefault: typeof s.operatorDefault === 'string' ? s.operatorDefault.trim() : '' };
+    keepAwake: s.keepAwake !== false, nextExperiment: next, operatorDefault: typeof s.operatorDefault === 'string' ? s.operatorDefault.trim() : '',
+    // (the automatic backup: only from a program that has it)
+    ...(isObj(s.backup) ? { backup: backupOf(s.backup) } : {}) };
 }
 /** What Save settings sends (POST /api/settings replaces only the items it is given, each as a whole): the items the
     user changed in the view (draft, against `loaded`: the settings the view was opened with); of the next experiments
@@ -2120,6 +2162,33 @@ function settingsChanges(draft, loaded, fresh) {
     out.nextExperiment = next;
   }
   return out;
+}
+/** The settings of the automatic backup with everything in place: { enabled, folder, keepDays } (keepDays 1-365, else 14). */
+function backupOf(raw) {
+  const b = isObj(raw) ? raw : {}, days = Number(b.keepDays);
+  return { enabled: b.enabled === true, folder: typeof b.folder === 'string' ? b.folder.trim() : '', keepDays: Number.isInteger(days) && days >= 1 && days <= 365 ? days : 14 };
+}
+/** Whether two folders are on the same disk: the same drive letter, or the same network share. */
+function sameDisk(a, b) {
+  const root = p => {
+    const t = String(p || '').trim().replace(/\//g, '\\');
+    const m = /^([A-Za-z]):/.exec(t) || /^\\\\([^\\]+\\[^\\]+)/.exec(t);
+    return m ? m[1].toLowerCase() : '';
+  };
+  const x = root(a), y = root(b);
+  return !!x && x === y;
+}
+/** What the automatic backup came to, in a line (status: /api/state "backup"; zh: the server's own Chinese). */
+function backupLine(status, zh) {
+  if (!isObj(status)) return '';
+  if (!status.enabled) return say('Off: the experiments are only on this PC\'s disk.');
+  if (status.running) return say('Backing up now…');
+  const msg = String((zh ? status.messageZh || status.message : status.message || status.messageZh) || '');
+  const next = status.nextAt ? ' ' + say('Next backup: {0}.', whenText(status.nextAt)) : '';
+  if (!status.lastAt) return say('On. The first backup comes within a few minutes.');
+  if (status.ok === true) return say('Last backup {0}: {1}', whenText(status.lastAt), msg) + next;
+  const good = status.lastOkAt ? ' ' + say('Last good backup: {0}.', whenText(status.lastOkAt)) : '';
+  return say('The last backup failed ({0}): {1}', whenText(status.lastAt), msg) + good + next;
 }
 /** The next experiment of an instrument in words: "Batch 12 · layout RT-QuIC 24 x 4" ('' for none). */
 function nextText(next, layouts) {
@@ -2247,7 +2316,7 @@ const logic = { ZH, PROGRAM, PROGRAMS, ME, say: (fmt, ...args) => say(fmt, ...ar
   problemLines, instrumentProblems, eventKey, newEvents, eventTitle, eventText, wanted, runOfDataset, isRunId, stableJson, analysisSig, analysisSigV1, SIG_VERSION, analysisView, hasSettings, analysisToSave,
   layoutNames, namesAnalysis, xlsxText, SYNC, textHash, revKey, versionOf, baseRevOf, conflictOf, KEEPALIVE_BYTES, keepaliveFits, sameAnnotation, createSync, syncTexts,
   FOLD_MS, runStartMs, datasetEndMs, foldable,
-  wellId, wellPos, plateWells, wellRange, newLayout, editLayout, layoutTaken, layoutGroups, layoutMeta, settingsOf, settingsChanges, nextText, checkLines, editionText, fileNameOf,
+  wellId, wellPos, plateWells, wellRange, newLayout, editLayout, layoutTaken, layoutGroups, layoutMeta, settingsOf, settingsChanges, nextText, backupOf, sameDisk, backupLine, checkLines, editionText, fileNameOf,
   updateTaken, UPDATE_ACTIONS, updateBanner, updateLine, shortVersion, protocolView };
 if (typeof module === 'object' && module.exports) module.exports = logic;      // loaded by the tests
 else window.SAALogic = logic;                                                 // in the page: for web/shell.js

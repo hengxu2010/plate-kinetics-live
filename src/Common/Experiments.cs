@@ -291,6 +291,7 @@ namespace SAAControl
             Settings = new SettingsStore(layout.Settings);
             Layouts = new LayoutStore(layout.Layouts);
             Settings.LayoutExists = Layouts.Exists;
+            Settings.BackupFolderProblem = folder => BackupJob.FolderProblem(folder, layout.Root);
             this.programName = programName;
             this.version = version;
             madeList = Path.Combine(layout.Runs, "pk-made.txt");
@@ -2090,6 +2091,18 @@ namespace SAAControl
         string PkOfLocked(string runId)
         {
             lock (gate) return PkOf(runId);
+        }
+
+        /// <summary>Whether the run has its experiment file in the Experiments folder now (the backup restores only one
+        /// that has none).</summary>
+        public bool HasFile(string runId)
+        {
+            if (string.IsNullOrEmpty(runId)) return false;
+            lock (gate)
+            {
+                EnsureIndex();
+                return PkOf(runId) != null;
+            }
         }
 
         static string PyNow() => DateTime.Now.ToString("yyyy'-'MM'-'dd'T'HH':'mm':'ss", CultureInfo.InvariantCulture);

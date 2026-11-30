@@ -136,6 +136,8 @@ namespace SAAControl
             ["/api/layouts/delete"] = new[] { "POST" }, ["/api/layouts/import-xlsx"] = new[] { "POST" },
             ["/api/support-bundle"] = new[] { "GET" }, ["/api/health"] = new[] { "GET" }, ["/api/open"] = new[] { "POST" },
             ["/api/pk-file"] = new[] { "GET" }, ["/api/open-help"] = new[] { "GET" },
+            ["/api/backup"] = new[] { "GET" }, ["/api/backup/list"] = new[] { "GET" }, ["/api/backup/run"] = new[] { "POST" },
+            ["/api/backup/restore"] = new[] { "POST" },
         };
         static readonly HashSet<string> NeedWatcher = new HashSet<string> { "/api/state", "/api/run", "/api/runs" };
 
@@ -245,6 +247,26 @@ namespace SAAControl
                                    && fields.TryGetValue("runId", out object id) ? id as string : null;
                     opened["run"] = WithDetails(opened["run"], experiments, runId);
                     return opened;
+                }
+                case "/api/backup":
+                    return BackupRunner.Current?.Status() ?? new Dictionary<string, object> { ["enabled"] = false, ["here"] = false };
+                case "/api/backup/list":
+                    return (BackupRunner.Current ?? throw new ApiError(409, "this process does not record: the backup is the background service's"))
+                           .List(experiments.HasFile);
+                case "/api/backup/run":
+                {
+                    var runner = BackupRunner.Current ?? throw new ApiError(409, "this process does not record: the backup is the background service's");
+                    if (!runner.RunNow())
+                        throw new ApiError(409, "the backup is off, has no folder, or is running already",
+                                           "\u81ea\u52a8\u5907\u4efd\u6ca1\u6253\u5f00\u3001\u6ca1\u9009\u6587\u4ef6\u5939\uff0c\u6216\u8005\u6b63\u5728\u5907\u4efd");
+                    return new Dictionary<string, object> { ["started"] = true };
+                }
+                case "/api/backup/restore":
+                {
+                    var runner = BackupRunner.Current ?? throw new ApiError(409, "this process does not record: the backup is the background service's");
+                    var answer = runner.Restore(First(query, "file"), experiments.HasFile);
+                    Log.Info("restored from the backup: " + answer["file"]);
+                    return answer;
                 }
                 case "/api/open-help":
                     if (!InUserSession) throw new ApiError(409, "the background service cannot open the manual; the program's window does");
@@ -390,6 +412,8 @@ namespace SAAControl
             var settings = experiments?.Settings;
             fields["keepAwake"] = new Dictionary<string, object> { ["enabled"] = settings == null || settings.KeepAwake, ["active"] = Problems.KeepAwakeActive };
             fields["openQueue"] = Opened.List();
+            var backup = BackupRunner.Current;
+            if (backup != null) fields["backup"] = backup.Status();
             return fields;
         }
 

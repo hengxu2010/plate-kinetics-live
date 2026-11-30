@@ -282,7 +282,20 @@ namespace SAAControl
                     if (Wants(Text(item, "kind"))) fresh.Add(item);
                 }
             if (fresh.Count > 0) Show(fresh);
-            if (firstAnswer || fresh.Count > 0) memory.Save();
+            // a backup that failed (the problem "backup-failed"): told once each time it starts failing (its "since")
+            bool told = false;
+            if (state.TryGetValue("problems", out object problemList) && problemList is List<object> problems)
+                foreach (Dictionary<string, object> problem in problems.OfType<Dictionary<string, object>>())
+                {
+                    if (Text(problem, "code") != "backup-failed") continue;
+                    string key = "problem|backup-failed|" + Text(problem, "since");
+                    if (memory.Contains(key)) continue;
+                    memory.Add(key);
+                    told = true;
+                    string text = chinese && Text(problem, "messageZh").Length > 0 ? Text(problem, "messageZh") : Text(problem, "message");
+                    Notify(shown + ": " + Say("\u81ea\u52a8\u5907\u4efd\u5931\u8d25", "the backup failed"), text, true);
+                }
+            if (firstAnswer || fresh.Count > 0 || told) memory.Save();
             firstAnswer = false;
             SetTip(Summary(state));
         }

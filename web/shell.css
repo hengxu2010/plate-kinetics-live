@@ -455,6 +455,13 @@
 .saa-dialog .saa-field { grid-template-columns: 120px minmax(0, 1fr); }
 .saa-wide-input { width: 100%; }
 .saa-checks { display: flex; flex-direction: column; gap: 2px; margin: 4px 0 8px; }
+/* the automatic backup: the days field, the list of the backup's experiments */
+.saa-num { width: 90px; }
+.saa-backup-list { display: flex; flex-direction: column; gap: 4px; max-height: min(60vh, 520px); overflow: auto; margin-top: 8px; }
+.saa-backup-row { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 6px 8px; border: 1px solid var(--hair); border-radius: 8px; }
+.saa-backup-name { display: flex; flex-direction: column; min-width: 0; gap: 2px; }
+.saa-backup-name > b { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.saa-backup-act { display: inline-flex; align-items: center; gap: 8px; flex: 0 0 auto; }
 .saa-check { display: flex; align-items: flex-start; gap: 8px; margin: 4px 0; white-space: normal; line-height: 1.45; }
 .saa-check input { margin-top: 3px; }
 .saa-set-inst { padding: 10px 0 4px; border-top: 1px solid var(--hair); margin-top: 8px; }

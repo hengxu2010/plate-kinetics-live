@@ -1,0 +1,853 @@
+// The automatic backup of the experiment files to another place: another disk, a USB disk or a network folder that the
+// user chooses in the settings ("backup": {"enabled", "folder", "keepDays"}; off until a folder is chosen and it is
+// turned on). Nothing goes to a server or the internet: only into that folder.
+//
+// When: once a day, and again a few minutes after a run ended (completed, stopped early, interrupted); "Back up now" on
+// request. A backup that failed is tried again an hour later. Only the process that records does it (the service of the
+// installed program, or the program that records itself), on a thread of its own, at the program's low priority.
+//
+// What: every experiment file (.pkd) of the Experiments folder that is complete - it reads as an experiment file and its
+// raw data have the checksum in it (PkFile.Validate) - also the file of a run still measuring, as it is at that moment;
+// and the plate layouts and the settings. A file that is not complete (damaged, half written, changed by a program
+// that is not ours) is not backed up: the copy of it in the backup, if there is one, stays as it was. Not the program's
+// logs, web profiles and records: the experiment file holds the run's data, its analysis and its information.
+//
+// Where: <folder>\PlateKineticsLive-backup\<PC>\<program>\
+//   README.txt (in PlateKineticsLive-backup: what is where, how to restore by hand)
+//   Experiments\<yyyy-MM>\<name>.pkd   the newest complete copy of every experiment file, at the same place as in the
+//                                      data folder; experiments deleted from the PC stay here
+//   System\settings.json, System\layouts\<id>.json
+//   versions\<yyyy-MM-dd_HHmmss>\...   a copy replaced by a newer one (the analysis was saved, the run went on), kept for
+//                                      keepDays (14 by default), then deleted
+//   backup.json                        what is in the backup: each file's checksum, run, name, status, when it was copied
+// A copy counts only when it was written to the disk and read back with the same SHA-256 as the file it copies. The newest
+// copy is put in place in one step (the one before goes to versions\ first), so a backup cut short leaves every file
+// whole.
+//
+// The status (last backup, its result, the next one) is kept in System\backup-state.json and shown in /api/state
+// "backup", GET /api/backup, the checks of the PC and - when a backup failed - as the problem "backup-failed" (a banner
+// in the window, a notification of the tray). GET /api/backup/list lists the experiments in the backup, POST
+// /api/backup/restore?file= puts one back into the Experiments folder (only one that is not there now), POST
+// /api/backup/run backs up now.
+using System;
+using System.Collections.Generic;
+using System.ComponentModel;
+using System.Globalization;
+using System.IO;
+using System.Linq;
+using System.Runtime.InteropServices;
+using System.Text;
+using System.Threading;
+
+namespace SAAControl
+{
+    /// <summary>The settings of the backup (settings.json "backup").</summary>
+    public sealed class BackupSettings
+    {
+        public const int DefaultKeepDays = 14, MostKeepDays = 365;
+        public bool Enabled;
+        public string Folder = "";
+        public int KeepDays = DefaultKeepDays;
+
+        public static BackupSettings From(object value)
+        {
+            var s = new BackupSettings();
+            if (value is Dictionary<string, object> d)
+            {
+                s.Enabled = d.TryGetValue("enabled", out object e) && e is bool b && b;
+                s.Folder = d.TryGetValue("folder", out object f) ? (f as string ?? "").Trim() : "";
+                if (d.TryGetValue("keepDays", out object k) && k is long days && days >= 1 && days <= MostKeepDays) s.KeepDays = (int)days;
+            }
+            return s;
+        }
+
+        public Dictionary<string, object> ToJson() => new Dictionary<string, object> { ["enabled"] = Enabled, ["folder"] = Folder, ["keepDays"] = (long)KeepDays };
+
+        public static Dictionary<string, object> Defaults() => new BackupSettings().ToJson();
+    }
+
+    /// <summary>One backup, and what is in a backup (without a timer: the tests call these).</summary>
+    public static class BackupJob
+    {
+        public const string RootName = "PlateKineticsLive-backup", ManifestName = "backup.json", VersionsName = "versions";
+        public const string ManifestFormat = "plate-kinetics-live-backup/1";
+        const string StampFormat = "yyyy'-'MM'-'dd'_'HHmmss";
+        static readonly CultureInfo Inv = CultureInfo.InvariantCulture;
+
+        /// <summary>The program's own folder in the backup folder: &lt;folder&gt;\PlateKineticsLive-backup\&lt;PC&gt;\&lt;program&gt;.</summary>
+        public static string TargetOf(string folder, string machine, string appName) =>
+            Path.Combine(Path.GetFullPath(folder), RootName, Naming.Clean(machine ?? "").Length > 0 ? Naming.Clean(machine) : "PC",
+                         Naming.Clean(appName ?? "").Length > 0 ? Naming.Clean(appName) : "PlateKineticsLive");
+
+        /// <summary>Why a folder cannot be the backup folder ((English, Chinese)); (null, null) when it can. dataRoot: the
+        /// data folder (the backup must not be inside it, nor it inside the backup).</summary>
+        public static (string En, string Zh) FolderProblem(string folder, string dataRoot)
+        {
+            folder = (folder ?? "").Trim();
+            if (folder.Length == 0) return (null, null);
+            if (folder.Length > 200)
+                return ("the backup folder's path is too long (at most 200 characters)", "\u5907\u4efd\u6587\u4ef6\u5939\u7684\u8def\u5f84\u592a\u957f\uff08\u6700\u591a 200 \u4e2a\u5b57\u7b26\uff09");
+            bool drive = folder.Length >= 3 && char.IsLetter(folder[0]) && folder[1] == ':' && (folder[2] == '\\' || folder[2] == '/');
+            bool unc = folder.StartsWith(@"\\", StringComparison.Ordinal) && folder.Length > 4 && folder.IndexOf('\\', 2) > 2;
+            if (!drive && !unc || folder.IndexOfAny(Path.GetInvalidPathChars()) >= 0 || folder.Substring(2).IndexOfAny(new[] { ':', '*', '?', '"', '<', '>', '|' }) >= 0)
+                return ("the backup folder must be a full path, such as E:\\Backup or \\\\server\\share\\Backup",
+                        "\u5907\u4efd\u6587\u4ef6\u5939\u8981\u5199\u5b8c\u6574\u7684\u8def\u5f84\uff0c\u4f8b\u5982 E:\\Backup \u6216 \\\\\u670d\u52a1\u5668\\\u5171\u4eab\\Backup");
+            string full;
+            try { full = Path.GetFullPath(folder).TrimEnd('\\'); }
+            catch (Exception) { return ("not a path: " + folder, "\u4e0d\u662f\u4e00\u4e2a\u8def\u5f84\uff1a" + folder); }
+            if (drive)
+            {
+                // a USB disk that is not plugged in, or a network drive letter: the background service sees only the PC's
+                // own disks (a letter a user gave a network folder is that user's)
+                try
+                {
+                    if (!Directory.Exists(Path.GetPathRoot(full)))
+                        return ("the drive " + full.Substring(0, 2) + " is not there now (a USB disk that is not plugged in?). A network folder is given as \\\\server\\share\\folder, not by its drive letter.",
+                                "\u73b0\u5728\u6ca1\u6709 " + full.Substring(0, 2) + " \u76d8\uff08U \u76d8\u6ca1\u63d2\uff1f\uff09\u3002\u7f51\u7edc\u6587\u4ef6\u5939\u8bf7\u5199\u6210 \\\\\u670d\u52a1\u5668\\\u5171\u4eab\\\u6587\u4ef6\u5939\uff0c\u4e0d\u8981\u7528\u76d8\u7b26\u3002");
+                    if (new DriveInfo(full.Substring(0, 1)).DriveType == DriveType.Network)
+                        return ("the drive " + full.Substring(0, 2) + " is a network drive of this user: the background service cannot see it. Give the network folder as \\\\server\\share\\folder.",
+                                full.Substring(0, 2) + " \u662f\u5f53\u524d\u7528\u6237\u7684\u7f51\u7edc\u76d8\uff0c\u540e\u53f0\u670d\u52a1\u770b\u4e0d\u5230\u3002\u8bf7\u5199\u6210 \\\\\u670d\u52a1\u5668\\\u5171\u4eab\\\u6587\u4ef6\u5939\u3002");
+                }
+                catch (Exception) { }
+            }
+            if (!string.IsNullOrEmpty(dataRoot))
+            {
+                string data = Path.GetFullPath(dataRoot).TrimEnd('\\');
+                if (Inside(full, data) || Inside(data, full))
+                    return ("the backup folder must not be the data folder, inside it, or a folder that holds it",
+                            "\u5907\u4efd\u6587\u4ef6\u5939\u4e0d\u80fd\u662f\u6570\u636e\u6587\u4ef6\u5939\u3001\u5b83\u91cc\u9762\u7684\u6587\u4ef6\u5939\uff0c\u4e5f\u4e0d\u80fd\u5305\u542b\u6570\u636e\u6587\u4ef6\u5939");
+            }
+            return (null, null);
+        }
+
+        static bool Inside(string path, string folder) =>
+            path.Equals(folder, StringComparison.OrdinalIgnoreCase) || path.StartsWith(folder + "\\", StringComparison.OrdinalIgnoreCase);
+
+        /// <summary>Whether the backup folder is on the same disk as the data folder (a disk that fails takes both).</summary>
+        public static bool SameDisk(string folder, string dataRoot)
+        {
+            try
+            {
+                if (string.IsNullOrWhiteSpace(folder) || string.IsNullOrWhiteSpace(dataRoot)) return false;
+                string a = Path.GetPathRoot(Path.GetFullPath(folder)), b = Path.GetPathRoot(Path.GetFullPath(dataRoot));
+                return string.Equals(a.TrimEnd('\\'), b.TrimEnd('\\'), StringComparison.OrdinalIgnoreCase);
+            }
+            catch (Exception) { return false; }
+        }
+
+        public sealed class Result
+        {
+            public bool Ok;
+            public string Target, StartedAt, EndedAt, Message, MessageZh;
+            public int Copied, Unchanged, InBackup;
+            public long Bytes;
+            public readonly List<string> Skipped = new List<string>();        // files of the data folder that are not complete experiment files
+            public readonly List<string> Failed = new List<string>();         // files that could not be copied or checked
+
+            public Dictionary<string, object> ToJson() => new Dictionary<string, object>
+            {
+                ["ok"] = Ok, ["target"] = Target, ["startedAt"] = StartedAt, ["endedAt"] = EndedAt, ["message"] = Message, ["messageZh"] = MessageZh,
+                ["copied"] = (long)Copied, ["unchanged"] = (long)Unchanged, ["inBackup"] = (long)InBackup, ["bytes"] = Bytes,
+                ["skipped"] = Skipped.Take(20).Cast<object>().ToList(), ["skippedCount"] = (long)Skipped.Count,
+                ["failed"] = Failed.Take(20).Cast<object>().ToList(), ["failedCount"] = (long)Failed.Count,
+            };
+        }
+
+        /// <summary>For tests: what happens between writing a copy and reading it back (a disk that changes what it holds).</summary>
+        public static Action<string> AfterCopy;
+
+        /// <summary>One backup of the data folder into &lt;folder&gt;\PlateKineticsLive-backup\&lt;machine&gt;\&lt;appName&gt;. Never
+        /// throws: what went wrong is in the result.</summary>
+        public static Result Run(DataLayout layout, string folder, int keepDays, string appName, string machine, DateTime now)
+        {
+            var result = new Result { StartedAt = Clock.Iso(now) };
+            try
+            {
+                var (problem, problemZh) = FolderProblem(folder, layout.Root);
+                if (problem != null) return Failed(result, problem, problemZh);
+                result.Target = TargetOf(folder, machine, appName);
+                try { Directory.CreateDirectory(result.Target); }
+                catch (Exception error)
+                {
+                    return Failed(result, "the backup folder " + folder + " cannot be reached (" + error.Message + ")",
+                                  "\u8fde\u4e0d\u4e0a\u5907\u4efd\u6587\u4ef6\u5939 " + folder + "\uff08" + error.Message + "\uff09");
+                }
+                using (FileStream held = Lock(result.Target, out string lockError))
+                {
+                    if (held == null)
+                        return Failed(result, "the backup folder cannot be written (" + lockError + ")",
+                                      "\u5907\u4efd\u6587\u4ef6\u5939\u5199\u4e0d\u8fdb\u53bb\uff08" + lockError + "\uff09");
+                    Copy(layout, result, keepDays, now);
+                }
+                WriteReadme(Path.Combine(Path.GetFullPath(folder), RootName));
+            }
+            catch (Exception error)
+            {
+                Log.Error("the backup failed", error);
+                Failed(result, "the backup failed (" + error.Message + ")", "\u5907\u4efd\u5931\u8d25\uff08" + error.Message + "\uff09");
+            }
+            result.EndedAt = Clock.Now();
+            return result;
+        }
+
+        static Result Failed(Result result, string en, string zh)
+        {
+            result.Ok = false;
+            result.Message = en;
+            result.MessageZh = zh;
+            result.EndedAt = Clock.Now();
+            return result;
+        }
+
+        /// <summary>The backup's lock (no two backups into one folder at once), also the proof that it can be written.</summary>
+        static FileStream Lock(string target, out string error)
+        {
+            error = null;
+            string path = Path.Combine(target, ".backup-lock");
+            for (int attempt = 0; attempt < 3; attempt++)
+            {
+                try { return new FileStream(path, FileMode.OpenOrCreate, FileAccess.ReadWrite, FileShare.None, 1, FileOptions.DeleteOnClose); }
+                catch (Exception e) when (e is IOException || e is UnauthorizedAccessException)
+                {
+                    error = e.Message;
+                    if (e is UnauthorizedAccessException) break;
+                    Thread.Sleep(1000);
+                }
+            }
+            return null;
+        }
+
+        /// <summary>A file to back up: its place in the backup ("Experiments/2026-11/x.pkd") and its place now.</summary>
+        sealed class Source
+        {
+            public string Relative, Path;
+            public bool Experiment;
+        }
+
+        static void Copy(DataLayout layout, Result result, int keepDays, DateTime now)
+        {
+            string target = result.Target;
+            Dictionary<string, object> manifest = ReadManifest(target);
+            var files = manifest.TryGetValue("files", out object f) && f is Dictionary<string, object> known ? known : new Dictionary<string, object>();
+            var sources = new List<Source>();
+            var listed = new List<string>();
+            if (!SafeFile.ListFiles(layout.Experiments, "*" + PkFile.Extension, listed))
+            {
+                Failed(result, "the Experiments folder " + layout.Experiments + " cannot be read", "\u8bfb\u4e0d\u4e86 Experiments \u6587\u4ef6\u5939 " + layout.Experiments);
+                return;
+            }
+            string experimentsRoot = Path.GetFullPath(layout.Experiments).TrimEnd('\\') + "\\";
+            foreach (string path in listed)
+            {
+                string name = Path.GetFileName(path);
+                if (!name.EndsWith(PkFile.Extension, StringComparison.OrdinalIgnoreCase) || name.StartsWith(".", StringComparison.Ordinal)) continue;
+                string full = Path.GetFullPath(path);
+                if (!full.StartsWith(experimentsRoot, StringComparison.OrdinalIgnoreCase)) continue;
+                sources.Add(new Source { Relative = "Experiments/" + full.Substring(experimentsRoot.Length).Replace('\\', '/'), Path = full, Experiment = true });
+            }
+            if (File.Exists(layout.Settings)) sources.Add(new Source { Relative = "System/settings.json", Path = layout.Settings });
+            var layouts = new List<string>();
+            try { if (Directory.Exists(layout.Layouts)) layouts.AddRange(Directory.GetFiles(layout.Layouts, "*.json").Where(p => p.EndsWith(".json", StringComparison.OrdinalIgnoreCase))); }
+            catch (Exception) { }
+            foreach (string path in layouts) sources.Add(new Source { Relative = "System/layouts/" + Path.GetFileName(path), Path = path });
+
+            string stamp = now.ToString(StampFormat, Inv);
+            var seen = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+            foreach (Source source in sources)
+            {
+                seen.Add(source.Relative);
+                byte[] bytes;
+                try { bytes = ReadSource(source.Path); }
+                catch (Exception error) when (error is IOException || error is UnauthorizedAccessException)
+                {
+                    if (!File.Exists(source.Path)) continue;          // deleted meanwhile
+                    result.Failed.Add(source.Relative + ": " + error.Message);
+                    continue;
+                }
+                Dictionary<string, object> facts;
+                try { facts = source.Experiment ? Facts(bytes) : JsonFacts(bytes); }
+                catch (Exception error)
+                {
+                    result.Skipped.Add(source.Relative + ": " + error.Message);
+                    continue;
+                }
+                string sha = PkFile.Sha256(bytes);
+                string place = Path.Combine(target, source.Relative.Replace('/', '\\'));
+                var before = files.TryGetValue(source.Relative, out object k) ? k as Dictionary<string, object> : null;
+                if (before != null && before.TryGetValue("sha256", out object s) && s as string == sha && SizeOf(place) == bytes.LongLength)
+                {
+                    before.Remove("goneSince");
+                    result.Unchanged++;
+                    continue;
+                }
+                if (!Room(target, bytes.LongLength))
+                {
+                    result.Failed.Add(source.Relative + ": not enough free space");
+                    Failed(result, "the backup disk is full", "\u5907\u4efd\u76d8\u6ee1\u4e86");
+                    break;
+                }
+                try
+                {
+                    Place(target, place, source.Relative, bytes, sha, stamp);
+                    facts["sha256"] = sha;
+                    facts["size"] = bytes.LongLength;
+                    facts["at"] = Clock.Iso(now);
+                    files[source.Relative] = facts;
+                    result.Copied++;
+                    result.Bytes += bytes.LongLength;
+                }
+                catch (Exception error) when (error is IOException || error is UnauthorizedAccessException || error is InvalidDataException)
+                {
+                    result.Failed.Add(source.Relative + ": " + error.Message);
+                }
+            }
+            // files that are not in the data folder any more stay in the backup (an experiment deleted on the PC can come back)
+            foreach (var entry in files)
+                if (!seen.Contains(entry.Key) && entry.Value is Dictionary<string, object> gone && !gone.ContainsKey("goneSince"))
+                    gone["goneSince"] = Clock.Iso(now);
+            result.InBackup = files.Count(e => e.Key.StartsWith("Experiments/", StringComparison.Ordinal));
+            manifest["format"] = ManifestFormat;
+            manifest["program"] = Runtime.ProgramName;
+            manifest["pc"] = Session.Machine();
+            manifest["lastAt"] = Clock.Iso(now);
+            manifest["files"] = files;
+            SafeFile.WriteJson(Path.Combine(target, ManifestName), manifest);
+            PruneVersions(target, keepDays, now);
+            if (result.Message == null)
+            {
+                result.Ok = result.Failed.Count == 0;
+                result.Message = result.Ok
+                    ? result.Copied + " files copied, " + result.Unchanged + " unchanged" + (result.Skipped.Count > 0 ? "; " + result.Skipped.Count + " files are not complete experiment files and were not backed up" : "")
+                    : result.Failed.Count + " files could not be backed up: " + string.Join("; ", result.Failed.Take(3));
+                result.MessageZh = result.Ok
+                    ? "\u590d\u5236\u4e86 " + result.Copied + " \u4e2a\u6587\u4ef6\uff0c" + result.Unchanged + " \u4e2a\u6ca1\u6709\u53d8" + (result.Skipped.Count > 0 ? "\uff1b" + result.Skipped.Count + " \u4e2a\u6587\u4ef6\u4e0d\u662f\u5b8c\u6574\u7684\u5b9e\u9a8c\u6587\u4ef6\uff0c\u6ca1\u6709\u5907\u4efd" : "")
+                    : result.Failed.Count + " \u4e2a\u6587\u4ef6\u6ca1\u80fd\u5907\u4efd\uff1a" + string.Join("\uff1b", result.Failed.Take(3));
+            }
+        }
+
+        /// <summary>A file of the data folder, read whole (a file being replaced just now is read again).</summary>
+        static byte[] ReadSource(string path)
+        {
+            for (int attempt = 0; ; attempt++)
+            {
+                try { return SafeFile.ReadAll(path); }
+                catch (IOException) when (attempt < 3 && File.Exists(path)) { Thread.Sleep(500); }
+            }
+        }
+
+        /// <summary>What the backup notes of an experiment file; throws when it is not a complete experiment file.</summary>
+        static Dictionary<string, object> Facts(byte[] bytes)
+        {
+            if (bytes.LongLength > 1L << 30) throw new InvalidDataException("larger than 1 GB");
+            PkFile.Contents read;
+            using (var memory = new MemoryStream(bytes, false)) read = PkFile.Read(memory, false, true, all: false);
+            using (var memory = new MemoryStream(bytes, false))
+            {
+                var whole = PkFile.Read(memory, true, false);
+                PkFile.CheckHash(whole);
+            }
+            string T(string name) => read.Info.TryGetValue(name, out object v) ? v as string : null;
+            return new Dictionary<string, object>
+            {
+                ["runId"] = T("runId"), ["experimentId"] = T("experimentId"), ["name"] = T("name") ?? T("title"), ["status"] = T("status"),
+                ["startedAt"] = T("startedAt"), ["instrument"] = Instrument(read.Info),
+            };
+        }
+
+        static string Instrument(Dictionary<string, object> info)
+        {
+            // (the model only: the list of the backup shows no serial numbers)
+            if (info.TryGetValue("instrument", out object i))
+            {
+                if (i is string text) return text;
+                if (i is Dictionary<string, object> d && d.TryGetValue("model", out object model)) return model as string;
+            }
+            return null;
+        }
+
+        static Dictionary<string, object> JsonFacts(byte[] bytes)
+        {
+            Json.Parse(new UTF8Encoding(false, true).GetString(bytes));       // (a JSON file that does not parse is not backed up)
+            return new Dictionary<string, object>();
+        }
+
+        static long SizeOf(string path)
+        {
+            try { return File.Exists(path) ? new FileInfo(path).Length : -1; }
+            catch (Exception) { return -1; }
+        }
+
+        /// <summary>The copy into its place: written to a temporary file on the disk, read back and compared (SHA-256); the
+        /// copy that was there goes to versions\&lt;stamp&gt;\ first; then the new one takes its place in one step.</summary>
+        static void Place(string target, string place, string relative, byte[] bytes, string sha, string stamp)
+        {
+            string dir = Path.GetDirectoryName(place);
+            Directory.CreateDirectory(dir);
+            string temp = Path.Combine(dir, "." + Guid.NewGuid().ToString("N").Substring(0, 10) + SafeFile.TempSuffix);
+            try
+            {
+                using (var stream = new FileStream(temp, FileMode.CreateNew, FileAccess.Write, FileShare.None, 1 << 16, FileOptions.WriteThrough))
+                {
+                    stream.Write(bytes, 0, bytes.Length);
+                    stream.Flush(true);
+                }
+                AfterCopy?.Invoke(temp);
+                byte[] back = SafeFile.ReadAll(temp);
+                if (back.LongLength != bytes.LongLength || PkFile.Sha256(back) != sha)
+                    throw new InvalidDataException("the copy read back is not the same as the file (checksum)");
+                if (File.Exists(place))
+                {
+                    string old = Path.Combine(target, VersionsName, stamp, relative.Replace('/', '\\'));
+                    Directory.CreateDirectory(Path.GetDirectoryName(old));
+                    if (File.Exists(old)) File.Delete(old);
+                    File.Move(place, old);
+                }
+                MoveInto(temp, place);
+            }
+            finally
+            {
+                try { if (File.Exists(temp)) File.Delete(temp); } catch (Exception) { }
+            }
+        }
+
+        static void MoveInto(string from, string to)
+        {
+            const int ReplaceExisting = 0x1, WriteThrough = 0x8;
+            if (!MoveFileExW(from, to, ReplaceExisting | WriteThrough))
+            {
+                int code = Marshal.GetLastWin32Error();
+                throw new IOException(new Win32Exception(code).Message + ": '" + to + "'");
+            }
+        }
+
+        [DllImport("kernel32.dll", CharSet = CharSet.Unicode, SetLastError = true)]
+        [return: MarshalAs(UnmanagedType.Bool)]
+        static extern bool MoveFileExW(string existing, string target, int flags);
+
+        [DllImport("kernel32.dll", CharSet = CharSet.Unicode, SetLastError = true)]
+        [return: MarshalAs(UnmanagedType.Bool)]
+        static extern bool GetDiskFreeSpaceExW(string folder, out ulong freeForUser, out ulong total, out ulong free);
+
+        /// <summary>Room for a file of that size and 50 MB more (true when the free space cannot be told).</summary>
+        static bool Room(string target, long size)
+        {
+            try
+            {
+                string folder = Path.GetFullPath(target).TrimEnd('\\') + "\\";
+                if (!GetDiskFreeSpaceExW(folder, out ulong free, out _, out _)) return true;
+                return (long)Math.Min(free, long.MaxValue) >= size + (50L << 20);
+            }
+            catch (Exception) { return true; }
+        }
+
+        /// <summary>The copies in versions\ older than keepDays are deleted (their folders' names are their times).</summary>
+        static void PruneVersions(string target, int keepDays, DateTime now)
+        {
+            string versions = Path.Combine(target, VersionsName);
+            if (!Directory.Exists(versions)) return;
+            try
+            {
+                foreach (string dir in Directory.GetDirectories(versions))
+                {
+                    if (!DateTime.TryParseExact(Path.GetFileName(dir), StampFormat, Inv, DateTimeStyles.None, out DateTime at)) continue;
+                    if (now - at <= TimeSpan.FromDays(Math.Max(1, keepDays))) continue;
+                    try
+                    {
+                        foreach (string file in Directory.GetFiles(dir, "*", SearchOption.AllDirectories)) File.SetAttributes(file, FileAttributes.Normal);
+                        Directory.Delete(dir, true);
+                    }
+                    catch (Exception error) { Log.Warning("the earlier copies " + dir + " could not be deleted (" + error.Message + ")"); }
+                }
+            }
+            catch (Exception error) { Log.Warning("the earlier copies in " + versions + " could not be looked through (" + error.Message + ")"); }
+        }
+
+        static Dictionary<string, object> ReadManifest(string target)
+        {
+            string path = Path.Combine(target, ManifestName);
+            foreach (string file in new[] { path, path + SafeFile.BackupSuffix })
+            {
+                try
+                {
+                    if (File.Exists(file) && Json.Parse(new UTF8Encoding(false, true).GetString(SafeFile.ReadAll(file))) is Dictionary<string, object> found
+                        && found.TryGetValue("format", out object format) && format as string == ManifestFormat)
+                        return found;
+                }
+                catch (Exception error) { Log.Warning("the list of the backup " + file + " cannot be read (" + error.Message + ")"); }
+            }
+            return new Dictionary<string, object>();
+        }
+
+        // ---- what is in a backup, and putting an experiment back
+
+        /// <summary>GET /api/backup/list: the experiments in the backup, the newest first: [{"file" (its place in the
+        /// backup), "name", "runId", "status", "startedAt", "instrument", "size", "at" (copied), "goneSince", "here" (the
+        /// run's file is in the data folder now)}].</summary>
+        public static List<object> List(string target, Func<string, bool> here)
+        {
+            var items = new List<Dictionary<string, object>>();
+            var manifest = ReadManifest(target);
+            if (!(manifest.TryGetValue("files", out object f) && f is Dictionary<string, object> files)) return new List<object>();
+            foreach (var entry in files)
+            {
+                if (!entry.Key.StartsWith("Experiments/", StringComparison.Ordinal) || !(entry.Value is Dictionary<string, object> facts)) continue;
+                string place = Path.Combine(target, entry.Key.Replace('/', '\\'));
+                if (!File.Exists(place)) continue;
+                string runId = facts.TryGetValue("runId", out object r) ? r as string : null;
+                var item = new Dictionary<string, object>
+                {
+                    ["file"] = entry.Key, ["name"] = facts.TryGetValue("name", out object n) && n is string name && name.Length > 0 ? name : Path.GetFileNameWithoutExtension(entry.Key),
+                    ["runId"] = runId, ["status"] = facts.TryGetValue("status", out object s) ? s : null,
+                    ["startedAt"] = facts.TryGetValue("startedAt", out object st) ? st : null, ["instrument"] = facts.TryGetValue("instrument", out object i) ? i : null,
+                    ["size"] = facts.TryGetValue("size", out object z) ? z : null, ["at"] = facts.TryGetValue("at", out object a) ? a : null,
+                    ["goneSince"] = facts.TryGetValue("goneSince", out object g) ? g : null,
+                    ["here"] = runId != null && here != null && here(runId),
+                };
+                items.Add(item);
+            }
+            return items.OrderByDescending(i => i["startedAt"] as string ?? "", StringComparer.Ordinal).ThenBy(i => i["file"] as string, StringComparer.Ordinal)
+                        .Cast<object>().ToList();
+        }
+
+        /// <summary>POST /api/backup/restore?file=: an experiment file of the backup back into the Experiments folder, at its
+        /// place there (another name when a file of another run is in that place). Only an experiment whose run has no file
+        /// in the data folder now (here(runId) false): an experiment that is there is never replaced. The copy is checked
+        /// as the backup checks it. Returns the restored file relative to Experiments ('/' between folders).</summary>
+        public static string Restore(string target, string file, string experimentsFolder, Func<string, bool> here)
+        {
+            if (string.IsNullOrEmpty(file) || !file.StartsWith("Experiments/", StringComparison.Ordinal) || !file.EndsWith(PkFile.Extension, StringComparison.OrdinalIgnoreCase)
+                || file.Contains("..") || file.Contains(":") || file.Contains("\\"))
+                throw new ApiError(400, "not an experiment file of the backup: " + file);
+            string source = Path.Combine(target, file.Replace('/', '\\'));
+            if (!File.Exists(source)) throw new ApiError(404, "the backup has no file " + file);
+            byte[] bytes = SafeFile.ReadAll(source);
+            Dictionary<string, object> facts;
+            try { facts = Facts(bytes); }
+            catch (Exception error)
+            {
+                throw new ApiError(409, "the copy in the backup is not a complete experiment file (" + error.Message + ")",
+                                   "\u5907\u4efd\u91cc\u7684\u8fd9\u4efd\u4e0d\u662f\u5b8c\u6574\u7684\u5b9e\u9a8c\u6587\u4ef6\uff08" + error.Message + "\uff09");
+            }
+            string runId = facts["runId"] as string;
+            if (runId != null && here != null && here(runId))
+                throw new ApiError(409, "this experiment is in the data folder: it is not replaced by the copy in the backup",
+                                   "\u6570\u636e\u6587\u4ef6\u5939\u91cc\u5df2\u7ecf\u6709\u8fd9\u4e2a\u5b9e\u9a8c\uff0c\u4e0d\u4f1a\u7528\u5907\u4efd\u91cc\u7684\u8986\u76d6\u5b83");
+            string relative = file.Substring("Experiments/".Length);
+            string root = Path.GetFullPath(experimentsFolder).TrimEnd('\\');
+            string place = Path.GetFullPath(Path.Combine(root, relative.Replace('/', '\\')));
+            if (!place.StartsWith(root + "\\", StringComparison.OrdinalIgnoreCase)) throw new ApiError(400, "not a place in the Experiments folder: " + file);
+            if (File.Exists(place))
+            {
+                string stem = Path.Combine(Path.GetDirectoryName(place), Path.GetFileNameWithoutExtension(place));
+                for (int n = 2; File.Exists(place) && n < 1000; n++) place = stem + " (" + n + ")" + PkFile.Extension;
+            }
+            SafeFile.Write(place, bytes, PkFile.Validate, keepBackup: false);
+            Log.Info("the experiment file " + file + " was restored from the backup " + target + " to " + place);
+            return place.Substring(root.Length + 1).Replace('\\', '/');
+        }
+
+        // ---- README.txt in PlateKineticsLive-backup
+
+        static void WriteReadme(string folder)
+        {
+            try
+            {
+                string path = Path.Combine(folder, "README.txt");
+                byte[] bytes = new UTF8Encoding(true).GetPreamble().Concat(Encoding.UTF8.GetBytes(ReadmeText.Replace("\n", "\r\n"))).ToArray();
+                if (File.Exists(path) && SafeFile.ReadAll(path).SequenceEqual(bytes)) return;
+                SafeFile.Write(path, bytes, null, keepBackup: false);
+            }
+            catch (Exception error) { Log.Warning("README.txt of the backup could not be written (" + error.Message + ")"); }
+        }
+
+        public const string ReadmeText =
+            "Plate Kinetics Live \u81ea\u52a8\u5907\u4efd\n" +
+            "\n" +
+            "\u8fd9\u91cc\u662f Plate Kinetics Live \u81ea\u52a8\u5907\u4efd\u7684\u5b9e\u9a8c\u6587\u4ef6\u3002\u6bcf\u53f0\u7535\u8111\u3001\u6bcf\u4e2a\u7a0b\u5e8f\u4e00\u4e2a\u6587\u4ef6\u5939\uff1a<\u7535\u8111\u540d>\\<\u7a0b\u5e8f\u540d>\\\u3002\n" +
+            "  Experiments\\   \u6bcf\u4e2a\u5b9e\u9a8c\u6587\u4ef6\uff08.pkd\uff09\u6700\u65b0\u7684\u4e00\u4efd\uff0c\u548c\u6570\u636e\u6587\u4ef6\u5939\u91cc\u7684\u4f4d\u7f6e\u4e00\u6837\uff1b\u7535\u8111\u4e0a\u5220\u6389\u7684\u5b9e\u9a8c\u8fd9\u91cc\u7559\u7740\u3002\n" +
+            "  System\\        \u8bbe\u7f6e\uff08settings.json\uff09\u548c\u5e03\u5c40\u5e93\uff08layouts\\\uff09\u3002\n" +
+            "  versions\\      \u88ab\u65b0\u7248\u672c\u66ff\u6362\u4e0b\u6765\u7684\u65e7\u4efd\uff08\u6309\u5907\u4efd\u7684\u65f6\u95f4\u5206\u6587\u4ef6\u5939\uff09\uff0c\u4fdd\u7559\u8bbe\u7f6e\u91cc\u7684\u5929\u6570\uff08\u9ed8\u8ba4 14 \u5929\uff09\u3002\n" +
+            "  backup.json    \u5907\u4efd\u91cc\u6709\u4ec0\u4e48\uff1a\u6bcf\u4e2a\u6587\u4ef6\u7684\u6821\u9a8c\u503c\u3001\u5b9e\u9a8c\u540d\u3001\u590d\u5236\u65f6\u95f4\u3002\n" +
+            "\u53ea\u5907\u4efd\u5b8c\u6574\u7684\u5b9e\u9a8c\u6587\u4ef6\uff1b\u6bcf\u4e00\u4efd\u590d\u5236\u540e\u90fd\u8bfb\u56de\u6765\u6838\u5bf9\u8fc7\u6821\u9a8c\u503c\u3002\n" +
+            "\n" +
+            "\u600e\u4e48\u6062\u590d\u4e00\u4e2a\u5b9e\u9a8c\n" +
+            "  \u5728\u7a0b\u5e8f\u91cc\uff1a\u8bbe\u7f6e \u2192 \u81ea\u52a8\u5907\u4efd \u2192 \u4ece\u5907\u4efd\u6062\u590d\u2026\uff0c\u9009\u4e2d\u5b9e\u9a8c\uff0c\u70b9\u201c\u6062\u590d\u201d\u3002\n" +
+            "  \u624b\u5de5\uff1a\u628a Experiments\\<\u5e74-\u6708>\\<\u540d\u5b57>.pkd \u590d\u5236\u5230\u7a0b\u5e8f\u6570\u636e\u6587\u4ef6\u5939\u7684 Experiments\\<\u5e74-\u6708>\\ \u91cc\uff1b\u7a0b\u5e8f\u4f1a\u81ea\u5df1\u627e\u5230\u5b83\u3002\n" +
+            "  \u8981\u66f4\u65e9\u7684\u7248\u672c\uff0c\u5c31\u5230 versions\\<\u65f6\u95f4>\\Experiments\\ \u91cc\u627e\u3002\u4e5f\u53ef\u4ee5\u76f4\u63a5\u53cc\u51fb .pkd \u5728\u5206\u6790\u8f6f\u4ef6\u91cc\u6253\u5f00\u3002\n" +
+            "  \u8bf7\u4e0d\u8981\u5728\u8fd9\u4e2a\u6587\u4ef6\u5939\u91cc\u6539\u52a8\u6587\u4ef6\uff0c\u5148\u590d\u5236\u51fa\u53bb\u518d\u7528\u3002\n" +
+            "\n" +
+            "\n" +
+            "Plate Kinetics Live automatic backup\n" +
+            "\n" +
+            "The experiment files Plate Kinetics Live backs up by itself, one folder per PC and program: <PC>\\<program>\\.\n" +
+            "  Experiments\\   the newest copy of every experiment file (.pkd), at the same place as in the data folder; experiments\n" +
+            "                 deleted on the PC stay here.\n" +
+            "  System\\        the settings (settings.json) and the plate layouts (layouts\\).\n" +
+            "  versions\\      copies replaced by newer ones (in folders by the time of the backup), kept for the days of the\n" +
+            "                 settings (14 by default).\n" +
+            "  backup.json    what is in the backup: each file's checksum, the experiment's name, when it was copied.\n" +
+            "Only complete experiment files are backed up; every copy was read back and its checksum compared.\n" +
+            "\n" +
+            "How to restore an experiment\n" +
+            "  In the program: Settings > Automatic backup > Restore from backup..., choose the experiment, Restore.\n" +
+            "  By hand: copy Experiments\\<year-month>\\<name>.pkd into the Experiments\\<year-month>\\ folder of the program's data\n" +
+            "  folder; the program finds it by itself. Earlier versions are in versions\\<time>\\Experiments\\. A .pkd also opens\n" +
+            "  in the analysis program with a double-click.\n" +
+            "  Please change nothing in this folder: copy a file out first, then use it.\n";
+    }
+
+    /// <summary>The backups of the program that records: once a day, after a run ended, on request; and their status.</summary>
+    public sealed class BackupRunner
+    {
+        /// <summary>The runner of the process that records (null in a window that only shows the service's page).</summary>
+        public static volatile BackupRunner Current;
+        public static TimeSpan Every = TimeSpan.FromHours(24), RetryAfter = TimeSpan.FromHours(1), AfterRunEnd = TimeSpan.FromMinutes(2),
+                               FirstLook = TimeSpan.FromMinutes(2), LookEvery = TimeSpan.FromMinutes(1);
+        static readonly string[] EndKinds = { "completed", "stopped", "interrupted" };
+
+        readonly DataLayout layout;
+        readonly SettingsStore settings;
+        readonly string appName, stateFile;
+        readonly object gate = new object();
+        readonly ManualResetEvent stop = new ManualResetEvent(false);
+        readonly AutoResetEvent wake = new AutoResetEvent(false);
+        Thread thread;
+        Dictionary<string, object> last;           // System\backup-state.json
+        volatile bool running, asked;
+        DateTime? runEndedUtc;                     // a run ended: a backup is due AfterRunEnd later
+        long lastEvent;
+
+        public BackupRunner(DataLayout layout, SettingsStore settings, string appName)
+        {
+            this.layout = layout;
+            this.settings = settings;
+            this.appName = appName;
+            stateFile = Path.Combine(layout.SystemDir, "backup-state.json");
+            last = ReadState();
+            foreach (var e in Problems.Events().OfType<Dictionary<string, object>>())
+                if (e.TryGetValue("id", out object id) && id is long n && n > lastEvent) lastEvent = n;
+        }
+
+        Dictionary<string, object> ReadState()
+        {
+            foreach (string path in new[] { stateFile, stateFile + SafeFile.BackupSuffix })
+            {
+                try
+                {
+                    if (File.Exists(path) && Json.Parse(new UTF8Encoding(false, true).GetString(SafeFile.ReadAll(path))) is Dictionary<string, object> found) return found;
+                }
+                catch (Exception) { }
+            }
+            return new Dictionary<string, object>();
+        }
+
+        public void Start()
+        {
+            Current = this;
+            thread = new Thread(Loop) { IsBackground = true, Name = "backup", Priority = ThreadPriority.BelowNormal };
+            thread.Start();
+        }
+
+        public void Stop()
+        {
+            stop.Set();
+            wake.Set();
+            try { thread?.Join(TimeSpan.FromSeconds(5)); } catch (Exception) { }
+            if (Current == this) Current = null;
+        }
+
+        /// <summary>"Back up now": false when it is off, has no folder, or runs already.</summary>
+        public bool RunNow()
+        {
+            var s = Settings();
+            if (!s.Enabled || s.Folder.Length == 0 || running) return false;
+            asked = true;
+            wake.Set();
+            return true;
+        }
+
+        public BackupSettings Settings() => BackupSettings.From(settings.Get().TryGetValue("backup", out object b) ? b : null);
+
+        void Loop()
+        {
+            if (stop.WaitOne(FirstLook)) return;
+            while (!stop.WaitOne(0))
+            {
+                try { Look(DateTime.Now); }
+                catch (Exception error) { Log.Error("the look for a due backup failed", error); }
+                WaitHandle.WaitAny(new WaitHandle[] { stop, wake }, LookEvery);
+            }
+        }
+
+        /// <summary>One look: a backup when one is due (also called by the tests).</summary>
+        public void Look(DateTime now)
+        {
+            NoteRunEnds();
+            var s = Settings();
+            if (!s.Enabled || s.Folder.Length == 0)
+            {
+                Problems.Clear("backup-failed");
+                asked = false;
+                return;
+            }
+            string why = Due(s, now);
+            if (why == null) return;
+            asked = false;
+            DateTime? endedBefore = runEndedUtc;
+            running = true;
+            BackupJob.Result result;
+            try { result = BackupJob.Run(layout, s.Folder, s.KeepDays, appName, Session.Machine(), now); }
+            finally { running = false; }
+            if (result.Ok && endedBefore == runEndedUtc) runEndedUtc = null;
+            Record(result, why, s);
+        }
+
+        void NoteRunEnds()
+        {
+            foreach (var e in Problems.Events().OfType<Dictionary<string, object>>())
+            {
+                if (!(e.TryGetValue("id", out object id) && id is long n) || n <= lastEvent) continue;
+                lastEvent = n;
+                if (e.TryGetValue("kind", out object kind) && Array.IndexOf(EndKinds, kind as string) >= 0) runEndedUtc = DateTime.UtcNow;
+            }
+        }
+
+        /// <summary>Why a backup is due now ("asked", "run-ended", "daily", "new-folder"); null: not due.</summary>
+        string Due(BackupSettings s, DateTime now)
+        {
+            if (asked) return "asked";
+            string target = BackupJob.TargetOf(s.Folder, Session.Machine(), appName);
+            DateTime? lastAt = Time(last, "lastAt"), lastOk = Time(last, "lastOkAt");
+            bool sameTarget = string.Equals(Text(last, "target"), target, StringComparison.OrdinalIgnoreCase);
+            bool failed = lastAt.HasValue && !(last.TryGetValue("ok", out object ok) && ok is bool b && b);
+            if (failed && sameTarget && now - lastAt.Value < RetryAfter) return null;
+            if (!sameTarget) return "new-folder";
+            if (failed) return "again";                // (a backup that failed is tried again an hour later)
+            if (runEndedUtc.HasValue && DateTime.UtcNow - runEndedUtc.Value >= AfterRunEnd) return "run-ended";
+            if (!lastOk.HasValue || now - lastOk.Value >= Every) return "daily";
+            return null;
+        }
+
+        static DateTime? Time(Dictionary<string, object> d, string name) => Clock.Local(Text(d, name));
+
+        static string Text(Dictionary<string, object> d, string name) => d != null && d.TryGetValue(name, out object v) ? v as string : null;
+
+        void Record(BackupJob.Result result, string why, BackupSettings s)
+        {
+            var state = result.ToJson();
+            state["why"] = why;
+            state["lastAt"] = result.StartedAt;
+            state["lastOkAt"] = result.Ok ? result.StartedAt : Text(last, "target") == result.Target ? Text(last, "lastOkAt") : null;
+            lock (gate) last = state;
+            try { SafeFile.WriteJson(stateFile, state); }
+            catch (Exception error) { Log.Warning("the backup's status could not be saved in " + stateFile + " (" + error.Message + ")"); }
+            if (result.Ok)
+            {
+                Log.Info("backup (" + why + ") into " + result.Target + ": " + result.Message);
+                Problems.Clear("backup-failed");
+            }
+            else
+            {
+                Log.Warning("the backup (" + why + ") into " + (result.Target ?? s.Folder) + " failed: " + result.Message);
+                string lastGood = Text(state, "lastOkAt");
+                string goodEn = lastGood != null ? " The last good backup: " + Shown(lastGood) + "." : " There is no good backup yet.";
+                string goodZh = lastGood != null ? "\u4e0a\u4e00\u6b21\u6210\u529f\u7684\u5907\u4efd\uff1a" + Shown(lastGood) + "\u3002" : "\u8fd8\u6ca1\u6709\u6210\u529f\u7684\u5907\u4efd\u3002";
+                Problems.Set("backup-failed", Problems.Warning,
+                             "The automatic backup failed: " + result.Message + "." + goodEn + " It is tried again in an hour.",
+                             "\u81ea\u52a8\u5907\u4efd\u5931\u8d25\uff1a" + result.MessageZh + "\u3002" + goodZh + "\u4e00\u5c0f\u65f6\u540e\u518d\u8bd5\u3002");
+            }
+        }
+
+        static string Shown(string iso)
+        {
+            DateTime? t = Clock.Local(iso);
+            return t.HasValue ? t.Value.ToString("yyyy'-'MM'-'dd' 'HH':'mm", CultureInfo.InvariantCulture) : iso;
+        }
+
+        /// <summary>/api/state "backup" and GET /api/backup: the settings, the last backup and its result, the next one.</summary>
+        public Dictionary<string, object> Status()
+        {
+            var s = Settings();
+            Dictionary<string, object> l;
+            lock (gate) l = last;
+            string target = s.Folder.Length > 0 ? SafeTarget(s.Folder) : null;
+            bool sameTarget = target != null && string.Equals(Text(l, "target"), target, StringComparison.OrdinalIgnoreCase);
+            var status = new Dictionary<string, object>
+            {
+                ["enabled"] = s.Enabled, ["folder"] = s.Folder, ["keepDays"] = (long)s.KeepDays, ["target"] = target, ["running"] = running,
+                ["sameDisk"] = BackupJob.SameDisk(s.Folder, layout.Root),
+                ["lastAt"] = sameTarget ? Text(l, "lastAt") : null, ["lastOkAt"] = sameTarget ? Text(l, "lastOkAt") : null,
+                ["ok"] = sameTarget && l.TryGetValue("ok", out object ok) ? ok : null,
+                ["message"] = sameTarget ? Text(l, "message") : null, ["messageZh"] = sameTarget ? Text(l, "messageZh") : null,
+                ["copied"] = sameTarget && l.TryGetValue("copied", out object c) ? c : null, ["inBackup"] = sameTarget && l.TryGetValue("inBackup", out object i) ? i : null,
+            };
+            if (s.Enabled && s.Folder.Length > 0)
+            {
+                DateTime? lastOk = sameTarget ? Time(l, "lastOkAt") : null;
+                DateTime? lastAt = sameTarget ? Time(l, "lastAt") : null;
+                DateTime next = lastOk.HasValue ? lastOk.Value + Every : DateTime.Now;
+                if (lastAt.HasValue && status["ok"] is bool b && !b) next = lastAt.Value + RetryAfter;
+                if (runEndedUtc.HasValue) next = new[] { next, (runEndedUtc.Value + AfterRunEnd).ToLocalTime() }.Min();
+                status["nextAt"] = Clock.Iso(next < DateTime.Now ? DateTime.Now : next);
+            }
+            return status;
+        }
+
+        string SafeTarget(string folder)
+        {
+            try { return BackupJob.TargetOf(folder, Session.Machine(), appName); }
+            catch (Exception) { return null; }
+        }
+
+        /// <summary>GET /api/backup/list.</summary>
+        public Dictionary<string, object> List(Func<string, bool> here)
+        {
+            var s = Settings();
+            if (s.Folder.Length == 0) throw new ApiError(409, "no backup folder is chosen", "\u8fd8\u6ca1\u6709\u9009\u5907\u4efd\u6587\u4ef6\u5939");
+            string target = SafeTarget(s.Folder) ?? throw new ApiError(400, "not a path: " + s.Folder);
+            if (!Directory.Exists(target))
+                throw new ApiError(404, "there is no backup in " + s.Folder + " (yet), or the folder cannot be reached",
+                                   s.Folder + " \u91cc\u8fd8\u6ca1\u6709\u5907\u4efd\uff0c\u6216\u8005\u8fde\u4e0d\u4e0a\u8fd9\u4e2a\u6587\u4ef6\u5939");
+            return new Dictionary<string, object> { ["target"] = target, ["items"] = BackupJob.List(target, here) };
+        }
+
+        /// <summary>POST /api/backup/restore?file=.</summary>
+        public Dictionary<string, object> Restore(string file, Func<string, bool> here)
+        {
+            var s = Settings();
+            if (s.Folder.Length == 0) throw new ApiError(409, "no backup folder is chosen", "\u8fd8\u6ca1\u6709\u9009\u5907\u4efd\u6587\u4ef6\u5939");
+            string target = SafeTarget(s.Folder) ?? throw new ApiError(400, "not a path: " + s.Folder);
+            try { return new Dictionary<string, object> { ["file"] = BackupJob.Restore(target, file, layout.Experiments, here) }; }
+            catch (Exception error) when (error is IOException || error is UnauthorizedAccessException)
+            {
+                throw new ApiError(500, "the experiment could not be restored (" + error.Message + ")", "\u5b9e\u9a8c\u6ca1\u80fd\u6062\u590d\uff08" + error.Message + "\uff09");
+            }
+        }
+
+        /// <summary>The check of the PC (GET /api/health "checks").</summary>
+        public IEnumerable<Dictionary<string, object>> Checks()
+        {
+            var status = Status();
+            if (!(status["enabled"] is bool on) || !on)
+            {
+                yield return Health.Check("backup", false, "The automatic backup is off: the experiments are only on this PC's disk.",
+                                          "\u81ea\u52a8\u5907\u4efd\u6ca1\u6709\u6253\u5f00\uff1a\u5b9e\u9a8c\u53ea\u5728\u8fd9\u53f0\u7535\u8111\u7684\u786c\u76d8\u4e0a\u3002");
+                yield break;
+            }
+            string lastOk = status["lastOkAt"] as string;
+            bool good = status["ok"] is bool ok && ok;
+            if (good)
+                yield return Health.Check("backup", true, "The last backup " + Shown(lastOk) + " is good.",
+                                          "\u4e0a\u6b21\u5907\u4efd " + Shown(lastOk) + " \u6b63\u5e38\u3002");
+            else if (status["lastAt"] == null)
+                yield return Health.Check("backup", true, "The automatic backup is on; the first backup comes within a few minutes.",
+                                          "\u81ea\u52a8\u5907\u4efd\u5df2\u6253\u5f00\uff0c\u51e0\u5206\u949f\u5185\u505a\u7b2c\u4e00\u6b21\u5907\u4efd\u3002");
+            else
+                yield return Health.Check("backup", false, "The last backup failed: " + status["message"],
+                                          "\u4e0a\u6b21\u5907\u4efd\u5931\u8d25\uff1a" + status["messageZh"]);
+            if (status["sameDisk"] is bool same && same)
+                yield return Health.Check("backup-disk", false, "The backup folder is on the same disk as the data: a disk that fails takes both.",
+                                          "\u5907\u4efd\u6587\u4ef6\u5939\u548c\u6570\u636e\u5728\u540c\u4e00\u5757\u76d8\u4e0a\uff1a\u76d8\u574f\u4e86\u4e24\u4efd\u4e00\u8d77\u6ca1\u3002");
+        }
+    }
+}
