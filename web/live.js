@@ -783,7 +783,15 @@ const ZH = {
     'The port of the proxy, e.g. 8080.': '代理的端口，例如 8080。',
     'Clear the recent files of this window': '清除这个窗口的最近文件',
     'The list of files opened in this window, also in the taskbar\'s jump list. The files themselves stay.': '这个窗口打开过的文件列表，包括任务栏跳转列表里的。文件本身不受影响。',
-    'Clear the recent files': '清除最近文件'
+    'Clear the recent files': '清除最近文件',
+    // the window's title bar drawn by the shell
+    'The background program does not answer': '后台程序没有响应',
+    'Search commands, settings and experiments (Ctrl+K)': '搜索命令、设置和实验（Ctrl+K）',
+    'Search commands, settings and experiments': '搜索命令、设置和实验',
+    'Title bar': '标题栏',
+    'The program\'s own has the search for commands, settings and experiments and how the instruments stand. It changes when the window opens next.': '程序自己的标题栏带搜索（命令、设置、实验）和仪器状态。下次打开窗口时生效。',
+    'Windows\' own': 'Windows 自带的',
+    'The program\'s own': '程序自己的'
   },
   // messages of the backends with variable parts: {0} any text, {#0} a number, {~0} a message that is translated too
   patterns: [
@@ -2464,7 +2472,7 @@ const NOTIFY_DEFAULTS = { started: [true, false, false], completed: [true, true,
 /** The group of an event of /api/state ("stopped", "interrupted", "stuck", "save-failed" and anything new: an error). */
 const eventGroup = kind => ({ started: 'started', completed: 'completed', disconnected: 'disconnected', 'disk-low': 'diskLow', update: 'updateAvailable' })[kind] || 'error';
 const CHOICES = {
-  'general.startView': ['overview', 'last'], 'general.closeAction': ['ask', 'tray', 'exit'], 'general.language': ['', 'zh', 'en'],
+  'general.startView': ['overview', 'last'], 'general.closeAction': ['ask', 'tray', 'exit'], 'general.language': ['', 'zh', 'en'], 'general.titleBar': ['system', 'custom'],
   'update.frequency': ['start', 'daily', 'weekly'], 'update.channel': ['stable', 'beta'], 'network.proxy': ['system', 'none', 'manual'],
   'log.level': ['normal', 'verbose'], 'backup.every': ['day', 'week']
 };
@@ -2480,7 +2488,7 @@ function settingsDefaults() {
   return {
     instruments: {}, keepAwake: true, nextExperiment: {}, operatorDefault: '',
     notify: { sound: true, kinds: EVENT_KINDS.slice(), volume: 80, events, quiet: { enabled: false, from: '22:00', to: '07:00', errorsAnyway: true } },
-    general: { startView: 'overview', closeAction: 'ask', openWindowAtSignIn: false, language: '' },
+    general: { startView: 'overview', closeAction: 'ask', openWindowAtSignIn: false, language: '', titleBar: 'system' },
     update: { autoCheck: false, frequency: 'daily', channel: 'stable', skipped: [], lastCheck: '' },
     network: { proxy: 'system', proxyHost: '', proxyPort: 0, offline: false },
     log: { level: 'normal', verboseUntil: '' },
@@ -2523,7 +2531,7 @@ function settingsOf(raw) {
       volume: int(n.volume, 0, 100, d.notify.volume, true), events,
       quiet: { enabled: bool(q.enabled, false), from: isTime(q.from) ? q.from : d.notify.quiet.from, to: isTime(q.to) ? q.to : d.notify.quiet.to, errorsAnyway: bool(q.errorsAnyway, true) } },
     general: { startView: pick('general.startView', g.startView), closeAction: pick('general.closeAction', g.closeAction),
-      openWindowAtSignIn: bool(g.openWindowAtSignIn, false), language: pick('general.language', g.language) },
+      openWindowAtSignIn: bool(g.openWindowAtSignIn, false), language: pick('general.language', g.language), titleBar: pick('general.titleBar', g.titleBar) },
     update: { autoCheck: bool(u.autoCheck, d.update.autoCheck), frequency: pick('update.frequency', u.frequency), channel: pick('update.channel', u.channel),
       skipped: Array.isArray(u.skipped) ? u.skipped.filter(v => typeof v === 'string' && v.trim()).map(v => v.trim()).slice(0, 50) : [],
       lastCheck: typeof u.lastCheck === 'string' ? u.lastCheck : '' },
@@ -2712,6 +2720,8 @@ const PROGRAM_SECTIONS = [
     ITEM('program.closeAction', 'general.closeAction', 'choice', en('When the window is closed (×)'), en('Neither stops the recording: the background service goes on measuring and saving.'),
       { options: [['ask', en('Ask me')], ['tray', en('Close to the tray')], ['exit', en('Exit the window')]], needs: 'general' }),
     ITEM('program.openWindowAtSignIn', 'general.openWindowAtSignIn', 'toggle', en('Open the window when I sign in to Windows'), en('The background service always starts with Windows; this opens the window as well.'), { needs: 'general' }),
+    ITEM('program.titleBar', 'general.titleBar', 'choice', en('Title bar'), en('The program\'s own has the search for commands, settings and experiments and how the instruments stand. It changes when the window opens next.'),
+      { options: [['system', en('Windows\' own')], ['custom', en('The program\'s own')]], needs: 'general.titleBar', restart: true }),
     ITEM('program.keepAwake', 'keepAwake', 'toggle', en('Keep this PC awake while an experiment is measuring'), en('Windows may otherwise go to sleep during a long run; the instrument software then stops reading.'))] },
   { id: 'instruments', title: en('Instruments'), order: 22, icon: 'reader', note: en('The name on screen is shown on the tiles, in the lists and in the notifications; file names keep the model and serial number.'), items: [
     ITEM('program.operatorDefault', 'operatorDefault', 'text', en('Default operator'), en('Recorded with every new experiment; it can be changed for each experiment in the analysis. Empty: the Windows user who is logged on.'),

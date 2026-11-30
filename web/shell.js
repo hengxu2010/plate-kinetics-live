@@ -86,7 +86,8 @@ const ICONS = {
   network: 'M8 14.2a6.2 6.2 0 1 0 0-12.4 6.2 6.2 0 0 0 0 12.4zM1.8 8h12.4M8 1.8c1.7 1.7 2.6 3.8 2.6 6.2S9.7 12.5 8 14.2C6.3 12.5 5.4 10.4 5.4 8S6.3 3.5 8 1.8z',
   service: 'M2.5 3h11v4h-11zM2.5 9h11v4h-11zM4.6 5h.2M4.6 11h.2',
   backup: 'M2.5 3.5h11v3h-11zM3.5 6.5v6.5h9V6.5M6.5 9h3',
-  play: 'M5 3.5v9l7-4.5z'
+  play: 'M5 3.5v9l7-4.5z',
+  search: 'M7 2.5a4.5 4.5 0 1 0 0 9 4.5 4.5 0 0 0 0-9zM10.4 10.4l3.6 3.6'
 };
 function icon(name) {
   const svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
@@ -412,6 +413,7 @@ function mount(pkApp) {
   if (online) document.documentElement.classList.add('saa-view-only');
   buildOverview();
   if (parts) buildShell(parts); else document.body.prepend(bannerBox, overview);
+  if (parts) buildTitleBar();
   eventsBox = h('div', { cls: 'saa-events', 'data-saa': true, 'aria-live': 'polite' });
   document.body.appendChild(eventsBox);
   if (app) setTimeout(start, 0); else start();          // from the hook: after the page's boot()
@@ -748,6 +750,7 @@ function render() {
   renderStrip();
   renderLiveBits();
   settingsFollow();
+  renderTitleBar();
 }
 
 /* ---------- problems: one banner each, errors first; "recovered" and the like can be closed ---------- */
@@ -2433,7 +2436,7 @@ function programSections() {
 /** An item of the table (live.js) as the center takes it: its value read and saved here. */
 function itemSpec(i) {
   const spec = { id: i.id, label: i.label, desc: i.desc || undefined, type: i.type, scope: 'computer', words: X.settingWords([i.label, i.desc || ''], i.id) };
-  for (const k of ['options', 'min', 'max', 'step', 'unit', 'placeholder', 'maxLength', 'button', 'wide']) if (i[k] !== undefined) spec[k] = i[k];
+  for (const k of ['options', 'min', 'max', 'step', 'unit', 'placeholder', 'maxLength', 'button', 'wide', 'restart']) if (i[k] !== undefined) spec[k] = i[k];
   if (i.export === false || !i.path) spec.export = false;
   if (i.path) {
     spec.get = () => wantOf(i.path);
@@ -3255,6 +3258,64 @@ function renderUpdate() {
     h('span', { cls: 'saa-banner-acts' }, b.actions.concat(upd.info && upd.info.state === 'downloading' ? ['cancel'] : []).map(a => dataButton(a === 'cancel' ? say('Cancel the download') : say(X.UPDATE_ACTIONS[a]), () => updateAction(a), a === 'notes' || a === 'later' || a === 'cancel' ? 'sm ghost' : 'sm primary'))));
 }
 
+/* ---------- the window's title bar, drawn here (P 0.1-5; program.md 9) ----------
+   When the window lets the page be its title bar (PKHost.titleBar "custom", the setting general.titleBar), the shell
+   draws it at the very top: the program's name, a search that opens the command palette (commands, settings,
+   experiments), how the instruments stand. Dragging, double-click and the system menu are Windows' own (CSS app-region:
+   drag); the minimize, maximize and close buttons are the window's (its snap layouts too): the bar leaves their room
+   free ({ cmd: 'titleBarInfo', height, buttonsWidth, maximized, active, fullscreen }, in px at zoom 1) and gives them its
+   colours ({ cmd: 'titleBar', background, foreground }). */
+const bar = { el: null, info: null, zoom: 1, state: null, sig: '' };
+function buildTitleBar() {
+  if (online || hostInfo().titleBar !== 'custom' || bar.el) return;
+  bar.zoom = Number(hostInfo().zoom) || 1;
+  bar.el = h('div', { cls: 'saa-titlebar', 'data-saa': true },
+    h('span', { cls: 'saa-tb-app', translate: 'no' }, h('span', { cls: 'saa-tb-mark', 'aria-hidden': 'true' }, icon('analysis')), h('b', null, X.ME.name)),
+    h('button', { cls: 'saa-tb-search', type: 'button', title: en('Search commands, settings and experiments (Ctrl+K)'), onclick: () => openPalette() },
+      icon('search'), h('span', null, en('Search commands, settings and experiments')), h('kbd', { translate: 'no' }, 'Ctrl+K')),
+    bar.state = h('button', { cls: 'saa-tb-state', type: 'button', translate: 'no', onclick: () => go('overview') }));
+  document.body.prepend(bar.el);
+  document.documentElement.classList.add('saa-has-titlebar');
+  titleBarInfo({ height: 32, buttonsWidth: 138, active: true });
+  titleBarColours();
+}
+/** The window's room for its buttons, and how it stands (maximized, active, full screen). */
+function titleBarInfo(m) {
+  if (!bar.el || !m || typeof m !== 'object') return;
+  bar.info = m;
+  const z = bar.zoom || 1, root = document.documentElement.style;
+  root.setProperty('--saa-tb-h', Math.round((Number(m.height) || 32) / z) + 'px');
+  root.setProperty('--saa-tb-room', Math.round((Number(m.buttonsWidth) || 138) / z) + 'px');
+  show(bar.el, m.mode !== 'system' && !m.fullscreen);
+  document.documentElement.classList.toggle('saa-has-titlebar', m.mode !== 'system' && !m.fullscreen);
+  bar.el.classList.toggle('inactive', m.active === false);
+}
+/** The opening of the command palette (the page's; its Ctrl+K where it has no hook). */
+function openPalette() {
+  if (app && app.S && typeof app.S.openPalette === 'function') { app.S.openPalette(); return; }
+  document.dispatchEvent(new KeyboardEvent('keydown', { key: 'k', code: 'KeyK', ctrlKey: true, bubbles: true, cancelable: true }));
+}
+/** The buttons of the window take the bar's colours (again when the theme changes). */
+function titleBarColours() {
+  if (!bar.el) return;
+  const hex = c => { const m = /rgba?\((\d+),\s*(\d+),\s*(\d+)/.exec(c || ''); return m ? '#' + [m[1], m[2], m[3]].map(n => (+n).toString(16).padStart(2, '0')).join('') : ''; };
+  const st = getComputedStyle(bar.el), background = hex(st.backgroundColor), foreground = hex(st.color);
+  if (background && foreground) tellHost({ cmd: 'titleBar', background, foreground });
+}
+/** How the instruments stand, at the right of the bar: measuring, or a problem, or the program not answering. */
+function renderTitleBar() {
+  if (!bar.el || !bar.state) return;
+  const list = readers(), measuring = list.filter(i => i.state === 'measuring').length;
+  const sev = offline ? 'error' : state && Array.isArray(state.problems) && state.problems.some(p => p.severity === 'error') ? 'error' : measuring ? 'ok' : '';
+  const text = offline ? say('The background program does not answer') : measuring ? say('{0} measuring', measuring) : say('No run in progress');
+  const sig = sev + text;
+  if (sig === bar.sig) return;
+  bar.sig = sig;
+  setAttr(bar.state, 'data-sev', sev);
+  bar.state.replaceChildren(h('i', { 'aria-hidden': 'true' }), h('span', null, text));
+  setAttr(bar.state, 'title', say('Show the overview of the instruments'));
+}
+
 /* ---------- after an update: the first start says what is new (P 10-4), once; About lists every version ---------- */
 let newNote = null;
 function whatsNew() {
@@ -3330,6 +3391,8 @@ function windowMessage(e) {
   if (msg.cmd === 'folderPicked') { const take = picks[msg.purpose]; if (take && typeof msg.path === 'string' && msg.path) take(msg.path); return; }
   if (msg.cmd === 'serviceRestarted') { serviceRestarted(msg); return; }
   if (msg.cmd === 'lastRunEnded') { lastRunEnded(msg); return; }
+  if (msg.cmd === 'titleBarInfo') { titleBarInfo(msg); return; }
+  if (msg.cmd === 'zoomChanged') { bar.zoom = Number(msg.zoom) || 1; titleBarInfo(bar.info); return; }
   if (msg.cmd === 'reportPacked') { reportPacked(msg); return; }
   // the tray's "Settings", "About", "Check for updates": a part of the shell to show
   if (msg.cmd === 'showView') { if (running) showView(msg.view); else waitingView = msg.view; return; }
@@ -3379,7 +3442,7 @@ function start() {
   for (const type of ['keydown', 'input']) document.addEventListener(type, () => { ui.lastInput = Date.now(); }, true);
   window.addEventListener('keydown', guardKeys, true);
   // the tiles' colours are read from the page's theme when they are drawn
-  const redraw = () => { for (const t of tiles.values()) { t.sig = t.plateSig = ''; t.groupSig = null; } render(); };
+  const redraw = () => { for (const t of tiles.values()) { t.sig = t.plateSig = ''; t.groupSig = null; } render(); setTimeout(titleBarColours, 0); };
   new MutationObserver(redraw).observe(document.documentElement, { attributes: true, attributeFilter: ['data-theme'] });
   if (window.matchMedia) matchMedia('(prefers-color-scheme: dark)').addEventListener('change', redraw);
   // the page sets the lang attribute of <html> whenever it switches its language (and at its start)
@@ -3432,6 +3495,8 @@ function start() {
   poll();
   running = true;
   whatsNew();
+  // the experiments, read once soon after the start: the command palette finds them the first time it is opened
+  if (!online) setTimeout(() => { if (!files.list && !files.loading) loadFiles(); }, 4000);
   for (const msg of waiting.splice(0)) openPk(msg);
   if (waitingView) { showView(waitingView); waitingView = ''; }
   window.addEventListener('beforeunload', savePrefs);

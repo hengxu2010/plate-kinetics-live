@@ -21,6 +21,43 @@
 
 #btnShare, #btnOffline { display: none !important; }      /* both need the author's web host */
 
+/* ===================== the window's title bar, drawn by the shell (the window's own buttons at its right) ===================== */
+:root { --saa-tb-h: 0px; --saa-tb-room: 0px; }
+.saa-titlebar {
+  position: fixed; top: 0; left: 0; right: 0; z-index: 60; height: var(--saa-tb-h); display: flex; align-items: center; gap: var(--sp-3);
+  padding: 0 var(--saa-tb-room) 0 var(--sp-3); background: var(--surface); color: var(--text); border-bottom: 1px solid var(--border);
+  app-region: drag; -webkit-app-region: drag; user-select: none;
+}
+.saa-titlebar.inactive { color: var(--text-3); }
+.saa-titlebar[hidden] { display: none; }
+.saa-tb-app { flex: 1 1 0; min-width: 0; display: flex; align-items: center; gap: var(--sp-2); font-size: var(--fs-2); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.saa-tb-app b { font-weight: var(--fw-strong); }
+.saa-tb-mark { display: grid; place-items: center; color: var(--accent); }
+.saa-tb-mark svg { width: var(--icon-s); height: var(--icon-s); }
+.saa-tb-search {
+  flex: 0 1 420px; min-width: 120px; height: calc(var(--saa-tb-h) - 8px); display: flex; align-items: center; gap: var(--sp-2); padding: 0 var(--sp-2);
+  border: 1px solid var(--border); border-radius: var(--r-ctl); background: var(--surface-2); color: var(--text-3); font: inherit; font-size: var(--fs-2); cursor: text;
+  app-region: no-drag; -webkit-app-region: no-drag;
+}
+.saa-tb-search > span { flex: 1; min-width: 0; text-align: left; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.saa-tb-search svg { flex: none; width: 14px; height: 14px; }
+.saa-tb-search kbd { flex: none; font: var(--fs-1) var(--font-mono); color: var(--text-3); }
+.saa-tb-search:hover { border-color: var(--border-strong); color: var(--text-2); }
+.saa-tb-search:focus-visible, .saa-tb-state:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
+.saa-tb-state {
+  flex: 1 1 0; min-width: 0; display: flex; justify-content: flex-end; align-items: center; gap: var(--sp-2); padding: 0 var(--sp-2); border: 0; background: transparent;
+  color: var(--text-2); font: inherit; font-size: var(--fs-2); white-space: nowrap; cursor: pointer; app-region: no-drag; -webkit-app-region: no-drag;
+}
+.saa-tb-state > span { overflow: hidden; text-overflow: ellipsis; }
+.saa-tb-state > i { flex: none; width: 8px; height: 8px; border-radius: 50%; background: var(--rule); }
+.saa-tb-state[data-sev="ok"] > i { background: var(--saa-ok); }
+.saa-tb-state[data-sev="error"] > i { background: var(--err); }
+/* the page and the shell under the bar */
+.saa-has-titlebar body { padding-top: var(--saa-tb-h); }
+.saa-has-titlebar .saa-side { top: var(--saa-tb-h); height: calc(100vh - var(--saa-tb-h)); }
+.saa-has-titlebar .saa-shell { min-height: calc(100vh - var(--saa-tb-h)); }
+.saa-has-titlebar .saa-shell .topbar { top: var(--saa-tb-h); }
+
 /* ===================== the frame ===================== */
 .saa-shell { display: grid; grid-template-columns: var(--saa-side) minmax(0, 1fr); min-height: 100vh; }
 .saa-main { min-width: 0; display: flex; flex-direction: column; }
