@@ -497,9 +497,9 @@ Experiments\2026-11\2026-11-20 14-05-32 Plate 7 - FLUOstar Omega 415-0123.xlsx</
 <p>数据文件夹默认在程序旁边。要搬到另一块更大的盘时，在“设置 → 数据”里点“搬到别处…”：</p>
 <ol>
 <li>选新位置。程序先检查：那里能不能写、空间够不够、是不是空文件夹；有问题就说清楚，什么都不动。</li>
-<li>没有仪器在测量时才开始搬（有实验在测时会说明，等测完再搬）。</li>
-<li>程序复制每一个文件，再逐个核对；核对全部通过后才换到新位置，记录接着在新位置进行。</li>
-<li><b>旧文件夹一点不动</b>，留作备份。确认新位置一切正常后，点“新位置没问题”，再自己删掉旧文件夹。</li>
+<li>没有仪器在测量时才开始搬（有实验在测时会说明，等测完再搬）。搬的过程中有实验开始了，就停下来，删掉新位置里复制的文件，照旧在原来的位置记录。</li>
+<li>程序复制每一个文件，读回来核对 SHA-256；全部对上才换到新位置。后台服务在新位置重新启动，停下的这一会儿漏掉的读数会补上。</li>
+<li><b>旧文件夹一点不动</b>，留作备份。确认新位置一切正常后，可以在这里点“删除旧文件夹”，也可以自己删。</li>
 <li>中途取消或出错：换回原来的位置，新位置里复制了一半的文件删掉，不留半成品。</li>
 </ol>
 <p>IT 人员也可以连程序一起搬：见 IT 指南第 10 节。</p>
@@ -585,7 +585,7 @@ Experiments\2026-11\2026-11-20 14-05-32 Plate 7 - FLUOstar Omega 415-0123.xlsx</
 <h3 id="zh-settings-data">数据（Live）</h3>
 <p>数据文件夹的位置和剩余空间、“搬到别处…”（第 4 节）；磁盘空间提醒的两个界限（默认 5 GB 警告、1 GB 错误）；旧实验自动归档（默认关闭：打开后，结束超过一定天数的月份文件夹打包成 zip，核对后再删原件）。</p>
 <h3 id="zh-settings-backup">备份（Live）</h3>
-<p>自动备份（第 4 节“自动备份”）：备份文件夹、旧版本保留天数、立即备份、把实验、布局和设置打包成一个 zip、从备份恢复（先看清单，再选恢复哪些；电脑上已有的恢复成副本，不覆盖）。</p>
+<p>自动备份（第 4 节“自动备份”）：备份文件夹、旧版本保留天数、立即备份、从备份恢复（先列出备份里的实验和布局，勾选要恢复的；电脑上已有的实验从不被替换，同名的布局可以选跳过、旁边留一份或替换）。</p>
 <h3 id="zh-settings-notifications">通知（Live）</h3>
 <p>每一类事件分别选窗口里提示 / Windows 通知 / 提示音（第 7 节），提示音的音量，勿扰时段和“出错也通知”。</p>
 <h3 id="zh-settings-files">文件和保存</h3>
@@ -1385,9 +1385,9 @@ Experiments\2026-11\2026-11-20 14-05-32 Plate 7 - FLUOstar Omega 415-0123.xlsx</
 <p>The data folder is beside the program by default. To move it to a larger disk, click Move… under Settings &gt; Data:</p>
 <ol>
 <li>Choose the new place. The program checks first whether it can write there, whether there is room and whether the folder is empty; if not, it says why and changes nothing.</li>
-<li>It starts only while no instrument is measuring (with a run measuring it says so: move after the run).</li>
-<li>It copies every file and checks each copy; only when all are right does it switch to the new place, and recording goes on there.</li>
-<li><b>The old folder is left as it was</b>, as a backup. When everything is right in the new place, click The new place is fine, then delete the old folder yourself.</li>
+<li>It starts only while no instrument is measuring (with a run measuring it says so: move after the run). Should a run begin during the move, the move stops, the copies in the new place are removed and recording goes on in the old place.</li>
+<li>It copies every file and reads each copy back to check its SHA-256; only when all match does it switch to the new place. The service starts again there, and the readings missed meanwhile are caught up.</li>
+<li><b>The old folder is left as it was</b>, as a backup. When everything is right in the new place, delete the old folder here (Delete the old folder) or yourself.</li>
 <li>Cancelled or failed half way: the old place is used again and the half-copied files in the new place are removed.</li>
 </ol>
 <p>IT staff can also move the program with its data: IT guide, section 10.</p>
@@ -1473,7 +1473,7 @@ Experiments\2026-11\2026-11-20 14-05-32 Plate 7 - FLUOstar Omega 415-0123.xlsx</
 <h3 id="en-settings-data">Data (Live)</h3>
 <p>Where the data folder is and its free space, Move… (section 4); the two disk-space limits (by default 5 GB for a warning, 1 GB for an error); archiving old experiments (off by default: when on, month folders whose runs ended more than a number of days ago are packed into a zip, checked, then the originals removed).</p>
 <h3 id="en-settings-backup">Backup (Live)</h3>
-<p>The automatic backup (section 4, Automatic backup): backup folder, days to keep earlier copies, Back up now, the experiments, layouts and settings packed into one zip, Restore from the backup (see the list first, then choose what to restore; what is on the PC already comes back as a copy, nothing is overwritten).</p>
+<p>The automatic backup (section 4, Automatic backup): backup folder, days to keep earlier copies, Back up now, Restore from the backup (it lists the experiments and layouts in the backup, you tick what to restore; an experiment that is on the PC already is never replaced, a layout of the same name can be skipped, kept beside it or replaced).</p>
 <h3 id="en-settings-notifications">Notifications (Live)</h3>
 <p>For each kind of event: in the window / Windows notification / sound (section 7); the volume of the sound; quiet hours and Errors anyway.</p>
 <h3 id="en-settings-files">Files and saving</h3>
