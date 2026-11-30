@@ -197,8 +197,8 @@ footer { max-width: 1200px; margin: 0 auto; padding: 0 20px 36px; color: var(--m
       <circle cx="7" cy="17" r="2.6" fill="currentColor" fill-opacity=".22"/><circle cx="13" cy="17" r="2.6" fill="var(--accent)" fill-opacity=".55"/><circle cx="19" cy="17" r="2.6" fill="currentColor" fill-opacity=".22"/>
     </svg>
     <div>
-      <div class="brand-name"><span>Plate Kinetics Live</span><span class="lang-zh">说明书</span><span class="lang-en">Manual</span><span class="badge">2.2</span></div>
-      <div class="brand-sub">BMG OMEGA · ROCGENE ARCHIMED</div>
+      <div class="brand-name"><span>Plate Kinetics Live</span><span class="lang-zh">说明书</span><span class="lang-en">Manual</span><span class="badge">3.22</span></div>
+      <div class="brand-sub">BMG OMEGA · ROCGENE ARCHIMED · BIO-RAD CFX</div>
     </div>
   </div>
   <div class="tools no-print">
@@ -258,9 +258,9 @@ footer { max-width: 1200px; margin: 0 auto; padding: 0 20px 36px; color: var(--m
 <p class="kicker">快速上手</p>
 <h1>Plate Kinetics Live 快速上手</h1>
 <p class="lead">Plate Kinetics Live 装在连着仪器的电脑上。它读取仪器软件自己写下的文件，自动记录每一次测量，边测边显示曲线，并把每个实验存成一个 <b>.pkd 实验文件</b>和一个 <b>Excel 表格</b>。它从不控制仪器，也不改动仪器软件的任何文件。</p>
-<p>有两个程序，用法相同：<b>Plate Kinetics Live</b> 用于装有 Omega 软件的 BMG LABTECH 读板仪；<b>Plate Kinetics Live (Archimed)</b> 用于 RocGene Archimed 实时荧光定量 PCR 仪。</p>
+<p>有三个程序，用法相同：<b>Plate Kinetics Live</b> 用于装有 Omega 软件的 BMG LABTECH 读板仪；<b>Plate Kinetics Live (Archimed)</b> 用于 RocGene Archimed 实时荧光定量 PCR 仪；<b>Plate Kinetics Live (CFX)</b> 用于 Bio-Rad CFX 实时荧光定量 PCR 仪（CFX Manager）。</p>
 <ol class="steps">
-<li><b>安装。</b>以管理员身份运行 <code>PlateKineticsLive-Setup.exe</code>（读板仪）或 <code>PlateKineticsLive-Archimed-Setup.exe</code>（PCR），按默认设置安装。装好后，后台服务立刻开始记录；以后开机自动启动，不需要有人登录，也不需要开着窗口。</li>
+<li><b>安装。</b>以管理员身份运行 <code>PlateKineticsLive-Setup.exe</code>（读板仪）、<code>PlateKineticsLive-Archimed-Setup.exe</code>（Archimed PCR）或 <code>PlateKineticsLive-CFX-Setup.exe</code>（Bio-Rad CFX），按默认设置安装。装好后，后台服务立刻开始记录；以后开机自动启动，不需要有人登录，也不需要开着窗口。</li>
 <li><b>照常测量。</b>在 Omega 或 Archimed Analyzer 里开始实验。实验名取自 Omega 里填的 ID1（没填就用方案名），或 Archimed 的实验文件名。也可以事先在“设置 → 下一个实验”里给仪器定好名字和孔板布局。</li>
 <li><b>看实时曲线。</b>从开始菜单打开 Plate Kinetics Live。每台仪器一张卡片，显示第几轮和预计结束时间。测满 2 轮后，点“在分析里打开”看曲线；曲线随新数据自动更新。</li>
 <li><b>标注样本。</b>在分析页面里填样本名、分组和备注，调整阈值等分析设置。改动约 3 秒后自动存进这个实验，旁边显示“已保存 14:32”。按 <kbd>Ctrl</kbd>+<kbd>S</kbd> 立即保存，并更新 Excel 文件。</li>
@@ -293,13 +293,14 @@ footer { max-width: 1200px; margin: 0 auto; padding: 0 20px 36px; color: var(--m
 <li><b>不联网。</b>程序不向任何地方发送数据。</li>
 </ul>
 
-<h3>两个程序</h3>
+<h3>三个程序</h3>
 <div class="tw"><table>
 <tr><th>程序</th><th>仪器</th><th>读取什么</th></tr>
 <tr><td>Plate Kinetics Live</td><td class="wrap-ok">BMG LABTECH 读板仪，用 Omega 控制软件。已验证：Omega 6.20 和 6.40 的板模式动力学，96 孔和 384 孔板。</td><td class="wrap-ok">Omega 测量中的读数文件；Omega 各个用户的数据库</td></tr>
 <tr><td>Plate Kinetics Live (Archimed)</td><td class="wrap-ok">RocGene Archimed 实时荧光定量 PCR 仪。已验证：Archimed X4 和 Archimed Analyzer 1.5.5。</td><td class="wrap-ok">Archimed Analyzer 的日志；桌面上的实验文件</td></tr>
+<tr><td>Plate Kinetics Live (CFX)</td><td class="wrap-ok">Bio-Rad CFX96 实时荧光定量 PCR 仪，用 CFX Manager 控制。已验证：CFX Manager 3.1。</td><td class="wrap-ok">CFX Manager 正在运行的实验文件夹（<code>C:\ProgramData\Bio-Rad\CFX\Instrument\CFX\&lt;序列号&gt;\rip</code>）里每次读板的文件；只读</td></tr>
 </table></div>
-<p>两个程序可以装在同一台电脑上，各用各的端口和数据文件夹，互不影响。</p>
+<p>三个程序可以装在同一台电脑上，各用各的端口（47815、47825、47826）和数据文件夹，互不影响。CFX 程序按读板的编号检查有没有漏掉的读数：读不到的会写进实验文件、Excel 和卡片（“缺第几轮读数”）。</p>
 <p>安装时可以选<b>完整安装</b>（记录仪器并分析，本手册讲的就是它）或<b>仅安装分析软件</b>：没有后台服务、托盘和数据文件夹，只用来打开 .pkd 实验文件和 .pkproj 项目文件做分析，适合不接仪器的办公电脑。另有单独的 <b>Plate Kinetics Analysis</b>：只有分析页面的桌面程序，和网站 tools.fow.mobi/kinetics 是同一个页面，数据都留在本机。</p>
 
 <h3>安装版和便携版</h3>
@@ -544,9 +545,11 @@ Experiments\2026-11\2026-11-20 14-05-32 Plate 7 - FLUOstar Omega 415-0123.xlsx</
 <tr><td>数据文件夹</td><td class="wrap-ok">位置和剩余空间。</td></tr>
 <tr><td>电脑检查</td><td class="wrap-ok">插电时电脑会不会自动睡眠、有没有等着重启的 Windows 更新、磁盘空间够不够。</td></tr>
 <tr><td>版本</td><td class="wrap-ok">程序和分析页面的版本。</td></tr>
-<tr><td>支持文件</td><td class="wrap-ok">生成一个 zip（日志、版本、设置、程序当前状态和电脑检查结果），发给帮你解决问题的人。只有勾选时才包含实验文件。里面有实验名、仪器名和 Windows 用户名，发之前请确认可以发。</td></tr>
+<tr><td>自动备份</td><td class="wrap-ok">把实验文件复制到另一块硬盘、U 盘或网络文件夹（默认关闭），见第 4 节“自动备份”。</td></tr>
+<tr><td>支持文件</td><td class="wrap-ok">生成一个 zip（日志、版本、设置、程序当前状态和电脑检查结果），发给帮你解决问题的人。只有勾选时才包含实验文件；不勾选时，实验名、操作人、用户名和仪器序列号都换成了记号。</td></tr>
 </table></div>
-<p>“关于”里有版本号、许可、科研用途声明和第三方组件说明；“帮助”打开这份说明书。</p>
+<p>设置页顶上可以<b>搜索</b>（中文、英文都行）。和默认值不同的设置旁边有一个圆点和“恢复默认”按钮；“全部恢复默认…”先列出会变的项再问。<b>导出设置…</b>把设置存成一个 .pkset 文件（不含路径和“下一个实验”），在另一台电脑上<b>导入设置…</b>时列出会改的项，勾选的才采用。改完都要点“保存设置”才生效。</p>
+<p>“关于”里有版本号、更新记录（每个版本改了什么、日期）、许可、科研用途声明和第三方组件说明；“帮助”（或分析页面里的 <kbd>F1</kbd>）打开这份说明书，<kbd>Ctrl</kbd>+<kbd>,</kbd> 打开设置。</p>
 
 <h2 id="zh-problems">9. 问题和处理办法</h2>
 <p>有问题时，窗口顶部出现横幅：<span class="sev err">错误</span> 需要马上处理，<span class="sev wrn">警告</span> 需要留意，<span class="sev inf">提示</span> 看过可以关掉。</p>
@@ -568,14 +571,23 @@ Experiments\2026-11\2026-11-20 14-05-32 Plate 7 - FLUOstar Omega 415-0123.xlsx</
 <div class="tw"><table>
 <tr><th>情况</th><th>怎么办</th></tr>
 <tr><td class="wrap-ok">“后台程序没有响应”</td><td class="wrap-ok">安装版：后台服务停了。重启电脑，或请 IT 启动服务“Plate Kinetics Live”。便携版：程序没在运行，重新打开它。</td></tr>
-<tr><td class="wrap-ok">端口被占用</td><td class="wrap-ok">别的程序占用了 47815（Archimed 程序是 47825）端口，窗口和日志里写着是哪个程序。关掉它，或请 IT 处理。</td></tr>
+<tr><td class="wrap-ok">端口被占用</td><td class="wrap-ok">别的程序占用了 47815（Archimed 程序是 47825，CFX 程序是 47826）端口，窗口和日志里写着是哪个程序。关掉它，或请 IT 处理。</td></tr>
+<tr><td class="wrap-ok"><span class="sev wrn">警告</span> 自动备份失败</td><td class="wrap-ok">备份文件夹现在连不上（U 盘没插、网络断了）或盘满了。插上 U 盘、接好网络或腾出空间，一小时后会自动再试；也可以在“设置 → 自动备份”里点“立即备份”。横幅里写着上一次成功的备份是什么时候。</td></tr>
+<tr><td class="wrap-ok">缺第几轮读数（CFX）</td><td class="wrap-ok">CFX Manager 的这几次读板文件读不出来或不见了，程序等了一分钟后把它们记成“缺少”。其他读数是完整的；需要时在 CFX Manager 里核对这几轮。</td></tr>
 <tr><td class="wrap-ok">没有曲线</td><td class="wrap-ok">实验还不满 2 轮；或者不是 96 孔或 384 孔板。</td></tr>
 <tr><td class="wrap-ok">“由更新的 Plate Kinetics Live 制作”</td><td class="wrap-ok">这个 .pkd 是新版本做的，请更新程序。</td></tr>
 <tr><td class="wrap-ok">Excel 里没有最新的标注</td><td class="wrap-ok">按 <kbd>Ctrl</kbd>+<kbd>S</kbd>。如果 Excel 文件开着或被改过，新的内容在旁边“(analysis …)”那个文件里。</td></tr>
 <tr><td class="wrap-ok">找不到实验文件</td><td class="wrap-ok">在“实验”里搜索；被删掉的实验可以恢复，也可以从回收站还原。</td></tr>
 <tr><td class="wrap-ok">窗口一片空白或卡住</td><td class="wrap-ok">页面出错时窗口会自动重新载入。还不行就关掉窗口再打开（安装版不影响记录）。</td></tr>
 </table></div>
-<p>需要别人帮忙时，在“设置”里生成支持文件，发给 IT 或程序的提供者。</p>
+<h3 id="zh-support">获取帮助</h3>
+<ol>
+<li>先看窗口顶部的横幅和上面的表：大多数问题都写着该怎么办。</li>
+<li>打开“设置 → 电脑检查”，点“重新检查”：电源、Windows 更新、磁盘空间、自动备份的情况都在这里。</li>
+<li>还解决不了：在“设置 → 技术支持”里点“保存支持文件…”。不勾选“包括实验文件”时，它只有日志、版本、设置和检查结果，实验名、操作人、用户名和序列号都换成了记号，可以放心发出去。</li>
+<li>把支持文件发给帮你的人（实验室的 IT，或给你程序的人），并写清楚：哪台电脑、哪台仪器、什么时候、做了什么、看到了什么（截图更好）。“关于”里可以看到版本号。</li>
+</ol>
+<p>有仪器在测量时，<b>不要重启电脑</b>，也不要关仪器软件：记录程序出问题时，测量本身照常进行，漏掉的读数以后会从仪器软件的文件里补回来。</p>
 
 <h2 id="zh-update">10. 更新</h2>
 <ul>
@@ -617,7 +629,7 @@ Experiments\2026-11\2026-11-20 14-05-32 Plate 7 - FLUOstar Omega 415-0123.xlsx</
 <dt>几个人共用一台仪器电脑可以吗？</dt>
 <dd>可以。后台服务不管谁登录都在记录；每个 Windows 用户有自己的窗口设置和托盘；每个实验的标注大家共用，以最后一次保存为准。</dd>
 <dt>能在同一台电脑上装两个程序吗？</dt>
-<dd>可以。读板仪程序用端口 47815，Archimed 程序用 47825，数据文件夹也各自分开。</dd>
+<dd>可以。读板仪程序用端口 47815，Archimed 程序用 47825，CFX 程序用 47826，数据文件夹也各自分开。</dd>
 <dt>同一个程序的便携版和安装版能同时运行吗？</dt>
 <dd>不能，它们用同一个端口。安装程序发现便携版在运行时会停下来，请先关掉便携版。</dd>
 <dt>时间是哪个时区的？</dt>
@@ -647,9 +659,9 @@ Experiments\2026-11\2026-11-20 14-05-32 Plate 7 - FLUOstar Omega 415-0123.xlsx</
 <p>安装程序在改动任何东西之前先检查以上几项；缺什么就说清楚并给出微软的下载页（退出码 7）。离线安装包会先从自带的 redist 文件夹把缺的装上（第 8 节）。</p>
 
 <h2 id="zh-it-install">2. 安装和静默安装</h2>
-<p>安装程序 <code>PlateKineticsLive-Setup.exe</code>（BMG）和 <code>PlateKineticsLive-Archimed-Setup.exe</code>（Archimed）各约 1 MB，以管理员身份运行。窗口里的文字是中文，下面附英文。</p>
+<p>安装程序 <code>PlateKineticsLive-Setup.exe</code>（BMG）、<code>PlateKineticsLive-Archimed-Setup.exe</code>（Archimed）和 <code>PlateKineticsLive-CFX-Setup.exe</code>（Bio-Rad CFX）各约 1 MB，以管理员身份运行。窗口里的文字是中文，下面附英文。</p>
 <ul>
-<li>默认装到 <code>C:\Program Files\Plate Kinetics Live (BMG)</code> 或 <code>C:\Program Files\Plate Kinetics Live (Archimed)</code>。已经装过的，装回原来的文件夹；要换文件夹用 <code>--move-to</code>（第 10 节）。</li>
+<li>默认装到 <code>C:\Program Files\Plate Kinetics Live (BMG)</code>、<code>C:\Program Files\Plate Kinetics Live (Archimed)</code> 或 <code>C:\Program Files\Plate Kinetics Live (CFX)</code>。CFX 版要装在接 CFX 的那台电脑上（装着 CFX Manager），先确认 CFX Manager 运行过一次。已经装过的，装回原来的文件夹；要换文件夹用 <code>--move-to</code>（第 10 节）。</li>
 <li>为整台电脑登记：“应用”列表里的条目（发布者 hx_mao）；所有用户的开始菜单快捷方式（程序本身和“<i>程序名</i> Experiments”）和桌面快捷方式；.pkd 文件类型（双击运行 <code>"&lt;exe&gt;" --open "&lt;文件&gt;"</code>）；登录时启动的托盘；Windows 服务。安装完在安装者的会话里马上启动托盘。</li>
 <li>每次安装和更新都设置数据文件夹的权限（第 3 节），不改动里面的文件。</li>
 <li>安装窗口里可以选“完整安装”或“仅安装分析软件”。后者不注册服务、不启动托盘、不建数据文件夹，程序文件夹里的 <code>analysis-only.mode</code> 文件标记这种安装；.pkd 和 .pkproj 双击后在分析窗口里打开。把一个完整安装改成“仅安装分析软件”会删掉后台服务，这台电脑从此不再记录实验（数据文件夹保留）：安装程序会先问清楚，有仪器正在测量时拒绝这样做。</li>
@@ -672,7 +684,8 @@ Experiments\2026-11\2026-11-20 14-05-32 Plate 7 - FLUOstar Omega 415-0123.xlsx</
 <tr><td><code>--move-to [&lt;文件夹&gt;]</code></td><td class="wrap-ok">把已经装好的程序连同数据搬到这个文件夹（不写就是 Program Files 里的标准位置），见第 10 节</td></tr>
 </table></div>
 <pre>PlateKineticsLive-Setup.exe /S /NODESKTOP
-PlateKineticsLive-Archimed-Setup.exe /S /D=D:\Programs\Plate Kinetics Live (Archimed)</pre>
+PlateKineticsLive-Archimed-Setup.exe /S /D=D:\Programs\Plate Kinetics Live (Archimed)
+PlateKineticsLive-CFX-Setup.exe /S /FULL</pre>
 <h3>退出码</h3>
 <div class="tw"><table>
 <tr><th>码</th><th>意思</th></tr>
@@ -706,7 +719,7 @@ PlateKineticsLive-Archimed-Setup.exe /S /D=D:\Programs\Plate Kinetics Live (Arch
 <div class="tw"><table>
 <tr><th>项目</th><th>BMG / Archimed</th></tr>
 <tr><td>服务名</td><td class="wrap-ok"><code>PlateKineticsLive</code> / <code>PlateKineticsLive-Archimed</code></td></tr>
-<tr><td>显示名称</td><td class="wrap-ok">Plate Kinetics Live / Plate Kinetics Live (Archimed)</td></tr>
+<tr><td>显示名称</td><td class="wrap-ok">Plate Kinetics Live / Plate Kinetics Live (Archimed) / Plate Kinetics Live (CFX)</td></tr>
 <tr><td>命令行</td><td class="wrap-ok"><code>"&lt;程序文件夹&gt;\PlateKineticsLive.exe" --service</code></td></tr>
 <tr><td>账户</td><td class="wrap-ok">本地系统（LocalSystem）</td></tr>
 <tr><td>启动类型</td><td class="wrap-ok">自动</td></tr>
@@ -729,7 +742,7 @@ sc start PlateKineticsLive</pre>
 
 <h2 id="zh-it-ports">5. 端口和网络</h2>
 <ul>
-<li>BMG 程序用 TCP 端口 <b>47815</b>，Archimed 程序用 <b>47825</b>，只监听 <b>127.0.0.1</b>（本机回环地址）。其他电脑访问不到；不需要、也不会添加防火墙规则。</li>
+<li>BMG 程序用 TCP 端口 <b>47815</b>，Archimed 程序用 <b>47825</b>，CFX 程序用 <b>47826</b>，只监听 <b>127.0.0.1</b>（本机回环地址）。其他电脑访问不到；不需要、也不会添加防火墙规则。</li>
 <li>每个请求都检查 Host 头（必须是 <code>127.0.0.1:&lt;端口&gt;</code> 或 <code>localhost:&lt;端口&gt;</code>），<code>/api/</code> 请求还要带 <code>System\api-token</code> 里的令牌（本机用户可读）。这样网上的网页不能借浏览器读取或改动数据。</li>
 <li>程序默认不主动连接任何地方：没有使用统计，也不向仪器发送任何东西。唯一的外连是检查更新：用户在“关于”里点“检查更新”，或打开了“自动检查更新”（完整安装默认关闭）时，向 <code>api.github.com</code> 查询最新发布的版本；用户点“立即更新”时从 <code>github.com</code>（会转到 <code>*.githubusercontent.com</code>）下载安装程序，和发布页公布的 SHA-256 核对一致才运行。访问不了 GitHub 时什么都不受影响。WebView2 运行时是 Windows 的组件，由微软像 Edge 一样更新。</li>
 <li>端口被别的程序占用时，程序在日志和窗口里写出占用端口的进程。</li>
@@ -740,7 +753,8 @@ sc start PlateKineticsLive</pre>
 <ul>
 <li>注册表 <code>HKLM\Software\Microsoft\Windows\CurrentVersion\Run</code> 里有一个以程序名命名的值（例如 <code>PlateKineticsLive</code>）：每个用户登录时运行 <code>"&lt;exe&gt;" --tray</code>，每个用户会话只有一个。</li>
 <li>它每 10 秒读一次本机的状态，把新事件显示成 Windows 通知（按设置响铃）；服务 3 分钟没有回应时提醒一次。</li>
-<li>菜单：打开窗口、打开数据文件夹、退出。记录不需要托盘。</li>
+<li>图标显示现在的状态：右下角绿点 = 有仪器在测量，黄点 = 有警告（例如自动备份失败、磁盘快满），红点 = 有错误或后台服务没有回应；没有点 = 一切正常。</li>
+<li>菜单：打开窗口；每台仪器一行状态（只读）；打开数据文件夹；设置；查看日志；检查更新；关于；“关掉这个图标”。关掉图标只关托盘，后台服务照常记录；记录不需要托盘。</li>
 <li>已经报过的事记在 <code>System\users\&lt;用户&gt;\tray.json</code>（或 <code>%LOCALAPPDATA%\&lt;程序名&gt;\tray.json</code>）。</li>
 <li>个别用户不需要时，可以在任务管理器的“启动应用”里关掉。</li>
 <li>更新或搬家后，托盘自己换成新程序；卸载时结束。</li>
@@ -875,9 +889,9 @@ sc start PlateKineticsLive</pre>
 <p class="kicker">Quick start</p>
 <h1>Plate Kinetics Live quick start</h1>
 <p class="lead">Plate Kinetics Live runs on the PC that drives the instrument. It reads the files the instrument software writes, records every measurement automatically, shows the curves while the plate is measured and keeps each experiment as one <b>.pkd experiment file</b> and one <b>Excel workbook</b>. It never controls the instrument and never changes any file of the instrument software.</p>
-<p>There are two programs that work the same way: <b>Plate Kinetics Live</b> for BMG LABTECH plate readers run by the Omega software, and <b>Plate Kinetics Live (Archimed)</b> for the RocGene Archimed real-time PCR instrument.</p>
+<p>There are three programs that work the same way: <b>Plate Kinetics Live</b> for BMG LABTECH plate readers run by the Omega software, <b>Plate Kinetics Live (Archimed)</b> for the RocGene Archimed real-time PCR instrument, and <b>Plate Kinetics Live (CFX)</b> for the Bio-Rad CFX real-time PCR instrument (CFX Manager).</p>
 <ol class="steps">
-<li><b>Install.</b> Run <code>PlateKineticsLive-Setup.exe</code> (plate readers) or <code>PlateKineticsLive-Archimed-Setup.exe</code> (PCR) as administrator and accept the defaults. Recording starts right away in a background service, which starts with Windows from then on: nobody needs to be signed in and no window needs to be open.</li>
+<li><b>Install.</b> Run <code>PlateKineticsLive-Setup.exe</code> (plate readers), <code>PlateKineticsLive-Archimed-Setup.exe</code> (Archimed PCR) or <code>PlateKineticsLive-CFX-Setup.exe</code> (Bio-Rad CFX) as administrator and accept the defaults. Recording starts right away in a background service, which starts with Windows from then on: nobody needs to be signed in and no window needs to be open.</li>
 <li><b>Measure as usual.</b> Start the run in Omega or Archimed Analyzer. The experiment is named after ID1 typed in Omega (else the protocol) or after the Archimed experiment file. You can also set a name and a plate layout in advance under Settings &gt; Next experiment.</li>
 <li><b>Watch the curves.</b> Open Plate Kinetics Live from the Start menu. Each instrument has a card with the cycle and the expected end. Once 2 cycles are done, click “Open in Analysis”: the curves update as new data arrive.</li>
 <li><b>Annotate.</b> In the analysis page, enter sample names, groups and notes, and adjust settings such as the threshold. Changes are saved into the experiment about 3 seconds after you stop typing (“Saved 14:32”). <kbd>Ctrl</kbd>+<kbd>S</kbd> saves at once and also updates the Excel file.</li>
@@ -910,13 +924,14 @@ sc start PlateKineticsLive</pre>
 <li><b>Offline.</b> The program sends no data anywhere.</li>
 </ul>
 
-<h3>Two programs</h3>
+<h3>Three programs</h3>
 <div class="tw"><table>
 <tr><th>Program</th><th>Instrument</th><th>Reads</th></tr>
 <tr><td>Plate Kinetics Live</td><td class="wrap-ok">BMG LABTECH plate readers run by the Omega control software. Verified: Omega 6.20 and 6.40, plate-mode kinetics, 96- and 384-well plates.</td><td class="wrap-ok">Omega's file of the readings in progress; the databases of every Omega user</td></tr>
 <tr><td>Plate Kinetics Live (Archimed)</td><td class="wrap-ok">RocGene Archimed real-time PCR instrument. Verified: Archimed X4 with Archimed Analyzer 1.5.5.</td><td class="wrap-ok">Archimed Analyzer's log; the experiment files on the Desktop</td></tr>
+<tr><td>Plate Kinetics Live (CFX)</td><td class="wrap-ok">Bio-Rad CFX96 real-time PCR instrument run by CFX Manager. Verified: CFX Manager 3.1.</td><td class="wrap-ok">The files of every plate read in CFX Manager's folder of the run in progress (<code>C:\ProgramData\Bio-Rad\CFX\Instrument\CFX\&lt;serial&gt;\rip</code>); read only</td></tr>
 </table></div>
-<p>Both programs can be installed on the same PC; each has its own port and data folder.</p>
+<p>The three programs can be installed on the same PC; each has its own port (47815, 47825, 47826) and data folder. The CFX program checks the plate reads by their numbers: a reading it could not read is named in the experiment file, its workbook and on the card (“readings missing”).</p>
 <p>The installer offers a <b>full installation</b> (recording and analysis: what this manual describes) or <b>analysis only</b>: no background service, no tray and no data folder, just the window that opens .pkd experiment files and .pkproj project files, for office PCs without an instrument. There is also the separate <b>Plate Kinetics Analysis</b>: a desktop program with the analysis page alone, the same page as the website tools.fow.mobi/kinetics; all data stay on the PC.</p>
 
 <h3>Installed and portable edition</h3>
@@ -1161,9 +1176,11 @@ Experiments\2026-11\2026-11-20 14-05-32 Plate 7 - FLUOstar Omega 415-0123.xlsx</
 <tr><td>Data folder</td><td class="wrap-ok">Where it is and the free space.</td></tr>
 <tr><td>PC checks</td><td class="wrap-ok">Whether the PC sleeps on mains power by itself, whether a Windows update waits for a restart, whether the disk has room.</td></tr>
 <tr><td>Versions</td><td class="wrap-ok">The versions of the program and of the analysis page.</td></tr>
-<tr><td>Support bundle</td><td class="wrap-ok">A zip (logs, versions, settings, the program's current state and the PC checks) for whoever helps you. Experiment files are in it only when you tick that box. It holds experiment names, instrument names and Windows user names: check that it may be sent.</td></tr>
+<tr><td>Automatic backup</td><td class="wrap-ok">Copies the experiment files to another disk, a USB disk or a network folder (off by default); see section 4, Automatic backup.</td></tr>
+<tr><td>Support bundle</td><td class="wrap-ok">A zip (logs, versions, settings, the program's current state and the PC checks) for whoever helps you. Experiment files are in it only when you tick that box; without them the experiments' names, the operators, the users' names and the serial numbers are replaced by marks.</td></tr>
 </table></div>
-<p>About shows the version, the licence, the research-use statement and the third-party notices; Help opens this manual.</p>
+<p>The settings can be <b>searched</b> at the top (in English or Chinese). A setting that differs from its default has a dot and a Default button beside it; Reset all… lists what changes before it asks. <b>Export settings…</b> saves them in a .pkset file (no paths, no next experiments); <b>Import settings…</b> on another PC lists what would change and takes over what is ticked. Every change takes effect with Save settings.</p>
+<p>About shows the version, what changed in each version (with dates), the licence, the research-use statement and the third-party notices; Help (or <kbd>F1</kbd> in the analysis page) opens this manual, <kbd>Ctrl</kbd>+<kbd>,</kbd> the settings.</p>
 
 <h2 id="en-problems">9. Problems and what to do</h2>
 <p>Problems appear as banners at the top of the window: <span class="sev err">error</span> needs action now, <span class="sev wrn">warning</span> needs attention, <span class="sev inf">info</span> can be dismissed once read.</p>
@@ -1185,14 +1202,23 @@ Experiments\2026-11\2026-11-20 14-05-32 Plate 7 - FLUOstar Omega 415-0123.xlsx</
 <div class="tw"><table>
 <tr><th>Situation</th><th>What to do</th></tr>
 <tr><td class="wrap-ok">“The background program does not answer”</td><td class="wrap-ok">Installed edition: the service has stopped. Restart the PC, or ask IT to start the service “Plate Kinetics Live”. Portable edition: the program is not running; start it.</td></tr>
-<tr><td class="wrap-ok">The port is in use</td><td class="wrap-ok">Another program holds port 47815 (47825 for the Archimed program); the window and the log name it. Close it, or ask IT.</td></tr>
+<tr><td class="wrap-ok">The port is in use</td><td class="wrap-ok">Another program holds port 47815 (47825 for the Archimed program, 47826 for the CFX program); the window and the log name it. Close it, or ask IT.</td></tr>
+<tr><td class="wrap-ok"><span class="sev wrn">Warning</span> The automatic backup failed</td><td class="wrap-ok">The backup folder cannot be reached now (a USB disk not plugged in, the network down) or its disk is full. Plug it in, mend the network or make room: it is tried again an hour later, or click Back up now under Settings &gt; Automatic backup. The banner says when the last good backup was.</td></tr>
+<tr><td class="wrap-ok">Readings missing (CFX)</td><td class="wrap-ok">These plate reads of CFX Manager could not be read or were not there; after a minute the program noted them as missing. The other readings are complete; check those cycles in CFX Manager if they matter.</td></tr>
 <tr><td class="wrap-ok">No curves</td><td class="wrap-ok">Fewer than 2 cycles so far, or the plate is not a 96- or 384-well plate.</td></tr>
 <tr><td class="wrap-ok">“Made by a newer version of Plate Kinetics Live”</td><td class="wrap-ok">The .pkd was made by a later version: update the program.</td></tr>
 <tr><td class="wrap-ok">The Excel file lacks the latest annotation</td><td class="wrap-ok">Press <kbd>Ctrl</kbd>+<kbd>S</kbd>. If the workbook was open or changed, the new content is in the “(analysis …)” workbook beside it.</td></tr>
 <tr><td class="wrap-ok">An experiment file is missing</td><td class="wrap-ok">Search in Experiments; deleted experiments can be restored there, or from the Recycle Bin.</td></tr>
 <tr><td class="wrap-ok">The window is blank or frozen</td><td class="wrap-ok">The window reloads the page by itself after a page failure. Otherwise close it and open it again (the installed edition keeps recording).</td></tr>
 </table></div>
-<p>When you need help, make a support bundle in Settings and send it to IT or to whoever supplied the program.</p>
+<h3 id="en-support">Getting help</h3>
+<ol>
+<li>Look at the banners at the top of the window and the table above first: most problems say what to do.</li>
+<li>Open Settings &gt; Checks of this PC and click Check again: power, Windows updates, disk space and the automatic backup are shown there.</li>
+<li>Still stuck: under Settings &gt; Support click Save a support file…. Without “Include the experiment files” it holds only logs, versions, settings and checks, with the experiments' names, the operators, the users' names and the serial numbers replaced by marks: it can be passed on.</li>
+<li>Send it to whoever helps you (the lab's IT, or whoever gave you the program), and say which PC, which instrument, when, what you did and what you saw (a screenshot helps). About shows the version.</li>
+</ol>
+<p>While an instrument measures, <b>do not restart the PC</b> and do not close the instrument software: when the recording program has a problem, the measurement goes on, and the readings missed are read back from the instrument software's files later.</p>
 
 <h2 id="en-update">10. Updating</h2>
 <ul>
@@ -1234,7 +1260,7 @@ Experiments\2026-11\2026-11-20 14-05-32 Plate 7 - FLUOstar Omega 415-0123.xlsx</
 <dt>Can several people share one instrument PC?</dt>
 <dd>Yes. The service records whoever is signed in; each Windows user has their own window settings and tray; the annotation of each experiment is shared, and the last save wins.</dd>
 <dt>Can both programs be installed on one PC?</dt>
-<dd>Yes. The plate reader program uses port 47815, the Archimed program 47825, and each has its own data folder.</dd>
+<dd>Yes. The plate reader program uses port 47815, the Archimed program 47825, the CFX program 47826, and each has its own data folder.</dd>
 <dt>Can the portable and the installed edition of the same program run together?</dt>
 <dd>No, they use the same port. The installer stops when it finds the portable edition running: close it first.</dd>
 <dt>Which time zone are the times in?</dt>
@@ -1264,9 +1290,9 @@ Experiments\2026-11\2026-11-20 14-05-32 Plate 7 - FLUOstar Omega 415-0123.xlsx</
 <p>The installer checks these before it changes anything; what is missing is named, with Microsoft's download page (exit code 7). The offline package installs what is missing from its redist folder first (section 8).</p>
 
 <h2 id="en-it-install">2. Installing, silent installs</h2>
-<p>The installers <code>PlateKineticsLive-Setup.exe</code> (BMG) and <code>PlateKineticsLive-Archimed-Setup.exe</code> (Archimed), about 1 MB each, run as administrator. Their window shows Chinese with the English beneath.</p>
+<p>The installers <code>PlateKineticsLive-Setup.exe</code> (BMG), <code>PlateKineticsLive-Archimed-Setup.exe</code> (Archimed) and <code>PlateKineticsLive-CFX-Setup.exe</code> (Bio-Rad CFX), about 1 MB each, run as administrator. Their window shows Chinese with the English beneath.</p>
 <ul>
-<li>Default folder: <code>C:\Program Files\Plate Kinetics Live (BMG)</code> or <code>C:\Program Files\Plate Kinetics Live (Archimed)</code>. An existing installation is updated where it is; to change its folder use <code>--move-to</code> (section 10).</li>
+<li>Default folder: <code>C:\Program Files\Plate Kinetics Live (BMG)</code>, <code>C:\Program Files\Plate Kinetics Live (Archimed)</code> or <code>C:\Program Files\Plate Kinetics Live (CFX)</code>. The CFX edition goes on the PC of the CFX (where CFX Manager is installed); make sure CFX Manager has run once. An existing installation is updated where it is; to change its folder use <code>--move-to</code> (section 10).</li>
 <li>Registered for the whole PC: an entry in the list of apps (publisher hx_mao); Start menu shortcuts for all users (the program and “<i>name</i> Experiments”) and a desktop shortcut; the .pkd file type (a double-click runs <code>"&lt;exe&gt;" --open "&lt;file&gt;"</code>); the tray at every sign-in; the Windows service. The tray is started in the installing user's session right away.</li>
 <li>Every install and update sets the data folder's permissions (section 3); the files in it are not changed.</li>
 <li>The window offers “Full installation” or “Analysis only”. The latter registers no service, starts no tray and makes no data folder; the file <code>analysis-only.mode</code> in the program folder marks it, and .pkd and .pkproj files open in the analysis window. Changing a full installation to analysis only removes the background service: the PC no longer records experiments (the data folder stays). The installer asks plainly first and refuses while an instrument measures.</li>
@@ -1289,7 +1315,8 @@ Experiments\2026-11\2026-11-20 14-05-32 Plate 7 - FLUOstar Omega 415-0123.xlsx</
 <tr><td><code>--move-to [&lt;folder&gt;]</code></td><td class="wrap-ok">Move the installed program with its data into this folder (none: the standard one under Program Files), see section 10</td></tr>
 </table></div>
 <pre>PlateKineticsLive-Setup.exe /S /NODESKTOP
-PlateKineticsLive-Archimed-Setup.exe /S /D=D:\Programs\Plate Kinetics Live (Archimed)</pre>
+PlateKineticsLive-Archimed-Setup.exe /S /D=D:\Programs\Plate Kinetics Live (Archimed)
+PlateKineticsLive-CFX-Setup.exe /S /FULL</pre>
 <h3>Exit codes</h3>
 <div class="tw"><table>
 <tr><th>Code</th><th>Meaning</th></tr>
@@ -1323,7 +1350,7 @@ PlateKineticsLive-Archimed-Setup.exe /S /D=D:\Programs\Plate Kinetics Live (Arch
 <div class="tw"><table>
 <tr><th>Item</th><th>BMG / Archimed</th></tr>
 <tr><td>Service name</td><td class="wrap-ok"><code>PlateKineticsLive</code> / <code>PlateKineticsLive-Archimed</code></td></tr>
-<tr><td>Display name</td><td class="wrap-ok">Plate Kinetics Live / Plate Kinetics Live (Archimed)</td></tr>
+<tr><td>Display name</td><td class="wrap-ok">Plate Kinetics Live / Plate Kinetics Live (Archimed) / Plate Kinetics Live (CFX)</td></tr>
 <tr><td>Command</td><td class="wrap-ok"><code>"&lt;program folder&gt;\PlateKineticsLive.exe" --service</code></td></tr>
 <tr><td>Account</td><td class="wrap-ok">LocalSystem</td></tr>
 <tr><td>Start type</td><td class="wrap-ok">Automatic</td></tr>
@@ -1346,7 +1373,7 @@ sc start PlateKineticsLive</pre>
 
 <h2 id="en-it-ports">5. Ports and network</h2>
 <ul>
-<li>The BMG program uses TCP port <b>47815</b>, the Archimed program <b>47825</b>, listening on <b>127.0.0.1</b> (loopback) only. Other PCs cannot reach it; no firewall rule is needed or added.</li>
+<li>The BMG program uses TCP port <b>47815</b>, the Archimed program <b>47825</b>, the CFX program <b>47826</b>, listening on <b>127.0.0.1</b> (loopback) only. Other PCs cannot reach it; no firewall rule is needed or added.</li>
 <li>Every request must carry the Host <code>127.0.0.1:&lt;port&gt;</code> or <code>localhost:&lt;port&gt;</code>, and <code>/api/</code> requests also the token from <code>System\api-token</code> (readable by local users). Web pages from the internet therefore cannot read or change anything through a browser.</li>
 <li>By default the program opens no outgoing connections: no usage statistics, nothing sent to the instruments. The one exception is the update check: when a user clicks “Check for updates” under About, or has turned on the automatic check (off by default for a full installation), it asks <code>api.github.com</code> for the latest release; “Update now” downloads the installer from <code>github.com</code> (redirected to <code>*.githubusercontent.com</code>) and runs it only when its SHA-256 equals the one published with the release. Nothing depends on GitHub being reachable. The WebView2 Runtime is a Windows component that Microsoft updates like Edge.</li>
 <li>When the port is held by another program, the log and the window name the process that holds it.</li>
@@ -1357,7 +1384,8 @@ sc start PlateKineticsLive</pre>
 <ul>
 <li>A value named after the program (for example <code>PlateKineticsLive</code>) under <code>HKLM\Software\Microsoft\Windows\CurrentVersion\Run</code> runs <code>"&lt;exe&gt;" --tray</code> at every sign-in; one per user session.</li>
 <li>It reads the local state every 10 seconds and shows each new event as a Windows notification (with a sound if set); once when the service has not answered for 3 minutes.</li>
-<li>Menu: Open window, Open data folder, Quit. Recording does not need the tray.</li>
+<li>The icon shows how things stand: a green dot at its lower right = an instrument measures, amber = a warning (a failed backup, little disk space, ...), red = an error or a background service that does not answer; no dot = all is well.</li>
+<li>Menu: Open window; a line per instrument (read only); Open data folder; Settings; Show the logs; Check for updates; About; Close this icon. Closing the icon ends only the tray: the background service keeps recording; recording does not need the tray.</li>
 <li>What it has shown is kept in <code>System\users\&lt;user&gt;\tray.json</code> (or <code>%LOCALAPPDATA%\&lt;name&gt;\tray.json</code>).</li>
 <li>A user who does not want it can switch it off under Startup apps in Task Manager.</li>
 <li>After an update or a move it changes to the new program by itself; an uninstall ends it.</li>

@@ -2217,10 +2217,16 @@ async function renderAbout(fetch) {
   if (fetch && (!online || editor())) await loadHealth();
   if (online && !editor()) health = null;
   const research = en('For research use only, not for diagnostic use.');
+  // what changed, by version and date: the page's own list (app.S.history, in the language in use), the newest first
+  let history = [];
+  try { history = app && app.S && typeof app.S.history === 'function' ? app.S.history() || [] : []; } catch (e) { history = []; }
   about.body.replaceChildren(...[
     card(h('span', { translate: 'no' }, (health && health.program) || X.ME.name), versionsList(),
       host() && !online ? updateCheck() : null,
       h('p', { cls: 'saa-notice', translate: 'no' }, h('b', null, X.chineseOf(research)), h('br'), h('span', null, research))),
+    history.length ? card(en('What is new: the versions'), h('div', { cls: 'saa-history', translate: 'no' },
+      history.slice(0, 10).map(v => [h('h3', null, String(v.v || ''), ' ', h('span', { cls: 'hint' }, String(v.date || ''))),
+        h('ul', { cls: 'saa-plain' }, (Array.isArray(v.items) ? v.items : []).map(t => h('li', null, String(t))))]))) : null,
     online && editor() ? card(en('Checks of this PC'),
       health ? h('ul', { cls: 'saa-checklist', translate: 'no' }, X.checkLines(health, inChinese()).map(c => h('li', { 'data-ok': c.ok ? '1' : '0' }, icon(c.ok ? 'check' : 'alert'), h('span', null, c.text))))
         : h('p', { cls: 'hint', translate: 'no' }, say('The checks could not be read.')),

@@ -451,6 +451,7 @@ const ZH = {
     'Off': '关',
     '(empty)': '（空）',
     'Notifications of': '通知的情况',
+    'What is new: the versions': '更新历史（按版本）',
     // an experiment file whose raw data were changed after the run
     'The raw data were changed': '原始数据被改过',
     'The raw data in this file were changed after the run (their checksum does not match): the curves may not be what the instrument measured. Open it anyway?':
