@@ -582,7 +582,7 @@ Experiments\2026-11\2026-11-20 14-05-32 Plate 7 - FLUOstar Omega 415-0123.xlsx</
 <li><b>安装版</b>：以管理员身份运行新版本的安装程序。它装进原来的文件夹，数据文件夹保持不动。</li>
 <li>可以在测量中更新：安装程序会先说明“记录会停约 10 秒，不丢数据”，点“继续”才做。漏掉的读数从仪器软件的文件里补回，仪器软件不受影响。</li>
 <li>开着的窗口会被关掉，更新后从开始菜单重新打开；托盘自己换成新版本。</li>
-<li>更新失败时，原来的版本照常运行和记录。</li>
+<li>更新失败时（新版本启动不了，或者复制到一半停了），原来的<b>整套</b>程序（程序、页面、说明书）会换回来，照常运行和记录。</li>
 <li><b>便携版</b>：在没有实验测量时关掉程序，把新版本解压到原来的文件夹（覆盖程序文件，保留 PlateKineticsLive-data），再启动。</li>
 <li>当前版本号在“关于”里。那里还有“检查更新”：有新版本时窗口上方出现提示，点“立即更新”就下载安装程序、核对它的 SHA-256 后运行（需要管理员权限；有仪器在测量时先提醒“记录会停约 10 秒，不丢数据”）。便携版只给出下载页面，请按上一条手动更新。没有更新成功时，原来的版本照常运行，窗口会说明。</li>
 <li>“自动检查更新”默认关闭，可以在“关于”里打开；“仅安装分析软件”和 Plate Kinetics Analysis 默认打开，可以关掉。不能访问 GitHub 的电脑不受影响。</li>
@@ -655,6 +655,8 @@ Experiments\2026-11\2026-11-20 14-05-32 Plate 7 - FLUOstar Omega 415-0123.xlsx</
 <li>安装窗口里可以选“完整安装”或“仅安装分析软件”。后者不注册服务、不启动托盘、不建数据文件夹，程序文件夹里的 <code>analysis-only.mode</code> 文件标记这种安装；.pkd 和 .pkproj 双击后在分析窗口里打开。把一个完整安装改成“仅安装分析软件”会删掉后台服务，这台电脑从此不再记录实验（数据文件夹保留）：安装程序会先问清楚，有仪器正在测量时拒绝这样做。</li>
 <li>安装程序和程序都<b>没有代码签名</b>。Windows SmartScreen 可能提示“Windows 已保护你的电脑”：点“更多信息”→“仍要运行”。请只使用来源可信的安装程序，需要时核对文件的 SHA-256；杀毒软件可能需要放行。</li>
 <li>有仪器正在测量时：窗口先说明“记录会停约 10 秒，不丢数据”，点“继续”才做；静默安装不问，只记进日志。</li>
+<li>程序在运行却没有回答、不知道有没有仪器在测量时：窗口先问；静默安装不做（退出码 10，什么都不改），确认可以以后加 <code>/UNSURE</code> 再运行。</li>
+<li>更新前，安装程序把现在的整套程序留一份在程序文件夹的隐藏文件夹 <code>.previous-version</code> 里（每个文件都核对过）。新版本启动不了时整套换回去；这一份留到下次更新或卸载。</li>
 <li>有一个自己在记录的副本（例如便携版）正在运行时，安装会停下（退出码 2），请先关掉它。安装程序不会关掉它。</li>
 </ul>
 <h3>命令行</h3>
@@ -664,6 +666,7 @@ Experiments\2026-11\2026-11-20 14-05-32 Plate 7 - FLUOstar Omega 415-0123.xlsx</
 <tr><td><code>/NODESKTOP</code></td><td class="wrap-ok">不新建桌面快捷方式（已有的保留）</td></tr>
 <tr><td><code>/FULL</code></td><td class="wrap-ok">完整安装（记录仪器）。更新仪器电脑时建议总是带上</td></tr>
 <tr><td><code>/ANALYSISONLY</code></td><td class="wrap-ok">仅安装分析软件。原来是完整安装的，后台服务会被删除；有仪器在测量时拒绝（退出码 2）</td></tr>
+<tr><td><code>/UNSURE</code></td><td class="wrap-ok">程序没回答、不知道有没有仪器在测量时也更新（不加：退出码 10，什么都不改）</td></tr>
 <tr><td><code>/RELAUNCH</code></td><td class="wrap-ok">装完后重新打开程序窗口（窗口里的“立即更新”就是这样运行安装程序的）；没装成也重新打开原来的程序，并在窗口里说明</td></tr>
 <tr><td><code>/D=&lt;文件夹&gt;</code></td><td class="wrap-ok">装到这个文件夹。必须放在命令行最后，路径不用加引号</td></tr>
 <tr><td><code>--move-to [&lt;文件夹&gt;]</code></td><td class="wrap-ok">把已经装好的程序连同数据搬到这个文件夹（不写就是 Program Files 里的标准位置），见第 10 节</td></tr>
@@ -683,6 +686,7 @@ PlateKineticsLive-Archimed-Setup.exe /S /D=D:\Programs\Plate Kinetics Live (Arch
 <tr><td>7</td><td class="wrap-ok">缺少 .NET Framework 4.8 或 WebView2 运行时（什么都没改）</td></tr>
 <tr><td>8</td><td class="wrap-ok">磁盘空间不够（什么都没改）</td></tr>
 <tr><td>9</td><td class="wrap-ok">没搬成，已经全部换回原样</td></tr>
+<tr><td>10</td><td class="wrap-ok">程序在运行却没有回答，不知道有没有仪器在测量（什么都没改；确认后加 /UNSURE）</td></tr>
 </table></div>
 <p>日志：<code>%TEMP%\&lt;程序名&gt;-setup.log</code>，例如 <code>%TEMP%\PlateKineticsLive-setup.log</code>（以 SYSTEM 账户运行时在 <code>C:\Windows\Temp</code>）。最后一行是结果，前面有各个文件夹的权限，搬家时还有每个文件的核对结果。静默安装时结果也写到标准输出。</p>
 
@@ -1195,7 +1199,7 @@ Experiments\2026-11\2026-11-20 14-05-32 Plate 7 - FLUOstar Omega 415-0123.xlsx</
 <li><b>Installed edition</b>: run the newer installer as administrator. It installs into the same folder and leaves the data folder as it is.</li>
 <li>You may update while an instrument measures: the installer first says “Recording pauses about 10 seconds; no data is lost” and goes on when you click Continue. Readings missed meanwhile are read back from the instrument software's files; the instrument software is not affected.</li>
 <li>Open windows are closed; open the program from the Start menu again afterwards. The tray changes to the new version by itself.</li>
-<li>If an update fails, the previous version goes on running and recording.</li>
+<li>If an update fails (the new version does not start, or the copying stops half way), the <b>whole</b> previous version (program, page, manual) is put back and goes on running and recording.</li>
 <li><b>Portable edition</b>: while no run measures, close the program, unzip the new version into the same folder (replacing the program files, keeping PlateKineticsLive-data) and start it again.</li>
 <li>The version in use is shown under About. “Check for updates” is there too: when a newer version exists a notice appears at the top of the window, and “Update now” downloads the installer, compares its SHA-256 and runs it (administrator rights are needed; while an instrument measures it first says “Recording pauses about 10 seconds; no data is lost”). The portable edition only gets the download page: update it by hand as above. If the update does not succeed, the previous version goes on running and the window says so.</li>
 <li>The automatic check is off by default and can be turned on under About; for an analysis-only installation and for Plate Kinetics Analysis it is on and can be turned off. A PC that cannot reach GitHub is not affected.</li>
@@ -1268,6 +1272,8 @@ Experiments\2026-11\2026-11-20 14-05-32 Plate 7 - FLUOstar Omega 415-0123.xlsx</
 <li>The window offers “Full installation” or “Analysis only”. The latter registers no service, starts no tray and makes no data folder; the file <code>analysis-only.mode</code> in the program folder marks it, and .pkd and .pkproj files open in the analysis window. Changing a full installation to analysis only removes the background service: the PC no longer records experiments (the data folder stays). The installer asks plainly first and refuses while an instrument measures.</li>
 <li>The installers and programs are <b>not code-signed</b>. Windows SmartScreen may say “Windows protected your PC”: choose More info, then Run anyway. Use installers from a source you trust only, and compare the file's SHA-256 if needed; antivirus software may need an exception.</li>
 <li>While an instrument measures, the window first explains “Recording pauses about 10 seconds; no data is lost” and goes on with Continue; a silent install does not ask and notes it in the log.</li>
+<li>When the program runs but does not answer, so that it is not known whether an instrument measures: the window asks first; a silent install does nothing (exit code 10, nothing changed); once it is safe, run it again with <code>/UNSURE</code>.</li>
+<li>Before an update the installer keeps the whole program installed now in the hidden folder <code>.previous-version</code> of the program folder (every file checked). If the new version does not start, the whole of it goes back; it stays until the next update or the uninstall.</li>
 <li>When a copy that records by itself (for example the portable edition) is running, the installer stops (exit code 2): close that copy first. The installer does not close it.</li>
 </ul>
 <h3>Command line</h3>
@@ -1277,6 +1283,7 @@ Experiments\2026-11\2026-11-20 14-05-32 Plate 7 - FLUOstar Omega 415-0123.xlsx</
 <tr><td><code>/NODESKTOP</code></td><td class="wrap-ok">No new desktop shortcut (an existing one is kept)</td></tr>
 <tr><td><code>/FULL</code></td><td class="wrap-ok">Full installation (recording). Best given always when an instrument PC is updated</td></tr>
 <tr><td><code>/ANALYSISONLY</code></td><td class="wrap-ok">Analysis only. A full installation loses its background service; refused while an instrument measures (exit code 2)</td></tr>
+<tr><td><code>/UNSURE</code></td><td class="wrap-ok">Update also when the program does not say whether an instrument measures (without it: exit code 10, nothing changed)</td></tr>
 <tr><td><code>/RELAUNCH</code></td><td class="wrap-ok">Open the program's window again afterwards (how “Update now” in the window runs the installer); after a failure the previous program is opened again and says so</td></tr>
 <tr><td><code>/D=&lt;folder&gt;</code></td><td class="wrap-ok">Install into this folder. Must be last on the command line; no quotes needed</td></tr>
 <tr><td><code>--move-to [&lt;folder&gt;]</code></td><td class="wrap-ok">Move the installed program with its data into this folder (none: the standard one under Program Files), see section 10</td></tr>
@@ -1296,6 +1303,7 @@ PlateKineticsLive-Archimed-Setup.exe /S /D=D:\Programs\Plate Kinetics Live (Arch
 <tr><td>7</td><td class="wrap-ok">.NET Framework 4.8 or the WebView2 Runtime is missing (nothing changed)</td></tr>
 <tr><td>8</td><td class="wrap-ok">Not enough disk space (nothing changed)</td></tr>
 <tr><td>9</td><td class="wrap-ok">The move was not done; everything was put back</td></tr>
+<tr><td>10</td><td class="wrap-ok">The program runs but does not answer: whether an instrument measures is not known (nothing changed; add /UNSURE once it is safe)</td></tr>
 </table></div>
 <p>Log: <code>%TEMP%\&lt;name&gt;-setup.log</code>, for example <code>%TEMP%\PlateKineticsLive-setup.log</code> (<code>C:\Windows\Temp</code> when run as SYSTEM). The last line is the result; the lines before give each folder's permissions and, for a move, the check of every file. A silent install also writes the result to the standard output.</p>
 

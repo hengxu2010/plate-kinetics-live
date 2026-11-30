@@ -19,6 +19,12 @@
 // that users only read, and System\users where each user may make his own folder for his window's data.
 // To keep using an old program's data, install into its folder, whose one-file (Python) exe of the same name is then
 // renamed to <name>-python-old.exe (never deleted).
+// An update keeps the whole version installed now first (ProgramSnapshot: <folder>\.previous-version, every file of the
+// program with its list, each copy checked): should the new version not run, or the copying stop half way, the whole of
+// it goes back - the program, its DLLs, its page and its manual together, never the old program with the new page - and
+// the service is started again with it. Whether an instrument measures is asked of the program (GET /api/state); when
+// the program runs but does not answer, that is not known: the window asks before it goes on, /S stops (exit code 10)
+// unless /UNSURE says to go on (the program's own updater, /RELAUNCH, was asked for by the user in its window).
 // An update stops the service for the moment of copying (it catches up on what happened meanwhile when it starts
 // again; should the update fail, the service is started - or registered - again before the error is reported) and
 // asks the program's windows in its own session to close (they only show what the service records). While an
@@ -58,6 +64,8 @@
 //                  which the program's updater gives because of that file): such a folder is installed in full
 //   /FULL          the full installation whatever the folder's analysis-only.mode says (the instrument PCs' deploy
 //                  script gives it: a stray marker file never turns a recorder into an analysis-only installation)
+//   /UNSURE        silent: go on when the program runs but does not say whether an instrument measures (without it:
+//                  exit code 10, nothing changed)
 //   /RELAUNCH      silent: afterwards the program is started again as the signed-in user (the program's own updater
 //                  gives it); after a failure the program that is in the folder, with --update-failed=<exit code>
 //   --move-to [<folder>]   move the installed program into this folder (default: the standard one under Program Files)
@@ -87,7 +95,7 @@ namespace SAAControl.Setup
     static class Exit
     {
         public const int Ok = 0, Failed = 1, Running = 2, BadFolder = 3, BadInstaller = 4, NotInstalled = 5, ServiceFailed = 6, Missing = 7,
-                         NoSpace = 8, MovedBack = 9;
+                         NoSpace = 8, MovedBack = 9, Unsure = 10;
     }
 
     static class Program
@@ -100,6 +108,7 @@ namespace SAAControl.Setup
             bool analysisOnlyArg = args.Any(a => a.Equals("/ANALYSISONLY", StringComparison.OrdinalIgnoreCase));
             bool fullArg = args.Any(a => a.Equals("/FULL", StringComparison.OrdinalIgnoreCase));
             bool relaunch = args.Any(a => a.Equals("/RELAUNCH", StringComparison.OrdinalIgnoreCase));
+            bool unsureOk = relaunch || args.Any(a => a.Equals("/UNSURE", StringComparison.OrdinalIgnoreCase));
             string folderArgument = Options.FolderArgument(Environment.CommandLine);
             string moveArgument = Options.MoveTarget(args, out bool move);
             string name = Path.GetFileNameWithoutExtension(Application.ExecutablePath);
@@ -134,8 +143,8 @@ namespace SAAControl.Setup
                 }
                 Payload payload = Payload.Load(settings);
                 if (silent)
-                    return move ? SilentMove(settings, payload, moveArgument, noDesktop, analysisOnlyArg, fullArg, relaunch)
-                                : Silent(settings, payload, folderArgument, noDesktop, analysisOnlyArg, fullArg, relaunch);
+                    return move ? SilentMove(settings, payload, moveArgument, noDesktop, analysisOnlyArg, fullArg, relaunch, unsureOk)
+                                : Silent(settings, payload, folderArgument, noDesktop, analysisOnlyArg, fullArg, relaunch, unsureOk);
 
                 string start = move ? moveArgument ?? Installer.StandardFolder(settings) : folderArgument ?? Installer.DefaultFolder(settings);
                 using (var form = new SetupForm(settings, payload, start, analysisOnlyArg, fullArg))
@@ -155,7 +164,7 @@ namespace SAAControl.Setup
             }
         }
 
-        static int Silent(SetupSettings settings, Payload payload, string folderArgument, bool noDesktop, bool analysisOnlyArg, bool fullArg, bool relaunch)
+        static int Silent(SetupSettings settings, Payload payload, string folderArgument, bool noDesktop, bool analysisOnlyArg, bool fullArg, bool relaunch, bool unsureOk = false)
         {
             string folder = folderArgument ?? Installer.DefaultFolder(settings);
             bool analysisOnly = settings.IsStandaloneAnalysis || (!fullArg && (analysisOnlyArg || File.Exists(Path.Combine(folder, InstallShared.AnalysisOnlyMarker))));
@@ -171,7 +180,7 @@ namespace SAAControl.Setup
             }
             try
             {
-                InstallResult result = Installer.Install(settings, payload, folder, noDesktop ? DesktopChoice.KeepOnly : DesktopChoice.Default, analysisOnly);
+                InstallResult result = Installer.Install(settings, payload, folder, noDesktop ? DesktopChoice.KeepOnly : DesktopChoice.Default, analysisOnly, unsureOk);
                 if (!result.AnalysisOnly) StartTray(result);
                 if (relaunch) RelaunchProgram(result);
                 Detail(settings.Name, result);
@@ -189,11 +198,11 @@ namespace SAAControl.Setup
 
         /// <summary>--move-to: the installed program into another folder (the standard one when none is given); into the
         /// folder it is in already: an ordinary update.</summary>
-        static int SilentMove(SetupSettings settings, Payload payload, string target, bool noDesktop, bool analysisOnlyArg, bool fullArg, bool relaunch)
+        static int SilentMove(SetupSettings settings, Payload payload, string target, bool noDesktop, bool analysisOnlyArg, bool fullArg, bool relaunch, bool unsureOk = false)
         {
             string folder = target ?? Installer.StandardFolder(settings);
             string installed = Installer.InstalledFolder(settings);
-            if (installed == null || InstallShared.SameFolder(installed, folder)) return Silent(settings, payload, folder, noDesktop, analysisOnlyArg, fullArg, relaunch);
+            if (installed == null || InstallShared.SameFolder(installed, folder)) return Silent(settings, payload, folder, noDesktop, analysisOnlyArg, fullArg, relaunch, unsureOk);
             try
             {
                 InstallResult result = Mover.Move(settings, payload, folder, noDesktop ? DesktopChoice.KeepOnly : DesktopChoice.Default,
@@ -714,6 +723,8 @@ namespace SAAControl.Setup
         public bool Updated, Desktop, Service, AnalysisOnly;
         public bool FormerReplaced;     // the program under its former name was there and is replaced
         public string PreviousExe;      // the program file of the version installed before, kept aside (".replaced-N")
+        public int Kept = -1;           // the files of the version installed before kept whole (ProgramSnapshot; -1: none kept)
+        public bool Copied;             // the new version's files are all written
         public string FormerRemoved;    // what became of the program under its former name (SAAControl)
         public bool Moved;              // a move: the program came from another folder
         public string MovedFrom;        // ... that folder, left as it was
@@ -970,10 +981,39 @@ namespace SAAControl.Setup
         /// <summary>After a failed update, the recorder as it was: the service started again when it is still
         /// registered, else registered again for the program file in the folder (when that is the new .NET program).
         /// What was done, Chinese and English.</summary>
-        static Tuple<string, string> RestoreService(SetupSettings settings, string exe, string previousExe)
+        static Tuple<string, string> RestoreService(SetupSettings settings, string exe, string previousExe, bool kept = false,
+                                                    IList<string> newFiles = null, bool wholeFirst = false)
         {
-            Tuple<string, string> note = TryRestore(settings, exe, out bool runs);
-            if (runs || previousExe == null || !File.Exists(previousExe)) return note;
+            string folder = Path.GetDirectoryName(exe);
+            bool whole = kept && ProgramSnapshot.Exists(folder);
+            Tuple<string, string> note = null;
+            bool runs = false;
+            if (!(whole && wholeFirst))
+            {
+                note = TryRestore(settings, exe, out runs);
+                if (runs) return note;
+            }
+            if (whole)
+            {
+                // the new version does not run, or its files are not all there: the whole version kept goes back - the
+                // program, its DLLs, its page, its manual - and the service is started again with it
+                try
+                {
+                    try { StopService(settings.Name); } catch (Exception) { }
+                    int back = ProgramSnapshot.PutBack(folder, settings.Name, newFiles);
+                    InstallShared.Log(settings.Name, "the update did not get through: the version installed before is back (" + back + " files)");
+                    Tuple<string, string> again = TryRestore(settings, exe, out runs);
+                    return Tuple.Create(T.WholeBackZh + " " + again.Item1, T.WholeBackEn + " " + again.Item2);
+                }
+                catch (Exception error)
+                {
+                    InstallShared.Log(settings.Name, "the version installed before could not be put back whole (" + error.Message + ")");
+                    if (note == null) note = TryRestore(settings, exe, out runs);
+                    note = Tuple.Create(note.Item1 + " (" + error.Message + ")", note.Item2 + " (" + error.Message + ")");
+                    if (runs) return note;
+                }
+            }
+            if (previousExe == null || !File.Exists(previousExe)) return note;
             // the new program does not run (quarantined, it fails at once, its watcher does not start): the program file
             // of the version installed before goes back, and the service is started again with it
             try
@@ -1176,14 +1216,28 @@ namespace SAAControl.Setup
 
         /// <summary>The instruments that measure now, as the program that answers on the port says; none when it does not
         /// answer.</summary>
-        public static List<string> MeasuringNow(SetupSettings settings, string folder)
+        public static List<string> MeasuringNow(SetupSettings settings, string folder) => MeasuringNow(settings, folder, out _);
+
+        /// <summary>The instruments that measure now. unsure: that is not known - the program's service runs (or something
+        /// answers on its port) but its state cannot be read, or its watcher has not looked yet: then "none" must not be
+        /// taken for "nothing measures".</summary>
+        public static List<string> MeasuringNow(SetupSettings settings, string folder, out bool unsure)
         {
+            unsure = false;
             try
             {
-                Instruments(ReadState(settings.Port, folder, out _), out List<string> measuring);
-                return measuring;
+                Dictionary<string, object> state = ReadState(settings.Port, folder, out _);
+                if (state != null)
+                {
+                    Instruments(state, out List<string> measuring);
+                    unsure = measuring.Count == 0 && state.TryGetValue("starting", out object starting) && Truthy(starting);
+                    return measuring;
+                }
             }
-            catch (Exception) { return new List<string>(); }
+            catch (Exception) { }
+            try { unsure = ServiceRunning(settings.Name) || Ping(settings) != null; }
+            catch (Exception) { unsure = true; }
+            return new List<string>();
         }
 
         /// <summary>The API token the program's page carries (its meta tag "saa-token"), or null.</summary>
@@ -1265,7 +1319,8 @@ namespace SAAControl.Setup
             return new SetupException(Exit.Running, string.Format(T.MeasuringNoSwitchZh, names), string.Format(T.MeasuringNoSwitchEn, names));
         }
 
-        public static InstallResult Install(SetupSettings settings, Payload payload, string folderText, DesktopChoice desktop, bool analysisOnly = false)
+        public static InstallResult Install(SetupSettings settings, Payload payload, string folderText, DesktopChoice desktop, bool analysisOnly = false,
+                                            bool unsureOk = false)
         {
             if (settings.IsStandaloneAnalysis) analysisOnly = true;
             string folder = FullFolder(folderText);
@@ -1291,7 +1346,11 @@ namespace SAAControl.Setup
             bool formerDesktop = former != null && info.FormerProgram && FormerDesktopLink(former, folder) != null;
 
             // what measures now: the recording pauses for the moment of the update (the window asked first; noted here)
-            List<string> measuring = settings.IsStandaloneAnalysis ? new List<string>() : MeasuringNow(settings, folder);
+            bool unsure = false;
+            List<string> measuring = settings.IsStandaloneAnalysis ? new List<string>() : MeasuringNow(settings, folder, out unsure);
+            // the program runs but does not say whether an instrument measures: not taken for "nothing measures" (the
+            // window asked, /UNSURE or the program's own updater said to go on)
+            if (unsure && !unsureOk) throw new SetupException(Exit.Unsure, string.Format(T.UnsureZh, settings.DisplayName), string.Format(T.UnsureEn, settings.DisplayName));
 
             // "Analysis only" for a Live program whose service is registered removes the recorder: not while an
             // instrument measures (that run would never be recorded to its end). Refused here, before anything is
@@ -1350,7 +1409,21 @@ namespace SAAControl.Setup
                 result.OpenWindows.AddRange(InstallShared.UserSessionProcesses(processName, -1, folder));
                 if (former != null) result.OpenWindows.AddRange(InstallShared.UserSessionProcesses(former, -1, null));
 
+                // the whole version installed now, kept before anything of it changes: should the new one not run, or the
+                // copying stop half way, all of it goes back (RestoreService); without it nothing is changed
+                if (result.Updated && !settings.IsStandaloneAnalysis)
+                {
+                    try { result.Kept = ProgramSnapshot.Save(folder, settings.Name, payload.Files.Select(f => f.Path)); }
+                    catch (Exception error)
+                    {
+                        ProgramSnapshot.Remove(folder);
+                        throw new SetupException(Exit.Failed, string.Format(T.NotKeptZh, error.Message), string.Format(T.NotKeptEn, error.Message));
+                    }
+                    result.Details.Add("the version installed before was kept whole (" + result.Kept + " files in " + ProgramSnapshot.FolderName + ")");
+                }
+                else ProgramSnapshot.Remove(folder);       // (a version kept by an earlier update is not this one's)
                 CopyFiles(settings, payload, folder, info, result);
+                result.Copied = true;
 
                 string modeMarker = Path.Combine(folder, InstallShared.AnalysisOnlyMarker);
                 if (analysisOnly)
@@ -1399,7 +1472,9 @@ namespace SAAControl.Setup
                     // "analysis only" that did not get through leaves the recorder as it was: its marker file goes first
                     // (the service is registered again when it was removed already), then as after any failed update
                     if (analysisOnly) InstallShared.TryDelete(Path.Combine(folder, InstallShared.AnalysisOnlyMarker));
-                    WithNote(error, RestoreService(settings, Path.Combine(folder, settings.Exe), result?.PreviousExe));
+                    WithNote(error, RestoreService(settings, Path.Combine(folder, settings.Exe), result?.PreviousExe,
+                                                   result != null && result.Kept >= 0, payload.Files.Select(f => f.Path).ToList(),
+                                                   wholeFirst: result != null && result.Kept >= 0 && !result.Copied));
                 }
                 else WithNote(error, BackToFormer(settings, former, folder, Path.Combine(folder, settings.Exe), dataUnderFormerName));
                 throw;
@@ -1410,6 +1485,19 @@ namespace SAAControl.Setup
                 // service it records while its window is open), with its shortcuts and its entry, so that it can be
                 // started and uninstalled
                 Finish(settings, folder, result, payload, desktop, info.FormerProgram, formerDesktop);
+                throw;
+            }
+            catch (Exception error) when (result != null && result.Kept >= 0 && !result.Copied)
+            {
+                // an update whose service did not run before: the copying stopped half way, the whole version kept goes
+                // back (never half of the new one beside half of the old)
+                try
+                {
+                    int back = ProgramSnapshot.PutBack(folder, settings.Name, payload.Files.Select(f => f.Path).ToList());
+                    InstallShared.Log(settings.Name, "the update did not get through: the version installed before is back (" + back + " files)");
+                    WithNote(error, Tuple.Create(T.WholeBackZh, T.WholeBackEn));
+                }
+                catch (Exception putBack) { InstallShared.Log(settings.Name, "the version installed before could not be put back whole (" + putBack.Message + ")"); }
                 throw;
             }
             // the program runs: its rights, shortcuts, entry, file type and tray; then the former program goes, and the
@@ -3257,11 +3345,12 @@ namespace SAAControl.Setup
             // an instrument measures: the recording pauses for the moment of the update or the move (it loses nothing);
             // a move is a bigger step: both are asked first
             List<string> measuring = new List<string>();
+            bool unsure = false;
             if (!settings.IsStandaloneAnalysis && (!analysisOnly || Installer.ServiceRunning(settings.Name)))
             {
                 SetBusy(true);
                 ShowStatus(T.Checking, SystemColors.ControlText);
-                measuring = await Task.Run(() => Installer.MeasuringNow(settings, Installer.InstalledFolder(settings) ?? folderText));
+                measuring = await Task.Run(() => Installer.MeasuringNow(settings, Installer.InstalledFolder(settings) ?? folderText, out unsure));
                 SetBusy(false);
                 ShowStatus("", SystemColors.ControlText);
             }
@@ -3284,6 +3373,9 @@ namespace SAAControl.Setup
             }
             else if (measuring.Count > 0)
                 question = string.Format(T.PauseAskZh, names) + "\n\n" + string.Format(T.PauseAskEn, names);
+            // the program runs but does not say whether an instrument measures: asked, never taken for "nothing measures"
+            if (unsure && from == null)
+                question = (question != null ? question + "\n\n" : "") + string.Format(T.UnsureAskZh, settings.DisplayName) + "\n\n" + string.Format(T.UnsureAskEn, settings.DisplayName);
             if (question != null && !Ask.Continue(this, settings.DisplayName, question))
             {
                 ShowStatus(T.NotChangedZh + "\n" + T.NotChangedEn, SystemColors.GrayText);
@@ -3296,7 +3388,7 @@ namespace SAAControl.Setup
             {
                 InstallResult result = await Task.Run(() => from != null
                     ? Mover.Move(settings, payload, folderText, desktop, new SystemMoveHost(settings), new MoveOptions())
-                    : Installer.Install(settings, payload, folderText, desktop, analysisOnly));
+                    : Installer.Install(settings, payload, folderText, desktop, analysisOnly, unsureOk: true));
                 if (!result.AnalysisOnly) Program.StartTray(result);
                 Program.Detail(settings.Name, result);
                 Program.Report(settings.Name, result.Summary(settings), false);
@@ -3475,15 +3567,16 @@ namespace SAAControl.Setup
         public const string Installing = "\u6b63\u5728\u5b89\u88c5\u2026\nInstalling\u2026";
         public const string Moving = "\u6b63\u5728\u642c\uff0c\u8bf7\u7a0d\u5019\uff08\u7ea6 1 \u5206\u949f\uff09\u2026\nMoving, please wait (about a minute)\u2026";
         public const string Failed = "\u5b89\u88c5\u5931\u8d25\uff1a{0}\nInstallation failed: {0}";
-        public const string Usage = "{0}-Setup.exe [/S] [/NODESKTOP] [/ANALYSISONLY] [/FULL] [/RELAUNCH] [--move-to [<folder>]] [/D=<folder>]\n\n" +
+        public const string Usage = "{0}-Setup.exe [/S] [/NODESKTOP] [/ANALYSISONLY] [/FULL] [/UNSURE] [/RELAUNCH] [--move-to [<folder>]] [/D=<folder>]\n\n" +
                                     "/S  \u4e0d\u663e\u793a\u7a97\u53e3\uff0c\u7ed3\u679c\u89c1\u9000\u51fa\u7801\uff080 = \u6210\u529f\uff09\u548c %TEMP%\\{0}-setup.log\n    no window; the exit code (0 = installed) and %TEMP%\\{0}-setup.log tell the result\n" +
                                     "/NODESKTOP  \u4e0d\u5728\u684c\u9762\u4e0a\u65b0\u5efa\u5feb\u6377\u65b9\u5f0f\n    no new desktop shortcut\n" +
                                     "/ANALYSISONLY  \u4ec5\u5b89\u88c5\u5206\u6790\u8f6f\u4ef6\uff08\u65e0\u540e\u53f0\u670d\u52a1\u548c\u6258\u76d8\uff09\n    analysis software only (no background service or tray)\n" +
                                     "/FULL  \u5b8c\u6574\u5b89\u88c5\uff08\u5e26\u540e\u53f0\u8bb0\u5f55\u670d\u52a1\uff09\uff0c\u5373\u4f7f\u6587\u4ef6\u5939\u88ab\u6807\u6210\u4e86\u4ec5\u5206\u6790\n    full installation (with the recording service), also where the folder is marked analysis-only\n" +
+                                    "/UNSURE  \u7a0b\u5e8f\u6ca1\u56de\u7b54\u3001\u4e0d\u77e5\u9053\u6709\u6ca1\u6709\u4eea\u5668\u5728\u6d4b\u91cf\u65f6\u4e5f\u66f4\u65b0\uff08\u4e0d\u52a0\uff1a\u9000\u51fa\u7801 10\uff0c\u4ec0\u4e48\u90fd\u4e0d\u6539\uff09\n    update also when the program does not say whether an instrument measures (without it: exit code 10, nothing changed)\n" +
                                     "/RELAUNCH  \u9759\u9ed8\u5b89\u88c5\u5b8c\u6210\u540e\u81ea\u52a8\u91cd\u65b0\u6253\u5f00\u7a0b\u5e8f\n    relaunch the program after silent install\n" +
                                     "--move-to [<folder>]  \u628a\u88c5\u597d\u7684\u7a0b\u5e8f\u8fde\u540c\u6570\u636e\u642c\u5230\u8fd9\u4e2a\u6587\u4ef6\u5939\uff08\u4e0d\u5199\u5c31\u662f Program Files \u91cc\u7684\u6807\u51c6\u4f4d\u7f6e\uff09\uff1b\u539f\u6765\u7684\u6587\u4ef6\u5939\u539f\u6837\u4fdd\u7559\n    move the installed program with its data into this folder (none: the standard one under Program Files); the former folder is left as it is\n" +
                                     "/D=<folder>  \u5b89\u88c5\u5230\u8fd9\u4e2a\u6587\u4ef6\u5939\uff08\u653e\u5728\u6700\u540e\uff09\n    install into this folder (last on the line)\n\n" +
-                                    "\u9000\u51fa\u7801 / exit codes: 0 ok, 1 failed, 2 running, 3 folder, 4 installer incomplete, 5 not installed, 6 service, 7 prerequisite, 8 disk space, 9 move undone";
+                                    "\u9000\u51fa\u7801 / exit codes: 0 ok, 1 failed, 2 running, 3 folder, 4 installer incomplete, 5 not installed, 6 service, 7 prerequisite, 8 disk space, 9 move undone, 10 not known whether an instrument measures";
 
         // what the PC lacks (checked before anything is changed)
         public const string NeedWindowsZh = "\u8fd9\u4e2a\u7a0b\u5e8f\u9700\u8981 64 \u4f4d\u7684 Windows 10 \u6216 Windows 11\u3002";
@@ -3576,6 +3669,14 @@ namespace SAAControl.Setup
         public const string RunningEn = "{0} is running ({1}). Close it first, then install again.";
         public const string ServiceFailedZh = "{0} \u5df2\u7ecf\u88c5\u597d\uff0c\u4f46\u540e\u53f0\u670d\u52a1\u6ca1\u80fd\u542f\u52a8\uff1a{1}";
         public const string ServiceFailedEn = "{0} is installed, but its service did not start: {1}";
+        public const string WholeBackZh = "\u65b0\u7248\u672c\u6ca1\u88c5\u6210\uff0c\u5df2\u628a\u539f\u6765\u7684\u6574\u5957\u7a0b\u5e8f\uff08\u7a0b\u5e8f\u3001\u9875\u9762\u3001\u8bf4\u660e\u4e66\uff09\u6362\u56de\u6765\u3002";
+        public const string WholeBackEn = "The new version did not get through; the whole previous version (program, page, manual) is back.";
+        public const string NotKeptZh = "\u6ca1\u80fd\u5148\u628a\u73b0\u5728\u7684\u7248\u672c\u6574\u5957\u7559\u4e00\u4efd\uff08{0}\uff09\uff0c\u6240\u4ee5\u6ca1\u6709\u66f4\u65b0\uff0c\u4ec0\u4e48\u90fd\u6ca1\u6539\u3002";
+        public const string NotKeptEn = "The version installed now could not be kept whole first ({0}): nothing was updated or changed.";
+        public const string UnsureZh = "{0} \u5728\u8fd0\u884c\uff0c\u4f46\u6ca1\u6709\u56de\u7b54\uff1a\u4e0d\u77e5\u9053\u73b0\u5728\u6709\u6ca1\u6709\u4eea\u5668\u5728\u6d4b\u91cf\u3002\u6ca1\u6709\u66f4\u65b0\u3002\u786e\u8ba4\u6ca1\u5728\u6d4b\u91cf\uff08\u6216\u53ef\u4ee5\u6682\u505c\u8bb0\u5f55\uff09\u540e\uff0c\u52a0 /UNSURE \u518d\u8fd0\u884c\u3002";
+        public const string UnsureEn = "{0} runs but does not answer: whether an instrument measures is not known. Nothing was updated. Once you know that nothing measures (or that the recording may pause), run it again with /UNSURE.";
+        public const string UnsureAskZh = "{0} \u5728\u8fd0\u884c\uff0c\u4f46\u6ca1\u6709\u56de\u7b54\uff0c\u4e0d\u77e5\u9053\u73b0\u5728\u6709\u6ca1\u6709\u4eea\u5668\u5728\u6d4b\u91cf\u3002\n\u8bf7\u5148\u5728\u4eea\u5668\u8f6f\u4ef6\u91cc\u770b\u4e00\u4e0b\u3002\u5982\u679c\u6b63\u5728\u6d4b\u91cf\uff0c\u66f4\u65b0\u65f6\u8bb0\u5f55\u4f1a\u505c\u7ea6 10 \u79d2\uff0c\u6f0f\u6389\u7684\u8bfb\u6570\u4f1a\u4ece\u4eea\u5668\u8f6f\u4ef6\u7684\u6587\u4ef6\u91cc\u8865\u56de\u6765\u3002\u7ee7\u7eed\u5417\uff1f";
+        public const string UnsureAskEn = "{0} runs but does not answer: whether an instrument measures is not known.\nPlease look in the instrument software first. If one measures, the recording pauses about 10 seconds during the update; what is missed is read back from the instrument software's files. Go on?";
         public const string PreviousBackZh = "\u65b0\u7248\u672c\u542f\u52a8\u4e0d\u4e86\uff0c\u5df2\u6362\u56de\u539f\u6765\u7684\u7248\u672c\u3002";
         public const string PreviousBackEn = "The new version did not start; the previous one is back.";
         public const string FormerBackZh = "\u5df2\u6362\u56de\u539f\u6765\u7684\u7a0b\u5e8f {0}\uff0c\u5b83\u7167\u5e38\u8bb0\u5f55\u3002";

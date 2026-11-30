@@ -166,6 +166,8 @@ namespace SAAControl
                 }
                 string list = InstallShared.ManifestPath(dir, appName);
                 if (File.Exists(list) && !InstallShared.TryDelete(list)) later.Add(list);
+                // the version kept by the last update (ProgramSnapshot): the program's own files, never the user's
+                if (!ProgramSnapshot.Remove(dir)) later.Add(ProgramSnapshot.PathOf(dir));
                 // the folders that held them (web\), deepest first, when they are empty
                 var folders = files.Select(Path.GetDirectoryName).Where(d => !string.IsNullOrEmpty(d)).SelectMany(Ancestors)
                     .Distinct(StringComparer.OrdinalIgnoreCase).OrderByDescending(d => d.Count(c => c == '\\'))
@@ -273,6 +275,146 @@ namespace SAAControl
 
     /// <summary>What the installer and the uninstaller agree on: names, the list of installed files, the entry in
     /// Windows' list of apps, shortcuts, the .pkd file type, the log.</summary>
+    /// <summary>The whole installed version, kept by an update before it changes anything: every file of the program's
+    /// list (and every file the new version writes over), with the list itself, in &lt;folder&gt;\.previous-version\. An
+    /// update that fails puts the whole of it back - the program, its DLLs, its page and its manual together - never the
+    /// old program with the new page. The folder stays until the next update (it replaces it) or the uninstall.
+    ///   files.txt      the files kept (relative paths, '\' between folders): written last, so a folder without it is not
+    ///                  a whole version and is never put back
+    ///   manifest.txt   the program's list of its files as it was (absent: there was none)
+    ///   the files      at their places in the program's folder</summary>
+    public static class ProgramSnapshot
+    {
+        public const string FolderName = ".previous-version";
+        const string ListName = "files.txt", ManifestName = "manifest.txt";
+
+        public static string PathOf(string folder) => Path.Combine(folder, FolderName);
+
+        /// <summary>Whether a whole kept version is there.</summary>
+        public static bool Exists(string folder) => File.Exists(Path.Combine(PathOf(folder), ListName));
+
+        /// <summary>Keeps the version in the folder: the files of its list and those of `alsoFiles` that are there, each
+        /// copied and checked (size and SHA-256). A version kept before is replaced. Throws when it cannot be kept (then
+        /// the update must not go on). Returns how many files were kept.</summary>
+        public static int Save(string folder, string appName, IEnumerable<string> alsoFiles)
+        {
+            string snapshot = PathOf(folder);
+            if (Directory.Exists(snapshot) && !Remove(folder)) throw new IOException("the version kept before cannot be removed: " + snapshot);
+            InstallShared.Manifest manifest = InstallShared.ReadManifest(folder, appName);
+            var files = new SortedSet<string>(StringComparer.OrdinalIgnoreCase);
+            foreach (string rel in (manifest != null ? manifest.Files : new List<string>()).Concat(alsoFiles ?? Enumerable.Empty<string>()))
+                if (InstallShared.IsSafeRelative(rel) && File.Exists(Path.Combine(folder, rel))) files.Add(rel);
+            Directory.CreateDirectory(snapshot);
+            try { File.SetAttributes(snapshot, File.GetAttributes(snapshot) | FileAttributes.Hidden); } catch (Exception) { }
+            foreach (string rel in files)
+            {
+                byte[] bytes = ReadShared(Path.Combine(folder, rel));
+                string kept = Path.Combine(snapshot, rel);
+                Directory.CreateDirectory(Path.GetDirectoryName(kept));
+                WriteChecked(kept, bytes);
+            }
+            string list = InstallShared.ManifestPath(folder, appName);
+            if (File.Exists(list)) WriteChecked(Path.Combine(snapshot, ManifestName), ReadShared(list));
+            WriteChecked(Path.Combine(snapshot, ListName), Encoding.UTF8.GetBytes(string.Join("\r\n", files) + "\r\n"));
+            return files.Count;
+        }
+
+        /// <summary>Puts the kept version back: each of its files to its place (one a running process holds is renamed
+        /// aside to "file.replaced-N" first), the files the new version brought that the kept one did not have removed
+        /// (or renamed aside), and the program's list as it was. Throws when there is no whole kept version, or a file
+        /// cannot be put back. Returns how many files went back.</summary>
+        public static int PutBack(string folder, string appName, IEnumerable<string> newFiles)
+        {
+            string snapshot = PathOf(folder);
+            string listFile = Path.Combine(snapshot, ListName);
+            if (!File.Exists(listFile)) throw new IOException("no whole version is kept in " + snapshot);
+            var kept = Encoding.UTF8.GetString(File.ReadAllBytes(listFile)).Split(new[] { "\r\n", "\n" }, StringSplitOptions.RemoveEmptyEntries)
+                .Where(InstallShared.IsSafeRelative).ToList();
+            var keptSet = new HashSet<string>(kept, StringComparer.OrdinalIgnoreCase);
+            int back = 0;
+            foreach (string rel in kept)
+            {
+                byte[] bytes = File.ReadAllBytes(Path.Combine(snapshot, rel));
+                string target = Path.Combine(folder, rel);
+                Directory.CreateDirectory(Path.GetDirectoryName(target));
+                if (File.Exists(target) && SameBytes(target, bytes)) { back++; continue; }
+                Place(target, bytes);
+                back++;
+            }
+            foreach (string rel in (newFiles ?? Enumerable.Empty<string>()).Where(InstallShared.IsSafeRelative))
+            {
+                if (keptSet.Contains(rel)) continue;
+                string path = Path.Combine(folder, rel);
+                if (!File.Exists(path) || InstallShared.TryDelete(path)) continue;
+                try { File.Move(path, InstallShared.ReplacedName(path)); } catch (Exception) { }
+            }
+            string manifest = Path.Combine(snapshot, ManifestName), list = InstallShared.ManifestPath(folder, appName);
+            if (File.Exists(manifest)) Place(list, File.ReadAllBytes(manifest));
+            else InstallShared.TryDelete(list);
+            return back;
+        }
+
+        /// <summary>Removes the kept version; false when something of it stays.</summary>
+        public static bool Remove(string folder)
+        {
+            string snapshot = PathOf(folder);
+            if (!Directory.Exists(snapshot)) return true;
+            try
+            {
+                foreach (string file in Directory.GetFiles(snapshot, "*", SearchOption.AllDirectories)) File.SetAttributes(file, FileAttributes.Normal);
+                File.SetAttributes(snapshot, FileAttributes.Normal);
+                Directory.Delete(snapshot, true);
+                return true;
+            }
+            catch (Exception) { return !Directory.Exists(snapshot); }
+        }
+
+        static byte[] ReadShared(string path)
+        {
+            using (var stream = new FileStream(path, FileMode.Open, FileAccess.Read, FileShare.ReadWrite | FileShare.Delete))
+            using (var memory = new MemoryStream())
+            {
+                stream.CopyTo(memory);
+                return memory.ToArray();
+            }
+        }
+
+        static string Sha256(byte[] bytes)
+        {
+            using (var sha = System.Security.Cryptography.SHA256.Create()) return BitConverter.ToString(sha.ComputeHash(bytes));
+        }
+
+        static bool SameBytes(string path, byte[] bytes)
+        {
+            try { return new FileInfo(path).Length == bytes.LongLength && Sha256(ReadShared(path)) == Sha256(bytes); }
+            catch (Exception) { return false; }
+        }
+
+        /// <summary>A file written to the disk (flushed) and read back: the same size and SHA-256, else IOException.</summary>
+        static void WriteChecked(string path, byte[] bytes)
+        {
+            if (File.Exists(path)) File.SetAttributes(path, FileAttributes.Normal);
+            using (var stream = new FileStream(path, FileMode.Create, FileAccess.Write, FileShare.None, 1 << 16, FileOptions.WriteThrough))
+            {
+                stream.Write(bytes, 0, bytes.Length);
+                stream.Flush(true);
+            }
+            if (!SameBytes(path, bytes)) throw new IOException("the copy read back is not the same: " + path);
+        }
+
+        /// <summary>A file of the program back at its place: written over, or - held by a running process - the one there
+        /// renamed aside first.</summary>
+        static void Place(string target, byte[] bytes)
+        {
+            try { WriteChecked(target, bytes); }
+            catch (Exception error) when ((error is IOException || error is UnauthorizedAccessException) && File.Exists(target))
+            {
+                File.Move(target, InstallShared.ReplacedName(target));
+                WriteChecked(target, bytes);
+            }
+        }
+    }
+
     static class InstallShared
     {
         public const string Publisher = "hx_mao";
