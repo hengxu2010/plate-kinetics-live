@@ -3,7 +3,9 @@
 //                              the checks of the PC (others are added by the parts that know them: Health.Checks) and
 //                              whether the PC is kept awake
 //   GET /api/support-bundle    a zip to send to whoever helps: the logs, versions, settings, a snapshot of the state and
-//                              the checks; the experiments only when asked for (?data=1)
+//                              the checks; the experiments only when asked for (?data=1). Without them the experiments'
+//                              names, the operators, the users' names and the instruments' serial numbers are replaced
+//                              by marks wherever they stand (Redactor): the file can be passed on as it is
 //   GET /api/open-help?lang=   the manual (Help\index.html beside the program); the program's window opens it itself
 // and the files a second start of the program hands to the running one (POST /api/open: "openQueue" in /api/state, then
 // GET /api/pk-file?id=), and the Recycle Bin.
@@ -118,6 +120,11 @@ namespace SAAControl
         public static RawAnswer Bundle(Experiments experiments, Func<object> state, bool withData)
         {
             DataLayout layout = experiments?.Layout ?? Runtime.Layout;
+            object stateNow;
+            try { stateNow = state(); }
+            catch (Exception error) { stateNow = error; }
+            // without the experiments: their names, the operators, the users and the serial numbers replaced by marks
+            Redactor redact = withData ? null : Redactor.For(layout, stateNow as Dictionary<string, object>, experiments?.Settings?.Get());
             using (var memory = new MemoryStream())
             {
                 using (var zip = new ZipArchive(memory, ZipArchiveMode.Create, true))
@@ -125,7 +132,7 @@ namespace SAAControl
                     void Text(string name, string text)
                     {
                         var entry = zip.CreateEntry(name, CompressionLevel.Optimal);
-                        byte[] bytes = Encoding.UTF8.GetBytes(text);
+                        byte[] bytes = Encoding.UTF8.GetBytes(redact != null ? redact.Apply(text) : text);
                         using (Stream stream = entry.Open()) stream.Write(bytes, 0, bytes.Length);
                     }
                     void FileEntry(string name, string path)
@@ -133,6 +140,7 @@ namespace SAAControl
                         try
                         {
                             byte[] bytes = SafeFile.ReadAll(path);
+                            if (redact != null) bytes = Encoding.UTF8.GetBytes(redact.Apply(Encoding.UTF8.GetString(bytes)));
                             var entry = zip.CreateEntry(name, CompressionLevel.Optimal);
                             entry.LastWriteTime = File.GetLastWriteTime(path);
                             using (Stream stream = entry.Open()) stream.Write(bytes, 0, bytes.Length);
@@ -146,12 +154,17 @@ namespace SAAControl
                                        "settings.json  the program's settings\r\n" +
                                        "log\\           the program's logs; users\\<user>\\ the windows' logs\r\n" +
                                        (withData ? "Experiments\\   the experiment files; records\\ the program's records of the runs\r\n"
-                                                 : "No experiment data (asked for without).\r\n"));
+                                                 : "No experiment data (asked for without). The experiments' names, the operators, the users' names and the\r\n" +
+                                                   "instruments' serial numbers are replaced by " + Redactor.Marks + " wherever they stand.\r\n"));
                     Text("versions.json", Json.Serialize(Versions(), ensureAscii: false, indent: 1));
                     try { Text("health.json", Json.Serialize(Build(experiments), ensureAscii: false, indent: 1)); }
                     catch (Exception error) { Text("health.txt", error.ToString()); }
-                    try { Text("state.json", Json.Serialize(state(), ensureAscii: false, indent: 1)); }
-                    catch (Exception error) { Text("state.txt", error.ToString()); }
+                    if (stateNow is Exception failed) Text("state.txt", failed.ToString());
+                    else
+                    {
+                        try { Text("state.json", Json.Serialize(stateNow, ensureAscii: false, indent: 1)); }
+                        catch (Exception error) { Text("state.txt", error.ToString()); }
+                    }
                     if (layout != null)
                     {
                         if (File.Exists(layout.Settings)) FileEntry("settings.json", layout.Settings);
@@ -178,11 +191,12 @@ namespace SAAControl
             }
         }
 
-        static string[] Safe(Func<string[]> list)
+        internal static string[] Safe(Func<string[]> list)
         {
             try { return list(); }
             catch (Exception) { return new string[0]; }
         }
+
 
         /// <summary>The versions of what the program runs on.</summary>
         public static Dictionary<string, object> Versions()
@@ -220,6 +234,111 @@ namespace SAAControl
                     using (var key = hive.OpenSubKey(path))
                         if (key?.GetValue("pv") is string pv && pv.Length > 0 && pv != "0.0.0.0") return pv;
             return null;
+        }
+    }
+
+    /// <summary>What a support file without the experiments must not show, and what it shows instead: the experiments'
+    /// names (and their files' names, which hold them), the operators and the users of the PC, the instruments' serial
+    /// numbers - each replaced, wherever it stands as a whole word, by a mark. Taken from the program's list of its
+    /// experiment files, the names of the files in Experiments, the state (instruments, runs, events) and the settings.</summary>
+    public sealed class Redactor
+    {
+        public const string Experiment = "<experiment>", Operator = "<operator>", Serial = "<serial>", User = "<user>";
+        public const string Marks = Experiment + ", " + Operator + ", " + User + " and " + Serial;
+        // names too common to be anyone's: never replaced
+        static readonly HashSet<string> Common = new HashSet<string>(StringComparer.OrdinalIgnoreCase)
+            { "Experiment", "PCR run", "Layout", "None", "null", "true", "false", "user", "admin", "Administrator", "SYSTEM", "test" };
+        readonly Dictionary<string, string> words = new Dictionary<string, string>(StringComparer.Ordinal);
+        System.Text.RegularExpressions.Regex pattern;
+
+        /// <summary>A text to replace by a mark (shorter than 3 characters, or a common word: left as it is).</summary>
+        public void Add(string text, string mark)
+        {
+            text = (text ?? "").Trim();
+            if (text.Length < 3 || Common.Contains(text) || words.ContainsKey(text)) return;
+            words[text] = mark;
+            pattern = null;
+        }
+
+        public int Count => words.Count;
+
+        /// <summary>The text with every word to hide replaced by its mark (the longest first; whole words only).</summary>
+        public string Apply(string text)
+        {
+            if (string.IsNullOrEmpty(text) || words.Count == 0) return text;
+            if (pattern == null)
+            {
+                string any = string.Join("|", words.Keys.OrderByDescending(w => w.Length).Select(System.Text.RegularExpressions.Regex.Escape));
+                pattern = new System.Text.RegularExpressions.Regex(@"(?<![\p{L}\p{N}_])(?:" + any + @")(?![\p{L}\p{N}_])",
+                                                                   System.Text.RegularExpressions.RegexOptions.CultureInvariant);
+            }
+            return pattern.Replace(text, m => words.TryGetValue(m.Value, out string mark) ? mark : m.Value);
+        }
+
+        /// <summary>The words of this data folder, its state and its settings.</summary>
+        public static Redactor For(DataLayout layout, Dictionary<string, object> state, Dictionary<string, object> settings)
+        {
+            var r = new Redactor();
+            string T(Dictionary<string, object> d, string key) => d != null && d.TryGetValue(key, out object v) ? v as string : null;
+            // the users of the PC (a Windows user is an operator unless one is given)
+            try { r.Add(Session.ThisUser(), User); } catch (Exception) { }
+            try { r.Add(Session.ConsoleUser(), User); } catch (Exception) { }
+            if (state != null)
+            {
+                r.Add(T(state, "operator"), Operator);
+                if (state.TryGetValue("instruments", out object list) && list is List<object> instruments)
+                    foreach (var instrument in instruments.OfType<Dictionary<string, object>>())
+                    {
+                        r.Add(T(instrument, "serial"), Serial);
+                        string label = T(instrument, "label") ?? "";
+                        int dot = label.IndexOf(" \u00b7 ", StringComparison.Ordinal);
+                        if (dot >= 0) r.Add(label.Substring(dot + 3), Serial);
+                        if (instrument.TryGetValue("run", out object run) && run is Dictionary<string, object> r1)
+                        {
+                            r.Add(T(r1, "protocol"), Experiment);
+                            r.Add(T(r1, "operator"), Operator);
+                            AddFile(r, T(r1, "file"));
+                        }
+                    }
+                if (state.TryGetValue("events", out object events) && events is List<object> items)
+                    foreach (var e in items.OfType<Dictionary<string, object>>()) r.Add(T(e, "name"), Experiment);
+            }
+            if (settings != null)
+            {
+                r.Add(T(settings, "operatorDefault"), Operator);
+                if (settings.TryGetValue("nextExperiment", out object next) && next is Dictionary<string, object> plans)
+                    foreach (var plan in plans.Values.OfType<Dictionary<string, object>>()) r.Add(T(plan, "name"), Experiment);
+            }
+            if (layout != null)
+            {
+                // the program's list of its experiment files
+                try
+                {
+                    if (File.Exists(layout.Index) && Json.Parse(new UTF8Encoding(false, true).GetString(SafeFile.ReadAll(layout.Index))) is Dictionary<string, object> index
+                        && index.TryGetValue("runs", out object runs) && runs is Dictionary<string, object> byRun)
+                        foreach (var run in byRun.Values.OfType<Dictionary<string, object>>())
+                        {
+                            r.Add(T(run, "name"), Experiment);
+                            r.Add(T(run, "title"), Experiment);
+                            r.Add(T(run, "operator"), Operator);
+                            foreach (string key in new[] { "file", "xlsx", "asideFile" }) AddFile(r, T(run, key));
+                        }
+                }
+                catch (Exception) { }
+                // the files in Experiments (their names are the experiments' names, with the operator and the serial)
+                foreach (string file in Health.Safe(() => Directory.GetFiles(layout.Experiments, "*", SearchOption.AllDirectories)))
+                    if (file.EndsWith(PkFile.Extension, StringComparison.OrdinalIgnoreCase) || file.EndsWith(".xlsx", StringComparison.OrdinalIgnoreCase))
+                        AddFile(r, file);
+            }
+            return r;
+        }
+
+        /// <summary>A file's name (without its folder and type) is an experiment's name.</summary>
+        static void AddFile(Redactor r, string file)
+        {
+            if (string.IsNullOrWhiteSpace(file)) return;
+            try { r.Add(Path.GetFileNameWithoutExtension(file.Replace('/', '\\')), Experiment); }
+            catch (ArgumentException) { }
         }
     }
 

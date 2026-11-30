@@ -1,8 +1,8 @@
 ﻿Plate Kinetics Live - 声明 / Notice
 ===================================
 
-Plate Kinetics Live（BMG Omega 读板仪用的 PlateKineticsLive 和 RocGene Archimed qPCR 用的
-PlateKineticsLive-Archimed，包括它们的安装程序、分析页面和说明书）
+Plate Kinetics Live（BMG Omega 读板仪用的 PlateKineticsLive、RocGene Archimed qPCR 用的
+PlateKineticsLive-Archimed 和 Bio-Rad CFX 用的 PlateKineticsLive-CFX，包括它们的安装程序、分析页面和说明书）
 版权所有 (c) 2026 hx_mao，按 MIT 许可证提供，见 LICENSE.txt。
 
 1. 仅供科研使用，不用于临床诊断
@@ -15,23 +15,28 @@ PlateKineticsLive-Archimed，包括它们的安装程序、分析页面和说明
    （见 LICENSE.txt）。作者不对使用本程序造成的任何损失负责。重要结果请用仪器软件核对。
 
 3. 与仪器厂商无关
-   本程序是独立开发的，与 BMG LABTECH 和 RocGene 没有任何关系，也没有得到它们的认可或支持。
+   本程序是独立开发的，与 BMG LABTECH、RocGene 和 Bio-Rad 没有任何关系，也没有得到它们的认可或支持。
    文中提到的产品和公司名称属于各自的所有者，只用来说明本程序读取哪些软件的文件。
 
 4. 隐私：不向外发送任何数据
-   - 本程序不向任何地方发送数据：没有联网功能，不收集使用统计，不检查更新。
+   - 本程序不向任何地方发送数据，不收集使用统计。
+   - 只有一处会联网：点“检查更新”时（或者你打开了“打开窗口时自动检查更新”），它向 GitHub 查询最新的
+     版本号；不发送任何数据。下载更新时只从 GitHub 下载安装包，并核对校验值。
+   - 自动备份（默认关闭）只把实验文件复制到你在设置里选的文件夹（另一块硬盘、U 盘或网络文件夹），
+     不传到网上。
    - 它的网页服务只监听本机地址 127.0.0.1，其他电脑访问不到。
    - 它只读取仪器软件写下的文件，从不写入、锁住或改动它们，也从不向仪器发送命令。
    - 所有数据都留在这台电脑的数据文件夹 PlateKineticsLive-data 里。只有你自己拷走或发出的文件
-     （例如“支持文件”）才会离开这台电脑。
+     （例如“支持文件”）才会离开这台电脑。不勾选“包括实验文件”时，支持文件里也去掉了实验名、操作人和
+     仪器序列号。
    - Microsoft Edge WebView2 运行时是 Windows 的组件，由微软按自己的规则更新。
 
 5. 第三方组件
    本程序使用的第三方组件按各自的许可提供，见 THIRD-PARTY-NOTICES.txt。
 
 
-Plate Kinetics Live (PlateKineticsLive for BMG Omega plate readers and PlateKineticsLive-Archimed for the
-RocGene Archimed qPCR, with their installers, analysis page and manuals)
+Plate Kinetics Live (PlateKineticsLive for BMG Omega plate readers, PlateKineticsLive-Archimed for the RocGene
+Archimed qPCR and PlateKineticsLive-CFX for the Bio-Rad CFX, with their installers, analysis page and manuals)
 Copyright (c) 2026 hx_mao, licensed under the MIT License, see LICENSE.txt.
 
 1. For research use only, not for diagnostic use
@@ -48,18 +53,23 @@ Copyright (c) 2026 hx_mao, licensed under the MIT License, see LICENSE.txt.
    software.
 
 3. Not affiliated with the instrument makers
-   This program was developed independently. It is not affiliated with BMG LABTECH or RocGene, nor endorsed
-   or supported by them. Product and company names mentioned belong to their respective owners and are used
+   This program was developed independently. It is not affiliated with BMG LABTECH, RocGene or Bio-Rad, nor
+   endorsed or supported by them. Product and company names mentioned belong to their respective owners and are used
    only to say whose software's files the program reads.
 
 4. Privacy: the program sends no data anywhere
-   - The program sends no data anywhere: it has no online features, collects no usage statistics and does
-     not check for updates.
+   - The program sends no data anywhere and collects no usage statistics.
+   - It goes online in one place only: when you click "Check for updates" (or have turned on the check when
+     the window opens), it asks GitHub for the latest version number; no data are sent. An update is
+     downloaded from GitHub only, and its checksum compared.
+   - The automatic backup (off by default) only copies the experiment files into the folder you choose in
+     the settings (another disk, a USB disk or a network folder); nothing goes to the internet.
    - Its web server listens on the local address 127.0.0.1 only; other computers cannot reach it.
    - It only reads the files the instrument software writes; it never writes, locks or changes them and
      never sends commands to an instrument.
    - All data stay in the data folder PlateKineticsLive-data on this PC. Only files that you copy or send
-     yourself (such as a support bundle) leave the PC.
+     yourself (such as a support bundle) leave the PC. Without "Include the experiment files" the support
+     file also leaves out the experiment names, the operators and the instruments' serial numbers.
    - The Microsoft Edge WebView2 Runtime is a Windows component that Microsoft updates under its own terms.
 
 5. Third-party components

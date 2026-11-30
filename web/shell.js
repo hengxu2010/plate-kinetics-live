@@ -1999,7 +1999,7 @@ function renderSettings() {
       h('div', { cls: 'saa-card-actions' }, button(en('Check again'), async () => { await loadHealth(); renderSettings(); }, 'sm'))),
     card(en('Program versions'), versionsList()),
     card(en('Support'),
-      h('p', { cls: 'hint' }, en('A file for whoever helps you: the program\'s logs, versions, settings and checks. It holds no experiment data unless you tick the box. Nothing is sent anywhere: you pass the file on yourself.')),
+      h('p', { cls: 'hint' }, en('A file for whoever helps you: the program\'s logs, versions, settings and checks. Unless you tick the box it holds no experiment data, and the experiments\' names, the operators, the users\' names and the serial numbers are replaced by marks. Nothing is sent anywhere: you pass the file on yourself.')),
       h('label', { cls: 'chk saa-check' }, set.withData = h('input', { type: 'checkbox' }), h('span', null, en('Include the experiment files (larger; holds your data)'))),
       h('div', { cls: 'saa-card-actions' }, button(en('Save a support file…'), () => supportBundle(), 'sm'))));
   changed();

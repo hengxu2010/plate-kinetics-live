@@ -445,8 +445,8 @@ const ZH = {
     'Installed, with the background service': '安装版（带后台服务）',
     'Portable': '便携版',
     'Support': '技术支持',
-    'A file for whoever helps you: the program\'s logs, versions, settings and checks. It holds no experiment data unless you tick the box. Nothing is sent anywhere: you pass the file on yourself.':
-      '给帮您排查问题的人的文件：程序的日志、版本、设置和检查结果。不勾选就不含实验数据。不会自动发送到任何地方，由您自己转交。',
+    'A file for whoever helps you: the program\'s logs, versions, settings and checks. Unless you tick the box it holds no experiment data, and the experiments\' names, the operators, the users\' names and the serial numbers are replaced by marks. Nothing is sent anywhere: you pass the file on yourself.':
+      '给帮您排查问题的人的文件：程序的日志、版本、设置和检查结果。不勾选就不含实验数据，实验名、操作人、用户名和序列号也都换成了记号。不会自动发送到任何地方，由您自己转交。',
     'Include the experiment files (larger; holds your data)': '包括实验文件（文件较大，含您的数据）',
     'Save a support file…': '保存支持文件…',
     'The support file could not be made: {0}': '支持文件没能生成：{0}',
