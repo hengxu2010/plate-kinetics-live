@@ -762,7 +762,9 @@ function announce() {
   if (!state || !Array.isArray(state.events)) return;
   try { const stored = JSON.parse(localStorage.getItem(PREFS_KEY)); if (stored && Array.isArray(stored.events)) prefs.events = stored.events; } catch (e) { /* this window's own list */ }
   const first = !Array.isArray(prefs.events), seen = new Set(first ? [] : prefs.events);
-  const fresh = X.newEvents(state.events, seen);
+  // (and the problems that are told too: an instrument that cannot be read, the disk nearly full, ...)
+  const told = state.events.concat(online && !editor() ? [] : X.problemEvents(state.problems));
+  const fresh = X.newEvents(told, seen);
   if (!fresh.length && !first) return;
   for (const e of fresh) seen.add(X.eventKey(e));
   prefs.events = [...seen].slice(-200);
@@ -1145,7 +1147,7 @@ function updateTile(t, inst) {
     if (protocols.has(run.id)) renderProtocol(t.protocolBox, protocols.get(run.id));
   }
   // what the instrument's problems, its run's end and its software say: a line each (the style sheet keeps the breaks)
-  const message = [inst.state === 'finished' ? X.interruptionLine(run) : '', X.missingLine(run, inChinese()), tr(inst.message), stale, ...X.instrumentProblems(state, inst.key, inChinese())].filter(Boolean).join(LF);
+  const message = [inst.state === 'finished' ? X.interruptionLine(run) : '', X.missingLine(run, inChinese()), inst.state === 'off' ? '' : tr(inst.message), stale, ...X.instrumentProblems(state, inst.key, inChinese())].filter(Boolean).join(LF);
   setText(t.message, message);
   show(t.message, !!message);
 
@@ -2449,6 +2451,7 @@ function itemSpec(i) {
     spec.def = X.settingDefault(i.path);
   }
   spec.disabled = () => itemBlocked(i);
+  if (i.needs && i.needs.includes('.') && !['notify.events', 'notify.volume', 'notify.quiet'].includes(i.needs)) spec.when = () => !settings || ps.has.has(i.needs);
   const extra = ITEM_EXTRA[i.id];
   if (extra) Object.assign(spec, extra(i, spec));
   return spec;
@@ -2681,7 +2684,7 @@ function renderService(box) {
     lines.push(h('div', { cls: 'saa-kv', translate: 'no' },
       h('span', null, say('Background service')), h('b', { cls: 'saa-svc', 'data-svc': String(s.status || '') }, serviceText(s.status)),
       fin(since) ? h('span', null, say('Since')) : null, fin(since) ? h('span', null, X.clockText(since, Date.now())) : null,
-      fin(start) ? h('span', null, say('Last start')) : null, fin(start) ? h('span', null, [X.clockText(start, Date.now()), startText(s.lastStart.how)].filter(Boolean).join(' · ')) : null));
+      fin(start) ? h('span', null, say('Last start')) : null, fin(start) ? h('span', null, [X.clockText(start, Date.now()), startText(s.lastStart.how || (s.lastStart.afterCrash ? 'crash-restart' : ''))].filter(Boolean).join(' · ')) : null));
   }
   const restart = dataButton(say('Restart the service…'), () => restartService(), 'sm');
   restart.disabled = !host() || !!(s && s.canRestart === false);

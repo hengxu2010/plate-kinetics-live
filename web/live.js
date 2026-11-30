@@ -1600,6 +1600,16 @@ function newEvents(events, seen) {
   return (Array.isArray(events) ? events : []).filter(e => isObj(e) && e.id != null && !known.has(eventKey(e)))
     .sort((a, b) => (Number(a.id) || 0) - (Number(b.id) || 0));
 }
+/** The problems of /api/state that are told as notifications too (as the tray tells them: Notifications.cs
+    KindOfProblem): an instrument that cannot be read, the disk nearly full, a backup or a save that failed, a recorder
+    that hangs - each as an event of its own (its id the problem's code and instrument, its time when it began: told once
+    for each time it comes). */
+const PROBLEM_KINDS = { unreadable: 'disconnected', 'disk-low': 'disk-low', 'disk-critical': 'disk-low', 'backup-failed': 'backup-failed', 'storage-failed': 'save-failed', 'recorder-stuck': 'stuck' };
+function problemEvents(problems) {
+  return (Array.isArray(problems) ? problems : []).filter(p => isObj(p) && has(PROBLEM_KINDS, p.code) && p.since)
+    .map(p => ({ id: 'p:' + p.code + ':' + (p.instrument || ''), at: String(p.since), kind: PROBLEM_KINDS[p.code], instrument: p.instrument || '', message: String(p.message || ''),
+      messageZh: String(p.messageZh || ''), problem: true }));
+}
 /** The title of an event: "Reader 1: Completed". */
 // (the kinds of version 2 of the program's settings, beside the ones it always had)
 const MORE_KINDS = { started: en('Started'), disconnected: en('Cannot be reached'), 'disk-low': en('Disk nearly full'), 'disk-critical': en('Disk full'),
@@ -2820,7 +2830,7 @@ const logic = { ZH, PROGRAM, PROGRAMS, ME, say: (fmt, ...args) => say(fmt, ...ar
   miniCurves, axisSteps, shortNumber, lookBackAt, lookBackPlace, lookBackStep, interruptionText, interruptionLine,
   searchWords, instrumentText, statusText, experimentList, experimentRows, experimentMeta, experimentStatus, experimentProblem, instrumentsOf, operatorsOf, removedRows,
   omegaRows, omegaTitle, omegaMeta, omegaName, runOf, safeId, bytesText, storageProblem, placeOf, inFolder,
-  problemLines, instrumentProblems, eventKey, newEvents, eventTitle, eventText, wanted, runOfDataset, isRunId, stableJson, analysisSig, analysisSigV1, SIG_VERSION, analysisView, hasSettings, analysisToSave,
+  problemLines, instrumentProblems, eventKey, newEvents, PROBLEM_KINDS, problemEvents, eventTitle, eventText, wanted, runOfDataset, isRunId, stableJson, analysisSig, analysisSigV1, SIG_VERSION, analysisView, hasSettings, analysisToSave,
   layoutNames, namesAnalysis, xlsxText, SYNC, textHash, revKey, versionOf, baseRevOf, conflictOf, KEEPALIVE_BYTES, keepaliveFits, sameAnnotation, createSync, syncTexts,
   FOLD_MS, runStartMs, datasetEndMs, foldable,
   wellId, wellPos, plateWells, wellRange, newLayout, editLayout, layoutTaken, layoutGroups, layoutMeta, settingsOf, settingsChanges, nextText, backupOf, sameDisk, backupLine, missingLine,
