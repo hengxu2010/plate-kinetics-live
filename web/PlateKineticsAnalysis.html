@@ -48,7 +48,7 @@ try { var pkUi = JSON.parse(localStorage.getItem('pk.ui.v1') || 'null'); if (pkU
 })();
 </script>
 <meta name="application-version" content="v3.22.0">
-<meta name="application-build" content="pk-v3-22-0-99def0d33531">
+<meta name="application-build" content="pk-v3-22-0-7710554f5878">
 <style>
 :root {
   /* Layout idea: inputs on the left (plate, groups, settings), outputs on the right (curves, results).
@@ -986,6 +986,16 @@ table.data td .sw + .sw, table.data td .hint { font-family: var(--font-sans); }
 .modal-body { padding: 14px 18px; overflow: auto; display: flex; flex-direction: column; gap: 12px; }
 .modal-foot { display: flex; align-items: center; gap: 8px; justify-content: flex-end; padding: 12px 16px; border-top: 1px solid var(--hair); flex-wrap: wrap; }
 .modal-foot .left { margin-right: auto; color: var(--muted); font-size: 12px; }
+/* the command palette (Ctrl+K) */
+.modal.cmdp { width: min(560px, 100%); align-self: flex-start; margin-top: 8vh; }
+.modal.cmdp .modal-foot { display: none; }
+.modal.cmdp .modal-body { gap: 8px; }
+input.cmdp-q { width: 100%; height: 36px; font-size: 14px; }
+.cmdp-list { max-height: min(52vh, 440px); overflow-y: auto; margin: 0 -6px; }
+.cmdp-it { display: flex; align-items: center; gap: 12px; min-height: 32px; padding: 6px 10px; border-radius: 6px; cursor: pointer; color: var(--ink); }
+.cmdp-it.on { background: var(--accent-wash-2); }
+.cmdp-it .kb { margin-left: auto; font: 11.5px var(--font-mono); color: var(--ink-2); white-space: nowrap; }
+.cmdp-none { margin: 6px 10px; }
 .help h4 { margin: 12px 0 7px; font: 600 10.5px var(--font-mono); letter-spacing: 0.08em; text-transform: uppercase; color: var(--muted); }
 .help h4:first-child { margin-top: 0; }
 .keys { display: grid; grid-template-columns: 240px minmax(0, 1fr); gap: 6px 18px; margin: 0; }
@@ -4654,6 +4664,55 @@ const LOCALES = {
       'Turn off autosave': '关闭自动保存',
       'The copy of your work that this browser keeps for a crash is removed now, and nothing is kept from now on. Your files are not touched.': '浏览器为防崩溃保存的工作副本会马上删除，以后也不再保存。已经存成文件的不受影响。',
       'Turn off': '关闭',
+      // the command palette (Ctrl+K) and the keys of the window; cmd|…: more words a command is found by in Chinese
+      'Commands': '命令',
+      'Search the commands': '搜索命令',
+      'Type to search the commands': '输入几个字搜索命令',
+      'No command matches': '没有找到相符的命令',
+      'Invert the selection': '反选',
+      'Settings': '设置',
+      'Next dataset': '下一个数据集',
+      'Previous dataset': '上一个数据集',
+      'Copy the chart as an image': '把曲线图复制成图片',
+      'Export the chart as PNG': '把曲线图导出成 PNG',
+      'Export the chart as SVG': '把曲线图导出成 SVG',
+      'Light theme': '浅色外观',
+      'Dark theme': '深色外观',
+      'Theme of the system': '外观跟随系统',
+      'Language: Chinese': '语言：中文',
+      'Language: English': '语言：English',
+      'Commands and windows': '命令和窗口',
+      'Find and run any command by a few letters of its name (in English or in Chinese)': '输入命令名称里的几个字，就能找到并执行任何命令（中文、英文都可以）',
+      'Open the help': '打开帮助',
+      'Open the settings': '打开设置',
+      'Next / previous dataset (a browser keeps these keys for its own tabs: in the desktop program and the instrument programs)': '下一个 / 上一个数据集（浏览器把这两个键留给自己的标签页，所以只在桌面版和仪器程序里有用）',
+      'cmd|Import data': '导入 打开 文件 表格',
+      'cmd|Open project': '打开 文件 项目',
+      'cmd|Save': '保存 存盘 文件',
+      'cmd|Save as…': '另存 保存 文件',
+      'cmd|Save all': '全部 保存',
+      'cmd|Export data…': '导出 表格 报告 Excel',
+      'cmd|Select all': '全选 孔',
+      'cmd|Analysis settings': '分析 阈值 起峰 平台 基线',
+      'cmd|Settings': '设置 偏好 外观 主题 自动保存 选项',
+      'cmd|Help': '帮助 说明 快捷键',
+      'cmd|Shortcuts and tips': '快捷键 键盘 帮助',
+      'cmd|About and offline copy…': '关于 版本 下载 离线',
+      'cmd|Next dataset': '下一个 切换 数据集',
+      'cmd|Previous dataset': '上一个 切换 数据集',
+      'cmd|Close all datasets': '关闭 全部',
+      'cmd|Close the other datasets': '关闭 其他',
+      'cmd|New plate layout…': '新建 布局 排版 孔板',
+      'cmd|Manage layouts…': '布局 管理 重命名 删除',
+      'cmd|Quick groups…': '分组 重复',
+      'cmd|Group by name': '分组 名称',
+      'cmd|Colours…': '颜色 配色',
+      'cmd|Light theme': '外观 主题 浅色',
+      'cmd|Dark theme': '外观 主题 深色 夜间',
+      'cmd|Theme of the system': '外观 主题 系统',
+      'cmd|Language: Chinese': '语言 中文',
+      'cmd|Language: English': '语言 英文',
+      'cmd|Try the example data': '示例 例子 演示',
       '“{0}” contains {1:dataset}. Add them alongside your current datasets, or replace everything open?': '“{0}”包含 {1} 个数据集。要添加到当前工作区保留原有数据，还是替换当前打开的全部数据？'
     },
     patterns: [
@@ -10344,7 +10403,7 @@ function pushUndo(ds, label) {
   if (COLLAB.active) { COLLAB.schedule(); return; }
   S.dirty = true;                 // edited since the project was last saved or opened
   ds.undo.push(snapshot(ds, label));
-  if (ds.undo.length > 80) ds.undo.shift();
+  if (ds.undo.length > 100) ds.undo.shift();          // (100 steps back)
   ds.redo.length = 0;
 }
 /** The label of a step ('' none). */
@@ -13153,7 +13212,7 @@ function tbChartStep(ds, keys, label) {
   if (COLLAB.active || !ds) return;
   if (!eachOn()) for (const d of S.ds) if (d !== ds) for (const st of [d.undo, d.redo]) if (st) for (let i = st.length - 1; i >= 0; i--) if (isSetStep(st[i])) st.splice(i, 1);
   ds.undo.push(setStep(keys, label));
-  if (ds.undo.length > 80) ds.undo.shift();
+  if (ds.undo.length > 100) ds.undo.shift();
   ds.redo.length = 0;
 }
 /** After Ctrl+Z / Ctrl+Y (s = the step taken back or done again). */
@@ -20042,7 +20101,16 @@ function openHelp() {
       [k(mod + ' + Z'), L('Undo')],
       [k(mod + ' + Shift + Z') + ' <span class="hint">/</span> ' + k(mod + ' + Y'), L('Redo')],
       [k(mod + ' + S'), L('Save the project (data, names, groups and settings)')],
-      [k(mod + ' + Shift + S'), L('Save the project under another name or in another place')]
+      [k(mod + ' + Shift + S'), L('Save the project under another name or in another place')],
+      [k(mod + ' + Alt + S'), L('Save all')],
+      [k(mod + ' + O'), L('Open project')],
+      [k(mod + ' + E'), L('Export data…')]
+    ]],
+    [L('Commands and windows'), [
+      [k(mod + ' + K'), L('Find and run any command by a few letters of its name (in English or in Chinese)')],
+      [k('F1') + ' <span class="hint">/</span> ' + k('?'), L('Open the help')],
+      [k(mod + ' + ,'), L('Open the settings')],
+      [k(mod + ' + Tab') + ' <span class="hint">/</span> ' + k(mod + ' + Shift + Tab'), L('Next / previous dataset (a browser keeps these keys for its own tabs: in the desktop program and the instrument programs)')]
     ]],
     [L('Chart'), [
       [L('Drag'), L('Zoom into the box; a horizontal drag zooms the time axis only'), 1],
@@ -20059,8 +20127,7 @@ function openHelp() {
       [L('“Selected only”'), L('When ticked, the per-well table, group statistics and comparison plot use only the wells selected on the plate (all wells while nothing is selected). A click on a table row then leaves the selection alone; hold {0} and click to take wells out or put them back', mod), 1],
       [L('Double-click'), L('Rename a dataset tab or a grouping layer'), 1],
       [L('Drop files on the window'), L('Import data'), 1],
-      [L('Working offline'), L('Use “Download app” in the top bar to save the whole app as one HTML file, and double-click that file to work offline'), 1],
-      [k('?'), L('Open this help')]
+      [L('Working offline'), L('Use “Download app” in the top bar to save the whole app as one HTML file, and double-click that file to work offline'), 1]
     ]],
     [L('Tables the import can read'), [
       [L('Wells in columns'), L('One header row of wells and one reading per row below: Time | A1 | A2 …. Wells may be written A1, A01, A-1, a1, with a channel or a name attached (A01_CH1, FAM-A1, A1 (FAM), Sample 1 (A1)), with “Well”, or number first (1A). Letters and numbers in two header rows work, and so does the same set of wells several times over (channels side by side)'), 1],
@@ -20077,6 +20144,145 @@ function openHelp() {
   const body = '<div class="help" translate="no">' + sections.map(([title, rows]) => `<h4>${esc(title)}</h4><dl class="keys">${rows.map(([key, text, plain]) => `<dt>${plain ? esc(key) : key}</dt><dd>${esc(text)}</dd>`).join('')}</dl>`).join('') + '</div>';
   const m = openModal({ title: L('Shortcuts and tips'), body, foot: `<button class="btn primary" type="button" data-ok>${L('Got it')}</button>` });
   $('[data-ok]', m.el).onclick = m.close;
+}
+
+/* ---------- the command palette (Ctrl+K) and the keys of the whole window ----------
+   Every command of the page in one list that a few letters find, in English or in Chinese whichever language the page
+   is in: a command's words are its name in both languages and a few more (cmd: a key of the Chinese pack with its
+   Chinese ones). ↑ ↓ pick one, Enter runs it, Esc closes; only what can be done now is listed. A program the page is
+   in may add its own: S.commands() -> [{ label, keys, words, run }] (label and words in English, translated as the
+   page's texts are). F1 and Ctrl+comma open the help and the settings of the program the page is in when it has them
+   (S.openHelp(), S.openSettings()), else the page's own; Ctrl+Tab / Ctrl+Shift+Tab step through the datasets (a
+   browser keeps these keys for its own tabs: there they reach the page only in the desktop and instrument programs). */
+const modKey = () => (/Mac|iPhone|iPad/.test((typeof navigator !== 'undefined' && navigator.platform) || '') ? '⌘' : 'Ctrl');
+/** The commands that can be run now: [{ label, keys, words, run }]. */
+function paletteCommands() {
+  const ds = curDS(), has = !!ds, chart = has && !ds.layout, n = S.ds.length, m = modKey();
+  const desk = typeof DESK !== 'undefined' && DESK.active() && window.PKHost && window.PKHost.standalone;
+  const btn = id => { const b = $(id); return b && !b.disabled ? () => b.click() : null; };
+  const theme = v => () => { UI.theme = v; saveUi(); applyTheme(); };
+  const list = [
+    ['Import data', '', 'open file table excel csv add', () => openImport()],
+    ['Open project', m + '+O', 'open file pkd project', () => (desk ? DESK.post({ cmd: 'pickProjectFile' }) : openProjectPick())],
+    ['Save', m + '+S', 'file project', has && (() => saveProject())],
+    ['Save as…', m + '+Shift+S', 'file project copy name', has && (() => saveProject(true))],
+    ['Save all', m + '+Alt+S', 'file project every', n > 0 && (() => saveAll())],
+    ['Save all in one project file…', '', 'file project every one', n > 1 && (() => saveAllInOne())],
+    ['Export data…', m + '+E', 'excel table report pdf csv', has && (() => openExport())],
+    ['Undo', m + '+Z', 'back', btn('#btnUndo')],
+    ['Redo', m + '+Y', 'again', btn('#btnRedo')],
+    ['Select all', m + '+A', 'wells plate', has && btn('#btnSelAll')],
+    ['Invert the selection', '', 'wells plate invert', has && btn('#btnSelInv')],
+    ['Clear selection', 'Esc', 'wells plate none', has && ds.sel.size > 0 && btn('#btnSelNone')],
+    ['Analysis settings', '', 'threshold lag time plateau baseline', has && btn('#btnSettings')],
+    ['Settings', m + '+,', 'preferences appearance theme autosave options', () => openSettingsKey()],
+    ['Help', 'F1', 'shortcuts keys manual tips', () => openHelpKey()],
+    // (in a program F1 is its manual: the page's own list of keys is a command of its own there)
+    ['Shortcuts and tips', '', 'keys keyboard help', typeof S.openHelp === 'function' && (() => openHelp())],
+    ['About and offline copy…', '', 'version download offline', () => openAbout()],
+    ['Next dataset', m + '+Tab', 'switch dataset tab', n > 1 && (() => stepDS(1))],
+    ['Previous dataset', m + '+Shift+Tab', 'switch dataset tab', n > 1 && (() => stepDS(-1))],
+    ['Close all datasets', '', 'close', n > 0 && (() => closeMany(S.ds.slice()))],
+    ['Close the other datasets', '', 'close', n > 1 && (() => closeMany(S.ds.filter(d => d !== ds)))],
+    ['New plate layout…', '', 'layout plate', !COLLAB.active && (() => openNewLayout())],
+    ['Manage layouts…', '', 'layout rename delete export', () => openManageLayouts()],
+    ['Import layouts from a file…', '', 'layout file', !layoutNoSave() && (() => importLayoutsFile())],
+    ['Export all layouts to a file…', '', 'layout file', () => exportAllLayouts()],
+    ['Paste layout', '', 'layout excel names', has && btn('#btnPasteLayout')],
+    ['Quick groups…', '', 'group replicates', has && btn('#btnQuickGroup')],
+    ['Group by name', '', 'group names', has && btn('#btnAutoGroup')],
+    ['Colours…', '', 'colour color groups', has && btn('#btnColoring')],
+    ['Reset zoom', '', 'chart zoom', chart && !!S.zoom && (() => { S.zoom = null; inv('chart'); })],
+    ['Copy the chart as an image', '', 'chart picture clipboard', chart && btn('#btnChartCopy')],
+    ['Export the chart as PNG', '', 'chart picture image', chart && btn('#btnChartPng')],
+    ['Export the chart as SVG', '', 'chart vector image', chart && btn('#btnChartSvg')],
+    ['Light theme', '', 'appearance colour', UI.theme !== 'light' && theme('light')],
+    ['Dark theme', '', 'appearance colour night', UI.theme !== 'dark' && theme('dark')],
+    ['Theme of the system', '', 'appearance colour', UI.theme !== 'auto' && theme('auto')],
+    ['Language: Chinese', '', 'zh', S.lang !== 'zh' && C.LOCALES.zh && (() => setLang('zh'))],
+    ['Language: English', '', 'en', S.lang !== 'en' && (() => setLang('en'))],
+    ['Try the example data', '', 'demo example', !S.ds.some(d => d.isDemo) && (() => loadDemo())]
+  ].filter(c => typeof c[3] === 'function').map(([label, keys, words, run]) => ({ label, keys, words, cmd: 'cmd|' + label, run }));
+  let more = [];
+  try { more = typeof S.commands === 'function' ? S.commands() : []; } catch (e) { more = []; }
+  for (const c of Array.isArray(more) ? more : []) if (c && typeof c.label === 'string' && typeof c.run === 'function') list.push({ label: c.label, keys: String(c.keys || ''), words: String(c.words || ''), cmd: 'cmd|' + c.label, run: c.run });
+  return list;
+}
+/** The commands that match what was typed (every word of it, in either language), those whose name starts with it first. */
+function cmdFind(list, q) {
+  const zh = (C.LOCALES.zh && C.LOCALES.zh.text) || {}, low = s => String(s || '').toLowerCase();
+  const terms = low(q).split(/\s+/).filter(Boolean);
+  if (!terms.length) return list.slice();
+  const out = [];
+  list.forEach((c, i) => {
+    const names = [c.label, L(c.label), zh[c.label]].map(low);
+    const hay = names.concat([c.words, L(c.words), zh[c.cmd], c.keys].map(low)).join(' ');
+    if (terms.every(t => hay.includes(t))) out.push({ c, i, s: names.some(s => s.startsWith(terms[0])) ? 0 : 1 });
+  });
+  return out.sort((a, b) => a.s - b.s || a.i - b.i).map(x => x.c);
+}
+/** Ctrl+K: the command palette. */
+function openPalette() {
+  if ($('.modal-back')) return;
+  closePop();
+  const all = paletteCommands();
+  const m = openModal({ title: L('Commands'), body: `<input type="text" class="cmdp-q" autocomplete="off" spellcheck="false" role="combobox" aria-expanded="true" aria-controls="cmdpList" aria-autocomplete="list" aria-label="${esc(L('Search the commands'))}" placeholder="${esc(L('Type to search the commands'))}" data-i18n-keep="placeholder aria-label">
+    <div class="cmdp-list" id="cmdpList" role="listbox" aria-label="${esc(L('Commands'))}" data-i18n-keep="aria-label"></div>`, foot: '' });
+  $('.modal', m.el).classList.add('cmdp');
+  const inp = $('.cmdp-q', m.el), box = $('.cmdp-list', m.el);
+  let shown = all, at = 0;
+  const draw = () => {
+    box.innerHTML = shown.length ? shown.map((c, i) => `<div class="cmdp-it${i === at ? ' on' : ''}" role="option" id="cmdp-${i}" data-i="${i}" aria-selected="${i === at}" translate="no"><span class="nm">${esc(L(c.label))}</span>${c.keys ? `<span class="kb">${esc(c.keys)}</span>` : ''}</div>`).join('')
+      : `<p class="hint cmdp-none" translate="no">${esc(L('No command matches'))}</p>`;
+    if (shown.length) { inp.setAttribute('aria-activedescendant', 'cmdp-' + at); const on = $('.cmdp-it.on', box); if (on && on.scrollIntoView) on.scrollIntoView({ block: 'nearest' }); }
+    else inp.removeAttribute('aria-activedescendant');
+  };
+  const run = i => {
+    const c = shown[i];
+    if (!c) return;
+    m.close();                     // (closed first: a command opens its own dialog or popover)
+    try { c.run(); } catch (e) { console.error(e); toast(L('Error: {~0}', e.message)); }
+  };
+  inp.addEventListener('input', () => { shown = cmdFind(all, inp.value); at = 0; draw(); });
+  inp.addEventListener('keydown', e => {
+    if (e.key === 'ArrowDown' || e.key === 'ArrowUp') { e.preventDefault(); if (shown.length) { at = (at + (e.key === 'ArrowDown' ? 1 : -1) + shown.length) % shown.length; draw(); } }
+    else if (e.key === 'Enter') { e.preventDefault(); run(at); }
+  });
+  box.addEventListener('mousemove', e => { const it = e.target.closest('.cmdp-it'); if (it && +it.dataset.i !== at) { at = +it.dataset.i; draw(); } });
+  box.addEventListener('click', e => { const it = e.target.closest('.cmdp-it'); if (it) run(+it.dataset.i); });
+  draw();
+  return m;
+}
+/** F1: the help of the program the page is in, else the page's own. */
+function openHelpKey() {
+  if (typeof S.openHelp === 'function') { try { S.openHelp(); return; } catch (e) { console.error(e); } }
+  openHelp();
+}
+/** Ctrl+comma: the settings of the program the page is in, else the page's own (appearance, autosave, help). */
+function openSettingsKey() {
+  if (typeof S.openSettings === 'function') { try { S.openSettings(); return; } catch (e) { console.error(e); } }
+  const b = $('#btnMenu');
+  if (b) openMenu(b);
+}
+/** Ctrl+Tab / Ctrl+Shift+Tab: the next / the previous dataset (round). */
+function stepDS(d) {
+  const n = S.ds.length;
+  if (n < 2) return;
+  switchDS(((S.cur + d) % n + n) % n);
+}
+/** The keys of the whole window: Ctrl+K, F1, Ctrl+comma, Ctrl+Tab. true when one was taken (no dialog is open). Ctrl+Tab
+    only while the datasets are in view (in a program: its analysis view; elsewhere the key is left to the program). */
+function windowKey(e) {
+  const mod = (e.ctrlKey || e.metaKey) && !e.altKey, k = String(e.key || '');
+  if (mod && !e.shiftKey && k.toLowerCase() === 'k') { e.preventDefault(); openPalette(); return true; }
+  if (k === 'F1' && !e.ctrlKey && !e.metaKey && !e.altKey && !e.shiftKey) { e.preventDefault(); openHelpKey(); return true; }
+  if (mod && !e.shiftKey && (k === ',' || k === '，')) { e.preventDefault(); openSettingsKey(); return true; }
+  if (mod && k === 'Tab') {
+    const ws = $('#workspace');
+    if (S.ds.length < 2 || !ws || ws.hidden || !ws.getClientRects().length) return false;
+    e.preventDefault(); stepDS(e.shiftKey ? -1 : 1); return true;
+  }
+  return false;
 }
 
 /* ===================== the page in another language ===================== */
@@ -20322,7 +20528,7 @@ const PKCollabCore = (() => {
 })();
 
 const COLLAB = (() => {
-  const K = PKCollabCore, BUILD = 'pk-v3-22-0-99def0d33531', API = '/api/collab/rooms';
+  const K = PKCollabCore, BUILD = 'pk-v3-22-0-7710554f5878', API = '/api/collab/rooms';
   const route = /^\/share\/([A-Za-z0-9_-]{20,128})\/?$/.exec(typeof location === 'undefined' ? '' : location.pathname);
   const c = { active: !!route, roomId: route ? route[1] : null, state: null, connected: false, closed: false,
     intents: [], conflicts: [], inFlight: null, undoStack: [], redoStack: [], seen: new Set(), deferred: [],
@@ -20644,7 +20850,7 @@ const COLLAB = (() => {
     const entry = { before: K.inverse(f.before, f.op.changes), after: f.op.changes.map(x => ({ path: x.path.slice(), ...(x.remove ? { remove: true } : { value: K.clone(x.value) }) })), revision: commit.revision };
     if (f.kind === 'undo') { c.undoStack.pop(); c.redoStack.push(entry); }
     else if (f.kind === 'redo') { c.redoStack.pop(); c.undoStack.push(entry); }
-    else { c.undoStack.push(entry); if (c.undoStack.length > 80) c.undoStack.shift(); c.redoStack.length = 0; }
+    else { c.undoStack.push(entry); if (c.undoStack.length > 100) c.undoStack.shift(); c.redoStack.length = 0; }
     c.inFlight = null;
   }
   function acceptState(next, ack, reset) {
@@ -21102,6 +21308,7 @@ function init() {
     if ((e.ctrlKey || e.metaKey) && !e.altKey && e.key.toLowerCase() === 's') { e.preventDefault(); if (!$('.modal-back')) saveProject(e.shiftKey); return; }
     if ((e.ctrlKey || e.metaKey) && e.altKey && !e.shiftKey && e.key.toLowerCase() === 's') { e.preventDefault(); if (!$('.modal-back')) saveAll(); return; }
     if ($('.modal-back')) return;
+    if (windowKey(e)) return;          // Ctrl+K, F1, Ctrl+comma, Ctrl+Tab
     const tag = (e.target.tagName || '').toLowerCase();
     const typing = (tag === 'input' && !/^(checkbox|radio|button|submit|reset|range|color|file)$/i.test(e.target.type || '')) || tag === 'textarea' || tag === 'select' || e.target.isContentEditable;
     const mod = e.ctrlKey || e.metaKey;
