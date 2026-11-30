@@ -1045,6 +1045,8 @@ input.cmdp-q { width: 100%; height: 36px; font-size: var(--fs-4); }
 .cmdp-it { display: flex; align-items: center; gap: 12px; min-height: 32px; padding: 6px 10px; border-radius: var(--r-ctl); cursor: pointer; color: var(--ink); }
 .cmdp-it.on { background: var(--accent-wash-2); }
 .cmdp-it .kb { margin-left: auto; font: var(--fs-1) var(--font-mono); color: var(--ink-2); white-space: nowrap; }
+.cmdp-it .cmdp-kind { margin-left: auto; font-size: var(--fs-1); color: var(--muted); white-space: nowrap; }
+.cmdp-it.off .nm { color: var(--muted); }
 .cmdp-none { margin: 6px 10px; }
 /* About: what changed, by version */
 .about-hist { margin-top: 4px; border-top: 1px solid var(--hair); padding-top: 8px; }
@@ -1156,6 +1158,9 @@ html.pk-wait:lang(zh)::after { content: "\6B63\5728\52A0\8F7D\2026"; }
 .about-card .v { min-width: 0; overflow-wrap: anywhere; }
 .about-card a { color: var(--accent-strong); text-decoration: none; }
 .about-card a:hover { text-decoration: underline; }
+.about-ver { margin-top: 10px; }
+.about-back { margin: 8px 0 0; }
+.about-lic pre { white-space: pre-wrap; font: var(--fs-1) var(--font-mono); max-height: 40vh; overflow: auto; padding: 8px; background: var(--surface-2); border: 1px solid var(--hair); border-radius: var(--r-ctl); }
 .about-card .note { grid-column: 1 / -1; margin-top: 2px; font-size: var(--fs-2); color: var(--ink-2); }
 .es-get { margin-top: 2px; }
 /* ---------- frames: a thick line along the outer edge of a block of wells, drawn over the plate in the gaps ---------- */
@@ -5467,7 +5472,39 @@ const LOCALES = {
       'Redo: {0}': '重做：{0}',
       'The browser did not let the page copy: {~0}': '浏览器不让页面复制：{~0}',
       '{0:well} copied (well, name, group): paste them into Excel': '已复制 {0} 个孔（孔位、名称、分组），可以粘贴到 Excel',
-      '{0:well} cut: their names, groups and colours are on the clipboard': '已剪切 {0} 个孔：它们的名称、分组和颜色在剪贴板上'
+      '{0:well} cut: their names, groups and colours are on the clipboard': '已剪切 {0} 个孔：它们的名称、分组和颜色在剪贴板上',
+      // round 3: the palette finds more; About; the system's language, accent and text size; the version before
+      'Setting': '设置',
+      'Recent file': '最近文件',
+      'Experiment': '实验',
+      'Find': '查找',
+      'not there any more': '已不在原处',
+      'Find “{0}” among the wells': '在孔里查找“{0}”',
+      'Search commands, settings and files': '搜索命令、设置和文件',
+      'Commands, settings, files, wells…': '命令、设置、文件、孔……',
+      'Build': '构建号',
+      'Licences': '许可证',
+      'This app: MIT licence. Workbooks are read with SheetJS Community Edition 0.20.3 (Apache-2.0).': '本软件：MIT 许可证。读取 Excel 工作簿用的是 SheetJS 社区版 0.20.3（Apache-2.0 许可证）。',
+      'Show the licence texts': '查看许可证全文',
+      'Your data stay on this computer: nothing is sent anywhere unless you share a room.': '你的数据留在这台电脑上：除非你共享房间，什么都不会发出去。',
+      'Privacy settings': '隐私设置',
+      'Copy version info': '复制版本信息',
+      'Version info copied: paste it into your email': '版本信息已复制，可以粘贴到邮件里',
+      'Go back to version {0}': '退回到版本 {0}',
+      'The version before the last update. The program asks first; Windows asks for the administrator.': '上次更新之前的版本。程序会先问你，Windows 会要管理员权限。',
+      'The system’s language: {0}': '系统的语言：{0}',
+      'Language: as the system': '语言：跟随系统',
+      'Text size of Windows': '跟随 Windows 的文字大小',
+      'Text and buttons as large as Windows’ text size (Settings › Accessibility › Text size).': '文字和按钮跟 Windows 的文字大小一样放大（设置 › 辅助功能 › 文本大小）。',
+      'Windows’ text size now: {0}': 'Windows 现在的文字大小：{0}',
+      'Keep the version before': '保留上一版',
+      'Saving over a project file keeps its version before as a hidden copy beside it, for a save that went wrong.': '保存覆盖项目文件时，在旁边留一份隐藏的上一版，万一这次保存出了问题还能找回。',
+      'The program’s web cache was cleared too.': '程序的网页缓存也清除了。',
+      'The program’s web cache could not be cleared.': '程序的网页缓存没能清除。',
+      'Updated to version {0}.': '已更新到版本 {0}。',
+      'See what is new': '看看新功能',
+      'The version before is back: the program starts again.': '已退回到上一个版本，程序会重新启动。',
+      'Could not go back to the version before: {0}': '没能退回到上一个版本：{0}'
     },
     patterns: [
       ['The instrument file lacks {0}', '仪器文件缺少 {0}'],
@@ -11399,6 +11436,19 @@ function toast(msg, ms) {
 }
 /** A message of a failure (something was not saved): it stays until it is closed - one who was away still reads it.
     The same message again is not stacked; the last one is in front. */
+/** A message with one button (gone after a while). */
+function toastButton(msg, label, run, ms) {
+  const el = document.createElement('div');
+  el.className = 'toast undo';
+  el.setAttribute('role', 'status');
+  el.innerHTML = '<span translate="no"></span><button class="toast-undo" type="button" translate="no"></button>';
+  el.firstChild.textContent = msg;
+  el.lastChild.textContent = label;
+  el.lastChild.addEventListener('click', () => { el.remove(); run(); });
+  $('#toasts').appendChild(el);
+  setTimeout(() => el.remove(), ms || 12000);
+  return el;
+}
 function toastStay(msg) {
   const box = $('#toasts');
   for (const t of $$('.toast.stay', box)) if (t.dataset.msg === msg) t.remove();
@@ -11697,7 +11747,55 @@ async function downloadApp() {
   }
   return saveFile(appFileName(version), data);
 }
-function openAbout() {
+/** The version About shows: the desktop program's own, else the page's. */
+const aboutVersion = () => (deskHost() && window.PKHost.standalone ? shortVer(window.PKHost.version || APP.version) : APP.version);
+/** The date of this version (its line in HISTORY), '' when it has none. */
+const aboutDate = () => (HISTORY.find(h => h.v === APP.version) || {}).date || '';
+/** The version the last update kept (the desktop program can go back to it), '' else. */
+const aboutBack = () => (deskHost() && window.PKHost.standalone && isObj(window.PKHost.rollback) && typeof window.PKHost.rollback.version === 'string' ? shortVer(window.PKHost.rollback.version) : '');
+/** What a question about the app needs to know, as text to paste into an email (English; nothing about the data, the
+    computer's name or the user). */
+function versionInfo() {
+  const h = deskHost() ? window.PKHost : null, ua = typeof navigator !== 'undefined' ? String(navigator.userAgent || '') : '';
+  const where = window.SAAShell ? 'instrument program' + (h && h.version ? ' ' + shortVer(h.version) : '') : h && h.standalone ? 'desktop program ' + shortVer(h.version || APP.version) : /^https?:$/.test(location.protocol) ? 'website' : 'offline copy';
+  return [
+    'Plate Kinetics Analysis ' + APP.version + (aboutDate() ? ' (' + aboutDate() + ')' : ''),
+    APP.build ? 'Build: ' + APP.build : '',
+    'Where: ' + where,
+    'Browser: ' + ((ua.match(/(Edg|Chrome|Firefox|Version)\/[\d.]+/g) || []).join(' ') || '-'),
+    'System: ' + ((ua.match(/Windows NT [\d.]+|Mac OS X [\d_]+|Android [\d.]+|Linux/) || ['-'])[0]),
+    'Language: ' + S.lang + (S.langSet ? '' : ' (as the system)'),
+    typeof screen !== 'undefined' ? 'Screen: ' + screen.width + 'x' + screen.height + ' at ' + (window.devicePixelRatio || 1) + 'x' : ''
+  ].filter(Boolean).join('\n');
+}
+/** The licence of the app (MIT) and of SheetJS (Apache-2.0, its text kept in the file), in a dialog. */
+function openLicences() {
+  let apache = '';
+  try {
+    const w = document.createTreeWalker(document.body, NodeFilter.SHOW_COMMENT);
+    for (let n = w.nextNode(); n; n = w.nextNode()) if (/Apache License/.test(n.nodeValue)) { apache = n.nodeValue.replace(/^[^A]*(?=Apache License)/, '').trim(); break; }
+  } catch (e) { /* no comments to read */ }
+  const m = openModal({ title: L('Licences'), body: `<div class="about-lic" translate="no"><h5>Plate Kinetics Analysis · MIT License</h5><pre>${esc(MIT_TEXT)}</pre>
+    <h5>SheetJS Community Edition 0.20.3 · Apache License 2.0</h5>${apache ? `<pre>${esc(apache)}</pre>` : '<p><a href="https://www.apache.org/licenses/LICENSE-2.0" target="_blank" rel="noopener">https://www.apache.org/licenses/LICENSE-2.0</a></p>'}</div>`,
+    foot: `<button class="btn primary" type="button" data-cancel>${esc(L('Close'))}</button>` });
+  $('[data-cancel]', m.el).onclick = m.close;
+  return m;
+}
+const MIT_TEXT = `Copyright (c) 2026 hx_mao
+
+Permission is hereby granted, free of charge, to any person obtaining a copy of this software and associated
+documentation files (the "Software"), to deal in the Software without restriction, including without limitation the
+rights to use, copy, modify, merge, publish, distribute, sublicense, and/or sell copies of the Software, and to permit
+persons to whom the Software is furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all copies or substantial portions of the
+Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO THE
+WARRANTIES OF MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE AUTHORS OR
+COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR
+OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.`;
+function openAbout(history) {
   if ($('.modal-back .about')) return;
   const local = !/^https?:$/.test(location.protocol);
   const m = openModal({
@@ -11714,13 +11812,28 @@ function openAbout() {
         <span class="k">${L('Email')}</span><span class="v"><a href="mailto:${esc(APP.mail)}" translate="no">${esc(APP.mail)}</a> <button class="btn sm ghost" type="button" data-copy-mail>${L('Copy')}</button></span>
         <p class="note">${L('Questions, suggestions, a file the import cannot read, or a paper that used this app: you are welcome to write.')}</p>
       </div>
-      <p class="hint">${L('Version')} <span translate="no">${esc(APP.version)}</span> · ${L('Workbooks are read with SheetJS Community Edition 0.20.3 (Apache-2.0).')}</p>
+      <div class="about-card about-ver">
+        <span class="k">${L('Version')}</span><span class="v" translate="no">${esc(aboutVersion())}${aboutDate() ? ' · ' + esc(aboutDate()) : ''}</span>
+        ${APP.build ? `<span class="k">${L('Build')}</span><span class="v" translate="no">${esc(APP.build)}</span>` : ''}
+        <span class="k">${L('Licences')}</span><span class="v">${L('This app: MIT licence. Workbooks are read with SheetJS Community Edition 0.20.3 (Apache-2.0).')} <a href="#" data-licences>${L('Show the licence texts')}</a></span>
+        <span class="k">${L('Privacy')}</span><span class="v">${L('Your data stay on this computer: nothing is sent anywhere unless you share a room.')} <a href="#" data-privacy>${L('Privacy settings')}</a></span>
+        <span class="k"></span><span class="v"><button class="btn sm" type="button" data-copy-ver>${L('Copy version info')}</button></span>
+      </div>
+      ${aboutBack() ? `<p class="about-back"><button class="btn sm ghost" type="button" data-rollback>${esc(L('Go back to version {0}', aboutBack()))}</button> <span class="hint">${esc(L('The version before the last update. The program asks first; Windows asks for the administrator.'))}</span></p>` : ''}
       <details class="about-hist"><summary>${L('What is new: the versions')}</summary>${historyHtml()}</details>
       ${typeof DESK !== 'undefined' && DESK.active() && window.PKHost && window.PKHost.updater ? `<div class="about-upd">${typeof DESK.autoUpdate === 'boolean' ? `<label class="chk"><input type="checkbox" data-autoupd${DESK.autoUpdate ? ' checked' : ''}> ${esc(L('Check for updates automatically at start'))}</label>` : ''}<p class="hint">${esc(L('The check asks GitHub for the latest version number; no data are sent.'))}</p></div>` : ''}
     </div>`,
     foot: `<span class="left" translate="no">${esc(typeof DESK !== 'undefined' && DESK.active() && window.PKHost && window.PKHost.standalone ? ('Plate Kinetics Analysis ' + shortVer(window.PKHost.version || APP.version)) : appFileName(APP.version))}</span>${typeof DESK !== 'undefined' && DESK.active() && window.PKHost && window.PKHost.updater ? `<button class="btn" type="button" data-upd>${esc(L('Check for updates'))}</button>` : ''}<button class="btn" type="button" data-cancel>${L('Close')}</button>${typeof DESK !== 'undefined' && DESK.active() && window.PKHost && window.PKHost.standalone ? '' : `<button class="btn primary" type="button" data-ok>${ICON.dl}${L('Download')}</button>`}`
   });
   $('[data-cancel]', m.el).onclick = m.close;
+  if (history === true) { const d = $('.about-hist', m.el); if (d) d.open = true; }        // (after an update: what is new)
+  $('[data-licences]', m.el).onclick = e => { e.preventDefault(); openLicences(); };
+  $('[data-privacy]', m.el).onclick = e => { e.preventDefault(); m.close(); setcOpen('privacy'); };
+  $('[data-copy-ver]', m.el).onclick = async () => {
+    try { await navigator.clipboard.writeText(versionInfo()); toast(L('Version info copied: paste it into your email')); }
+    catch (e) { toast(L('The browser did not let the page copy: {~0}', e && e.message ? e.message : String(e))); }
+  };
+  const back = $('[data-rollback]', m.el); if (back) back.onclick = () => { m.close(); DESK.post({ cmd: 'rollback' }); };
   const updBtn = $('[data-upd]', m.el); if (updBtn) updBtn.onclick = () => { DESK.post({ cmd: 'checkUpdate', manual: true }); toast(L('Checking for updates…'), 2500); };
   // whether the window looks for a new version by itself at its start (it keeps the choice)
   const autoUpd = $('[data-autoupd]', m.el); if (autoUpd) autoUpd.onchange = () => { DESK.autoUpdate = autoUpd.checked; DESK.post({ cmd: 'setAutoUpdate', on: autoUpd.checked }); };
@@ -21133,14 +21246,16 @@ function loadDemo(grouped) {
 /* Choices that belong to the browser rather than to a project, so they are kept out of S.view and of project files. */
 const UI = { theme: 'auto', contrast: false, tourDone: false, autosave: true, told: false, themeApplied: false, autoGroup: false, frameColor: FRAME_DEFAULT, frameWidth: 'medium', chartShape: 'wide', dsNames: 'file', settingsOpen: false, side: 'auto', skipEmpty: true, plateCrop: false,
   // (the settings center: P 4.3)
-  zoom: 1, density: 'standard', accent: '', motion: 'system', autosaveEvery: 0, recentMax: 10, saveStart: '', decimals: 'auto', dateFmt: 'auto', startWith: 'last', recentPins: [], recentGone: [], newData: 'last', anaDef: null, exp: Object.assign({}, EXP_DEF), keys: {} };
+  zoom: 1, density: 'standard', accent: 'system', motion: 'system', textFollow: true, keepPrev: true, autosaveEvery: 0, recentMax: 10, saveStart: '', decimals: 'auto', dateFmt: 'auto', startWith: 'last', recentPins: [], recentGone: [], newData: 'last', anaDef: null, exp: Object.assign({}, EXP_DEF), keys: {} };
 /** The preferences as the page comes (the "Default" of every setting kept here). */
 const UI_DEFAULTS = JSON.parse(JSON.stringify(UI));
 /** The settings center's preferences read from storage: the value to use, or undefined (the default stays). */
 const UI_MORE = {
   zoom: v => (typeof v === 'number' && v >= 0.8 && v <= 2 ? Math.round(v * 100) / 100 : undefined),
   density: v => (['compact', 'standard', 'comfortable'].includes(v) ? v : undefined),
-  accent: v => (v === '' || (typeof v === 'string' && /^#[0-9a-f]{6}$/i.test(v)) ? v.toLowerCase() : undefined),
+  accent: v => (v === '' || v === 'system' || (typeof v === 'string' && /^#[0-9a-f]{6}$/i.test(v)) ? v.toLowerCase() : undefined),
+  textFollow: v => (typeof v === 'boolean' ? v : undefined),
+  keepPrev: v => (typeof v === 'boolean' ? v : undefined),
   motion: v => (['system', 'reduce', 'full'].includes(v) ? v : undefined),
   autosaveEvery: v => ([0, 1, 2, 5, 10, 30].includes(v) ? v : undefined),
   recentMax: v => (Number.isInteger(v) && v >= 5 && v <= 50 ? v : undefined),
@@ -21195,8 +21310,23 @@ function applyTheme() {
 }
 /** Whether the system asks for more contrast. */
 function systemContrast() {
+  if (typeof sysLook === 'function' && sysLook() && sysLook().highContrast === true) return true;
   try { return typeof window !== 'undefined' && !!window.matchMedia && matchMedia('(prefers-contrast: more)').matches; } catch (e) { return false; }
 }
+/** What Windows says about the look, in a desktop program (its window: PKHost.system at the start, {cmd: systemLook}
+    when it changes): { accent: '#rrggbb' | null, textScale: 1-2.25, highContrast, animations, darkApps }; null in a
+    browser. */
+const SYSLOOK = { now: null };
+function sysLook() {
+  const h = typeof window !== 'undefined' && window.PKHost && isObj(window.PKHost.system) ? window.PKHost.system : null;
+  return SYSLOOK.now || h;
+}
+/** Windows' accent colour, '' when it is not known. */
+const sysAccent = () => { const l = sysLook(); return l && typeof l.accent === 'string' && /^#[0-9a-f]{6}$/i.test(l.accent) ? l.accent.toLowerCase() : ''; };
+/** Windows' text size (Settings > Accessibility > Text size): 1-2.25. */
+const sysTextScale = () => { const l = sysLook(), v = l ? Number(l.textScale) : 1; return isFinite(v) && v >= 1 && v <= 2.25 ? v : 1; };
+/** The accent colours to choose from: "As Windows" first where Windows tells its colour. */
+const accentOptions = () => (sysAccent() ? [['system', 'As Windows', sysAccent()]].concat(ACCENTS) : ACCENTS);
 
 /* Autosave. The session lives in IndexedDB and comes back the next time the page is opened. Readings are stored once
    per dataset (they do not change after import); names, groups, colours and settings form a small JSON document that
@@ -21538,7 +21668,7 @@ function setcOk(it, v) {
     case 'choice': case 'select': return Array.isArray(it.options) && it.options.some(o => setcSame(o[0], v));
     case 'number': return typeof v === 'number' && isFinite(v) && (it.min == null || v >= it.min) && (it.max == null || v <= it.max);
     case 'text': return typeof v === 'string' && v.length <= (it.maxLength || 500);
-    case 'color': return typeof v === 'string' && (v === '' || /^#[0-9a-f]{6}$/i.test(v));
+    case 'color': return typeof v === 'string' && (v === '' || v === 'system' || /^#[0-9a-f]{6}$/i.test(v));
     default: return v !== undefined;
   }
 }
@@ -21579,7 +21709,8 @@ function pageSections() {
   return [
     { id: 'general', order: 10, title: 'General', icon: 'gear', items: [
       { id: 'general.language', type: 'choice', label: 'Language', desc: 'The language of the page and of everything it writes (tables, reports). Your own names are never translated.', scope: 'browser',
-        options: lang, get: () => S.lang, def: 'en', set: v => setLang(v), words: 'language 语言 中文 english' },
+        options: [['system', 'As the system']].concat(lang), get: () => (S.langSet ? S.lang : 'system'), def: 'system', set: v => (v === 'system' ? setLangSystem() : setLang(v)),
+        note: () => (S.langSet ? '' : L('The system’s language: {0}', (lang.find(o => o[0] === sysLang()) || lang[0])[1])), words: 'language system 语言 中文 english 跟随系统' },
       uiItem('general.start', 'startWith', 'When the page opens', 'Show the work of last time, or the start page with the recent files (the work of last time is still there: “Continue”).',
         { type: 'choice', options: [['last', 'Continue where I left off'], ['start', 'Start page']], when: () => !sideShell(), words: 'start page home welcome recent 开始页 欢迎 最近' }),
       { id: 'general.home', type: 'action', label: 'Start page', desc: 'Recent files, new, open, the example data, first steps and what is new.', button: 'Show the start page', run: () => { setcClose(); openHome(); }, when: () => !sideShell(), words: 'home start 开始页' },
@@ -21593,8 +21724,11 @@ function pageSections() {
         disabled: () => (deskHost() ? '' : L('In a browser, use its own zoom: Ctrl + plus or minus (it is remembered for this site).')), words: 'zoom scale size bigger smaller 缩放 放大 缩小 字太小' }),
       uiItem('appearance.density', 'density', 'Density', 'How much room the buttons, rows and lists take: compact fits more on the screen.', { type: 'choice', options: [['compact', 'Compact'], ['standard', 'Standard'], ['comfortable', 'Comfortable']],
         set: v => { UI.density = v; saveUi(); applyTheme(); invAll(); }, words: 'density compact spacing 紧凑 宽松 密度 间距' }),
-      uiItem('appearance.accent', 'accent', 'Accent colour', 'The colour of buttons, selections and marks. The colours of your groups and curves do not change.', { type: 'color', options: ACCENTS,
-        set: v => { UI.accent = v; saveUi(); applyTheme(); }, words: 'accent colour color 强调色 主题色 颜色' }),
+      uiItem('appearance.accent', 'accent', 'Accent colour', 'The colour of buttons, selections and marks. The colours of your groups and curves do not change.', { type: 'color', options: accentOptions(),
+        get: () => (UI.accent === 'system' && !sysAccent() ? '' : UI.accent), def: () => (sysAccent() ? 'system' : ''),
+        set: v => { UI.accent = v; saveUi(); applyTheme(); }, words: 'accent colour color windows system 强调色 主题色 颜色 跟随系统' }),
+      uiItem('appearance.textFollow', 'textFollow', 'Text size of Windows', 'Text and buttons as large as Windows’ text size (Settings › Accessibility › Text size).', { type: 'toggle',
+        when: () => !!sysLook(), note: () => L('Windows’ text size now: {0}', PCT(sysTextScale())), set: v => { UI.textFollow = v; saveUi(); applyTheme(); }, words: 'text size font bigger windows 字号 文字大小 字体 放大' }),
       uiItem('appearance.motion', 'motion', 'Animations', 'Fades and moves of panels and messages. “Reduce” keeps the page still.', { type: 'choice', options: [['system', 'As the system'], ['reduce', 'Reduce'], ['full', 'Show']],
         set: v => { UI.motion = v; saveUi(); applyTheme(); }, words: 'animation motion reduce 动画 减少动画 动效' }),
       uiItem('appearance.contrast', 'contrast', 'High contrast', 'Darker text, stronger lines and borders. On by itself when the system asks for it.', { type: 'toggle',
@@ -21611,6 +21745,8 @@ function pageSections() {
         words: 'autosave recover crash draft 自动保存 恢复 崩溃 草稿' }),
       uiItem('files.autosaveEvery', 'autosaveEvery', 'Autosave how often', 'How soon after a change the copy is written. Closing the window always writes what is pending.', { type: 'select', options: minutes,
         when: () => UI.autosave, set: v => { UI.autosaveEvery = v; saveUi(); AUTOSAVE.touch(); }, words: 'interval minutes 间隔 分钟 多久' }),
+      uiItem('files.keepPrev', 'keepPrev', 'Keep the version before', 'Saving over a project file keeps its version before as a hidden copy beside it, for a save that went wrong.', { type: 'toggle',
+        when: () => deskHost() && !!window.PKHost.standalone, words: 'backup previous version bak 上一版 备份' }),
       uiItem('files.recentMax', 'recentMax', 'Recent files', 'How many files the list of recent files keeps (5–50).', { type: 'number', min: 5, max: 50, step: 1, unit: 'files',
         set: v => { UI.recentMax = v; saveUi(); recentTrim(); }, words: 'recent history 最近 文件 历史' }),
       { id: 'files.recentClear', type: 'action', label: 'Clear the recent files', desc: 'Empties the list. The files themselves are not touched.', button: 'Clear…', run: () => recentClearAsk(), words: 'recent clear 清除 最近' },
@@ -21876,22 +22012,36 @@ function cacheClearAsk() {
       });
     } catch (e) { /* no storage */ }
     toast(L('The cache was cleared ({0:entry}).', n), 3500);
+    if (deskHost() && window.PKHost.clearCache) DESK.post({ cmd: 'clearCache' });     // (the window's web cache too)
   }, true);
 }
 
 /* ---------- applying the look: theme, contrast, density, animations, accent, zoom ---------- */
 /** Whether the system asks for fewer animations. */
 function systemMotion() {
+  if (typeof sysLook === 'function' && sysLook() && sysLook().animations === false) return true;
   try { return typeof window !== 'undefined' && !!window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches; } catch (e) { return false; }
 }
 /** The accent colour: its tokens on the root (the light and the dark one are worked out from it), none for the standard. */
 function applyAccent(root) {
-  const a = UI.accent;
+  const a = UI.accent === 'system' ? sysAccent() : UI.accent;     // (as Windows: its colour; none known: the standard)
+  applyTextScale(root);
   const st = root.style;
   if (!a) { for (const p of ['--accent-l', '--accent-d']) st.removeProperty(p); root.removeAttribute('data-accent'); return; }
   st.setProperty('--accent-l', a);
   st.setProperty('--accent-d', mixHex(a, '#ffffff', 0.38));
   root.setAttribute('data-accent', '');
+}
+/** Windows' text size (in a desktop program, unless turned off): the sizes of text and of the controls that hold it
+    made larger by as much; the tokens of the density and the theme are read first, then set on the root. */
+const TEXT_TOKENS = ['--fs-1', '--fs-2', '--fs-3', '--fs-4', '--fs-5', '--fs-6', '--fs-7', '--fs-base', '--ctl-h', '--ctl-h-sm', '--fld-h'];
+function applyTextScale(root) {
+  const st = root.style, k = UI.textFollow === false ? 1 : sysTextScale();
+  for (const p of TEXT_TOKENS) st.removeProperty(p);
+  if (k <= 1.001 || typeof getComputedStyle !== 'function') { root.removeAttribute('data-text-scale'); return; }
+  const cs = getComputedStyle(root);
+  for (const p of TEXT_TOKENS) { const v = parseFloat(cs.getPropertyValue(p)); if (isFinite(v) && v > 0) st.setProperty(p, Math.round(v * k * 10) / 10 + 'px'); }
+  root.setAttribute('data-text-scale', String(k));
 }
 /** The zoom of the window of a program (its Ctrl + plus / minus); in a browser the browser's own zoom is used. */
 function applyZoom() {
@@ -22456,7 +22606,7 @@ function findIn(ds, q) {
   const wells = exact.concat(named);
   return { wells, groups, all: [...new Set(wells.concat(gw))] };
 }
-function openFind() {
+function openFind(text) {
   const ds = curDS(), anchor = $('#plate');
   if (!ds || !anchor) return;
   const html = `<div class="find-row"><input type="search" class="find-q" autocomplete="off" spellcheck="false" aria-label="${esc(L('Find wells and groups'))}" placeholder="${esc(L('Find a well (A1) or a name'))}"></div>
@@ -22483,6 +22633,7 @@ function openFind() {
       if (g) { const grp = found.groups[+g.dataset.fg]; pick(ds.order.filter(id => ds.wells[id].group === grp.id)); }
       else if (w) pick([w.dataset.fw]);
     });
+    if (typeof text === 'string' && text) q.value = text;          // (from the command palette: what was typed there)
     draw();
     setTimeout(() => q.focus(), 0);
   });
@@ -22841,6 +22992,7 @@ function paletteCommands() {
     [UI.contrast ? 'High contrast: off' : 'High contrast: on', '', 'appearance contrast accessibility', () => { UI.contrast = !UI.contrast; saveUi(); applyTheme(); }],
     ['Language: Chinese', '', 'zh', S.lang !== 'zh' && C.LOCALES.zh && (() => setLang('zh'))],
     ['Language: English', '', 'en', S.lang !== 'en' && (() => setLang('en'))],
+    ['Language: as the system', '', 'language system', S.langSet && (() => setLangSystem())],
     ['Try the example data', '', 'demo example', !S.ds.some(d => d.isDemo) && (() => loadDemo())],
     ['Start page', '', 'home start recent files welcome', !sideShell() && !homeOn() && (() => openHome())],
     ['Recovered work…', '', 'recover autosave crash restore', recoveredOpen().length > 0 && (() => openRecovered())],
@@ -22864,18 +23016,45 @@ function cmdFind(list, q) {
   });
   return out.sort((a, b) => a.s - b.s || a.i - b.i).map(x => x.c);
 }
+/** What the command palette finds beside the commands (P 0.2, G 8.2), once something is typed: the settings, the
+    datasets open, the recent files, what the program the page is in adds (S.paletteFind(q): the instrument programs'
+    experiments) and the wells of the dataset in front (Find). Each { label, what, kind, run, raw: not translated,
+    off: greyed (a file that is not there any more) }. */
+function paletteFinds(q) {
+  const terms = setcTerms(q);
+  if (!terms.length) return [];
+  const out = [], low = v => String(v == null ? '' : v).toLowerCase(), hit = v => terms.every(t => low(v).includes(t));
+  try { for (const { it, sec } of setcSearch(q).slice(0, 6)) out.push({ label: L(it.label), what: L(sec.title), kind: 'Setting', run: () => setcOpen(it.id), raw: true }); }
+  catch (e) { console.error(e); }
+  S.ds.forEach((d, i) => { if (i !== S.cur && hit(d.name)) out.push({ label: d.name, what: '', kind: 'Dataset', run: () => switchDS(i), raw: true }); });
+  try {
+    for (const r of recentRows()) if (hit(r.name) || hit(r.where))
+      out.push({ label: r.name, what: r.missing ? L('not there any more') : r.where, kind: 'Recent file', run: () => r.open(), raw: true, off: !!r.missing });
+  } catch (e) { console.error(e); }
+  try {
+    const more = typeof S.paletteFind === 'function' ? S.paletteFind(q) : [];
+    for (const c of Array.isArray(more) ? more.slice(0, 8) : []) if (c && typeof c.label === 'string' && typeof c.run === 'function')
+      out.push({ label: c.label, what: typeof c.what === 'string' ? c.what : '', kind: typeof c.kind === 'string' && c.kind ? c.kind : 'Experiment', run: c.run, raw: true });
+  } catch (e) { console.error(e); }
+  const ds = curDS();
+  if (ds && !ds.layout && !homeOn()) {
+    const n = findIn(ds, q).all.length;
+    if (n) out.push({ label: L('Find “{0}” among the wells', q.trim()), what: L('{0:well} found', n), kind: 'Find', run: () => openFind(q.trim()), raw: true });
+  }
+  return out;
+}
 /** Ctrl+K: the command palette. */
 function openPalette() {
   if ($('.modal-back')) return;
   closePop();
   const all = paletteCommands();
-  const m = openModal({ title: L('Commands'), body: `<input type="text" class="cmdp-q" autocomplete="off" spellcheck="false" role="combobox" aria-expanded="true" aria-controls="cmdpList" aria-autocomplete="list" aria-label="${esc(L('Search the commands'))}" placeholder="${esc(L('Type to search the commands'))}" data-i18n-keep="placeholder aria-label">
+  const m = openModal({ title: L('Commands'), body: `<input type="text" class="cmdp-q" autocomplete="off" spellcheck="false" role="combobox" aria-expanded="true" aria-controls="cmdpList" aria-autocomplete="list" aria-label="${esc(L('Search commands, settings and files'))}" placeholder="${esc(L('Commands, settings, files, wells…'))}" data-i18n-keep="placeholder aria-label">
     <div class="cmdp-list" id="cmdpList" role="listbox" aria-label="${esc(L('Commands'))}" data-i18n-keep="aria-label"></div>`, foot: '' });
   $('.modal', m.el).classList.add('cmdp');
   const inp = $('.cmdp-q', m.el), box = $('.cmdp-list', m.el);
   let shown = all, at = 0;
   const draw = () => {
-    box.innerHTML = shown.length ? shown.map((c, i) => `<div class="cmdp-it${i === at ? ' on' : ''}" role="option" id="cmdp-${i}" data-i="${i}" aria-selected="${i === at}" translate="no"><span class="nm">${esc(L(c.label))}${c.what ? `<span class="hint"> · ${esc(L(c.what))}</span>` : ''}</span>${c.keys ? `<span class="kb">${esc(c.keys)}</span>` : ''}</div>`).join('')
+    box.innerHTML = shown.length ? shown.map((c, i) => `<div class="cmdp-it${i === at ? ' on' : ''}${c.off ? ' off' : ''}" role="option" id="cmdp-${i}" data-i="${i}" aria-selected="${i === at}" translate="no"><span class="nm">${esc(c.raw ? c.label : L(c.label))}${c.what ? `<span class="hint"> · ${esc(c.raw ? c.what : L(c.what))}</span>` : ''}</span>${c.keys ? `<span class="kb">${esc(c.keys)}</span>` : c.kind ? `<span class="cmdp-kind">${esc(L(c.kind))}</span>` : ''}</div>`).join('')
       : `<p class="hint cmdp-none" translate="no">${esc(L('No command matches'))}</p>`;
     if (shown.length) { inp.setAttribute('aria-activedescendant', 'cmdp-' + at); const on = $('.cmdp-it.on', box); if (on && on.scrollIntoView) on.scrollIntoView({ block: 'nearest' }); }
     else inp.removeAttribute('aria-activedescendant');
@@ -22886,7 +23065,7 @@ function openPalette() {
     m.close();                     // (closed first: a command opens its own dialog or popover)
     try { c.run(); } catch (e) { console.error(e); toast(L('Error: {~0}', e.message)); }
   };
-  inp.addEventListener('input', () => { shown = cmdFind(all, inp.value); at = 0; draw(); });
+  inp.addEventListener('input', () => { shown = cmdFind(all, inp.value).concat(paletteFinds(inp.value)); at = 0; draw(); });
   inp.addEventListener('keydown', e => {
     if (e.key === 'ArrowDown' || e.key === 'ArrowUp') { e.preventDefault(); if (shown.length) { at = (at + (e.key === 'ArrowDown' ? 1 : -1) + shown.length) % shown.length; draw(); } }
     else if (e.key === 'Enter') { e.preventDefault(); run(at); }
@@ -23139,6 +23318,20 @@ function syncSigLabel() {
 function langLabels() {
   const v = $('#brandVersion');
   if (v) v.setAttribute('aria-label', L('Version {0}', APP.version));
+}
+/** The language of the system: the first of the browser's (the window's: Windows' display language) that has a pack,
+    English else. */
+function sysLang() {
+  let list = [];
+  try { list = typeof navigator !== 'undefined' ? (navigator.languages && navigator.languages.length ? navigator.languages : [navigator.language]) : []; } catch (e) { list = []; }
+  for (const t of list) { const b = String(t || '').toLowerCase().split('-')[0]; if (b === 'en') return 'en'; if (b && C.LOCALES[b]) return b; }
+  return 'en';
+}
+/** "As the system": the language follows the system again (no longer a choice of this browser). */
+function setLangSystem() {
+  setLang(sysLang());
+  S.langSet = false;
+  savePrefs();
 }
 function setLang(lang) {
   if (lang !== 'en' && !C.LOCALES[lang]) return;
@@ -23932,6 +24125,7 @@ function init() {
   // one button per language pack, then English
   $('#langSeg').innerHTML = Object.entries(C.LOCALES).map(([k, p]) => `<button type="button" data-lang="${esc(k)}" lang="${esc(p.lang)}">${esc(p.name)}</button>`).join('') + '<button type="button" data-lang="en" lang="en">EN</button>';
   loadPrefs();
+  if (!S.langSet) S.lang = C.setLanguage(sysLang());          // (no language chosen here: the system's)
   syncSigLabel();
   loadUi();
   applyTheme();
@@ -24608,6 +24802,7 @@ const DESK = {
         path: /\.pkd$/i.test(path || '') ? path : '',
         suggestedName: suggestedName || projSuggest(),
         startIn: UI.saveStart || '',
+        keepPrevious: UI.keepPrev !== false,
         base64: text instanceof Uint8Array ? bytesB64(text) : undefined,
         text: typeof text === 'string' ? text : undefined
       });
@@ -24731,7 +24926,7 @@ const DESK = {
       if (dlBtn) {
         const words = dlBtn.querySelector('.l-wide'), icon = dlBtn.querySelector('svg path');
         if (words) words.textContent = L('Updates & About');
-        if (icon) icon.setAttribute('d', 'M14.2 8A6.2 6.2 0 1 1 1.8 8a6.2 6.2 0 0 1 12.4 0zM8 7.2V11M8 4.8v.4');
+        if (icon) icon.setAttribute('d', iconPath('info'));
         dlBtn.title = L('Check for updates and app info');
         dlBtn.setAttribute('aria-label', L('Updates & About'));
       }
@@ -24761,6 +24956,13 @@ const DESK = {
         else toastStay(L('The report could not be packed: {~0}', String(m.error || '')));
       }
       else if (m.cmd === 'autosaveRestored' && typeof m.json === 'string') DESK.later(() => DESK.restoreMirror(m.json));
+      else if (m.cmd === 'systemLook') { SYSLOOK.now = m; SETC.built = null; applyTheme(); if (SETC.open) setcRender(); }
+      else if (m.cmd === 'cacheCleared') toast(m.ok ? L('The program’s web cache was cleared too.') : L('The program’s web cache could not be cleared.'), 3500);
+      else if (m.cmd === 'updatedTo' && h.standalone && !window.SAAShell && m.to) DESK.later(() => toastButton(L('Updated to version {0}.', shortVer(String(m.to))), L('See what is new'), () => openAbout(true)));
+      else if (m.cmd === 'rolledBack' && !window.SAAShell) {
+        if (m.ok) toast(L('The version before is back: the program starts again.'), 6000);
+        else if (!m.cancelled) toastStay(L('Could not go back to the version before: {0}', String((S.lang === 'zh' && m.errorZh) || m.error || '')));
+      }
     });
     // the window's copy of the session is written once more when the page goes, when it is behind
     window.addEventListener('pagehide', () => DESK.mirrorNow(true));
