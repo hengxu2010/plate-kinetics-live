@@ -130,7 +130,7 @@ namespace SAAControl
                               Func<Context, IWatcher> makeWatcher, string serviceDescription,
                               Func<Context, string, Dictionary<string, object>> rebuildRecord = null)
         {
-            var withValue = new HashSet<string>(programOptionsWithValue) { "--port", "--data-dir", "--open" };
+            var withValue = new HashSet<string>(programOptionsWithValue) { "--port", "--data-dir", "--open", "--view" };
             var args = new Args(argv, withValue);
             Runtime.AppName = appName;
             Runtime.ProgramName = InstallShared.DisplayName(appName);
@@ -160,12 +160,13 @@ namespace SAAControl
             {
                 // "Extract the zip into a folder first, then run <name>.exe there. Run inside the zip, what it records
                 // would be lost."
-                MessageBox.Show(Text(0x8bf7, 0x5148, 0x628a, 0x538b, 0x7f29, 0x5305, 0x89e3, 0x538b, 0x5230, 0x4e00, 0x4e2a, 0x6587,
-                                     0x4ef6, 0x5939, 0xff0c, 0x518d, 0x8fd0, 0x884c, 0x91cc, 0x9762, 0x7684, 0x20) + appName + ".exe" +
-                                Text(0x3002, 0x76f4, 0x63a5, 0x5728, 0x538b, 0x7f29, 0x5305, 0x91cc, 0x8fd0, 0x884c, 0xff0c, 0x8bb0,
-                                     0x5f55, 0x7684, 0x6570, 0x636e, 0x4f1a, 0x4e22, 0x5931, 0x3002) +
-                                "\n\nExtract the zip into a folder first, then run " + appName + ".exe there. Run inside the zip, " +
-                                "what it records would be lost.", InstallShared.DisplayName(appName), MessageBoxButtons.OK, MessageBoxIcon.Warning);
+                // (the program's dialogs speak one language, the tray's: Runtime.Say)
+                MessageBox.Show(Runtime.Say(Text(0x8bf7, 0x5148, 0x628a, 0x538b, 0x7f29, 0x5305, 0x89e3, 0x538b, 0x5230, 0x4e00, 0x4e2a, 0x6587,
+                                                 0x4ef6, 0x5939, 0xff0c, 0x518d, 0x8fd0, 0x884c, 0x91cc, 0x9762, 0x7684, 0x20) + appName + ".exe" +
+                                            Text(0x3002, 0x76f4, 0x63a5, 0x5728, 0x538b, 0x7f29, 0x5305, 0x91cc, 0x8fd0, 0x884c, 0xff0c, 0x8bb0,
+                                                 0x5f55, 0x7684, 0x6570, 0x636e, 0x4f1a, 0x4e22, 0x5931, 0x3002),
+                                            "Extract the zip into a folder first, then run " + appName + ".exe there. Run inside the zip, " +
+                                            "what it records would be lost."), InstallShared.DisplayName(appName), MessageBoxButtons.OK, MessageBoxIcon.Warning);
                 return 1;
             }
             // the window only when the service can do the work (a service that is disabled, marked for deletion or whose
@@ -359,7 +360,7 @@ namespace SAAControl
                         Log.Error(en + (asService ? " The service waits until the port is free." : ""));
                         if (!noWindow)
                         {
-                            MessageBox.Show(zh + "\n\n" + en, InstallShared.DisplayName(appName), MessageBoxButtons.OK, MessageBoxIcon.Warning);
+                            MessageBox.Show(Runtime.Say(zh, en), InstallShared.DisplayName(appName), MessageBoxButtons.OK, MessageBoxIcon.Warning);
                             Log.Close();
                             return 1;
                         }
@@ -379,10 +380,10 @@ namespace SAAControl
                 // a copy of the program in a folder this user may not change (under Program Files, on a share, on a CD):
                 // it would record nothing. "The program cannot save its data in its folder: ... Copy the whole folder of
                 // the program to a folder you can write to (for example Documents), then start it there."
-                string text = "\u7a0b\u5e8f\u65e0\u6cd5\u5728\u5b83\u7684\u6587\u4ef6\u5939\u91cc\u4fdd\u5b58\u6570\u636e\uff1a\n" + layout.Root +
-                              "\n\u8bf7\u628a\u6574\u4e2a\u7a0b\u5e8f\u6587\u4ef6\u5939\u590d\u5236\u5230\u4e00\u4e2a\u53ef\u4ee5\u5199\u5165\u7684\u6587\u4ef6\u5939\uff08\u4f8b\u5982\u201c\u6587\u6863\u201d\uff09\uff0c\u518d\u5728\u90a3\u91cc\u542f\u52a8\u3002\n\n" +
-                              "The program cannot save its data in its folder:\n" + layout.Root +
-                              "\nCopy the whole folder of the program to a folder you can write to (for example Documents), then start it there.";
+                string text = Runtime.Say("\u7a0b\u5e8f\u65e0\u6cd5\u5728\u5b83\u7684\u6587\u4ef6\u5939\u91cc\u4fdd\u5b58\u6570\u636e\uff1a\n" + layout.Root +
+                                          "\n\u8bf7\u628a\u6574\u4e2a\u7a0b\u5e8f\u6587\u4ef6\u5939\u590d\u5236\u5230\u4e00\u4e2a\u53ef\u4ee5\u5199\u5165\u7684\u6587\u4ef6\u5939\uff08\u4f8b\u5982\u201c\u6587\u6863\u201d\uff09\uff0c\u518d\u5728\u90a3\u91cc\u542f\u52a8\u3002",
+                                          "The program cannot save its data in its folder:\n" + layout.Root +
+                                          "\nCopy the whole folder of the program to a folder you can write to (for example Documents), then start it there.");
                 if (!noWindow) MessageBox.Show(text, InstallShared.DisplayName(appName), MessageBoxButtons.OK, MessageBoxIcon.Warning);
                 server.Stop();
                 return 1;
@@ -562,6 +563,7 @@ namespace SAAControl
             int port = int.TryParse(args.Value("--port"), out int p) ? p : defaultPort;
             string url = "http://127.0.0.1:" + port + "/";
             string open = args.OpenFile();             // an experiment file to show in the page
+            string view = ViewRequest(args);           // the tray's "Settings", "About", "Check for updates"
             // after a failed update the window that started it may still be closing (its event is there until its
             // process ends): this start waits until it is gone and shows the window (and the notice) itself, instead of
             // calling a window that is about to go
@@ -573,6 +575,7 @@ namespace SAAControl
                     using (existing)
                     {
                         Request(appName, open);
+                        Request(appName, view);
                         AllowSetForegroundWindow(-1);  // the open window may come to the front: this start was the user's
                         existing.Set();
                     }
@@ -599,7 +602,7 @@ namespace SAAControl
                 if (owner != null && !IsThisProgram(owner.Value.Program, appName))
                 {
                     var (en, zh) = PortOwner.Words(port, InstallShared.DisplayName(appName), owner, false);
-                    MessageBox.Show(zh + "\n\n" + en, InstallShared.DisplayName(appName), MessageBoxButtons.OK, MessageBoxIcon.Warning);
+                    MessageBox.Show(Runtime.Say(zh, en), InstallShared.DisplayName(appName), MessageBoxButtons.OK, MessageBoxIcon.Warning);
                     return 1;
                 }
             }
@@ -615,7 +618,7 @@ namespace SAAControl
                      (answers ? "" : "; the service does not answer on port " + port + " yet") + moved);
             try
             {
-                var window = ShowWindowLoop(appName, url, layout, userDir, "webview", true, open, recordsHere: false);
+                var window = ShowWindowLoop(appName, url, layout, userDir, "webview", true, open, recordsHere: false, view: view);
                 if (window.StartFailure != null) OpenInBrowser(url);
             }
             catch (Exception error)
@@ -692,7 +695,7 @@ namespace SAAControl
         /// hands it the experiment file it was started with. open: an experiment file to show once the page is there;
         /// recordsHere: this process records (closing the window stops it: the user is asked first).</summary>
         static MainWindow ShowWindowLoop(string appName, string url, DataLayout layout, string userDir, string profile, bool carryOver,
-                                         string open, bool recordsHere)
+                                         string open, bool recordsHere, string view = null)
         {
             Application.EnableVisualStyles();
             Application.SetCompatibleTextRenderingDefault(false);
@@ -707,6 +710,7 @@ namespace SAAControl
             // files second starts left before this window could be signalled, then the one of this start
             if (show != null) window.Open(TakeRequests(appName));
             if (open != null) window.Open(new[] { open });
+            if (view != null) window.Open(new[] { view });
             using (show)
             {
                 if (show != null)
@@ -733,6 +737,13 @@ namespace SAAControl
         }
 
         static string ShowEventName(string appName) => "Local\\" + appName + "-show-window";
+
+        /// <summary>--view settings|about|update: the part the window opens at, as a request ("view:settings"); null for none.</summary>
+        static string ViewRequest(Args args)
+        {
+            string view = (args.Value("--view") ?? "").Trim().ToLowerInvariant();
+            return view == "settings" || view == "about" || view == "update" || view == "help" ? MainWindow.ViewPrefix + view : null;
+        }
 
         /// <summary>A second start of the whole program: an experiment file it was started with goes to the running program
         /// (POST /api/open: its page opens it), then that instance's window comes to the front. An instance without a
@@ -764,8 +775,8 @@ namespace SAAControl
             }
             catch (Exception) { }
             // "... is already running (the previous version)."
-            MessageBox.Show(InstallShared.DisplayName(appName) + " " + Text(0x5df2, 0x7ecf, 0x5728, 0x8fd0, 0x884c, 0xff08, 0x65e7, 0x7248, 0x672c, 0xff09, 0x3002)
-                            + "\n" + InstallShared.DisplayName(appName) + " is already running (the previous version).", InstallShared.DisplayName(appName), MessageBoxButtons.OK, MessageBoxIcon.Information);
+            MessageBox.Show(InstallShared.DisplayName(appName) + " " + Runtime.Say(Text(0x5df2, 0x7ecf, 0x5728, 0x8fd0, 0x884c, 0xff08, 0x65e7, 0x7248, 0x672c, 0xff09, 0x3002),
+                            "is already running (the previous version)."), InstallShared.DisplayName(appName), MessageBoxButtons.OK, MessageBoxIcon.Information);
         }
 
         /// <summary>POST /api/open {"path"} to the running program (the token from its data folder); true when it took it.</summary>

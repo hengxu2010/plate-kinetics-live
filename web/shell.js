@@ -2258,6 +2258,14 @@ function renderUpdate() {
 /* ---------- the program's window: a .pkd file opened with a double click comes as a message { cmd: 'openRun', name, run, path, analysis } ---------- */
 let running = false;               // start() has run: the feed is there
 const waiting = [];                // messages that came before
+let waitingView = '';              // a part of the shell the window asked for before start()
+/** A part of the shell the window asks for (the tray's menu): settings, about, update (About and a check), help. */
+function showView(v) {
+  if (mode !== 'shell') { if (v === 'help') openHelp(); return; }
+  if (v === 'settings' || v === 'about') go(v);
+  else if (v === 'update') { go('about'); if (updating()) checkUpdates(); }
+  else if (v === 'help') openHelp();
+}
 function windowMessage(e) {
   let msg = e && e.data;
   if (typeof msg === 'string') { try { msg = JSON.parse(msg); } catch (err) { return; } }
@@ -2269,6 +2277,8 @@ function windowMessage(e) {
   }
   if (msg.cmd === 'focus') { if (running) { poll(); syncSoon(); } return; }
   if (msg.cmd === 'backupFolderPicked') { backupFolderPicked(msg); return; }
+  // the tray's "Settings", "About", "Check for updates": a part of the shell to show
+  if (msg.cmd === 'showView') { if (running) showView(msg.view); else waitingView = msg.view; return; }
   if (msg.cmd !== 'openRun') return;
   if (running) openPk(msg); else waiting.push(msg);
 }
@@ -2357,6 +2367,7 @@ function start() {
   poll();
   running = true;
   for (const msg of waiting.splice(0)) openPk(msg);
+  if (waitingView) { showView(waitingView); waitingView = ''; }
   window.addEventListener('beforeunload', savePrefs);
 }
 

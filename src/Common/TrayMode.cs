@@ -2,8 +2,11 @@
 // entry in HKLM\...\Run), one per user session. It shows a Windows notification (a toast on Windows 10 and 11), with a
 // sound when the settings say so, for each new event the service reports in /api/state "events" - a run completed,
 // stopped early, was interrupted, is stuck, could not be saved - of the kinds the settings list (GET /api/settings:
-// notify.sound, notify.kinds); and one when the service has not answered for 3 minutes (nothing records then). Its menu
-// opens the window and the data folder; a click on the icon or a notification opens the window. It only reads the local
+// notify.sound, notify.kinds); and one when the service has not answered for 3 minutes (nothing records then). Its icon
+// shows how things stand (TrayStatus: a green dot while an instrument measures, amber for a warning, red for an error or
+// a service that does not answer); its menu has a line for every instrument, opens the window (also at its settings,
+// at About, at the check for updates), the data folder and the log folder; "Close this icon" ends only the icon - the
+// service keeps recording. A click on the icon or a notification opens the window. It only reads the local
 // API, with the token the service keeps in System\api-token (the PC's users may read it), and is never needed for
 // recording.
 //
@@ -98,6 +101,11 @@ namespace SAAControl
         readonly SilentLooks silence = new SilentLooks(LooksSilent);
         DateTime settingsAt = DateTime.MinValue;
         Dictionary<string, object> settings;
+        readonly Dictionary<string, Icon> icons = new Dictionary<string, Icon>(StringComparer.Ordinal);    // by TrayStatus
+        readonly ContextMenuStrip menu = new ContextMenuStrip();
+        readonly ToolStripSeparator instrumentsEnd = new ToolStripSeparator();
+        readonly List<ToolStripItem> instrumentLines = new List<ToolStripItem>();
+        string shownStatus = "", shownLines = "";
 
         public Tray(string appName, int port, string dataDir, string exe)
         {
@@ -110,14 +118,27 @@ namespace SAAControl
             startIdentity = FileIdentity(exe);
             invoker.CreateControl();
 
-            var menu = new ContextMenuStrip();
             var open = new ToolStripMenuItem(Say("\u6253\u5f00\u7a97\u53e3", "Open window"), null, (s, e) => OpenWindow());
             open.Font = new Font(open.Font, FontStyle.Bold);
             menu.Items.Add(open);
-            menu.Items.Add(new ToolStripMenuItem(Say("\u6253\u5f00\u6570\u636e\u6587\u4ef6\u5939", "Open data folder"), null, (s, e) => OpenDataFolder()));
             menu.Items.Add(new ToolStripSeparator());
-            menu.Items.Add(new ToolStripMenuItem(Say("\u9000\u51fa", "Quit"), null, (s, e) => End()));
-            icon = new NotifyIcon { Icon = LoadIcon(exe), Text = Clip(shown, 63), ContextMenuStrip = menu, Visible = true };
+            menu.Items.Add(instrumentsEnd);              // (the instruments' lines go before it: SetLines)
+            menu.Items.Add(new ToolStripMenuItem(Say("\u6253\u5f00\u6570\u636e\u6587\u4ef6\u5939", "Open data folder"), null, (s, e) => OpenDataFolder()));
+            menu.Items.Add(new ToolStripMenuItem(Say("\u8bbe\u7f6e", "Settings"), null, (s, e) => OpenWindow("settings")));
+            menu.Items.Add(new ToolStripMenuItem(Say("\u67e5\u770b\u65e5\u5fd7", "Show the logs"), null, (s, e) => OpenLogFolder()));
+            menu.Items.Add(new ToolStripMenuItem(Say("\u68c0\u67e5\u66f4\u65b0", "Check for updates"), null, (s, e) => OpenWindow("update")));
+            menu.Items.Add(new ToolStripMenuItem(Say("\u5173\u4e8e", "About"), null, (s, e) => OpenWindow("about")));
+            menu.Items.Add(new ToolStripSeparator());
+            // only the icon ends: the background service goes on recording (it is never stopped from here)
+            menu.Items.Add(new ToolStripMenuItem(Say("\u5173\u6389\u8fd9\u4e2a\u56fe\u6807\uff08\u540e\u53f0\u670d\u52a1\u7167\u5e38\u8bb0\u5f55\uff09",
+                                                     "Close this icon (the background service keeps recording)"), null, (s, e) => End()));
+            Icon plain = LoadIcon(exe);
+            icons[TrayStatus.Normal] = plain;
+            icons[TrayStatus.Measuring] = TrayStatus.WithDot(plain, Color.FromArgb(0x2e, 0x9d, 0x4b));
+            icons[TrayStatus.Warning] = TrayStatus.WithDot(plain, Color.FromArgb(0xe0, 0x9b, 0x12));
+            icons[TrayStatus.Error] = TrayStatus.WithDot(plain, Color.FromArgb(0xd0, 0x35, 0x2b));
+            SetLines(new List<string> { Say("\u6b63\u5728\u8fde\u63a5\u540e\u53f0\u670d\u52a1\u2026", "Connecting to the background service\u2026") });
+            icon = new NotifyIcon { Icon = plain, Text = Clip(shown, 63), ContextMenuStrip = menu, Visible = true };
             icon.MouseClick += (s, e) => { if (e.Button == MouseButtons.Left) OpenWindow(); };
             icon.BalloonTipClicked += (s, e) => OpenWindow();
 
@@ -267,6 +288,11 @@ namespace SAAControl
                            Say("\u5df2\u7ecf 3 \u5206\u949f\u6ca1\u6709\u56de\u5e94\uff0c\u73b0\u5728\u53ef\u80fd\u6ca1\u6709\u5728\u8bb0\u5f55\u3002\u8bf7\u6253\u5f00\u7a97\u53e3\u67e5\u770b\u3002\u4eea\u5668\u6b63\u5728\u6d4b\u91cf\u65f6\u8bf7\u4e0d\u8981\u91cd\u65b0\u542f\u52a8\u7535\u8111\u3002",
                                "It has not answered for 3 minutes and may not be recording. Open the window to check. Do not restart the PC while an instrument is measuring."), true);
                 SetTip(Say("\u540e\u53f0\u670d\u52a1\u6ca1\u6709\u56de\u5e94", "The service does not answer"));
+                if (silence.Count >= silence.Limit)
+                {
+                    SetStatus(TrayStatus.Error);
+                    SetLines(new List<string> { Say("\u540e\u53f0\u670d\u52a1\u6ca1\u6709\u56de\u5e94\uff0c\u53ef\u80fd\u6ca1\u6709\u5728\u8bb0\u5f55", "The service does not answer: it may not be recording") });
+                }
                 return;
             }
             silence.Answered();
@@ -298,6 +324,8 @@ namespace SAAControl
             if (firstAnswer || fresh.Count > 0 || told) memory.Save();
             firstAnswer = false;
             SetTip(Summary(state));
+            SetStatus(TrayStatus.Of(state));
+            SetLines(TrayStatus.Lines(state, InstrumentName, chinese));
         }
 
         /// <summary>What makes an event the same event across restarts of the service (whose ids may start again).</summary>
@@ -413,13 +441,58 @@ namespace SAAControl
             try { icon.Text = Clip(shown + "\n" + status, 63); } catch (Exception) { }
         }
 
+        /// <summary>The icon for how things stand (TrayStatus).</summary>
+        void SetStatus(string status)
+        {
+            if (status == shownStatus || !icons.TryGetValue(status, out Icon next)) return;
+            shownStatus = status;
+            try { icon.Icon = next; } catch (Exception) { }
+        }
+
+        /// <summary>The menu's lines of the instruments (read only), before the commands.</summary>
+        void SetLines(List<string> lines)
+        {
+            string joined = string.Join("\n", lines);
+            if (joined == shownLines) return;
+            shownLines = joined;
+            foreach (ToolStripItem old in instrumentLines) { menu.Items.Remove(old); old.Dispose(); }
+            instrumentLines.Clear();
+            int at = menu.Items.IndexOf(instrumentsEnd);
+            foreach (string line in lines)
+            {
+                var item = new ToolStripMenuItem(Clip(line, 120)) { Enabled = false };
+                menu.Items.Insert(at++, item);
+                instrumentLines.Add(item);
+            }
+        }
+
         static string Clip(string text, int length) => text.Length <= length ? text : text.Substring(0, length - 1) + "\u2026";
 
         // ---- the menu ----
 
-        void OpenWindow()
+        /// <summary>The window; view: the part it opens at ("settings", "about", "update": About with a check for
+        /// updates), null for where it is.</summary>
+        void OpenWindow(string view = null)
         {
-            try { using (Process.Start(new ProcessStartInfo(exe) { UseShellExecute = false, WorkingDirectory = Path.GetDirectoryName(exe) })) { } }
+            try
+            {
+                var start = new ProcessStartInfo(exe) { UseShellExecute = false, WorkingDirectory = Path.GetDirectoryName(exe) };
+                if (view != null) start.Arguments = "--view " + view;
+                using (Process.Start(start)) { }
+            }
+            catch (Exception) { }
+        }
+
+        /// <summary>Explorer on the program's log folder (System\log of the data folder; the users may read it).</summary>
+        void OpenLogFolder()
+        {
+            try
+            {
+                string logs = Path.Combine(dataDir, InstallShared.SystemFolder, "log");
+                if (!Directory.Exists(logs)) logs = dataDir;
+                string explorer = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.Windows), "explorer.exe");
+                using (Process.Start(new ProcessStartInfo(explorer, "\"" + logs + "\"") { UseShellExecute = false })) { }
+            }
             catch (Exception) { }
         }
 
@@ -453,6 +526,8 @@ namespace SAAControl
             {
                 timer.Dispose();
                 try { icon.Dispose(); } catch (Exception) { }
+                foreach (Icon made in icons.Values) try { made.Dispose(); } catch (Exception) { }
+                menu.Dispose();
                 invoker.Dispose();
             }
             base.Dispose(disposing);
@@ -562,6 +637,79 @@ namespace SAAControl
             try { return Icon.ExtractAssociatedIcon(exe) ?? SystemIcons.Application; }
             catch (Exception) { return SystemIcons.Application; }
         }
+    }
+
+    /// <summary>How things stand, for the tray's icon and its menu: an error (a problem that is an error), a warning (a
+    /// problem that is a warning: a failed backup, little disk space, ...), an instrument measuring, or nothing to say.</summary>
+    public static class TrayStatus
+    {
+        public const string Normal = "normal", Measuring = "measuring", Warning = "warning", Error = "error";
+
+        static string Text(Dictionary<string, object> d, string key) =>
+            d != null && d.TryGetValue(key, out object v) && v != null ? Convert.ToString(v, CultureInfo.InvariantCulture) : "";
+
+        public static string Of(Dictionary<string, object> state)
+        {
+            if (state == null) return Error;
+            var problems = state.TryGetValue("problems", out object p) && p is List<object> list ? list.OfType<Dictionary<string, object>>().ToList() : new List<Dictionary<string, object>>();
+            if (problems.Any(x => Text(x, "severity") == Problems.Error)) return Error;
+            if (problems.Any(x => Text(x, "severity") == Problems.Warning)) return Warning;
+            if (state.TryGetValue("instruments", out object i) && i is List<object> instruments
+                && instruments.OfType<Dictionary<string, object>>().Any(x => Text(x, "state") == "measuring")) return Measuring;
+            return Normal;
+        }
+
+        /// <summary>A line per instrument: its name and how it stands ("Reader 1: measuring, cycle 12 of 300").</summary>
+        public static List<string> Lines(Dictionary<string, object> state, Func<string, string> name, bool chinese)
+        {
+            var lines = new List<string>();
+            if (state != null && state.TryGetValue("instruments", out object i) && i is List<object> instruments)
+                foreach (var instrument in instruments.OfType<Dictionary<string, object>>())
+                {
+                    string key = Text(instrument, "key");
+                    string what;
+                    var run = instrument.TryGetValue("run", out object r) ? r as Dictionary<string, object> : null;
+                    switch (Text(instrument, "state"))
+                    {
+                        case "measuring":
+                            long done = ExperimentInfo.Number(run != null && run.TryGetValue("cyclesComplete", out object c) ? c : null);
+                            long planned = ExperimentInfo.Number(run != null && run.TryGetValue("plannedCycles", out object pc) ? pc : null);
+                            what = chinese ? "\u6b63\u5728\u6d4b\u91cf\uff08\u7b2c " + done + (planned > 0 ? "/" + planned : "") + " \u8f6e\uff09"
+                                           : "measuring, cycle " + done + (planned > 0 ? " of " + planned : "");
+                            break;
+                        case "finished": what = chinese ? "\u5df2\u7ed3\u675f" : "finished"; break;
+                        case "unreadable": what = chinese ? "\u65e0\u6cd5\u8bfb\u53d6" : "cannot be read"; break;
+                        default: what = chinese ? "\u7a7a\u95f2" : "idle"; break;
+                    }
+                    lines.Add((name != null ? name(key) : key) + (chinese ? "\uff1a" : ": ") + what);
+                }
+            if (lines.Count == 0) lines.Add(chinese ? "\u6ca1\u6709\u627e\u5230\u4eea\u5668" : "No instrument found");
+            return lines;
+        }
+
+        /// <summary>The program's icon with a dot of a colour at its lower right.</summary>
+        public static Icon WithDot(Icon plain, Color color)
+        {
+            int size = plain.Width > 0 ? plain.Width : 16;
+            using (var bitmap = new Bitmap(size, size, System.Drawing.Imaging.PixelFormat.Format32bppArgb))
+            {
+                using (Graphics g = Graphics.FromImage(bitmap))
+                {
+                    g.SmoothingMode = System.Drawing.Drawing2D.SmoothingMode.AntiAlias;
+                    g.DrawIcon(plain, new Rectangle(0, 0, size, size));
+                    int d = Math.Max(6, size * 9 / 16);
+                    var dot = new Rectangle(size - d, size - d, d - 1, d - 1);
+                    using (var fill = new SolidBrush(color)) g.FillEllipse(fill, dot);
+                    using (var ring = new Pen(Color.White, Math.Max(1f, size / 16f))) g.DrawEllipse(ring, dot);
+                }
+                IntPtr handle = bitmap.GetHicon();
+                try { using (Icon made = Icon.FromHandle(handle)) return (Icon)made.Clone(); }
+                finally { DestroyIcon(handle); }
+            }
+        }
+
+        [DllImport("user32.dll")]
+        static extern bool DestroyIcon(IntPtr icon);
     }
 
     /// <summary>Which events this user's tray has shown: their keys, newest last (at most 300), in System\users\&lt;user&gt;\

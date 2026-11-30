@@ -19,6 +19,8 @@
 //   window -> page   {cmd: "openRun", name, run, path, analysis, info}  an experiment file (.pkd) was opened (a double-click
 //                                                    on it): its run as GET /api/run gives one, its saved analysis (or null)
 //                    {cmd: "focus"}                  the window was brought to the front by a second start
+//                    {cmd: "showView", view}         show a part of the shell: "settings", "about", "update" (About and a
+//                                                    check for updates), "help" (the tray's menu: "<exe> --view <view>")
 // Before the page's own script runs, window.PKHost = {window: true, user, pc, edition, recordsHere} tells the page where
 // it is shown.
 //
@@ -155,6 +157,7 @@ namespace SAAControl
                 var files = toOpen.ToList();
                 toOpen.Clear();
                 foreach (string file in files) ShowRun(file);
+                ShowPendingView();
                 if (toOpenLocal.Count > 0)
                 {
                     var local = toOpenLocal.ToList();
@@ -176,12 +179,23 @@ namespace SAAControl
 
         static WebView2 NewView() => new WebView2 { Dock = DockStyle.Fill, DefaultBackgroundColor = Color.White };
 
-        /// <summary>Show experiment files (.pkd) or project files (.pkproj) in the page, once it is there.</summary>
+        /// <summary>A request of a second start that is a part of the shell to show, not a file: "view:settings".</summary>
+        public const string ViewPrefix = "view:";
+        string pendingView;                    // a part of the shell to show once the page is there
+
+        /// <summary>Show experiment files (.pkd) or project files (.pkproj) in the page, once it is there; a request
+        /// "view:settings" shows that part of the shell.</summary>
         public void Open(IEnumerable<string> files)
         {
             foreach (string file in files ?? Enumerable.Empty<string>())
             {
                 if (string.IsNullOrWhiteSpace(file)) continue;
+                if (file.StartsWith(ViewPrefix, StringComparison.Ordinal))
+                {
+                    pendingView = file.Substring(ViewPrefix.Length);
+                    if (pageReady && IsHandleCreated) opening.Start();       // (the shell is given its moment, as for files)
+                    continue;
+                }
                 if (file.EndsWith(PkFile.Extension, StringComparison.OrdinalIgnoreCase) && !Standalone && !PkFile.IsProject(file)) toOpen.Add(file);
                 else toOpenLocal.Add(file);
             }
@@ -194,6 +208,13 @@ namespace SAAControl
             foreach (string p in paths ?? Enumerable.Empty<string>())
                 if (!string.IsNullOrWhiteSpace(p)) toOpenLocal.Add(p);
             if (toOpenLocal.Count > 0 && pageReady && IsHandleCreated) opening.Start();
+        }
+
+        void ShowPendingView()
+        {
+            if (pendingView == null) return;
+            Post(new Dictionary<string, object> { ["cmd"] = "showView", ["view"] = pendingView });
+            pendingView = null;
         }
 
         void Post(Dictionary<string, object> message)
@@ -221,8 +242,9 @@ namespace SAAControl
             {
                 Log.Warning("the experiment file " + file + " cannot be shown (" + error.Message + ")");
                 string why = error is NewerFormatException newer ? newer.MessageZh + "\n" + error.Message : error.Message;
-                // "This file cannot be opened:"
-                MessageBox.Show(this, "\u65e0\u6cd5\u6253\u5f00\u8fd9\u4e2a\u6587\u4ef6\uff1a\n" + file + "\n\n" + "This file cannot be opened:\n" + file +
+                // "This file cannot be opened:" (in the language of the program's dialogs and its tray)
+                if (error is NewerFormatException newerFile) why = Runtime.Say(newerFile.MessageZh, error.Message);
+                MessageBox.Show(this, Runtime.Say("\u65e0\u6cd5\u6253\u5f00\u8fd9\u4e2a\u6587\u4ef6\uff1a\n", "This file cannot be opened:\n") + file +
                                 "\n\n" + why, Text, MessageBoxButtons.OK, MessageBoxIcon.Warning);
             }
         }
@@ -464,8 +486,8 @@ namespace SAAControl
                     case "help":
                         if (!Help.Open(Field("lang")))
                             // "The manual is not there (the Help folder beside the program)."
-                            MessageBox.Show(this, "\u627e\u4e0d\u5230\u8bf4\u660e\u4e66\uff08\u7a0b\u5e8f\u65c1\u8fb9\u7684 Help \u6587\u4ef6\u5939\uff09\u3002\n" +
-                                            "The manual is not there (the Help folder beside the program).", Text, MessageBoxButtons.OK, MessageBoxIcon.Information);
+                            MessageBox.Show(this, Runtime.Say("\u627e\u4e0d\u5230\u8bf4\u660e\u4e66\uff08\u7a0b\u5e8f\u65c1\u8fb9\u7684 Help \u6587\u4ef6\u5939\uff09\u3002",
+                                                              "The manual is not there (the Help folder beside the program)."), Text, MessageBoxButtons.OK, MessageBoxIcon.Information);
                         break;
                     case "pageReady":
                         OnPageReadyMessage();
@@ -643,7 +665,7 @@ namespace SAAControl
                 || e.CloseReason == CloseReason.TaskManagerClosing || StartFailure != null) return;
             if (RecordsHere && !stopAsked && !closeAsked)
             {
-                if (MessageBox.Show(this, StopQuestion, Text, MessageBoxButtons.YesNo, MessageBoxIcon.Warning, MessageBoxDefaultButton.Button2) != DialogResult.Yes)
+                if (MessageBox.Show(this, OneLanguage(StopQuestion), Text, MessageBoxButtons.YesNo, MessageBoxIcon.Warning, MessageBoxDefaultButton.Button2) != DialogResult.Yes)
                 {
                     e.Cancel = true;
                     return;
@@ -677,7 +699,35 @@ namespace SAAControl
                 return;
             }
             closeConfirmed = true;
+            TellServiceGoesOn();
             BeginInvoke(new Action(Close));
+        }
+
+        /// <summary>A text of two paragraphs, Chinese then English (the window's older constants): the one of the program's
+        /// dialogs and its tray.</summary>
+        static string OneLanguage(string both)
+        {
+            int at = both.IndexOf("\n\n", StringComparison.Ordinal);
+            return at < 0 ? both : Runtime.Chinese ? both.Substring(0, at) : both.Substring(at + 2);
+        }
+
+        /// <summary>The window of the installed program closes for the first time for this user: it says that the background
+        /// service goes on recording, and how the window comes back (once; userDir\closed-once.txt remembers it).</summary>
+        void TellServiceGoesOn()
+        {
+            if (RecordsHere || Standalone || AnalysisOnly) return;
+            try
+            {
+                string mark = Path.Combine(userDir, "closed-once.txt");
+                if (File.Exists(mark)) return;
+                File.WriteAllText(mark, DateTime.Now.ToString("yyyy'-'MM'-'dd'T'HH':'mm':'ss", System.Globalization.CultureInfo.InvariantCulture));
+                // "The window closes; the background service goes on recording. The window comes back from the Start menu or
+                // the program's icon at the bottom right of the taskbar. (This is said once.)"
+                MessageBox.Show(this, Runtime.Say("\u7a97\u53e3\u5173\u4e86\uff0c\u540e\u53f0\u670d\u52a1\u7167\u5e38\u8bb0\u5f55\u3002\n\u8981\u518d\u6253\u5f00\u7a97\u53e3\uff1a\u5f00\u59cb\u83dc\u5355\uff0c\u6216\u4efb\u52a1\u680f\u53f3\u4e0b\u89d2\u7684\u7a0b\u5e8f\u56fe\u6807\u3002\n\n\uff08\u8fd9\u4e2a\u63d0\u793a\u53ea\u663e\u793a\u4e00\u6b21\u3002\uff09",
+                                                  "The window closes; the background service goes on recording.\nThe window comes back from the Start menu or the program's icon at the bottom right of the taskbar.\n\n(This is said once.)"),
+                                Text, MessageBoxButtons.OK, MessageBoxIcon.Information);
+            }
+            catch (Exception) { }
         }
 
         /// <summary>The page's own dialogs - "Leave site?" when it holds unsaved work, alert, confirm, prompt - as this
@@ -694,7 +744,8 @@ namespace SAAControl
                 try
                 {
                     if (closeConfirmed || IsDisposed) return;   // the window is closing anyway
-                    string text = leaving ? LeaveQuestion : e.Message;
+                    // (LeaveQuestion is two lines, Chinese then English: the one of the program's dialogs)
+                    string text = leaving ? Runtime.Say(LeaveQuestion.Split('\n')[0], LeaveQuestion.Split('\n')[1]) : e.Message;
                     if (kind == CoreWebView2ScriptDialogKind.Prompt && !string.IsNullOrEmpty(e.DefaultText)) text += "\n\n" + e.DefaultText;
                     var buttons = kind == CoreWebView2ScriptDialogKind.Alert ? MessageBoxButtons.OK : MessageBoxButtons.OKCancel;
                     if (MessageBox.Show(this, text, Text, buttons, leaving ? MessageBoxIcon.Warning : MessageBoxIcon.None) == DialogResult.OK)
@@ -1431,7 +1482,7 @@ namespace SAAControl
                     if (e.IsSuccess && e.NavigationId == pageNavigation)
                     {
                         pageReady = true;
-                        if (toOpen.Count > 0 || toOpenLocal.Count > 0) opening.Start();
+                        if (toOpen.Count > 0 || toOpenLocal.Count > 0 || pendingView != null) opening.Start();
                     }
                 };
                 core.NavigationStarting += (s, e) =>
