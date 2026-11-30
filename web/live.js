@@ -427,6 +427,30 @@ const ZH = {
     'Restored: {0}': '已恢复：{0}',
     'The experiment could not be restored: {0}': '实验没能恢复：{0}',
     'Showing the first {0} of {1}.': '只显示前 {0} 个，共 {1} 个。',
+    // the settings view: search, changed items, defaults, export and import
+    'Search the settings': '搜索设置',
+    'No setting matches “{0}”.': '没有和“{0}”相符的设置。',
+    'Changed from the default': '和默认值不同',
+    'Default': '恢复默认',
+    'Put this setting back to its default': '把这一项恢复成默认值',
+    'Export settings…': '导出设置…',
+    'Import settings…': '导入设置…',
+    'Reset all…': '全部恢复默认…',
+    'Reset all settings': '全部恢复默认',
+    'These settings go back to their defaults (saved when you click Save settings):': '下面这些设置会恢复成默认值（点“保存设置”后才生效）：',
+    'Every setting has its default already.': '所有设置都已经是默认值。',
+    'Import settings': '导入设置',
+    'Tick what to take over from the file (saved when you click Save settings). Paths and the next experiments are never taken over.':
+      '勾选要从文件里采用的设置（点“保存设置”后才生效）。路径和“下一个实验”不会导入。',
+    'Take over': '采用',
+    'Not a settings file of this program: {0}': '不是本程序的设置文件：{0}',
+    'The file holds the same settings as these.': '文件里的设置和现在的一样。',
+    'Taken over: save the settings to keep them.': '已采用：请点“保存设置”保存。',
+    'The settings were exported (paths and the next experiments are not in the file).': '设置已导出（文件里不含路径和“下一个实验”）。',
+    'On': '开',
+    'Off': '关',
+    '(empty)': '（空）',
+    'Notifications of': '通知的情况',
     // an experiment file whose raw data were changed after the run
     'The raw data were changed': '原始数据被改过',
     'The raw data in this file were changed after the run (their checksum does not match): the curves may not be what the instrument measured. Open it anyway?':
@@ -2206,6 +2230,122 @@ function missingLine(run, zh) {
   const shown = list.slice(0, 20).join(zh ? '\u3001' : ', ') + (list.length > 20 ? ' …' : '');
   return say('Readings missing: {0}. The instrument\'s files of these reads could not be read; the other readings are complete.', shown);
 }
+/* ---------- the settings view: each setting by an id, its default, whether it is changed; search; export, import ----------
+   Ids: "notify.kinds", "notify.sound", "keepAwake", "operatorDefault", "backup.enabled", "backup.folder",
+   "backup.keepDays", "instruments.<key>.displayName", "nextExperiment.<key>". */
+const SETTINGS_FORMAT = 'plate-kinetics-live-settings/1';
+// what an export carries and an import takes over (no paths, no plans for the next experiments)
+const EXPORTED = ['notify.kinds', 'notify.sound', 'keepAwake', 'operatorDefault', 'backup.enabled', 'backup.keepDays'];
+const SETTING_LABELS = { 'notify.kinds': en('Notifications of'), 'notify.sound': en('Play a sound'), keepAwake: en('Keep this PC awake while an experiment is measuring'),
+  operatorDefault: en('Default operator'), 'backup.enabled': en('Back up automatically'), 'backup.folder': en('Backup folder'),
+  'backup.keepDays': en('Keep earlier versions for (days)') };
+const knownSetting = id => has(SETTING_LABELS, id) || /^instruments\.[^.]+\.displayName$/.test(id) || /^nextExperiment\.[^.]+$/.test(id);
+/** The value of a setting in settings s (as settingsOf makes them); undefined for an id that is not one. */
+function settingValue(s, id) {
+  const o = isObj(s) ? s : {};
+  if (id === 'notify.kinds') return isObj(o.notify) && Array.isArray(o.notify.kinds) ? o.notify.kinds.slice() : EVENT_KINDS.slice();
+  if (id === 'notify.sound') return !isObj(o.notify) || o.notify.sound !== false;
+  if (id === 'keepAwake') return o.keepAwake !== false;
+  if (id === 'operatorDefault') return typeof o.operatorDefault === 'string' ? o.operatorDefault : '';
+  if (id.startsWith('backup.')) return backupOf(o.backup)[id.slice(7)];
+  let m = /^instruments\.([^.]+)\.displayName$/.exec(id);
+  if (m) return isObj(o.instruments) && isObj(o.instruments[m[1]]) ? String(o.instruments[m[1]].displayName || '') : '';
+  m = /^nextExperiment\.([^.]+)$/.exec(id);
+  if (m) return isObj(o.nextExperiment) && isObj(o.nextExperiment[m[1]]) ? Object.assign({ name: '', layoutId: '' }, o.nextExperiment[m[1]]) : null;
+  return undefined;
+}
+/** A setting's default: the program's, as settingsOf({}) has it. */
+function settingDefault(id) {
+  if (/^instruments\./.test(id)) return '';
+  if (/^nextExperiment\./.test(id)) return null;
+  return settingValue(settingsOf({ backup: {} }), id);
+}
+/** The setting differs from its default. */
+const settingChanged = (s, id) => knownSetting(id) && stableJson(settingValue(s, id)) !== stableJson(settingDefault(id));
+/** Puts a value into the settings (s is changed); a default where none is given. */
+function settingPut(s, id, value) {
+  if (!isObj(s) || !knownSetting(id)) return s;
+  const v = value === undefined ? settingDefault(id) : value;
+  if (id === 'notify.kinds') { s.notify = Object.assign({}, s.notify, { kinds: EVENT_KINDS.filter(k => Array.isArray(v) && v.includes(k)) }); return s; }
+  if (id === 'notify.sound') { s.notify = Object.assign({}, s.notify, { sound: v !== false }); return s; }
+  if (id === 'keepAwake') { s.keepAwake = v !== false; return s; }
+  if (id === 'operatorDefault') { s.operatorDefault = typeof v === 'string' ? v.trim() : ''; return s; }
+  if (id.startsWith('backup.')) { s.backup = Object.assign(backupOf(s.backup), { [id.slice(7)]: v }); s.backup = backupOf(s.backup); return s; }
+  let m = /^instruments\.([^.]+)\.displayName$/.exec(id);
+  if (m) {
+    s.instruments = Object.assign({}, s.instruments);
+    if (typeof v === 'string' && v.trim()) s.instruments[m[1]] = { displayName: v.trim() }; else delete s.instruments[m[1]];
+    return s;
+  }
+  m = /^nextExperiment\.([^.]+)$/.exec(id);
+  if (m) {
+    s.nextExperiment = Object.assign({}, s.nextExperiment);
+    if (isObj(v) && ((v.name && String(v.name).trim()) || v.layoutId)) s.nextExperiment[m[1]] = { name: String(v.name || '').trim(), layoutId: String(v.layoutId || '') };
+    else delete s.nextExperiment[m[1]];
+  }
+  return s;
+}
+/** Every setting of s by its id (the instruments' of s and of `keys`). */
+function settingIds(s, keys) {
+  const o = isObj(s) ? s : {}, ids = Object.keys(SETTING_LABELS).filter(id => !id.startsWith('backup.') || isObj(o.backup));
+  const insts = new Set([].concat(Array.isArray(keys) ? keys : [], Object.keys(isObj(o.instruments) ? o.instruments : {}), Object.keys(isObj(o.nextExperiment) ? o.nextExperiment : {})));
+  for (const k of insts) ids.push('instruments.' + k + '.displayName', 'nextExperiment.' + k);
+  return ids;
+}
+/** The settings that differ from their defaults. */
+const changedSettings = (s, keys) => settingIds(s, keys).filter(id => settingChanged(s, id));
+/** A setting's name in words (the instruments' by their names on screen). */
+function settingLabel(id) {
+  if (has(SETTING_LABELS, id)) return say(SETTING_LABELS[id]);
+  let m = /^instruments\.([^.]+)\.displayName$/.exec(id);
+  if (m) return say('{0}: {1}', reader(m[1]).name, say('Name on screen'));
+  m = /^nextExperiment\.([^.]+)$/.exec(id);
+  if (m) return say('{0}: {1}', reader(m[1]).name, say('Next experiment'));
+  return id;
+}
+/** A setting's value in words. */
+function settingText(id, v) {
+  if (typeof v === 'boolean') return say(v ? 'On' : 'Off');
+  if (id === 'notify.kinds') return Array.isArray(v) && v.length ? v.map(k => say(has(KINDS, k) ? KINDS[k] : k)).join(', ') : say('(empty)');
+  if (isObj(v)) return nextText(v, []) || say('(empty)');
+  if (v === null || v === undefined || v === '') return say('(empty)');
+  return String(v);
+}
+/** The words a setting is found by: its names (one or several labels) in English and Chinese, and more words; lower case. */
+const settingWords = (labels, more) => [].concat(labels).map(l => String(l || '') + ' ' + chineseOf(String(l || ''))).concat(more || '').join(' ').toLowerCase();
+/** Whether a text (lower case) holds every word of a search. */
+const settingFound = (words, text) => !words.length || words.every(w => String(text || '').includes(w));
+/** The file Export settings saves: the settings that are not paths nor plans, with the program's name. */
+function settingsExport(s, program, at) {
+  const out = {};
+  for (const id of EXPORTED.concat(settingIds(s).filter(id => /^instruments\./.test(id)))) {
+    if (id.startsWith('backup.') && !(isObj(s) && isObj(s.backup))) continue;
+    out[id] = settingValue(s, id);
+  }
+  return { format: SETTINGS_FORMAT, program: String(program || ''), exportedAt: String(at || ''), settings: out };
+}
+/** What an imported file would change in settings s: { changes: [{ id, from, to }] } (only what it may take over and
+    what differs), or { error }. */
+function settingsImport(file, s) {
+  if (!isObj(file) || file.format !== SETTINGS_FORMAT || !isObj(file.settings)) return { error: 'format ' + (isObj(file) && file.format ? file.format : 'unknown') };
+  const changes = [];
+  for (const id of Object.keys(file.settings)) {
+    if (!(EXPORTED.includes(id) || /^instruments\.[^.]+\.displayName$/.test(id))) continue;
+    if (id.startsWith('backup.') && !(isObj(s) && isObj(s.backup))) continue;
+    // (the backup is turned on only where a backup folder is chosen: the folder, a path, is not imported)
+    if (id === 'backup.enabled' && file.settings[id] === true && !backupOf(s.backup).folder) continue;
+    // the value made safe as the settings keep it
+    const to = settingValue(settingPut(JSON.parse(JSON.stringify(isObj(s) ? s : {})), id, file.settings[id]), id);
+    const from = settingValue(s, id);
+    if (stableJson(to) !== stableJson(from)) changes.push({ id, from, to });
+  }
+  return { changes };
+}
+/** The changes chosen of an import, into settings s (s is changed). */
+function settingsApply(s, changes) {
+  for (const c of Array.isArray(changes) ? changes : []) if (isObj(c) && knownSetting(c.id)) settingPut(s, c.id, c.to);
+  return s;
+}
 /** The next experiment of an instrument in words: "Batch 12 · layout RT-QuIC 24 x 4" ('' for none). */
 function nextText(next, layouts) {
   if (!isObj(next) || (!next.name && !next.layoutId)) return '';
@@ -2332,7 +2472,9 @@ const logic = { ZH, PROGRAM, PROGRAMS, ME, say: (fmt, ...args) => say(fmt, ...ar
   problemLines, instrumentProblems, eventKey, newEvents, eventTitle, eventText, wanted, runOfDataset, isRunId, stableJson, analysisSig, analysisSigV1, SIG_VERSION, analysisView, hasSettings, analysisToSave,
   layoutNames, namesAnalysis, xlsxText, SYNC, textHash, revKey, versionOf, baseRevOf, conflictOf, KEEPALIVE_BYTES, keepaliveFits, sameAnnotation, createSync, syncTexts,
   FOLD_MS, runStartMs, datasetEndMs, foldable,
-  wellId, wellPos, plateWells, wellRange, newLayout, editLayout, layoutTaken, layoutGroups, layoutMeta, settingsOf, settingsChanges, nextText, backupOf, sameDisk, backupLine, missingLine, checkLines, editionText, fileNameOf,
+  wellId, wellPos, plateWells, wellRange, newLayout, editLayout, layoutTaken, layoutGroups, layoutMeta, settingsOf, settingsChanges, nextText, backupOf, sameDisk, backupLine, missingLine,
+  SETTINGS_FORMAT, settingValue, settingDefault, settingChanged, settingPut, settingIds, changedSettings, settingLabel, settingText, settingWords, settingFound,
+  settingsExport, settingsImport, settingsApply, checkLines, editionText, fileNameOf,
   updateTaken, UPDATE_ACTIONS, updateBanner, updateLine, shortVersion, protocolView };
 if (typeof module === 'object' && module.exports) module.exports = logic;      // loaded by the tests
 else window.SAALogic = logic;                                                 // in the page: for web/shell.js

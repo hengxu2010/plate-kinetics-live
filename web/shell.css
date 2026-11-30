@@ -442,6 +442,19 @@
 
 /* ===================== Settings and About: cards ===================== */
 .saa-settings { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(440px, 100%), 1fr)); gap: 16px; align-items: start; }
+/* the settings view: the search and the tools above the cards; each setting with a dot and "Default" when it differs
+   from its default; settings the search does not find are dimmed in a card it found, the cards it did not are hidden */
+.saa-set-tools { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin: 0 0 12px; }
+.saa-set-tools .spacer { flex: 1 1 auto; }
+.saa-set-search { flex: 0 1 320px; min-width: 0; min-height: 28px; }
+.saa-set-none { margin: 0 0 12px; }
+.saa-set-item { position: relative; display: flex; align-items: flex-start; gap: 8px; }
+.saa-set-item > :first-child { flex: 1 1 auto; min-width: 0; }
+.saa-set-mark { flex: 0 0 auto; display: inline-flex; align-items: center; gap: 6px; min-height: 28px; visibility: hidden; }
+.saa-set-item.changed > .saa-set-mark { visibility: visible; }
+.saa-set-dot { width: 8px; height: 8px; border-radius: 50%; background: var(--accent, #2f6fdf); }
+.saa-set-reset { min-height: 24px; min-width: 24px; }
+.saa-set-off { opacity: .35; }
 .saa-card { min-width: 0; padding: 14px 18px 16px; background: var(--surface); border: 1px solid var(--hair); border-radius: 14px; box-shadow: var(--saa-shadow); }
 .saa-card > h2 { margin: 0 0 8px; font-size: 14px; font-weight: 600; }
 .saa-card > p { margin: 6px 0; line-height: 1.55; color: var(--ink-2); }

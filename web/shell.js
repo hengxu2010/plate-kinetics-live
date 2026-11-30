@@ -329,6 +329,11 @@ function mount(pkApp) {
     const st = sync.status(x, ds.id);
     return st.state === 'local' || (st.state === 'newer' && sync.changedHere(x, ds.id));
   };
+  // the page's Ctrl+, and F1 in the program: the shell's settings and the program's manual
+  if (app && app.S) {
+    app.S.openSettings = () => { if (mode === 'shell') go('settings'); };
+    app.S.openHelp = () => openHelp();
+  }
   // the page's Save of an experiment, and its "Save all": the program saves the experiments (at once, not ~3 s later)
   if (app && app.S) app.S.saveInProgram = ds => { const x = expOf(ds); if (x) sync.saveNow(x, ds.id); };
   if (app && app.S) app.S.saveAllElsewhere = () => {
@@ -1914,13 +1919,21 @@ async function useLayout(l) {
 }
 
 /* ===================== Settings ===================== */
-const set = { loaded: null, draft: null, error: '', body: null, bar: null };
+const set = { loaded: null, draft: null, error: '', body: null, bar: null, search: null, none: null, file: null };
 function buildSettingsView() {
   set.body = h('div', { cls: 'saa-settings' });
   set.bar = h('div', { cls: 'saa-savebar', hidden: true }, h('span', { translate: 'no' }, ''), h('span', { cls: 'spacer' }),
     button(en('Discard changes'), () => discardSettings(), 'sm ghost'),
     button(en('Save settings'), () => saveSettings(), 'sm primary'));
-  settingsView = h('section', { cls: 'saa-view saa-list', 'data-saa': true, 'aria-label': en('Settings'), hidden: true }, set.body, set.bar);
+  // the search (in both languages) and the tools of all the settings: kept across redraws, so the search keeps its focus
+  set.search = h('input', { type: 'search', cls: 'saa-set-search', placeholder: say('Search the settings'), 'aria-label': say('Search the settings'),
+    oninput: () => searchSettings() });
+  set.file = h('input', { type: 'file', accept: '.pkset,.json', hidden: true, onchange: e => { const f = e.target.files && e.target.files[0]; e.target.value = ''; if (f) importSettings(f); } });
+  set.none = h('p', { cls: 'hint saa-set-none', translate: 'no', hidden: true });
+  const tools = h('div', { cls: 'saa-set-tools' }, set.search, h('span', { cls: 'spacer' }),
+    button(en('Export settings…'), () => exportSettings(), 'sm ghost'), button(en('Import settings…'), () => set.file.click(), 'sm ghost'),
+    button(en('Reset all…'), () => resetAllSettings(), 'sm ghost'), set.file);
+  settingsView = h('section', { cls: 'saa-view saa-list', 'data-saa': true, 'aria-label': en('Settings'), hidden: true }, tools, set.none, set.body, set.bar);
 }
 async function openSettingsView() {
   set.error = '';
@@ -1941,11 +1954,17 @@ function renderSettings() {
   if (!set.body) return;
   const d = set.draft;
   if (!d) { set.body.replaceChildren(h('p', { cls: set.error ? 'saa-err' : 'hint', translate: 'no' }, set.error || say('Loading…'))); return; }
-  const changed = () => { const on = setDirty(); show(set.bar, on); setText(set.bar.firstChild, on ? say('The settings have unsaved changes') : ''); };
+  const changed = () => { const on = setDirty(); show(set.bar, on); setText(set.bar.firstChild, on ? say('The settings have unsaved changes') : ''); markSettings(); };
   const check = (label, on, flip, note) => {
     const box = h('input', { type: 'checkbox', checked: !!on, onchange: () => { flip(box.checked); changed(); } });
     return h('label', { cls: 'chk saa-check' }, box, h('span', null, label), note || null);
   };
+  // a setting: its controls, a dot when it differs from its default, and "Default" that puts it back
+  const item = (id, label, ...controls) => h('div', { cls: 'saa-set-item', 'data-set': id, 'data-find': X.settingWords(label, id) },
+    ...controls, h('span', { cls: 'saa-set-mark' },
+      h('span', { cls: 'saa-set-dot', title: say('Changed from the default'), 'aria-label': say('Changed from the default'), role: 'img' }),
+      h('button', { cls: 'btn sm ghost saa-set-reset', type: 'button', title: say('Put this setting back to its default'), translate: 'no',
+        onclick: () => { X.settingPut(set.draft, id); renderSettings(); } }, say('Default'))));
   const text = (value, placeholder, label, put, max) => h('input', { type: 'text', value: value || '', maxlength: String(max || 120), placeholder, 'aria-label': label,
     oninput: e => { put(e.target.value); changed(); } });
   // instruments: the name on screen, and what the next experiment is to be
@@ -1961,10 +1980,10 @@ function renderSettings() {
       h('option', { value: '' }, say('No layout')), layouts.map(l => h('option', { value: l.id, selected: l.id === next.layoutId }, l.name || l.id)));
     return h('div', { cls: 'saa-set-inst' },
       h('div', { cls: 'saa-set-inst-head', translate: 'no' }, h('span', { cls: 'saa-badge' }, badge(key)), h('b', null, plain), h('span', { cls: 'hint' }, inst ? subtitle(inst) : key)),
-      h('label', { cls: 'saa-field' }, h('span', null, en('Name on screen')),
-        text(d.instruments[key] ? d.instruments[key].displayName : '', plain, en('Name on screen'), v => { if (v.trim()) d.instruments[key] = { displayName: v }; else delete d.instruments[key]; }, 60)),
-      h('label', { cls: 'saa-field' }, h('span', null, en('Next experiment')),
-        h('span', { cls: 'saa-field-row' }, text(next.name, say('Name (optional)'), en('Name of the next experiment'), v => putNext('name', v), 120), layoutPick)));
+      item('instruments.' + key + '.displayName', ['Name on screen', 'Instruments', plain, key], h('label', { cls: 'saa-field' }, h('span', null, en('Name on screen')),
+        text(d.instruments[key] ? d.instruments[key].displayName : '', plain, en('Name on screen'), v => { if (v.trim()) d.instruments[key] = { displayName: v }; else delete d.instruments[key]; }, 60))),
+      item('nextExperiment.' + key, ['Next experiment', 'Plate layout for the next experiment', 'Instruments', plain, key], h('label', { cls: 'saa-field' }, h('span', null, en('Next experiment')),
+        h('span', { cls: 'saa-field-row' }, text(next.name, say('Name (optional)'), en('Name of the next experiment'), v => putNext('name', v), 120), layoutPick))));
   }) : [h('p', { cls: 'hint', translate: 'no' }, say('{0} was not found on this PC: only imported data can be analysed.', X.ME.instruments))];
   const zh = inChinese(), hl = health || {};
   const kindsLabel = { completed: en('An experiment is completed'), stopped: en('An experiment stopped early'), interrupted: en('An experiment was interrupted'),
@@ -1975,15 +1994,16 @@ function renderSettings() {
     card(en('Notifications'),
       h('p', { cls: 'hint' }, ed === 'installed' ? en('Windows notifications come from the program\'s icon in the taskbar, also when the window is closed. The window shows them too, without a sound.')
         : en('The window shows a notification when:')),
-      h('div', { cls: 'saa-checks' }, X.EVENT_KINDS.map(k => check(kindsLabel[k], d.notify.kinds.includes(k), on => { d.notify.kinds = X.EVENT_KINDS.filter(x => (x === k ? on : d.notify.kinds.includes(x))); }))),
-      check(en('Play a sound'), d.notify.sound, on => { d.notify.sound = on; })),
+      item('notify.kinds', ['Notifications'].concat(Object.values(kindsLabel)),
+        h('div', { cls: 'saa-checks' }, X.EVENT_KINDS.map(k => check(kindsLabel[k], d.notify.kinds.includes(k), on => { d.notify.kinds = X.EVENT_KINDS.filter(x => (x === k ? on : d.notify.kinds.includes(x))); })))),
+      item('notify.sound', ['Play a sound', 'Notifications'], check(en('Play a sound'), d.notify.sound, on => { d.notify.sound = on; }))),
     card(en('Keep the PC awake'),
-      check(en('Keep this PC awake while an experiment is measuring'), d.keepAwake, on => { d.keepAwake = on; }),
+      item('keepAwake', ['Keep this PC awake while an experiment is measuring', 'Keep the PC awake'], check(en('Keep this PC awake while an experiment is measuring'), d.keepAwake, on => { d.keepAwake = on; })),
       h('p', { cls: 'hint', translate: 'no' }, state && state.keepAwake && state.keepAwake.active ? say('Active now: an experiment is measuring.') : say('Not needed now: no experiment is measuring.')),
       h('p', { cls: 'hint' }, en('Windows may otherwise go to sleep during a long run; the instrument software then stops reading.'))),
     card(en('Operator'),
-      h('label', { cls: 'saa-field' }, h('span', null, en('Default operator')),
-        text(d.operatorDefault, state && state.operator ? String(state.operator) : say('the Windows user'), en('Default operator'), v => { d.operatorDefault = v.trim(); }, 100)),
+      item('operatorDefault', ['Default operator', 'Operator'], h('label', { cls: 'saa-field' }, h('span', null, en('Default operator')),
+        text(d.operatorDefault, state && state.operator ? String(state.operator) : say('the Windows user'), en('Default operator'), v => { d.operatorDefault = v.trim(); }, 100))),
       h('p', { cls: 'hint' }, en('Recorded with every new experiment. Leave it empty to record the Windows user who is logged on. It can be changed for each experiment in the analysis.'))),
     card(en('Data folder'),
       h('div', { cls: 'saa-kv', translate: 'no' },
@@ -1992,7 +2012,7 @@ function renderSettings() {
         h('span', null, say('Free space')), h('b', null, fin(hl.freeBytes) ? X.bytesText(hl.freeBytes) : '—')),
       h('div', { cls: 'saa-card-actions' }, button(en('Open data folder'), () => openFolder(''))),
       h('p', { cls: 'hint' }, en('Experiments holds your files; System is the program\'s own (records, logs, settings). The automatic backup below copies the experiment files to another place.'))),
-    d.backup ? backupCard(d, changed, check, text, hl) : null,
+    d.backup ? backupCard(d, changed, check, text, hl, item) : null,
     card(en('Checks of this PC'),
       health ? h('ul', { cls: 'saa-checklist', translate: 'no' }, X.checkLines(health, zh).map(c => h('li', { 'data-ok': c.ok ? '1' : '0' }, icon(c.ok ? 'check' : 'alert'), h('span', null, c.text))))
         : h('p', { cls: 'hint', translate: 'no' }, say('The checks could not be read.')),
@@ -2002,25 +2022,89 @@ function renderSettings() {
       h('p', { cls: 'hint' }, en('A file for whoever helps you: the program\'s logs, versions, settings and checks. Unless you tick the box it holds no experiment data, and the experiments\' names, the operators, the users\' names and the serial numbers are replaced by marks. Nothing is sent anywhere: you pass the file on yourself.')),
       h('label', { cls: 'chk saa-check' }, set.withData = h('input', { type: 'checkbox' }), h('span', null, en('Include the experiment files (larger; holds your data)'))),
       h('div', { cls: 'saa-card-actions' }, button(en('Save a support file…'), () => supportBundle(), 'sm'))));
+  for (const c of set.body.querySelectorAll('.saa-card')) c.setAttribute('data-find', (X.settingWords(c.querySelector('h2') ? c.querySelector('h2').textContent : '') + ' ' + c.textContent).toLowerCase());
   changed();
+  searchSettings();
+}
+/** The marks of the settings: a dot and "Default" where a setting differs from its default. */
+function markSettings() {
+  if (!set.body || !set.draft) return;
+  for (const el of set.body.querySelectorAll('.saa-set-item')) el.classList.toggle('changed', X.settingChanged(set.draft, el.getAttribute('data-set')));
+}
+/** The search: the settings (and the cards) whose words hold every word typed, in English or Chinese. */
+function searchSettings() {
+  if (!set.body || !set.search) return;
+  const words = X.searchWords(set.search.value);
+  let any = false;
+  for (const c of set.body.querySelectorAll('.saa-card')) {
+    const whole = X.settingFound(words, c.getAttribute('data-find') || '');
+    let inside = false;
+    for (const el of c.querySelectorAll('.saa-set-item')) {
+      const hit = !words.length || X.settingFound(words, el.getAttribute('data-find') || '');
+      el.classList.toggle('saa-set-off', !!words.length && !hit && !whole);
+      inside = inside || hit;
+    }
+    const shown = !words.length || whole || inside;
+    c.hidden = !shown;
+    any = any || shown;
+  }
+  setText(set.none, words.length && !any ? say('No setting matches “{0}”.', set.search.value.trim()) : '');
+  show(set.none, !!words.length && !any);
+}
+/** Export settings: a file of the settings that are not paths nor plans (.pkset), saved where the user says. */
+function exportSettings() {
+  if (!set.draft) return;
+  const file = X.settingsExport(set.loaded || set.draft, (health && health.program) || X.ME.name, new Date().toISOString());
+  saveBlob(new Blob([JSON.stringify(file, null, 1)], { type: 'application/json' }), 'PlateKineticsLive-settings.pkset');
+  toast(say('The settings were exported (paths and the next experiments are not in the file).'));
+}
+/** Import settings: what the file would change is listed, each with a tick; what is ticked goes into the draft (saved
+    with Save settings). */
+async function importSettings(f) {
+  if (!set.draft) return;
+  let found;
+  try { found = X.settingsImport(JSON.parse(await f.text()), set.draft); }
+  catch (e) { found = { error: e.message }; }
+  if (found.error) { toast(say('Not a settings file of this program: {0}', found.error), 8000); return; }
+  if (!found.changes.length) { toast(say('The file holds the same settings as these.')); return; }
+  const boxes = found.changes.map(c => ({ c, box: h('input', { type: 'checkbox', checked: true }) }));
+  dialog(en('Import settings'), [h('p', { cls: 'hint' }, en('Tick what to take over from the file (saved when you click Save settings). Paths and the next experiments are never taken over.')),
+    h('div', { cls: 'saa-checks', translate: 'no' }, boxes.map(({ c, box }) => h('label', { cls: 'chk saa-check' }, box,
+      h('span', null, X.settingLabel(c.id) + ': ' + X.settingText(c.id, c.from) + ' → ' + X.settingText(c.id, c.to)))))],
+  close => [button(en('Cancel'), close), button(en('Take over'), () => {
+    X.settingsApply(set.draft, boxes.filter(b => b.box.checked).map(b => b.c));
+    close();
+    renderSettings();
+    toast(say('Taken over: save the settings to keep them.'), 5000);
+  }, 'primary')]);
+}
+/** Reset all: every setting that differs from its default goes back to it, after a question that lists them. */
+async function resetAllSettings() {
+  if (!set.draft) return;
+  const ids = X.changedSettings(set.draft, readers().map(i => i.key));
+  if (!ids.length) { toast(say('Every setting has its default already.')); return; }
+  const lines = [say('These settings go back to their defaults (saved when you click Save settings):')].concat(ids.map(id => '• ' + X.settingLabel(id) + ': ' + X.settingText(id, X.settingValue(set.draft, id))));
+  if (!(await confirmDialog(en('Reset all settings'), lines, en('Reset all settings')))) return;
+  for (const id of ids) X.settingPut(set.draft, id);
+  renderSettings();
 }
 /* ---------- the automatic backup (Backup.cs): its settings, its status, "Back up now", "Restore from backup…" ---------- */
 /** The card of the backup in Settings: the draft's choices (saved with the other settings), and what the last backup
     came to (/api/state "backup", kept up to date by render()). */
-function backupCard(d, changed, check, text, hl) {
+function backupCard(d, changed, check, text, hl, item) {
   const b = d.backup;
   const days = h('input', { type: 'number', min: '1', max: '365', step: '1', value: String(b.keepDays), cls: 'saa-num', 'aria-label': en('Keep earlier versions for (days)'),
     oninput: e => { const n = Math.round(Number(e.target.value)); if (n >= 1 && n <= 365) { b.keepDays = n; changed(); } } });
-  const folder = text(b.folder, 'E:\\Backup', en('Backup folder'), v => { b.folder = v.trim(); renderBackupWarning(); }, 200);
+  const folder = text(b.folder, 'E:\\Backup', en('Backup folder'), v => { b.folder = v.trim(); renderBackupWarning(); changed(); }, 200);
   set.backupFolder = folder;
   set.backupWarning = h('p', { cls: 'saa-err', role: 'status' }, en('The backup folder is on the same disk as the data: if that disk fails, both are lost. Choose another disk, a USB disk or a network folder.'));
   set.backupLine = h('p', { cls: 'hint', translate: 'no', role: 'status' }, X.backupLine(state && state.backup, inChinese()));
   const out = card(en('Automatic backup'),
     h('p', { cls: 'hint' }, en('Copies the experiment files to another disk, a USB disk or a network folder: once a day and again after every experiment. Only complete files are copied, and every copy is read back and checked. Nothing is sent to the internet.')),
-    check(en('Back up automatically'), b.enabled, on => { b.enabled = on; }),
-    h('label', { cls: 'saa-field' }, h('span', null, en('Backup folder')),
-      h('span', { cls: 'saa-field-row' }, folder, host() && !online ? button(en('Choose…'), () => tellHost({ cmd: 'pickBackupFolder', path: b.folder }), 'sm') : null)),
-    h('label', { cls: 'saa-field' }, h('span', null, en('Keep earlier versions for (days)')), days),
+    item('backup.enabled', ['Back up automatically', 'Automatic backup'], check(en('Back up automatically'), b.enabled, on => { b.enabled = on; })),
+    item('backup.folder', ['Backup folder', 'Automatic backup'], h('label', { cls: 'saa-field' }, h('span', null, en('Backup folder')),
+      h('span', { cls: 'saa-field-row' }, folder, host() && !online ? button(en('Choose…'), () => tellHost({ cmd: 'pickBackupFolder', path: b.folder }), 'sm') : null))),
+    item('backup.keepDays', ['Keep earlier versions for (days)', 'Automatic backup'], h('label', { cls: 'saa-field' }, h('span', null, en('Keep earlier versions for (days)')), days)),
     h('p', { cls: 'hint' }, en('The newest copy of every experiment is always kept, also of experiments deleted on this PC; copies replaced by newer ones are kept this many days.')),
     set.backupWarning, set.backupLine,
     h('div', { cls: 'saa-card-actions' }, button(en('Back up now'), () => backupNow(), 'sm'), button(en('Restore from backup…'), () => restoreFromBackup(), 'sm')),
