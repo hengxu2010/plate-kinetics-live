@@ -372,7 +372,7 @@ function mount(pkApp) {
   // the page's Ctrl+, and F1 in the program: the shell's settings and the program's manual
   if (app && app.S) {
     app.S.openSettings = where => { if (mode === 'shell') openSettings(typeof where === 'string' ? where : ''); };
-    app.S.openHelp = topic => openHelp(topic);
+    app.S.openHelp = topic => openHelp(view === 'analysis' && !ps.moveOpen ? topic : '');
     // the shell's own commands in the page's command palette (Ctrl+K), after the page's
     app.S.commands = () => shellCommands();
   }
@@ -2125,8 +2125,15 @@ async function openHelp(topic) {
 /** The chapter of the manual for what is in view (F1; the manual's anchors: help/index.html "<lang>-<topic>"). */
 function helpTopic() {
   if (mode !== 'shell') return '';
-  if (view === 'settings') { const c = ps.center && typeof ps.center.current === 'function' ? ps.center.current() : ps.fb.section; return c ? 'settings-' + c : 'settings'; }
-  return { overview: 'view-overview', experiments: 'view-experiments', bmg: 'view-experiments', layouts: 'layouts', about: 'about', analysis: 'analysis' }[view] || '';
+  // (a dialog of the shell that has a chapter of its own: moving the experiments)
+  if (ps.moveOpen) return 'migrate';
+  if (view === 'settings') {
+    const c = ps.center && typeof ps.center.current === 'function' ? ps.center.current() : ps.fb.section;
+    return c === 'backup' ? 'backup' : c ? 'settings-' + c : 'settings';
+  }
+  // the analysis of an instrument's run: the chapter of one instrument, live
+  if (view === 'analysis') { const ds = app && app.curDS(); return ds && readerOfDataset(ds) ? 'live' : 'analysis'; }
+  return { overview: 'view-overview', experiments: 'view-experiments', bmg: 'view-experiments', layouts: 'layouts', about: 'about' }[view] || '';
 }
 
 /* ===================== plate layouts: prepared before a run, used by the next experiment of an instrument ===================== */
@@ -2799,6 +2806,7 @@ async function moveWizard() {
   };
   path.addEventListener('input', () => { checked = null; result.replaceChildren(); drawButtons(); });
   picks.dataMove = p => { path.value = p; check(); };
+  ps.moveOpen = true;
   close = dialog(en('Move the experiments'), [
     h('p', { cls: 'hint' }, en('Choose a folder on another disk with enough room. The experiment files are copied there and checked; only then does the program use the new place. The old folder is kept until you delete it.')),
     h('label', { cls: 'saa-field' }, h('span', null, en('New place')), h('span', { cls: 'saa-field-row' }, path, host() ? button(en('Choose…'), () => tellHost({ cmd: 'pickFolder', purpose: 'dataMove', path: path.value }), 'sm') : null)),
@@ -2806,7 +2814,7 @@ async function moveWizard() {
   shut => [button(en('Close'), shut),
     checkButton = button(en('Check the place'), () => check(), 'sm'),
     cancelButton = h('button', { cls: 'btn', type: 'button', onclick: () => { if (busyNow()) api('/api/storage/move/cancel', { method: 'POST', body: {} }).then(follow).catch(e => failNote(e.message, e)); }, hidden: true }, en('Cancel the move')),
-    startButton = button(en('Move'), () => start(), 'primary')], () => { clearTimeout(timer); delete picks.dataMove; }, true);
+    startButton = button(en('Move'), () => start(), 'primary')], () => { clearTimeout(timer); delete picks.dataMove; ps.moveOpen = false; }, true);
   drawButtons();
   follow();
   return close;
@@ -3124,6 +3132,7 @@ function showView(v) {
   else if (kind === 'experiment' && X.isRunId(arg)) openRecorded(arg.replace(/-\d{8}-\d{6}$/, ''), arg, null);
   else if (kind === 'instrument' && arg) openReader(arg);
   else if (kind === 'notifications') { go(view === 'settings' ? 'overview' : view); toggleInbox(true); }
+  else if (v === 'overview') go('overview');
   else if (v === 'about') go(v);
   else if (v === 'update') { go('about'); if (updating()) checkUpdates(); }
   else if (v === 'help') openHelp();
