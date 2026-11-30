@@ -5262,7 +5262,56 @@ const LOCALES = {
       '“{0}” is not there any more (moved, renamed or deleted). Take it off the list, or open it where it is now with “Open”.': '“{0}”已经不在原来的地方了（被移动、改名或删除）。可以把它从列表里去掉，或者用“打开”到新位置打开。',
       'cmd|Start page': '开始页 主页 欢迎 最近文件',
       'Recent files, new, open, the example data, first steps and what is new.': '最近文件、新建、打开、示例数据、入门和新功能。',
-      'Show the start page': '显示开始页'
+      'Show the start page': '显示开始页',
+      // the desktop program's own settings
+      'Updates': '更新',
+      'Only the check for updates goes on the internet: it reads the version number on GitHub.': '只有检查更新会联网：只是去 GitHub 读一下版本号。',
+      'Check for updates by itself': '自动检查更新',
+      'The program looks on GitHub for a new version and says so; nothing is installed without you.': '程序自己去 GitHub 看有没有新版本，有就告诉你；不经你同意不会安装。',
+      'How often': '多久检查一次',
+      'How often the program looks for a new version by itself.': '程序自动检查新版本的频率。',
+      'At every start': '每次启动时',
+      'Once a day': '每天一次',
+      'Once a week': '每周一次',
+      'Stable versions only, or the test versions (pre-releases) too.': '只要正式版，还是也要测试版（预发布）。',
+      'Stable': '正式版',
+      'Test versions too': '也要测试版',
+      'Say when a new version is available': '有新版本时提示',
+      'A bar at the top of the window.': '在窗口顶部显示一条提示。',
+      'Skipped versions': '跳过的版本',
+      'Versions you chose to skip are not offered again.': '你选择跳过的版本不会再提示。',
+      'Offer them again': '重新提示',
+      'No version is skipped.': '没有跳过的版本。',
+      'Check now': '现在检查',
+      'Looks for a new version now.': '马上检查有没有新版本。',
+      'Last checked {0}': '上次检查：{0}',
+      'Offline: the program sends no network request.': '离线：程序不发出任何网络请求。',
+      'Network': '网络',
+      'Offline': '离线',
+      'The program sends no network request at all (no check for updates).': '程序完全不联网（也不检查更新）。',
+      'Proxy': '代理',
+      'How the program reaches the internet.': '程序怎样连到互联网。',
+      'As Windows': '跟随 Windows',
+      'This one': '指定的代理',
+      'Proxy server': '代理服务器',
+      'Its name or address.': '它的名称或地址。',
+      'Proxy port': '代理端口',
+      'A number from 1 to 65535.': '1 到 65535 的数字。',
+      'Log': '日志',
+      'A detailed log helps whoever looks into a problem; it goes back to normal after 24 hours.': '详细日志方便别人查问题；24 小时后自动恢复为普通。',
+      'Normal': '普通',
+      'Detailed for 24 hours': '详细（24 小时）',
+      'Detailed until {0}': '详细记录到 {0}',
+      'Log folder': '日志文件夹',
+      'The program’s records of what it did.': '程序做过什么的记录。',
+      'The program’s settings file': '程序的设置文件',
+      'settings.json, for those who know what they change.': 'settings.json，给清楚自己在改什么的人用。',
+      'Report for support': '给支持人员的报告',
+      'One zip on the desktop with the logs, crash reports, settings and versions - no experiment data; user and PC names are replaced. You pass it on yourself.': '在桌面上生成一个 zip，里面有日志、崩溃报告、设置和版本，不含实验数据；用户名和电脑名会被替换。由你自己交给别人。',
+      'Pack a report': '打包报告',
+      'Packing the report…': '正在打包报告…',
+      'The program did not answer.': '程序没有回应。',
+      'The setting could not be saved: {~0}': '这项设置没能保存：{~0}'
     },
     patterns: [
       ['The instrument file lacks {0}', '仪器文件缺少 {0}'],
@@ -13268,14 +13317,29 @@ function recentRows() {
   const max = UI.recentMax || 10;
   let rows;
   if (deskHost() && window.PKHost.standalone) {
-    const pins = new Set(UI.recentPins || []), gone = new Set(UI.recentGone || []);
-    rows = (DESK.recent || []).filter(it => it && typeof it.path === 'string' && !gone.has(it.path)).map((it, i) => ({
+    // the window keeps pins and removals itself (PKHost.recentPins); a window of before: kept here
+    const own = !!window.PKHost.recentPins, pins = new Set(UI.recentPins || []), gone = new Set(UI.recentGone || []);
+    rows = (DESK.recent || []).filter(it => it && typeof it.path === 'string' && !gone.has(it.path) && !DESK.hiding.has(it.path)).map((it, i) => ({
       key: it.path, name: String(it.name || it.path.replace(/^.*[\\/]/, '')), where: it.path.replace(/[\\/][^\\/]*$/, ''), at: it.at || 0, order: i,
-      pinned: pins.has(it.path) || it.pinned === true, missing: it.exists === false,
+      pinned: own ? it.pinned === true : pins.has(it.path), missing: it.exists === false,
       open: () => DESK.post({ cmd: 'openRecent', path: it.path }),
-      pin: on => { UI.recentPins = on ? [...pins, it.path].slice(-50) : [...pins].filter(p => p !== it.path); saveUi(); DESK.post({ cmd: 'pinRecent', path: it.path, pinned: on }); },
-      remove: () => { UI.recentGone = [...gone, it.path].slice(-100); UI.recentPins = [...pins].filter(p => p !== it.path); saveUi(); DESK.post({ cmd: 'removeRecent', path: it.path }); },
-      back: () => { UI.recentGone = (UI.recentGone || []).filter(p => p !== it.path); saveUi(); }
+      pin: on => {
+        if (own) it.pinned = on;
+        else { UI.recentPins = on ? [...pins, it.path].slice(-50) : [...pins].filter(p => p !== it.path); saveUi(); }
+        DESK.post({ cmd: 'pinRecent', path: it.path, pinned: on });
+      },
+      // taken off at once, told to the window only when the message's Undo was not used
+      remove: () => {
+        DESK.hiding.add(it.path);
+        clearTimeout(DESK.hideTimers.get(it.path));
+        DESK.hideTimers.set(it.path, setTimeout(() => {
+          DESK.hideTimers.delete(it.path); DESK.hiding.delete(it.path);
+          DESK.recent = (DESK.recent || []).filter(x => x.path !== it.path);
+          if (!own) { UI.recentGone = [...(UI.recentGone || []), it.path].slice(-100); UI.recentPins = (UI.recentPins || []).filter(p => p !== it.path); saveUi(); }
+          DESK.post({ cmd: 'removeRecent', path: it.path });
+        }, 6500));
+      },
+      back: () => { clearTimeout(DESK.hideTimers.get(it.path)); DESK.hideTimers.delete(it.path); DESK.hiding.delete(it.path); }
     }));
   } else {
     rows = RECENT.list.map((r, i) => ({
@@ -21446,6 +21510,8 @@ const SETC_ICONS = {
   keys: '<rect x="1.5" y="4" width="13" height="8" rx="1.5"/><path d="M4 6.5h1M7 6.5h1M10 6.5h1M4.5 9.5h7"/>',
   lock: '<rect x="3" y="7" width="10" height="7" rx="1.5"/><path d="M5.5 7V5a2.5 2.5 0 0 1 5 0v2"/>',
   tool: '<path d="M9.8 2.3a3.2 3.2 0 0 0-3.6 4.3L2.5 10.3l3.2 3.2 3.7-3.7a3.2 3.2 0 0 0 4.3-3.6l-2 2-2-.5-.5-2z"/>',
+  update: '<path d="M13.2 8a5.2 5.2 0 1 1-1.6-3.8M13.6 2.6v2.8h-2.8"/>',
+  network: '<circle cx="8" cy="8" r="6.2"/><path d="M1.8 8h12.4M8 1.8c1.7 1.7 2.6 3.8 2.6 6.2S9.7 12.5 8 14.2C6.3 12.5 5.4 10.4 5.4 8S6.3 3.5 8 1.8z"/>',
   dot: '<circle cx="8" cy="8" r="2.5"/>'
 };
 const setcIcon = n => (typeof n === 'string' && /^\s*<svg[\s>]/.test(n) ? n : `<svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${SETC_ICONS[n] || SETC_ICONS.dot}</svg>`);
@@ -21670,6 +21736,7 @@ async function setcLeaveOk() {
 /** Opens the center: at a category ('appearance') or at a setting ('appearance.theme'), else where it was. */
 function setcOpen(where) {
   closePop();
+  if (DESKSET.cur) deskSettingsLoad();
   if (typeof where === 'string' && where) {
     const f = setcFind(where);
     if (f) { SETC.at = f.sec.id; SETC.flash = where; }
@@ -21877,6 +21944,96 @@ function openKeys() {
   $('[data-ok]', m.el).onclick = m.close;
   $('[data-change]', m.el).onclick = () => { m.close(); setcOpen('shortcuts'); };
   return m;
+}
+
+/* ---------- the desktop analysis program's own settings ----------
+   Its window keeps settings of its own - updates, network, the log - and answers the settings routes through one
+   message ({cmd: 'api', id, method, path, body} -> {cmd: 'apiResult', id, status, body}), as the server of an instrument
+   program does. There is no shell there, so the page shows them as categories of the settings center (ids "program.…",
+   kept "on this computer"); a change is written at once, and a failure says why and puts the value back. A window of
+   before (no answer) has none. */
+const DESKSET = { cur: null, def: null, n: 0, wait: new Map() };
+/** One request to the window's settings routes: resolves to { status, body }. */
+function deskApi(method, path, body) {
+  return new Promise((res, rej) => {
+    const id = 'set' + (++DESKSET.n);
+    const t = setTimeout(() => { DESKSET.wait.delete(id); rej(new Error(L('The program did not answer.'))); }, 8000);
+    DESKSET.wait.set(id, m => { clearTimeout(t); res({ status: Number(m.status) || 0, body: m.body }); });
+    if (!DESK.post({ cmd: 'api', id, method, path, body })) { clearTimeout(t); DESKSET.wait.delete(id); rej(new Error(L('The program did not answer.'))); }
+  });
+}
+/** The value at a dotted path of an object. */
+const dget = (o, p) => p.split('.').reduce((v, k) => (v && typeof v === 'object' ? v[k] : undefined), o);
+function dset(o, p, v) {
+  const ks = p.split('.');
+  let x = o;
+  for (const k of ks.slice(0, -1)) { if (!x[k] || typeof x[k] !== 'object') x[k] = {}; x = x[k]; }
+  x[ks[ks.length - 1]] = v;
+}
+/** Reads the program's settings and their defaults; its categories are then in the settings center. */
+async function deskSettingsLoad() {
+  if (!(deskHost() && window.PKHost.standalone)) return false;
+  try {
+    const [a, b] = await Promise.all([deskApi('GET', '/api/settings'), deskApi('GET', '/api/settings/defaults')]);
+    if (a.status !== 200 || !isObj(a.body)) return false;
+    DESKSET.cur = a.body;
+    DESKSET.def = b.status === 200 && isObj(b.body) ? b.body : null;
+    deskSections();
+    return true;
+  } catch (e) { return false; }                 // (a window of before: no settings of its own)
+}
+/** Writes one setting of the program ({ section: { item: value } }); the value is shown at once, put back on failure. */
+async function deskPut(p, v) {
+  const before = dget(DESKSET.cur, p), ks = p.split('.');
+  const body = { [ks[0]]: ks.slice(1).reduceRight((acc, k) => ({ [k]: acc }), v) };
+  dset(DESKSET.cur, p, v);
+  setcRefresh();
+  try {
+    const r = await deskApi('POST', '/api/settings', body);
+    if (r.status !== 200) throw new Error(String((/^zh/.test(S.lang) && r.body && r.body.errorZh) || (r.body && r.body.error) || r.status));
+    if (isObj(r.body) && isObj(r.body.update)) DESKSET.cur = r.body;
+  } catch (e) {
+    dset(DESKSET.cur, p, before);
+    toastStay(L('The setting could not be saved: {~0}', e.message));
+  }
+  setcRefresh();
+}
+/** A setting of the program. */
+function deskItem(p, label, desc, more) {
+  return Object.assign({ id: 'program.' + p, label, desc, scope: 'computer', get: () => dget(DESKSET.cur, p), def: () => dget(DESKSET.def, p),
+    set: v => { deskPut(p, v); }, when: () => dget(DESKSET.cur, p) !== undefined }, more);
+}
+const hostOk = v => typeof v === 'string' && v.length <= 253 && /^[A-Za-z0-9.-]*$/.test(v);
+function deskSections() {
+  const manual = () => dget(DESKSET.cur, 'network.proxy') === 'manual';
+  setcAddSection({ id: 'updates', order: 82, title: 'Updates', icon: 'update', note: 'Only the check for updates goes on the internet: it reads the version number on GitHub.', items: [
+    deskItem('update.autoCheck', 'Check for updates by itself', 'The program looks on GitHub for a new version and says so; nothing is installed without you.', { type: 'toggle', words: 'update automatic 更新 自动' }),
+    deskItem('update.frequency', 'How often', 'How often the program looks for a new version by itself.', { type: 'select', options: [['start', 'At every start'], ['daily', 'Once a day'], ['weekly', 'Once a week']],
+      when: () => dget(DESKSET.cur, 'update.autoCheck') === true, words: 'frequency daily weekly 频率 每天 每周' }),
+    deskItem('update.channel', 'Channel', 'Stable versions only, or the test versions (pre-releases) too.', { type: 'choice', options: [['stable', 'Stable'], ['beta', 'Test versions too']], words: 'channel beta 渠道 测试版' }),
+    deskItem('notify.events.updateAvailable.inApp', 'Say when a new version is available', 'A bar at the top of the window.', { type: 'toggle', words: 'notify notification 通知' }),
+    { id: 'program.update.skipped', type: 'action', label: 'Skipped versions', desc: 'Versions you chose to skip are not offered again.', button: 'Offer them again', scope: 'computer',
+      note: () => { const s = dget(DESKSET.cur, 'update.skipped'); return Array.isArray(s) && s.length ? s.map(v => 'v' + v).join(', ') : L('None'); },
+      disabled: () => { const s = dget(DESKSET.cur, 'update.skipped'); return Array.isArray(s) && s.length ? '' : L('No version is skipped.'); },
+      run: () => deskPut('update.skipped', []), when: () => Array.isArray(dget(DESKSET.cur, 'update.skipped')), words: 'skip skipped 跳过' },
+    { id: 'program.update.now', type: 'action', label: 'Check now', desc: 'Looks for a new version now.', button: 'Check for updates', scope: 'computer',
+      note: () => { const t = dget(DESKSET.cur, 'update.lastCheck'); return t ? L('Last checked {0}', fmtWhen(t)) : ''; },
+      disabled: () => (dget(DESKSET.cur, 'network.offline') === true ? L('Offline: the program sends no network request.') : ''),
+      run: () => { DESK.post({ cmd: 'checkUpdate', manual: true }); toast(L('Checking for updates…'), 2500); }, words: 'check update 检查更新' }
+  ] });
+  setcAddSection({ id: 'network', order: 84, title: 'Network', icon: 'network', items: [
+    deskItem('network.offline', 'Offline', 'The program sends no network request at all (no check for updates).', { type: 'toggle', words: 'offline internet 离线 联网 断网' }),
+    deskItem('network.proxy', 'Proxy', 'How the program reaches the internet.', { type: 'choice', options: [['system', 'As Windows'], ['none', 'None'], ['manual', 'This one']], words: 'proxy 代理' }),
+    deskItem('network.proxyHost', 'Proxy server', 'Its name or address.', { type: 'text', maxLength: 253, placeholder: 'proxy.example.org', when: manual, export: false, ok: hostOk, words: 'proxy host 代理 地址' }),
+    deskItem('network.proxyPort', 'Proxy port', 'A number from 1 to 65535.', { type: 'number', min: 1, max: 65535, step: 1, when: manual, export: false, words: 'proxy port 代理 端口' })
+  ] });
+  setcAddSection({ id: 'program', order: 92, title: 'Program', icon: 'tool', items: [
+    deskItem('log.level', 'Log', 'A detailed log helps whoever looks into a problem; it goes back to normal after 24 hours.', { type: 'choice', options: [['normal', 'Normal'], ['verbose', 'Detailed for 24 hours']],
+      note: () => { const u = dget(DESKSET.cur, 'log.verboseUntil'); return dget(DESKSET.cur, 'log.level') === 'verbose' && u ? L('Detailed until {0}', fmtWhen(u)) : ''; }, export: false, words: 'log verbose debug 日志 详细' }),
+    { id: 'program.logFolder', type: 'action', label: 'Log folder', desc: 'The program’s records of what it did.', button: 'Open', run: () => DESK.post({ cmd: 'openLogFolder' }), words: 'log folder 日志 文件夹' },
+    { id: 'program.settingsFile', type: 'action', label: 'The program’s settings file', desc: 'settings.json, for those who know what they change.', button: 'Show', run: () => DESK.post({ cmd: 'openSettingsFile' }), words: 'settings file json 设置文件' },
+    { id: 'program.report', type: 'action', label: 'Report for support', desc: 'One zip on the desktop with the logs, crash reports, settings and versions - no experiment data; user and PC names are replaced. You pass it on yourself.', button: 'Pack a report', run: () => { DESK.post({ cmd: 'packReport' }); toast(L('Packing the report…'), 2500); }, words: 'support report diagnostics crash 支持 诊断 报告 崩溃' }
+  ] });
 }
 
 /* ---------- recent files ----------
@@ -23624,6 +23781,7 @@ async function takeOwnFiles(files) {
 /* ---------- desktop app bridge (WebView2 standalone Plate Kinetics Analysis & Plate Kinetics Live) ---------- */
 const DESK = {
   recent: [],
+  hiding: new Set(), hideTimers: new Map(),           // (recent files taken off the start page, until their Undo is over)
   update: null,
   autoUpdate: null,          // whether the window checks for updates at its start (PKHost.autoUpdate, then the last "auto" it said)
   ready: false,
@@ -23900,11 +24058,14 @@ const DESK = {
         else if (m.error && !m.cancelled) toast(L('PDF export failed: {0}', m.error), 6000);
       }
       else if (m.cmd === 'updateInfo') DESK.onUpdateInfo(m);
+      else if (m.cmd === 'apiResult') { const f = DESKSET.wait.get(m.id); if (f) { DESKSET.wait.delete(m.id); f(m); } }
       else if (m.cmd === 'autosaveRestored' && typeof m.json === 'string') DESK.later(() => DESK.restoreMirror(m.json));
     });
     // the window's copy of the session is written once more when the page goes, when it is behind
     window.addEventListener('pagehide', () => DESK.mirrorNow(true));
     DESK.post({ cmd: 'pageReady', version: APP.version });
+    if (h.standalone) deskSettingsLoad();                 // (the program's own settings: categories of the settings center)
+    if (typeof h.zoom === 'number' && isFinite(h.zoom)) UI.zoom = Math.min(2, Math.max(0.8, Math.round(h.zoom * 10) / 10));
   }
 };
 
