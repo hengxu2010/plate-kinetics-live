@@ -163,7 +163,7 @@ namespace SAAControl
                 case "/api/run": return WithDetails(watcher.RunData(First(query, "key"), First(query, "id")), experiments, First(query, "id"));
                 case "/api/runs": return WithAnalysisRevisions(watcher.Recorded(), experiments);
                 case "/api/experiments": return experiments.List();
-                case "/api/pk": return WithDetails(experiments.ReadRun(First(query, "file")), experiments, null);
+                case "/api/pk": return WithDetails(experiments.ReadRun(First(query, "file"), First(query, "changed") == "1"), experiments, null);
                 case "/api/open-folder": return experiments.OpenFolder(First(query, "file"), InUserSession);
                 case "/api/analysis":
                     if (method == "GET") return experiments.GetAnalysis(First(query, "runId"));

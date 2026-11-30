@@ -208,6 +208,8 @@ namespace SAAControl
             try
             {
                 var read = PkFile.ReadFile(file, true, true);
+                if (!ChecksumOk(file, read)) return;
+                grants.GrantExperiment(file);
                 Post(new Dictionary<string, object>
                 {
                     ["cmd"] = "openRun", ["name"] = Path.GetFileNameWithoutExtension(file), ["run"] = read.Run, ["path"] = file,
@@ -224,6 +226,34 @@ namespace SAAControl
                                 "\n\n" + why, Text, MessageBoxButtons.OK, MessageBoxIcon.Warning);
             }
         }
+
+        /// <summary>An experiment file whose raw data do not have the checksum in it (they were changed after the run): the
+        /// user is asked whether to open it all the same. True: open it.</summary>
+        bool ChecksumOk(string file, PkFile.Contents read)
+        {
+            try
+            {
+                PkFile.CheckHash(read);
+                return true;
+            }
+            catch (InvalidDataException)
+            {
+                Log.Warning("the raw data of " + file + " do not have their checksum: they were changed after the run");
+                // "The raw data in this file were changed after the run (their checksum does not match). Open it anyway?"
+                return MessageBox.Show(this, Runtime.Say("\u8fd9\u4e2a\u6587\u4ef6\u91cc\u7684\u539f\u59cb\u6570\u636e\u5728\u8bb0\u5f55\u4ee5\u540e\u88ab\u6539\u8fc7\uff08\u6821\u9a8c\u503c\u5bf9\u4e0d\u4e0a\uff09\uff1a\n",
+                                                              "The raw data in this file were changed after the run (their checksum does not match):\n") + file + "\n\n" +
+                                       Runtime.Say("\u4ecd\u7136\u6253\u5f00\u5417\uff1f", "Open it anyway?"),
+                                       Text, MessageBoxButtons.YesNo, MessageBoxIcon.Warning, MessageBoxDefaultButton.Button2) == DialogResult.Yes;
+            }
+        }
+
+        /// <summary>The file changed since this window read or wrote it: "Overwrite" (Yes), "Save as..." (No) or "Cancel".</summary>
+        DialogResult AskChanged(string file) =>
+            MessageBox.Show(this, Runtime.Say("\u8fd9\u4e2a\u6587\u4ef6\u5728\u6253\u5f00\u4ee5\u540e\u88ab\u522b\u7684\u7a0b\u5e8f\u6216\u522b\u4eba\u6539\u8fc7\uff1a\n",
+                                              "This file was changed by another program or person after it was opened here:\n") + file + "\n\n" +
+                            Runtime.Say("\u662f\uff1a\u8986\u76d6\u5b83\uff08\u522b\u4eba\u7684\u6539\u52a8\u4f1a\u4e22\u6389\uff0c\u4e0a\u4e00\u7248\u7559\u5728\u540c\u540d .bak \u91cc\uff09\n\u5426\uff1a\u53e6\u5b58\u4e3a\u4e00\u4e2a\u65b0\u6587\u4ef6\n\u53d6\u6d88\uff1a\u4e0d\u4fdd\u5b58",
+                                        "Yes: overwrite it (the other changes are lost; the version before stays as a hidden .bak)\nNo: save as a new file\nCancel: do not save"),
+                            Text, MessageBoxButtons.YesNoCancel, MessageBoxIcon.Warning, MessageBoxDefaultButton.Button2);
 
         /// <summary>Explorer on the Experiments folder, or on the folder of one of its files with the file selected.</summary>
         void OpenFolder(string file)
@@ -280,11 +310,28 @@ namespace SAAControl
                     string inside = string.IsNullOrEmpty(ExperimentsFolder) ? null : Path.GetFullPath(ExperimentsFolder).TrimEnd('\\') + "\\";
                     if (!full.EndsWith(PkFile.Extension, StringComparison.OrdinalIgnoreCase) || !File.Exists(full)) error = "not a .pkd file";
                     else if (inside != null && full.StartsWith(inside, StringComparison.OrdinalIgnoreCase)) error = "inside the Experiments folder: saved by the program (POST /api/analysis)";
+                    else if (!grants.MayWriteAnalysis(full))
+                    {
+                        // (only an experiment file this window opened: the page's word for a path is not taken)
+                        error = "not an experiment file this window opened";
+                        Log.Warning("the page asked to save an analysis into " + full + ", which this window did not open: not saved");
+                    }
                     else
                     {
+                        if (grants.ChangedSince(full))
+                        {
+                            DialogResult choice = AskChanged(full);
+                            if (choice == DialogResult.No) { SaveExperimentAs(full, Path.GetFileName(full), analysis); return; }
+                            if (choice != DialogResult.Yes)
+                            {
+                                Post(new Dictionary<string, object> { ["cmd"] = "analysisSaved", ["path"] = path, ["ok"] = false, ["cancelled"] = true });
+                                return;
+                            }
+                        }
                         var read = PkFile.ReadFile(full, true, false, true);
                         var kept = Experiments.Normalized(analysis, Session.UserOnMachine(Session.ThisUser()));
                         SafeFile.Write(full, PkFile.WithAnalysis(read, kept), PkFile.Validate, keepBackup: true, hideBackup: true);
+                        grants.Stamp(full);
                         savedAt = kept["savedAt"] as string;
                         Log.Info("the analysis was saved into " + full);
                     }
@@ -331,6 +378,7 @@ namespace SAAControl
                 var read = PkFile.ReadFile(from, true, false, true);
                 var kept = Experiments.Normalized(analysis, Session.UserOnMachine(Session.ThisUser()));
                 SafeFile.Write(target, PkFile.WithAnalysis(read, kept), PkFile.Validate, keepBackup: File.Exists(target), hideBackup: true);
+                grants.GrantExperiment(target);
                 savedAt = kept["savedAt"] as string;
                 lastExportFolder = Path.GetDirectoryName(target);
                 RememberRecent(target);
@@ -406,7 +454,13 @@ namespace SAAControl
                         currentFolder = full != null ? Path.GetDirectoryName(full) : null;
                         break;
                     }
-                    case "saveAnalysisTo": SaveAnalysisTo(Field("path"), message.TryGetValue("analysis", out object a) ? a as Dictionary<string, object> : null); break;
+                    case "saveAnalysisTo":
+                    {
+                        string target = Field("path");
+                        var analysis = message.TryGetValue("analysis", out object a) ? a as Dictionary<string, object> : null;
+                        BeginInvoke(new Action(() => SaveAnalysisTo(target, analysis)));
+                        break;
+                    }
                     case "help":
                         if (!Help.Open(Field("lang")))
                             // "The manual is not there (the Help folder beside the program)."
@@ -1173,6 +1227,8 @@ namespace SAAControl
                     else if (ext == ".pkd")
                     {
                         var read = PkFile.ReadFile(full, true, true);
+                        if (!ChecksumOk(full, read)) continue;
+                        grants.GrantExperiment(full);
                         batch.Add(new Dictionary<string, object>
                         {
                             ["kind"] = "pk", ["name"] = name, ["path"] = full,
@@ -1219,7 +1275,29 @@ namespace SAAControl
             if (bytes == null) return;
             try
             {
+                // a project larger than the page opens: refused before anything is written
+                var (tooLarge, tooLargeZh) = HostGrants.TooLarge(bytes);
+                if (tooLarge != null)
+                {
+                    Post(new Dictionary<string, object> { ["cmd"] = "projectSaved", ["ok"] = false, ["error"] = Runtime.Say(tooLargeZh, tooLarge) });
+                    return;
+                }
                 string target = grants.MayWrite(existingPath) ? HostGrants.Full(existingPath) : null;
+                // someone else changed the file since this window opened or saved it: asked (overwrite, save as, cancel)
+                if (target != null && grants.ChangedSince(target))
+                {
+                    DialogResult choice = AskChanged(target);
+                    if (choice == DialogResult.Cancel)
+                    {
+                        Post(new Dictionary<string, object> { ["cmd"] = "projectSaved", ["ok"] = false, ["cancelled"] = true });
+                        return;
+                    }
+                    if (choice == DialogResult.No)
+                    {
+                        suggestedName = Path.GetFileName(target);
+                        target = null;
+                    }
+                }
                 if (target == null)
                 {
                     if (!string.IsNullOrWhiteSpace(existingPath))
@@ -1251,11 +1329,10 @@ namespace SAAControl
                                     + "That is an experiment file (measured data): a project cannot replace it - choose another name" });
                     return;
                 }
+                // power-safe: written to the disk and read back before it takes the place of the file, whose version
+                // before stays beside it (hidden .bak)
+                SafeFile.Write(full, bytes, null, keepBackup: true, hideBackup: true);
                 grants.GrantProject(full);       // the user chose it (or it was handed out as a project): the next "Save" writes there
-                string tmp = full + ".tmp-" + Guid.NewGuid().ToString("N").Substring(0, 6);
-                File.WriteAllBytes(tmp, bytes);
-                if (File.Exists(full)) File.Replace(tmp, full, null);
-                else File.Move(tmp, full);
                 lastExportFolder = Path.GetDirectoryName(full);
                 RememberRecent(full);
                 Post(new Dictionary<string, object> { ["cmd"] = "projectSaved", ["ok"] = true, ["path"] = full, ["name"] = Path.GetFileName(full) });

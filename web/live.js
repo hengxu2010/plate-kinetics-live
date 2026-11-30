@@ -427,6 +427,11 @@ const ZH = {
     'Restored: {0}': '已恢复：{0}',
     'The experiment could not be restored: {0}': '实验没能恢复：{0}',
     'Showing the first {0} of {1}.': '只显示前 {0} 个，共 {1} 个。',
+    // an experiment file whose raw data were changed after the run
+    'The raw data were changed': '原始数据被改过',
+    'The raw data in this file were changed after the run (their checksum does not match): the curves may not be what the instrument measured. Open it anyway?':
+      '这个文件里的原始数据在记录以后被改过（校验值对不上），曲线可能不是仪器测到的样子。仍然打开吗？',
+    'Open anyway': '仍然打开',
     // readings the instrument left out (the CFX program: by the numbers of its reads)
     'Readings missing: {0}. The instrument\'s files of these reads could not be read; the other readings are complete.':
       '缺第 {0} 轮读数：仪器的这几次读数文件读不出来，其他读数是完整的。',

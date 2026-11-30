@@ -1663,7 +1663,17 @@ async function openFile(e, b) {
   if (inst && inst.state === 'measuring') { openRecorded(inst.key, inst.run.id, null); return; }       // measured now: live from the program
   b.disabled = true;
   try {
-    const run = await api('/api/pk?file=' + enc(e.file || ''), { seconds: 60 }), got = X.runOf(run, {});
+    let run;
+    try { run = await api('/api/pk?file=' + enc(e.file || ''), { seconds: 60 }); }
+    catch (err) {
+      // the raw data were changed after the run (their checksum does not match): opened only when the user says so
+      if (!(err.status === 409 && err.data && err.data.changed)) throw err;
+      b.disabled = !feed;
+      if (!(await confirmDialog(en('The raw data were changed'), [say('The raw data in this file were changed after the run (their checksum does not match): the curves may not be what the instrument measured. Open it anyway?')], en('Open anyway')))) return;
+      b.disabled = true;
+      run = await api('/api/pk?file=' + enc(e.file || '') + '&changed=1', { seconds: 60 });
+    }
+    const got = X.runOf(run, {});
     showRun(run, { name: X.experimentDatasetName(e, got && got.run.key), startedAt: e.startedAt, label: X.instrumentText(e.instrument) }, e.runId || e.name);
   } catch (err) { if (!quietOnline(err)) toast(say('Could not read the curve data: {0}', err.message), 6000); }
   b.disabled = !feed;

@@ -2350,11 +2350,26 @@ namespace SAAControl
             : new ApiError(400, "not a Plate Kinetics Live experiment file (" + error.Message + ")");
 
         /// <summary>GET /api/pk?file=: the run (run.json) of a .pkd in Experiments. null: no such file (404).</summary>
-        public object ReadRun(string file)
+        public object ReadRun(string file, bool evenChanged = false)
         {
             string path = ExistingPk(file);
             if (path == null) return null;
-            try { return PkFile.ReadFile(path, true).Run; }
+            try
+            {
+                var read = PkFile.ReadFile(path, true);
+                // raw data changed after the run (their checksum does not match): 409 "changed", unless asked for anyway
+                if (!evenChanged)
+                {
+                    try { PkFile.CheckHash(read); }
+                    catch (InvalidDataException)
+                    {
+                        throw new ApiError(409, "the raw data in this file were changed after the run (their checksum does not match)",
+                                           "\u8fd9\u4e2a\u6587\u4ef6\u91cc\u7684\u539f\u59cb\u6570\u636e\u5728\u8bb0\u5f55\u4ee5\u540e\u88ab\u6539\u8fc7\uff08\u6821\u9a8c\u503c\u5bf9\u4e0d\u4e0a\uff09",
+                                           new Dictionary<string, object> { ["changed"] = true });
+                    }
+                }
+                return read.Run;
+            }
             catch (Exception error) when (error is InvalidDataException || error is FormatException || error is DecoderFallbackException)
             {
                 throw Unreadable(error);

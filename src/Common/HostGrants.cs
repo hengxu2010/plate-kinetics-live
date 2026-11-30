@@ -2,7 +2,10 @@
 // to run in it must not be able to have the window write or read files of its choosing, or start programs.
 //   HostGrants   the project files this window itself handed to the page, or the user chose in one of its "Save as"
 //                dialogs: only those are written without asking, only those (and the recent files) are shown in
-//                Explorer; and which links of the page are handed to Windows at all
+//                Explorer; the experiment files it opened: only into those is an analysis saved back; each file as the
+//                window last read or wrote it (a save asks first when someone else changed it since); the largest
+//                project the page can open again (a save is refused before it writes one larger); and which links of
+//                the page are handed to Windows at all
 //   LatestFile   the page's autosave copy: always the latest text, written by one background worker
 // Pure ASCII source.
 using System;
@@ -25,6 +28,14 @@ namespace SAAControl
         readonly HashSet<string> paths = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
         // project .pkd files among them: a .pkd is a project or an experiment, which its name does not tell (GrantProject)
         readonly HashSet<string> projects = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+        // experiment .pkd files among them: their analysis may be saved back into them (GrantExperiment)
+        readonly HashSet<string> experiments = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+        // each file as the window last read or wrote it: its length and last write time (Stamp, ChangedSince)
+        readonly Dictionary<string, (long Length, long Written)> stamps = new Dictionary<string, (long, long)>(StringComparer.OrdinalIgnoreCase);
+
+        /// <summary>The largest part of a project the page opens (its limit for one entry of a .pkd, and for a project
+        /// file): a project larger than that would be saved, and then could not be opened.</summary>
+        public const long MaxProjectPart = 256L << 20;
 
         /// <summary>The full path as it is compared; "" for what is no path (empty, characters a path cannot have).</summary>
         public static string Full(string path)
@@ -52,6 +63,82 @@ namespace SAAControl
             string full = Full(path);
             if (full.Length == 0) return;
             lock (gate) paths.Add(full);
+            Stamp(full);
+        }
+
+        /// <summary>An experiment .pkd the window opened for the page: its analysis may be saved back into it
+        /// (MayWriteAnalysis). Never written as a project.</summary>
+        public void GrantExperiment(string path)
+        {
+            string full = Full(path);
+            if (full.Length == 0) return;
+            lock (gate) { paths.Add(full); experiments.Add(full); }
+            Stamp(full);
+        }
+
+        /// <summary>The analysis may be saved into this .pkd: an experiment file this window opened (or wrote).</summary>
+        public bool MayWriteAnalysis(string path)
+        {
+            string full = Full(path);
+            if (full.Length == 0) return false;
+            lock (gate) return experiments.Contains(full);
+        }
+
+        /// <summary>Notes the file as it is now (read or written by this window).</summary>
+        public void Stamp(string path)
+        {
+            string full = Full(path);
+            if (full.Length == 0) return;
+            var now = StampOf(full);
+            lock (gate)
+            {
+                if (now.HasValue) stamps[full] = now.Value;
+                else stamps.Remove(full);
+            }
+        }
+
+        /// <summary>Someone else changed the file since this window last read or wrote it (another program, another PC on
+        /// a share): its length or its last write time is not what was noted. False for a file not noted, or gone.</summary>
+        public bool ChangedSince(string path)
+        {
+            string full = Full(path);
+            if (full.Length == 0) return false;
+            var now = StampOf(full);
+            lock (gate) return now.HasValue && stamps.TryGetValue(full, out var noted) && !noted.Equals(now.Value);
+        }
+
+        static (long, long)? StampOf(string full)
+        {
+            try
+            {
+                var info = new FileInfo(full);
+                return info.Exists ? (info.Length, info.LastWriteTimeUtc.Ticks) : ((long, long)?)null;
+            }
+            catch (Exception) { return null; }
+        }
+
+        /// <summary>Why a project's bytes are too large for the page to open again ((English, Chinese)); nulls when they
+        /// are not. A .pkd project (a zip): each entry as the zip says it unpacks; a project file of text: its length.</summary>
+        public static (string En, string Zh) TooLarge(byte[] bytes)
+        {
+            if (bytes == null) return (null, null);
+            long largest = bytes.LongLength;
+            if (bytes.Length >= 4 && bytes[0] == (byte)'P' && bytes[1] == (byte)'K')
+            {
+                try
+                {
+                    using (var zip = new System.IO.Compression.ZipArchive(new MemoryStream(bytes, false), System.IO.Compression.ZipArchiveMode.Read))
+                    {
+                        largest = 0;
+                        foreach (var entry in zip.Entries) largest = Math.Max(largest, entry.Length);
+                    }
+                }
+                catch (InvalidDataException) { }
+            }
+            if (largest <= MaxProjectPart) return (null, null);
+            string mb = (largest >> 20).ToString(System.Globalization.CultureInfo.InvariantCulture);
+            return ("the project is too large (" + mb + " MB; at most " + (MaxProjectPart >> 20) + " MB): saved, it could not be opened again. Save its datasets in several files.",
+                    "\u9879\u76ee\u592a\u5927\uff08" + mb + " MB\uff0c\u6700\u591a " + (MaxProjectPart >> 20) + " MB\uff09\uff1a\u5b58\u4e0b\u6765\u4ee5\u540e\u5c31\u6253\u4e0d\u5f00\u4e86\u3002\u8bf7\u628a\u6570\u636e\u96c6\u5206\u5f00\u5b58\u6210\u51e0\u4e2a\u6587\u4ef6\u3002");
         }
 
         /// <summary>A project .pkd the window handed out (it opened it as a project, or the user chose it in a "Save as"
@@ -60,7 +147,8 @@ namespace SAAControl
         {
             string full = Full(path);
             if (full.Length == 0) return;
-            lock (gate) { paths.Add(full); projects.Add(full); }
+            lock (gate) { paths.Add(full); projects.Add(full); experiments.Remove(full); }
+            Stamp(full);
         }
 
         public bool Granted(string path)
