@@ -79,6 +79,9 @@ namespace SAAControl
         /// <summary>Launch the standalone desktop analyzer window with single-instance file handoff.</summary>
         public static int Run(string appName, string[] argv)
         {
+            // --version, --help: said, nothing else done
+            if (CommandLine.Answer(argv, InstallShared.DisplayName(appName), ProgramVersion(),
+                                   () => CommandLine.AnalysisUsage(Path.GetFileName(Application.ExecutablePath), InstallShared.DisplayName(appName), ProgramVersion()))) return 0;
             Runtime.AppName = appName;
             Runtime.ProgramName = InstallShared.DisplayName(appName);
             Runtime.Edition = File.Exists(InstallShared.ManifestPath(Files.ProgramDir, appName)) ? "installed" : "portable";

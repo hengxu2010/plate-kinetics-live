@@ -1460,6 +1460,11 @@ namespace SAAControl
                 core.ProcessFailed += OnProcessFailed;
                 // where the page is shown: the program's window, for which user
                 hostScript = await core.AddScriptToExecuteOnDocumentCreatedAsync("window.PKHost = " + Json.Serialize(HostInfo()) + ";");
+                // a shared room needs the website's server: in the window (the desktop program's https://app.platekinetics.local
+                // has none) the page's Share button would only fail, so it is not shown - as the program's shell hides it
+                await core.AddScriptToExecuteOnDocumentCreatedAsync(
+                    "document.addEventListener('DOMContentLoaded', function () { var s = document.createElement('style');" +
+                    " s.textContent = '#btnShare { display: none !important; }'; document.head.appendChild(s); });");
                 // links that open a new window (a shared room's web address) go to the default browser
                 core.NewWindowRequested += (s, e) =>
                 {

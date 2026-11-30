@@ -278,6 +278,8 @@
 .saa-tile .saa-bar.look { position: relative; overflow: visible; cursor: ew-resize; touch-action: pan-y; }
 .saa-tile .saa-bar.look::before { content: ''; position: absolute; left: 0; right: 0; top: -9px; bottom: -9px; }
 .saa-knob { position: absolute; top: 50%; width: 13px; height: 13px; margin: -6.5px 0 0 -6.5px; border-radius: 50%; box-sizing: border-box; background: var(--surface); border: 2px solid var(--accent); box-shadow: 0 1px 2px rgba(0, 0, 0, .18); cursor: ew-resize; }
+/* (the dot is drawn 13 px wide; it is grabbed in 25 px: a target of at least 24 x 24) */
+.saa-knob::before { content: ""; position: absolute; inset: -6px; border-radius: 50%; }
 .saa-knob:focus { outline: none; }
 .saa-knob:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
 .saa-progress span.look { color: var(--accent); font-weight: 600; }
@@ -443,7 +445,7 @@
 /* ===================== Settings and About: cards ===================== */
 .saa-settings { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(440px, 100%), 1fr)); gap: 16px; align-items: start; }
 /* the settings view: the search and the tools above the cards; each setting with a dot and "Default" when it differs
-   from its default; settings the search does not find are dimmed in a card it found, the cards it did not are hidden */
+   from its default; the settings and the cards the search does not find are hidden (not dimmed: text stays 4.5:1) */
 .saa-set-tools { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin: 0 0 12px; }
 .saa-set-tools .spacer { flex: 1 1 auto; }
 .saa-set-search { flex: 0 1 320px; min-width: 0; min-height: 28px; }
@@ -454,7 +456,7 @@
 .saa-set-item.changed > .saa-set-mark { visibility: visible; }
 .saa-set-dot { width: 8px; height: 8px; border-radius: 50%; background: var(--accent, #2f6fdf); }
 .saa-set-reset { min-height: 24px; min-width: 24px; }
-.saa-set-off { opacity: .35; }
+.saa-set-off { display: none; }
 .saa-card { min-width: 0; padding: 14px 18px 16px; background: var(--surface); border: 1px solid var(--hair); border-radius: 14px; box-shadow: var(--saa-shadow); }
 .saa-card > h2 { margin: 0 0 8px; font-size: 14px; font-weight: 600; }
 .saa-card > p { margin: 6px 0; line-height: 1.55; color: var(--ink-2); }

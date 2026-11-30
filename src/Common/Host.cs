@@ -130,6 +130,10 @@ namespace SAAControl
                               Func<Context, IWatcher> makeWatcher, string serviceDescription,
                               Func<Context, string, Dictionary<string, object>> rebuildRecord = null)
         {
+            // --version, --help: said, nothing else done
+            string exeName = Path.GetFileName(Application.ExecutablePath);
+            if (CommandLine.Answer(argv, InstallShared.DisplayName(appName), Experiments.ProgramVersion(),
+                                   () => CommandLine.LiveUsage(exeName, InstallShared.DisplayName(appName), Experiments.ProgramVersion(), defaultPort))) return 0;
             var withValue = new HashSet<string>(programOptionsWithValue) { "--port", "--data-dir", "--open", "--view" };
             var args = new Args(argv, withValue);
             Runtime.AppName = appName;

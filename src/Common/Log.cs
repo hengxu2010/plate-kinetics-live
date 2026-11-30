@@ -1,6 +1,7 @@
 // The program's log, exactly as the Python programs wrote it (logging.basicConfig with
 // "%(asctime)s %(levelname)s %(message)s"): appended, UTF-8 without BOM, Windows line ends (CRLF), every line flushed,
-// "2026-11-22 16:46:37,124 INFO started; ..." (local time, milliseconds cut off). The file stays open for the
+// "2026-11-22 16:46:37,124+08:00 INFO started; ..." (local time, milliseconds cut off, then the PC's UTC offset: the lines
+// of PCs in other time zones, and those around a change of the clock, can be put in order). The file stays open for the
 // program's lifetime with read/write sharing but without delete sharing - as Python's handle did - so another start
 // cannot rename the data folder from under a running instance. A failure to write is ignored: the log must never
 // stop the program.
@@ -61,8 +62,8 @@ namespace SAAControl
         {
             var now = DateTime.Now;
             var sb = new StringBuilder();
-            sb.Append(now.ToString("yyyy-MM-dd HH:mm:ss")).Append(',').Append(now.Millisecond.ToString("000"))
-              .Append(' ').Append(level).Append(' ').Append(message);
+            sb.Append(now.ToString("yyyy-MM-dd HH:mm:ss", System.Globalization.CultureInfo.InvariantCulture)).Append(',').Append(now.Millisecond.ToString("000"))
+              .Append(Clock.Offset(TimeZoneInfo.Local.GetUtcOffset(now))).Append(' ').Append(level).Append(' ').Append(message);
             if (error != null) sb.Append('\n').Append("Traceback (C#):").Append('\n').Append(error);
             string text = sb.ToString().Replace("\r\n", "\n").Replace("\n", "\r\n") + "\r\n";
             byte[] bytes = Utf8.GetBytes(text);
