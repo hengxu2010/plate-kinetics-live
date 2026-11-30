@@ -473,17 +473,6 @@ button.saa-inbox-item:hover, button.saa-inbox-item:focus-visible { background: v
 .saa-inbox-text > em { font-style: normal; color: var(--text-3); overflow-wrap: anywhere; }
 .saa-inbox-time { color: var(--text-3); font: var(--fs-1) var(--font-mono); white-space: nowrap; }
 
-/* ===================== closing the window: two large choices ===================== */
-.saa-close-choices { display: flex; flex-direction: column; gap: var(--sp-2); margin: 10px 0 6px; }
-.saa-close-choice {
-  display: flex; flex-direction: column; align-items: flex-start; gap: 2px; width: 100%; padding: 10px 14px; border: 1px solid var(--border-strong);
-  border-radius: var(--r-card); background: var(--surface); color: var(--text); font: inherit; text-align: left; cursor: pointer;
-}
-.saa-close-choice > b { font-weight: var(--fw-strong); }
-.saa-close-choice > span { color: var(--text-2); font-size: var(--fs-3); line-height: 1.45; }
-.saa-close-choice:hover { border-color: var(--accent); background: var(--accent-wash); }
-.saa-close-choice:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
-.saa-close-choice.primary { border-color: var(--accent); }
 :root[data-motion="reduce"] .saa-skel-row > i, :root[data-motion="reduce"] .saa-si.flash { animation: none; }
 
 /* ===================== Experiments, All BMG experiments, layouts: a list with a search box ===================== */

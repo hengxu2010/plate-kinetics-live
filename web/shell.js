@@ -638,7 +638,8 @@ function renderTitle() {
     return;
   }
   if (view !== 'analysis') {
-    setText(titleMain, say(TITLES[view] || view));
+    // (the settings center in the settings view has its own heading, with its search: not said twice)
+    setText(titleMain, view === 'settings' && ps.center ? '' : say(TITLES[view] || view));
     const shown = view === 'bmg' ? omega.list : view === 'experiments' ? files.list : view === 'layouts' ? layoutList : null;
     const count = shown ? (view === 'layouts' ? say('{0:layout}', shown.length) : say('{0:experiment}', shown.length)) : '';
     setText(titleSub, view === 'settings' || view === 'about' ? '' : [count, view === 'experiments' && !online ? experimentsFolder() : ''].filter(Boolean).join(' · '));
@@ -934,35 +935,6 @@ function tellUpdate(u) {
   if (inbox().some(i => i.id === id)) return;
   tell([{ id, kind: 'update', at: X.localStamp(Date.now()), message: 'New version v' + u.version + ' is available',
     messageZh: X.chineseOf('New version v{0} is available').replace('{0}', u.version) }]);
-}
-
-/* ---------- closing the window (P 2.4): the first time, or whenever the settings say "Ask me" ---------- */
-/** The window asks what its × is to do ({ cmd: 'askClose', measuring }): close to the tray, exit the window, or stay;
-    "Remember my choice" saves it (Settings, Window and start-up). Nothing of this stops the background recording; the
-    portable edition, whose window records, says that exiting stops it. */
-let closeAsking = false;
-function askClose(m) {
-  if (closeAsking) return;
-  closeAsking = true;
-  const portable = !!hostInfo().recordsHere;
-  const measuring = readers().filter(i => i.state === 'measuring').map(i => title(i));
-  const remember = h('input', { type: 'checkbox' });
-  let choice = 'cancel', shut = null;
-  const pick = c => { choice = c; if (shut) shut(); };
-  const option = (c, label, text, cls) => h('button', { cls: 'saa-close-choice' + (cls ? ' ' + cls : ''), type: 'button', onclick: () => pick(c) }, h('b', null, label), h('span', null, text));
-  shut = dialog(en('Close the window'), [
-    h('p', null, portable ? en('This window records the instruments itself.') : en('The background service goes on recording: closing the window does not stop it.')),
-    measuring.length || (m && m.measuring) ? h('p', { translate: 'no' }, say('Measuring now: {0}.', measuring.join(', ') || say('an experiment'))) : null,
-    h('div', { cls: 'saa-close-choices' },
-      option('tray', en('Close to the tray'), portable ? en('The window is hidden and goes on recording; the icon at the bottom right of the taskbar brings it back.') : en('The window is hidden; the icon at the bottom right of the taskbar brings it back at once.'), 'primary'),
-      option('exit', en('Exit the window'), portable ? en('The recording stops (the window asks once more).') : en('The window closes; the recording goes on. The Start menu opens it again.'))),
-    h('label', { cls: 'chk saa-check' }, remember, h('span', null, en('Remember my choice (Settings, Window and start-up)')))],
-  close => [button(en('Cancel'), close)], async () => {
-    closeAsking = false;
-    const keep = remember.checked && choice !== 'cancel';
-    if (keep && putSetting('general.closeAction', choice, true)) await flushSettings();
-    tellHost({ cmd: 'closeChoice', choice, remember: keep });
-  });
 }
 
 /* ---------- the language of the program's own parts (the tray's menu, its dialogs) follows the page ---------- */
@@ -3288,7 +3260,6 @@ function windowMessage(e) {
   if (msg.cmd === 'backupFolderPicked') { if (typeof msg.path === 'string' && msg.path) putSetting('backup.folder', msg.path); return; }
   if (msg.cmd === 'folderPicked') { const take = picks[msg.purpose]; if (take && typeof msg.path === 'string' && msg.path) take(msg.path); return; }
   if (msg.cmd === 'serviceRestarted') { serviceRestarted(msg); return; }
-  if (msg.cmd === 'askClose') { askClose(msg); return; }
   if (msg.cmd === 'lastRunEnded') { lastRunEnded(msg); return; }
   if (msg.cmd === 'reportPacked') { reportPacked(msg); return; }
   // the tray's "Settings", "About", "Check for updates": a part of the shell to show
