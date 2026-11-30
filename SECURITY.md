@@ -42,7 +42,7 @@ The programs, the desktop analysis program and the analysis page share one versi
 
 ## Known limits
 
-- The installers and programs are **not code-signed** yet: Windows shows an unknown publisher. Check a download
+- The installers and programs are **not code-signed**: Windows shows an unknown publisher. Check a download
   against the release's `SHA256SUMS.txt` (`Get-FileHash <file> -Algorithm SHA256` in PowerShell).
 - The recording service runs as the Windows **LocalSystem** account: from the PC's start, before anyone signs in, it
   must read the instrument software's files wherever they lie, a user's folders included. Install it only from a
@@ -82,6 +82,6 @@ The programs, the desktop analysis program and the analysis page share one versi
 
 ### 已知的限制
 
-- 安装程序和程序**还没有代码签名**：Windows 会显示"未知发布者"。下载后请对照发布里的 `SHA256SUMS.txt` 核对（PowerShell：`Get-FileHash <文件> -Algorithm SHA256`）。
+- 安装程序和程序**没有代码签名**：Windows 会显示"未知发布者"。下载后请对照发布里的 `SHA256SUMS.txt` 核对（PowerShell：`Get-FileHash <文件> -Algorithm SHA256`）。
 - 记录服务以 Windows 的 **LocalSystem** 账户运行：电脑一开机、还没人登录时，它就要读仪器软件的文件，不管文件放在哪里（包括某个用户的文件夹）。只装本仓库发布的版本。
 - 本机口令存在那台电脑的一个文件里：能登录这台电脑的人都能用本机网页服务，就像他们能打开数据文件夹一样。"保存人"是页面填的名字，不是签名：实验记录不是受监管的（比如 GxP / 21 CFR Part 11）电子记录系统。
