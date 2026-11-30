@@ -812,7 +812,13 @@ const ZH = {
     'After 90 days': '90 天后',
     'After 180 days': '180 天后',
     'After 1 year': '1 年后',
-    'After 2 years': '2 年后'
+    'After 2 years': '2 年后',
+    // back to the version before, the tray turned off at sign-in
+    'Windows\' Startup apps have turned the program\'s icon off: turn it on under Windows Settings, Apps, Startup.': 'Windows 的"启动应用"关掉了程序图标：请在 Windows 设置 → 应用 → 启动 里打开。',
+    'The program\'s icon in the taskbar does not start with Windows (turned off under Windows Settings, Apps, Startup): Windows notifications come only while the window is open.': '任务栏里的程序图标没有随 Windows 启动（在 Windows 设置 → 应用 → 启动 里被关掉了）：只有窗口开着时才有 Windows 通知。',
+    'Go back to v{0}…': '退回到 v{0}…',
+    'Going back to the version before: the program starts again in a moment.': '正在退回到上一个版本，程序马上会重新启动。',
+    'The version before could not be put back: {0}': '没能退回到上一个版本：{0}'
   },
   // messages of the backends with variable parts: {0} any text, {#0} a number, {~0} a message that is translated too
   patterns: [

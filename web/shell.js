@@ -2492,6 +2492,7 @@ function itemSpec(i) {
 /** What an item does besides reading and saving its value. */
 const ITEM_EXTRA = {
   'program.closeAction': () => ({ desc: hostInfo().recordsHere ? en('This window records the instruments itself: exiting it stops the recording (it asks first). Closed to the tray, it goes on recording.') : undefined }),
+  'program.openWindowAtSignIn': (i) => ({ disabled: () => itemBlocked(i) || (hostInfo().trayAtSignIn === 'off' ? say('Windows\' Startup apps have turned the program\'s icon off: turn it on under Windows Settings, Apps, Startup.') : '') }),
   'program.next.clear': () => ({ run: () => clearAllPlans(), disabled: () => (!settings ? say('Loading…') : Object.keys(wantOf('nextExperiment') || {}).length ? '' : say('No experiment is planned.')) }),
   'program.diskCriticalGB': (i, spec) => ({ set: v => {
     let n;
@@ -2537,6 +2538,7 @@ function commitField(input, save) {
 /* ---------- the sections' own drawings ---------- */
 const SECTION_RENDER = {
   window: box => {
+    if (hostInfo().trayAtSignIn === 'off') box.append(h('p', { cls: 'saa-why', translate: 'no' }, say('The program\'s icon in the taskbar does not start with Windows (turned off under Windows Settings, Apps, Startup): Windows notifications come only while the window is open.')));
     if (hostInfo().recordsHere) box.append(h('p', { cls: 'hint', translate: 'no' }, say('This is the portable edition: the window itself records the instruments. Keep it open, or closed to the tray, while an experiment measures.')));
   },
   instruments: box => renderInstrumentSettings(box),
@@ -3172,7 +3174,8 @@ async function renderAbout(fetch) {
   try { history = app && app.S && typeof app.S.history === 'function' ? app.S.history() || [] : []; } catch (e) { history = []; }
   about.body.replaceChildren(...[
     card(h('span', { translate: 'no' }, (health && health.program) || X.ME.name), versionsList(),
-      h('div', { cls: 'saa-card-actions' }, button(en('Copy version information'), () => copyVersions(), 'sm ghost')),
+      h('div', { cls: 'saa-card-actions' }, button(en('Copy version information'), () => copyVersions(), 'sm ghost'),
+        !online && host() && hostInfo().rollback && hostInfo().rollback.version ? dataButton(say('Go back to v{0}…', X.shortVersion(String(hostInfo().rollback.version))), () => tellHost({ cmd: 'rollback' }), 'sm ghost') : null),
       host() && !online ? updateCheck() : null,
       app && app.S && typeof app.S.showTour === 'function' ? h('div', { cls: 'saa-card-actions' }, button(en('Show the tour again'), () => showTourAgain(), 'sm')) : null,
       h('p', { cls: 'saa-notice', translate: 'no' }, h('b', null, X.chineseOf(research)), h('br'), h('span', null, research))),
@@ -3450,6 +3453,7 @@ function windowMessage(e) {
   if (msg.cmd === 'lastRunEnded') { lastRunEnded(msg); return; }
   if (msg.cmd === 'titleBarInfo') { titleBarInfo(msg); return; }
   if (msg.cmd === 'updatedTo') { whatsNew(msg.from, msg.to); return; }
+  if (msg.cmd === 'rolledBack') { if (msg.ok) toast(say('Going back to the version before: the program starts again in a moment.'), 8000); else if (!msg.cancelled) failNote(say('The version before could not be put back: {0}', String((inChinese() ? msg.errorZh || msg.error : msg.error || msg.errorZh) || ''))); return; }
   if (msg.cmd === 'reportPreview') { reportPreview(msg); return; }
   if (msg.cmd === 'zoomChanged') { bar.zoom = Number(msg.zoom) || 1; titleBarInfo(bar.info); return; }
   if (msg.cmd === 'reportPacked') { reportPacked(msg); return; }
