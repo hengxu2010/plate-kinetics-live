@@ -811,6 +811,13 @@ input[type="checkbox"], input[type="radio"] { accent-color: var(--accent); margi
 .fset legend { padding: 0; margin-bottom: 8px; font: 600 var(--fs-1) var(--font-mono); letter-spacing: 0.08em; color: var(--muted); text-transform: uppercase; }
 .field { display: grid; grid-template-columns: 76px minmax(0, 1fr); align-items: center; gap: 8px; margin-bottom: 7px; }
 .field > label { color: var(--ink-2); font-size: var(--fs-3); }
+/* where a value comes from: this project's own (a dot), else the defaults of this PC or of the program (P 4.2) */
+.field[data-layer="project"] > label::after { content: "\25CF"; margin-left: 4px; font-size: 8px; vertical-align: 2px; color: var(--accent); }
+.set-layer { margin: 0; padding: var(--sp-2) 14px 0; display: flex; flex-wrap: wrap; align-items: baseline; gap: var(--sp-1) var(--sp-3); }
+.set-layer .btn { margin-left: auto; }
+/* a value that cannot be taken: said beside it, the value typed stays in its box */
+.field input[aria-invalid="true"], .setc-num input[aria-invalid="true"] { border-color: var(--err); box-shadow: inset 0 0 0 1px var(--err); }
+.field-err { grid-column: 2; margin: -4px 0 4px; font-size: var(--fs-2); color: var(--err); }
 .field select { width: 100%; }
 .inline { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; min-width: 0; }
 .inline input[type="number"] { width: 64px; }
@@ -1522,6 +1529,7 @@ html.setc-on, html.setc-on body { overflow: hidden; }
         <button class="btn sm ghost" id="btnDefs" type="button" aria-expanded="false">Definitions</button>
         <button class="btn sm ghost" id="btnResetSet" type="button">Reset to defaults</button>
       </div>
+      <p class="set-layer hint" id="setLayer" translate="no" hidden></p>
       <div class="card-body settings" id="settings">
         <fieldset class="fset">
           <legend>Preprocessing</legend>
@@ -5397,7 +5405,49 @@ const LOCALES = {
       'The download was cancelled; nothing was installed.': '已取消下载，什么都没有安装。',
       'Search the settings (English or Chinese)': '搜索设置（中文或英文）',
       'This PC': '这台电脑',
-      'Changes take effect at once and are kept on this PC.': '改了马上生效，保存在这台电脑上。'
+      'Changes take effect at once and are kept on this PC.': '改了马上生效，保存在这台电脑上。',
+      // the layers of the settings, a field not taken, a damaged file, a file open twice, file errors
+      'This project’s own value; the default is {0} ({1})': '这个项目自己的值；默认值是 {0}（{1}）',
+      'the program’s': '程序的默认值',
+      'this PC’s': '这台电脑的默认值',
+      'The default of this PC (Settings → Analysis defaults)': '这台电脑的默认值（设置 → 分析默认值）',
+      'The program’s default': '程序的默认值',
+      '{0:value} of this project (●) differ from the defaults; the others are the defaults of {1}.': '这个项目有 {0} 个值（●）和默认值不同；其余是{1}的默认值。',
+      'Every value is the default of {0}.': '所有值都是{0}的默认值。',
+      'this PC': '这台电脑',
+      'the program': '程序',
+      'Analysis defaults…': '分析默认值…',
+      'The project in front uses its own value: {0}': '当前项目用的是它自己的值：{0}',
+      'At least {0}': '至少 {0}',
+      'At most {0}': '最多 {0}',
+      'the value in use stays until then': '改好之前仍用原来的值',
+      'Dataset {0}': '数据集 {0}',
+      'it is not a dataset': '它不是数据集',
+      '“{0}” is damaged: {1:dataset} could not be read ({2}). The rest is open; the file was not changed. Save asks where, so that the damaged file stays as it is.': '“{0}”已损坏：有 {1} 个数据集读不出来（{2}）。其余的已经打开；文件没有被改动。保存时会先问存到哪里，损坏的文件保持原样。',
+      'the file is damaged: its text breaks off or was changed ({0}). Nothing in it could be read; open an older copy or the experiment file': '文件已损坏：内容中途断了或被改过（{0}）。里面什么都读不出来；请打开较早的副本或实验文件',
+      'the file is damaged: none of its {0:dataset} could be read ({1})': '文件已损坏：{0} 个数据集都读不出来（{1}）',
+      'This project is already open (“{0}”). Show it, read the file again in place of what is open, or add its {1:dataset} once more alongside?': '这个项目已经打开了（“{0}”）。要切过去看它、用文件里的内容重新读一遍，还是把它的 {1} 个数据集再加一份？',
+      'Show the one open': '切到已打开的',
+      'Read the file again': '重新读取文件',
+      'Add a copy': '再加一份',
+      'the file or its folder is no longer there (moved or deleted)': '文件或它所在的文件夹不在了（被移动或删除）',
+      'the browser did not give leave to write the file (allow it when asked)': '浏览器没有允许写这个文件（弹出询问时请允许）',
+      'there is not enough space on the disk (free some, or choose another disk)': '磁盘空间不够（清出一些，或换一个磁盘）',
+      'the file is read-only or open in another program (close it there)': '文件是只读的，或者被别的程序打开着（请在那边关掉）',
+      'the file was changed elsewhere while it was being written': '写文件时，文件在别处被改动了',
+      // what autosave brought back
+      'Choose what to keep…': '选择要保留的…',
+      'Unsaved work came back.': '没保存的工作已经找回来了。',
+      'Nothing of what came back is open any more.': '找回来的内容都已经关掉了。',
+      'Saved at {0}': '保存于 {0}',
+      '{0:dataset}': '{0} 个数据集',
+      'Recovered work': '找回的工作',
+      'This came back from autosave. None of it is in a file yet, and no file was changed. Untick what you do not want; it is closed.': '这些是从自动保存里找回来的，都还没有存成文件，也没有改动任何文件。不要的去掉勾，会被关掉。',
+      'Keep the ticked': '保留勾选的',
+      '{0:dataset} are closed: {1}. What they hold is in no file, so it is gone then.': '会关掉 {0} 个数据集：{1}。它们的内容没有存成文件，关掉后就没有了。',
+      'Close them': '关掉它们',
+      'Recovered work…': '找回的工作…',
+      'cmd|Recovered work…': '找回 恢复 自动保存 崩溃'
     },
     patterns: [
       ['The instrument file lacks {0}', '仪器文件缺少 {0}'],
@@ -13002,6 +13052,37 @@ function renderSettings() {
   const w = (ds.ctx && ds.ctx.warnings) || [];
   $('#setWarn').hidden = !w.length;
   $('#setWarn').textContent = w.join(L('; '));
+  setLayers();
+}
+/** Where each analysis setting comes from (P 4.2): 'project' - this project's own value (it differs from the defaults
+    of this PC); 'pc' - the default of this PC (Settings → Analysis defaults), which differs from the program's;
+    'program' - the program's default. */
+function setLayerOf(k, set, pcDef) {
+  const D = C.DEFAULT_SETTINGS, v = set[k];
+  if (!setcSame(v, pcDef[k])) return 'project';
+  return setcSame(pcDef[k], D[k]) ? 'program' : 'pc';
+}
+/** The analysis settings card says where its values come from: a dot beside each of this project's own (its title:
+    the default it differs from), and a line with how many and "Use the defaults". */
+function setLayers() {
+  const pcDef = anaDefaults(), D = C.DEFAULT_SETTINGS, own = [];
+  const shown = v => (v == null ? L('none') : typeof v === 'boolean' ? (v ? L('On') : L('Off')) : String(v));
+  for (const k of Object.keys(D)) {
+    const el = $('#s_' + k), f = el && el.closest('.field, .chk');
+    if (!f) continue;
+    const layer = setLayerOf(k, S.set, pcDef);
+    f.dataset.layer = layer;
+    f.title = layer === 'project' ? L('This project’s own value; the default is {0} ({1})', shown(pcDef[k]), L(setcSame(pcDef[k], D[k]) ? 'the program’s' : 'this PC’s'))
+      : layer === 'pc' ? L('The default of this PC (Settings → Analysis defaults)') : L('The program’s default');
+    if (layer === 'project' && !f.hidden) own.push(k);
+  }
+  const line = $('#setLayer');
+  if (!line) return;
+  const pc = Object.keys(D).some(k => !setcSame(pcDef[k], D[k]));
+  line.hidden = false;
+  line.innerHTML = `<span>${esc(own.length ? L('{0:value} of this project (●) differ from the defaults; the others are the defaults of {1}.', own.length, L(pc ? 'this PC' : 'the program'))
+    : L('Every value is the default of {0}.', L(pc ? 'this PC' : 'the program')))}</span><button class="btn sm ghost lnk" type="button" data-set-defs>${esc(L('Analysis defaults…'))}</button>`;
+  $('[data-set-defs]', line).onclick = () => setcOpen('analysis');
 }
 let setTimer = 0;
 function onSetting(e) {
@@ -13015,17 +13096,22 @@ function onSetting(e) {
     // (a field left empty or invalid, or a number made whole: once it is left it shows the value in use - this
     // dataset's with "each dataset separately")
     const back = () => { if (e.type !== 'change') return; const x = S.set[k]; el.value = x == null ? '' : SET_NUM[k] === 't' ? +(x * TF()).toFixed(4) : x; };
+    // (a value that cannot be taken: said beside the field, what was typed stays in it - G 8.4; the value in use stays)
+    const bad = msg => { fieldError(el, msg); };
     if (el.type === 'checkbox') v = el.checked;
     else if (SET_NUM[k]) {
-      if (el.value === '') { if (SET_NUM[k] !== 't') { back(); return; } v = null; }
+      if (el.value === '') { if (SET_NUM[k] !== 't') { bad(L('Enter a number')); return; } v = null; }
       else {
         v = parseFloat(el.value);
-        if (!isFinite(v)) { back(); return; }
+        if (!isFinite(v)) { bad(L('Enter a number')); return; }
+        const lo = el.min !== '' ? Number(el.min) : -Infinity, hi = el.max !== '' ? Number(el.max) : Infinity;
+        if (v < lo || v > hi) { bad(isFinite(lo) && isFinite(hi) ? L('Allowed: {0} to {1}', lo, hi) : isFinite(lo) ? L('At least {0}', lo) : L('At most {0}', hi)); return; }
         if (SET_NUM[k] === 't') v = v / TF();
         if (SET_NUM[k] === 'int') v = Math.max(1, Math.round(v));
         if (SET_NUM[k] === 'odd') { v = Math.max(3, Math.round(v)); if (v % 2 === 0) v++; }
       }
     } else v = el.value;
+    fieldError(el, '');
     S.set[k] = v;
     S.setVer++;
     if (SET_NUM[k] === 'int' || SET_NUM[k] === 'odd') back();
@@ -13047,6 +13133,17 @@ function onSetting(e) {
     clearTimeout(setTimer);
     setTimer = setTimeout(() => inv('chart', 'results', 'plate'), 250);
   }
+}
+/** A message beside a field of the analysis settings ('' takes it away); the field is marked as not taken. */
+function fieldError(el, msg) {
+  const f = el && el.closest('.field');
+  if (!f) return;
+  let m = f.nextElementSibling && f.nextElementSibling.classList && f.nextElementSibling.classList.contains('field-err') ? f.nextElementSibling : null;
+  if (!msg) { el.removeAttribute('aria-invalid'); if (m) m.remove(); return; }
+  el.setAttribute('aria-invalid', 'true');
+  if (!m) { m = document.createElement('div'); m.className = 'field-err'; m.setAttribute('role', 'alert'); f.after(m); }
+  m.textContent = msg + ' · ' + L('the value in use stays until then');
+  if (el.id) { m.id = el.id + '-err'; el.setAttribute('aria-describedby', m.id); }
 }
 function setupSettings() {
   const box = $('#settings');
@@ -13385,6 +13482,51 @@ function renderNotice() {
   }
   el.hidden = true;
 }
+/* ---------- what autosave brought back (P 5.3, G 4.4) ----------
+   After a start that brought back unsaved work - of this tab, of tabs that were closed, after a crash - a message
+   offers "Choose what to keep…": every session with when it was saved, its size and its datasets, each ticked. What is
+   unticked is closed (asked first, with how many); nothing is ever written over a file - the work came back as work
+   that is in no file yet. Also in the command palette for as long as any of it is open. */
+const RECOVERED = { parts: [] };
+/** A size in words: 820 KB, 1.4 MB. */
+const bytesText = n => (n >= 1048576 ? (n / 1048576).toFixed(n >= 10485760 ? 0 : 1) + ' MB' : Math.max(1, Math.round(n / 1024)) + ' KB');
+/** The sessions that came back and still have datasets open. */
+const recoveredOpen = () => RECOVERED.parts.map(p => Object.assign({}, p, { ds: p.ds.filter(d => S.ds.includes(d)) })).filter(p => p.ds.length);
+function recoveredOffer() {
+  if (!recoveredOpen().length) return;
+  const el = document.createElement('div');
+  el.className = 'toast undo';
+  el.setAttribute('role', 'status');
+  el.innerHTML = `<span translate="no"></span><button class="toast-undo" type="button" translate="no">${esc(L('Choose what to keep…'))}</button>`;
+  el.firstChild.textContent = L('Unsaved work came back.');
+  el.lastChild.addEventListener('click', () => { el.remove(); openRecovered(); });
+  $('#toasts').appendChild(el);
+  setTimeout(() => el.remove(), 12000);
+}
+function openRecovered() {
+  const parts = recoveredOpen();
+  if (!parts.length) { toast(L('Nothing of what came back is open any more.')); return; }
+  const rows = parts.map((p, i) => `<label class="chk setc-ch"><input type="checkbox" data-i="${i}" checked> <span><b>${esc(L('Saved at {0}', fmtWhen(p.saved)))}</b> <span class="hint">· ${esc(L('{0:dataset}', p.ds.length))} · ${esc(bytesText(p.bytes || 0))}</span><br><span translate="no">${esc(p.ds.map(d => d.name).join(', '))}</span></span></label>`).join('');
+  const m = openModal({ title: 'Recovered work', body: `<p class="hint" style="margin:0 0 8px">${esc(L('This came back from autosave. None of it is in a file yet, and no file was changed. Untick what you do not want; it is closed.'))}</p><div class="cs-list setc-chlist">${rows}</div>`,
+    foot: `<button class="btn" type="button" data-cancel>${esc(L('Cancel'))}</button><button class="btn primary" type="button" data-ok>${esc(L('Keep the ticked'))}</button>` });
+  $('[data-cancel]', m.el).onclick = m.close;
+  $('[data-ok]', m.el).onclick = () => {
+    const drop = parts.filter((p, i) => !$(`input[data-i="${i}"]`, m.el).checked).flatMap(p => p.ds);
+    m.close();
+    if (!drop.length) return;
+    confirmBox('Recovered work', esc(L('{0:dataset} are closed: {1}. What they hold is in no file, so it is gone then.', drop.length, drop.map(d => d.name).join(', '))), 'Close them', () => {
+      const shown = curDS();
+      S.ds = S.ds.filter(d => !drop.includes(d));
+      S.cur = Math.max(0, S.ds.indexOf(shown));
+      if (S.cur >= S.ds.length) S.cur = S.ds.length - 1;
+      S.dirty = true;
+      invAll();
+      AUTOSAVE.touch();
+      toast(L('Closed {0:dataset}', drop.length));
+    }, true);
+  };
+}
+
 /* ---------- the start page (P 0.2, G 8.5) ----------
    What the page shows with nothing open - or, when the settings say so (General → When the page opens), at its start
    before the work of last time, which waits under "Continue": import, open, a new plate layout, the example data; the
@@ -19759,8 +19901,8 @@ function projectDatasets(o) {
   if (o && o.app === 'plate-kinetics' && Number(o.version) > 2) throw new Error('This project file was made by a newer version of this app: update the program (or reload the website) to open it');
   if (o && o.app === 'plate-kinetics' && o.datasets && !Array.isArray(o.datasets)) o = PKCollabCore.toLegacy(o);
   if (!o || o.app !== 'plate-kinetics' || !Array.isArray(o.datasets)) throw new Error('This is not a project file saved by this app');
-  const seenIds = new Set();
-  return o.datasets.filter(isObj).map(d => {
+  const seenIds = new Set(), lost = [];
+  const one = d => {
     const datasetId = okId(d.id) && !seenIds.has(d.id) ? d.id : uid('d');
     seenIds.add(datasetId);
     const big = isObj(d.plate) && (d.plate.rows > 8 || d.plate.cols > 12);
@@ -19831,12 +19973,26 @@ function projectDatasets(o) {
     if (built) plateExclFromLayers(ds, Object.values(own).filter(e => isObj(e) && Array.isArray(e.excluded)).map(e => e.excluded), true);
     ds.lv = cleanLayerView(isObj(o.layerView) ? o.layerView[d.id] : null, ds);
     return ds;
+  };
+  // a dataset that cannot be read is left out and named (P 5.1: as much as can be read); the rest is opened
+  const out = [];
+  o.datasets.forEach((d, i) => {
+    if (!isObj(d)) { lost.push({ name: L('Dataset {0}', i + 1), why: L('it is not a dataset') }); return; }
+    try { out.push(one(d)); } catch (e) { lost.push({ name: okText(d.name, '') || L('Dataset {0}', i + 1), why: String(e && e.message || e) }); }
   });
+  out.lost = lost;
+  return out;
+}
+/** A file that could be read only in part: what was left out, and that it is not saved over (Save asks where). */
+function damagedTell(name, lost) {
+  if (!lost || !lost.length) return;
+  toastStay(L('“{0}” is damaged: {1:dataset} could not be read ({2}). The rest is open; the file was not changed. Save asks where, so that the damaged file stays as it is.', name, lost.length,
+    lost.slice(0, 3).map(x => x.name + ': ' + x.why).join('; ') + (lost.length > 3 ? ' …' : '')));
 }
 function loadProject(o, keepPrefs) {
   const list = projectDatasets(o);
   if (!list.length) throw new Error('The project contains no datasets');
-  S.ds = list;
+  S.ds = list.slice();
   for (const d of list) if (d.layerExclNew) { layerExclTell(d, d.layerExclNew); delete d.layerExclNew; }
   S.cur = clamp(Number.isInteger(o.cur) ? o.cur : 0, 0, list.length - 1);
   if (!keepPrefs) {
@@ -20148,10 +20304,11 @@ async function sameFile(a, b) {
 /** Why a file was not written, in words (the browser's own message is English and technical). */
 function fileProblem(e) {
   const n = e && e.name;
-  return n === 'NotFoundError' ? L('the file is no longer there (moved or deleted)')
-    : n === 'NotAllowedError' || n === 'SecurityError' ? L('the browser did not give leave to write the file')
-    : n === 'QuotaExceededError' ? L('there is not enough space on the disk')
-    : n === 'NoModificationAllowedError' || n === 'InvalidStateError' ? L('the file is in use or cannot be changed')
+  return n === 'NotFoundError' ? L('the file or its folder is no longer there (moved or deleted)')
+    : n === 'NotAllowedError' || n === 'SecurityError' ? L('the browser did not give leave to write the file (allow it when asked)')
+    : n === 'QuotaExceededError' ? L('there is not enough space on the disk (free some, or choose another disk)')
+    : n === 'NoModificationAllowedError' ? L('the file is read-only or open in another program (close it there)')
+    : n === 'InvalidStateError' ? L('the file was changed elsewhere while it was being written')
     : (e && e.message) || String(e);
 }
 /** A question with buttons ([key, label, primary]): resolves to the key of the one clicked, '' when it was closed.
@@ -20575,9 +20732,18 @@ async function openProjectFile(f, handle, desk) {
     if (zip && zip.has(PK_PROJECT)) o = await zip.json(PK_PROJECT);
     else if (zip && zip.has('run.json') && zip.has('info.json')) { await openPkZip(zip, String(f.name || ''), { handle: handle || null, path: desk && desk.path ? String(desk.path) : '', file: f }); return; }
     else if (zip) throw new Error(L('This is not a project file saved by this app'));
-    else { try { o = JSON.parse(await f.text()); } catch (e) { throw new Error(L('This is not a project file saved by this app')); } }
-    const incoming = projectDatasets(o);
-    if (!incoming.length) throw new Error(L('The project contains no datasets'));
+    else {
+      const text = await f.text();
+      try { o = JSON.parse(text); }
+      catch (e) {
+        // a file that begins as a project and breaks off (a copy cut short, a disk that failed): said so, not "no project"
+        throw new Error(/^\s*\{\s*"app"\s*:\s*"plate-kinetics"/.test(text) ? L('the file is damaged: its text breaks off or was changed ({0}). Nothing in it could be read; open an older copy or the experiment file', String(e.message || e).slice(0, 80))
+          : L('This is not a project file saved by this app'));
+      }
+    }
+    const incoming = projectDatasets(o), lost = incoming.lost || [];
+    if (!incoming.length) throw new Error(lost.length ? L('the file is damaged: none of its {0:dataset} could be read ({1})', lost.length, lost[0].why) : L('The project contains no datasets'));
+    if (lost.length) { handle = null; desk = null; }          // (never saved over: Save asks where)
     const shown = String(f.name || '').replace(/\.(?:pkd|json|pkproj|pka)$/i, '');
     const goReplace = () => {
       try {
@@ -20586,7 +20752,7 @@ async function openProjectFile(f, handle, desk) {
         const doc = projOpened(f.name, handle, f, S.ds.filter(projCounted), desk && desk.path ? String(desk.path) : '');
         doc.old = !zip && !!handle;            // (a project file of before: Save makes a .pkd, where the user says)
         projKeep();
-        toast('Project opened');
+        if (lost.length) damagedTell(shown, lost); else toast('Project opened');
       } catch (e) { toast(L('Cannot open: {~0}', e.message)); }
     };
     const goAdd = async () => {
@@ -20603,6 +20769,7 @@ async function openProjectFile(f, handle, desk) {
         if (!taken) { const doc = projOpened(f.name, handle, f, added.filter(projCounted), desk && desk.path ? String(desk.path) : ''); doc.old = !zip && !!handle; projKeep(); }
         else projCheck();
         toast(L('Added {0:dataset} from “{1}” (existing datasets kept)', n, shown) + (told.each ? L('. Its analysis settings differ from those in use, so every dataset keeps its own settings now (Analysis settings → Apply to: each dataset separately)') : ''), told.each ? 9000 : undefined);
+        damagedTell(shown, lost);
       } catch (e) { toast(L('Cannot open: {~0}', e.message)); }
     };
     if (COLLAB.active) {
@@ -20615,14 +20782,17 @@ async function openProjectFile(f, handle, desk) {
     let again = incoming.every(d => S.ds.some(x => x.id === d.id));
     try { for (const d of DOCS) if (!again && handle && d.handle) again = await sameFile(handle, d.handle); } catch (e) { /* not known: asked as usual */ }
     for (const d of DOCS) if (!again && desk && desk.path && d.path && typeof DESK !== 'undefined') again = DESK.samePath(d.path, desk.path);
+    // (it is open: shown first - P 5.1, the same file is not opened twice; reading it again or adding a copy are asked)
+    const openOne = again ? S.ds.findIndex(d => incoming.some(x => x.id === d.id) || DOCS.some(doc => docSets(doc).includes(d) && ((handle && doc.handle && doc.name === shown) || (desk && desk.path && doc.path && typeof DESK !== 'undefined' && DESK.samePath(doc.path, desk.path))))) : -1;
     const choice = await askBox(
       'Open project',
-      again ? L('This project is already open (“{0}”). Replace the datasets on the page with what the file holds, or add its {1:dataset} once more alongside them?', shown, incoming.length)
+      again ? L('This project is already open (“{0}”). Show it, read the file again in place of what is open, or add its {1:dataset} once more alongside?', shown, incoming.length)
         : L('“{0}” contains {1:dataset}. Add them alongside your current datasets, or replace everything open?', shown, incoming.length),
-      again ? [['replace', L('Replace all current datasets'), true], ['add', L('Add to current workspace (keep existing)'), false], ['', L('Cancel'), false]]
+      again ? [['show', L('Show the one open'), true], ['replace', L('Read the file again'), false], ['add', L('Add a copy'), false], ['', L('Cancel'), false]]
         : [['add', L('Add to current workspace (keep existing)'), true], ['replace', L('Replace all current datasets'), false], ['', L('Cancel'), false]]
     );
-    if (choice === 'add') goAdd();
+    if (choice === 'show') { if (openOne >= 0) { if (typeof HOME !== 'undefined') HOME.on = false; S.cur = openOne; S.zoom = null; S.sort = { key: null, dir: 1 }; invAll(); } }
+    else if (choice === 'add') goAdd();
     else if (choice === 'replace') {
       if (!projClean()) projAskSave(goReplace, handle, desk);
       else goReplace();
@@ -21019,7 +21189,10 @@ const AUTOSAVE = (() => {
         keep.push(id);
       });
       if (keep.length) o.datasetOrder = keep;
-      out.push({ s, o: keep.length ? o : null, saved: (rec && rec.saved) || 0 });
+      // (its size: the description and the readings kept)
+      let bytes = rec && typeof rec.json === 'string' ? rec.json.length : 0;
+      for (const r of recs) if (r && ArrayBuffer.isView(r.t)) { bytes += r.t.byteLength; if (isObj(r.y)) for (const k of Object.keys(r.y)) if (ArrayBuffer.isView(r.y[k])) bytes += r.y[k].byteLength; }
+      out.push({ s, o: keep.length ? o : null, saved: (rec && rec.saved) || 0, bytes });
     }
     return out.sort((x, y) => (y.s === a.slot) - (x.s === a.slot) || y.saved - x.saved);
   }
@@ -21140,13 +21313,17 @@ const AUTOSAVE = (() => {
         return false;
       }
       loadProject(use[0].o, true);                              // settings and view come from the preferences, which are newer
+      const parts = [{ saved: use[0].saved, bytes: use[0].bytes, ds: S.ds.slice() }];
       if (use[0].s === own) S.ds.forEach(ds => a.written.set(ds.id, ds.t));      // (in this tab's slot already)
       const cur = S.cur;
       let tabs = 1;
-      for (const f of use.slice(1)) { try { appendProject(f.o); tabs++; } catch (e) { /* a session that cannot be read */ } }
+      for (const f of use.slice(1)) {
+        const before = new Set(S.ds);
+        try { appendProject(f.o); tabs++; parts.push({ saved: f.saved, bytes: f.bytes, ds: S.ds.filter(d => !before.has(d)) }); } catch (e) { /* a session that cannot be read */ }
+      }
       S.cur = clamp(cur, 0, S.ds.length - 1);
       a.live = true; a.saved = Math.max(...use.map(f => f.saved)); a.count = S.ds.length;
-      return { saved: a.saved, count: a.count, tabs, slots: use.map(f => f.s) };
+      return { saved: a.saved, count: a.count, tabs, slots: use.map(f => f.s), parts };
     } catch (e) { return false; }
   }
   async function clear() {
@@ -21257,8 +21434,12 @@ const PCT = v => Math.round(v * 100) + '%';
 const anaDefaults = () => Object.assign({}, C.DEFAULT_SETTINGS, UI.anaDef ? cleanSettings(UI.anaDef) : {});
 /** One analysis default (an item of "Analysis defaults"). */
 function anaItem(k, label, desc, more) {
-  return Object.assign({ id: 'analysis.' + k, label, desc, scope: 'browser', get: () => anaDefaults()[k], def: () => C.DEFAULT_SETTINGS[k],
-    set: v => { const d = Object.assign(anaDefaults(), { [k]: v }); UI.anaDef = setcSame(d, C.DEFAULT_SETTINGS) ? null : d; saveUi(); } }, more);
+  anaItem.cur = anaItem.cur || {};
+  const it = Object.assign({ id: 'analysis.' + k, label, desc, scope: 'browser', get: () => anaDefaults()[k], def: () => C.DEFAULT_SETTINGS[k],
+    note: () => (curDS() && !setcSame(setOf(curDS())[k], anaDefaults()[k]) ? L('The project in front uses its own value: {0}', setcText(anaItem.cur[k] || {}, setOf(curDS())[k])) : ''),
+    set: v => { const d = Object.assign(anaDefaults(), { [k]: v }); UI.anaDef = setcSame(d, C.DEFAULT_SETTINGS) ? null : d; saveUi(); if (curDS()) inv('settings'); } }, more);
+  anaItem.cur[k] = it;
+  return it;
 }
 /** An item of "Export": what the Export dialog starts with. */
 function expItem(k, label, desc, more) {
@@ -22559,6 +22740,7 @@ function paletteCommands() {
     ['Language: English', '', 'en', S.lang !== 'en' && (() => setLang('en'))],
     ['Try the example data', '', 'demo example', !S.ds.some(d => d.isDemo) && (() => loadDemo())],
     ['Start page', '', 'home start recent files welcome', !sideShell() && !homeOn() && (() => openHome())],
+    ['Recovered work…', '', 'recover autosave crash restore', recoveredOpen().length > 0 && (() => openRecovered())],
     ['Show the tour again', '', 'getting started first steps guide introduction', () => openTour(0, true)]
   ].filter(c => typeof c[3] === 'function').map(([label, keys, words, run]) => ({ label, keys, words, cmd: 'cmd|' + label, run }));
   let more = [];
@@ -24500,6 +24682,8 @@ function boot() {
         toast((r.tabs > 1 ? L('Restored the unsaved work of {0} tabs (autosaved {1})', r.tabs, when) : L('Restored your last session (autosaved {0})', when))
           + (UI.told ? '' : L('. It is kept in this browser only; you can turn this off in the settings (Ctrl+,)')), UI.told && r.tabs < 2 ? 3200 : 7000);
         if (!UI.told) { UI.told = true; saveUi(); }
+        // what came back: listed with its time and size, to keep or to discard (P 5.3)
+        if (Array.isArray(r.parts) && r.parts.length) { RECOVERED.parts = r.parts; recoveredOffer(); }
       }
       AUTOSAVE.start();
     };
