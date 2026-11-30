@@ -336,7 +336,7 @@ function readerOfDataset(ds) {
 }
 
 /* ===================== building ===================== */
-let shell = null, overview, analysis, tilesBox, noteBox, sideNote, recentBox, navButtons = {}, readerBox, titleMain, titleSub,
+let shell = null, overview, analysis, tilesBox, noteBox, noteActions = null, sideNote, recentBox, navButtons = {}, readerBox, titleMain, titleSub,
   settingsCard, dataTabs = null, sideMore = null, bannerBox, eventsBox, olderButton = null, pageSave = null;
 
 function pageParts() {
@@ -537,7 +537,9 @@ function buildOverview() {
   bannerBox = h('div', { cls: 'saa-banners', 'data-saa': true });
   overview = h('section', { cls: 'saa-view saa-overview', 'data-saa': true, 'aria-label': en('Overview') },
     noteBox = h('div', { cls: 'saa-note', translate: 'no', hidden: true }),
-    tilesBox = h('div', { cls: 'saa-tiles' }),
+    noteActions = h('div', { cls: 'saa-card-actions saa-note-acts', hidden: true },
+      button(en('Import a data file'), () => { const b = $('#btnImport'); if (b) b.click(); }, 'sm'), button(en('Check this PC'), () => openSettings('support'), 'sm ghost')),
+    tilesBox = h('div', { cls: 'saa-tiles' }, [0, 1].map(() => h('article', { cls: 'saa-tile saa-tile-skel', 'aria-hidden': 'true' }, skeletonRows(4)))),
     recentBox = h('div', { cls: 'saa-recent', hidden: true }));
 }
 
@@ -711,6 +713,10 @@ function render() {
     app ? '' : say('Live curves need the analysis page that comes with this program: this page cannot load them. The instrument status is shown as usual.')].filter(Boolean);
   setText(noteBox, notes.join(' '));
   show(noteBox, notes.length > 0);
+  // no instrument on this PC: what can be done instead (import a file, check the PC)
+  if (noteActions) show(noteActions, mode === 'shell' && !online && !!state && !state.starting && !list.length);
+  // the grey tiles stand until the program has said what it has
+  if ((state && !state.starting) || offline || list.length) for (const el of tilesBox.querySelectorAll('.saa-tile-skel')) el.remove();
   if (sideNote) {               // the side bar is in sight in every view: what the overview's note says must not be missed elsewhere
     setText(sideNote, notes.join(' '));
     show(sideNote, notes.length > 0);
@@ -1020,10 +1026,12 @@ function makeTile(key) {
       h('div', { cls: 'saa-proto' }, t.protocol = h('b'), t.filters = h('span'), t.channels = h('div', { cls: 'saa-channels seg sm', hidden: true })),
       t.progress = h('div', { cls: 'saa-progress' }, t.cycles = h('b'), t.cycleNote = h('span'), h('span', { cls: 'spacer' }), t.percent = h('span')),
       t.bar = h('div', { cls: 'saa-bar' }, t.fill = h('i'), t.knob = h('span', { cls: 'saa-knob', tabindex: '0', role: 'slider', hidden: true })),
+      t.eta = h('div', { cls: 'saa-eta', hidden: true }),
       t.times = h('div', { cls: 'saa-times' }),
       t.op = h('div', { cls: 'saa-op', hidden: true }, icon('person'), t.opName = h('span')),
       (t.protocolBox = protocolBox('saa-pd-tile')).el),
     t.message = h('div', { cls: 'saa-warn', translate: 'no' }),
+    t.off = h('div', { cls: 'saa-idle saa-off', hidden: true }, h('p', { translate: 'no' }, t.offText = h('span')), t.offButton = dataButton('', () => openSettings('instruments'), 'sm')),
     t.idle = h('div', { cls: 'saa-idle' },
       t.idleText = h('p', { translate: 'no' }),
       t.next = h('div', { cls: 'saa-next', hidden: true }, t.nextText = h('span', { translate: 'no' }), button(en('Change'), () => openSettings('next'), 'sm ghost')),
@@ -1116,7 +1124,10 @@ function updateTile(t, inst) {
     if (canLook) t.knob.style.left = (X.lookBackPlace(ds, t.at, run.plannedCycles) * 100).toFixed(2) + '%';
     if (looking) setAttr(t.knob, 'aria-valuetext', X.timeText(t.at, app ? app.S.view.timeUnit : 'h')); else t.knob.removeAttribute('aria-valuetext');
     setAttr(t.el, 'data-look', looking ? '1' : '0');
-    setText(t.times, X.timesText(inst, now));
+    const times = X.timeParts(inst, now);
+    setText(t.times, times.since);
+    setText(t.eta, times.eta);
+    show(t.eta, !!times.eta);
     const lastData = X.stampMs(run.updatedAt), tip = fin(lastData) ? say('Latest data: {0}', X.clockText(lastData, now)) : '';
     if (t.progress.title !== tip) t.progress.title = tip;
     // a run that should be going but has brought nothing for two cycles: say so
@@ -1161,6 +1172,11 @@ function updateTile(t, inst) {
   setText(t.first.note, sum && !sum.positive ? say('No rise yet') : '');
   renderGroups(t, sum, unit);
 
+  show(t.off, !!parts.off);
+  if (parts.off) {
+    setText(t.offText, say('Not recorded: new experiments of this instrument are not recorded. It can be turned on under Settings, Instruments.'));
+    setText(t.offButton, say('Turn recording on…'));
+  }
   show(t.idle, parts.idle);
   if (parts.idle) {
     setText(t.idleText, say('Idle. Start a run in the {0} software: its curves appear here by themselves.', software));
@@ -1759,7 +1775,7 @@ function listView(label, list, redraw, buttons, note, placeholder) {
   return h('section', { cls: 'saa-view saa-list', 'data-saa': true, 'aria-label': label, hidden: true },
     h('div', { cls: 'saa-list-card' },
       h('div', { cls: 'saa-list-head' },
-        h('input', { cls: 'saa-search', type: 'search', placeholder, 'aria-label': placeholder,
+        list.search = h('input', { cls: 'saa-search', type: 'search', placeholder, 'aria-label': placeholder, title: en('Search (Ctrl+F)'),
           oninput: e => { list.query = e.target.value; redraw(); } }),
         h('span', { cls: 'spacer' }), buttons),
       note, list.body, list.foot));
@@ -1772,12 +1788,13 @@ function buildLists() {
     return el;
   };
   files.instrument = h('select', { cls: 'saa-select', 'aria-label': en('Instrument'), translate: 'no', onchange: () => { f.instrument = files.instrument.value; savePrefs(); files.sig = ''; renderFiles(); } });
+  files.operator = h('select', { cls: 'saa-select', 'aria-label': en('Operator'), translate: 'no', onchange: () => { f.operator = files.operator.value; savePrefs(); files.sig = ''; renderFiles(); } });
   files.filters = h('div', { cls: 'saa-filters' },
-    files.instrument,
+    files.instrument, files.operator,
     select('date', en('Started'), [['', en('Any time')], ['today', en('Today')], ['week', en('Last 7 days')], ['month', en('Last 30 days')], ['year', en('Last 12 months')]]),
     select('status', en('Status'), [['', en('Any status')], ['measuring', en('Measuring')], ['completed', en('Completed')], ['stopped', en('Stopped early')],
       ['interrupted', en('Interrupted')], ['unknown', en('End not seen')], ['problem', en('Files with a problem')]]),
-    select('sort', en('Order'), [['', en('Newest first')], ['oldest', en('Oldest first')], ['name', en('By name')]]));
+    select('sort', en('Order'), [['', en('Newest first')], ['oldest', en('Oldest first')], ['name', en('By name')], ['instrument', en('By instrument')], ['operator', en('By operator')]]));
   files.removedBox = h('details', { cls: 'saa-removed', hidden: true });
   // (online: read-only - no folder, no deleted experiments to restore)
   filesView = listView(en('Experiments'), files, renderFiles, online ? null : button(en('Open data folder'), () => openFolder('')), files.filters,
@@ -1788,13 +1805,16 @@ function buildLists() {
     en('Search by name, date or instrument'));
 }
 /** Draws the rows of a list again when what they show has changed. */
-function renderList(list, rowsShown, row, empty, extra) {
+function renderList(list, rowsShown, row, empty, extra, again) {
   if (!list.body) return;
   const sig = [list.list ? JSON.stringify(list.list) : '', list.error, list.query, list.saved ? [...list.saved].join() : '', document.documentElement.lang, extra || ''].join('\u0001');
   if (sig === list.sig) return;
   list.sig = sig;
-  const none = !list.list ? list.error || say('Loading…') : rowsShown.length ? '' : empty;
-  list.body.replaceChildren(...(none ? [h('p', { cls: !list.list && list.error ? 'saa-err' : 'hint', translate: 'no' }, none)] : rowsShown.slice(0, LIMIT).map(row)));
+  // being read: grey rows; could not be read: why, and Try again; nothing (found): why, and what leads on
+  const none = !list.list ? (list.error ? emptyState(list.error, again ? [[say('Try again'), again]] : []) : skeletonRows(5))
+    : rowsShown.length ? null : typeof empty === 'string' ? emptyState(empty, []) : empty;
+  if (none && !list.list && list.error) none.classList.add('saa-err');
+  list.body.replaceChildren(...(none ? [none] : rowsShown.slice(0, LIMIT).map(row)));
   const foot = [rowsShown.length > LIMIT ? say('{0} more: search to find them', rowsShown.length - LIMIT) : '', list.list ? list.error : ''].filter(Boolean).join(' · ');
   setText(list.foot, foot);
   show(list.foot, !!foot);
@@ -1810,10 +1830,21 @@ function renderFiles() {
     files.instrument.dataset.sig = osig;
     files.instrument.replaceChildren(...options.map(([value, text]) => h('option', { value, selected: (f.instrument || '') === value }, text)));
   }
-  const filter = { instrument: f.instrument || '', date: f.date || '', status: f.status || '', sort: f.sort || '' };
+  // the operators of the list (one that is chosen stays)
+  const people = X.operatorsOf(all);
+  if (f.operator && !people.includes(f.operator)) people.push(f.operator);
+  const ops = [['', say('All operators')], ...people.map(n => [n, n])], psig = JSON.stringify(ops);
+  if (files.operator.dataset.sig !== psig) {
+    files.operator.dataset.sig = psig;
+    files.operator.replaceChildren(...ops.map(([value, text]) => h('option', { value, selected: (f.operator || '') === value }, text)));
+  }
+  const filter = { instrument: f.instrument || '', operator: f.operator || '', date: f.date || '', status: f.status || '', sort: f.sort || '' };
   const found = X.experimentRows(all, files.query, filter, Date.now());
-  const filtered = files.query || filter.instrument || filter.date || filter.status;
-  renderList(files, found, fileRow, all.length ? say('No experiment matches the search') : say('No experiment file has been saved yet'), JSON.stringify(filter));
+  const filtered = files.query || filter.instrument || filter.operator || filter.date || filter.status;
+  const empty = all.length ? emptyState(say('No experiment matches the search'), [[say('Clear the search and filters'), () => clearFilters()]])
+    : emptyState(online ? say('No experiment file has been saved yet') : say('No experiment file has been saved yet. Every run an instrument measures is saved here by itself; a file from elsewhere can be opened in the analysis.'),
+      online ? [] : [[say('Show the overview'), () => go('overview')]]);
+  renderList(files, found, fileRow, empty, JSON.stringify(filter), () => { files.error = ''; files.sig = ''; renderFiles(); loadFiles(); });
   // the experiments whose files were deleted: they can be made again from the program's own record (not online)
   const removed = online ? [] : X.removedRows(files.removed, files.query), rsig = JSON.stringify(removed) + document.documentElement.lang + filtered;
   if (files.removedBox.dataset.sig !== rsig) {
@@ -1825,7 +1856,19 @@ function renderFiles() {
 }
 function renderOmega() {
   const found = X.omegaRows(omega.list, omega.query);
-  renderList(omega, found, omegaRow, omega.list && omega.list.length ? say('No experiment matches the search') : say('No run was found in the Omega databases'));
+  renderList(omega, found, omegaRow, omega.list && omega.list.length ? emptyState(say('No experiment matches the search'), [[say('Clear the search'), () => { omega.query = ''; if (omega.search) omega.search.value = ''; renderOmega(); }]])
+    : emptyState(say('No run was found in the Omega databases'), [[say('Refresh'), () => loadOmega(true)]]), '', () => { omega.error = ''; omega.sig = ''; renderOmega(); loadOmega(true); });
+}
+/** "Clear the search and filters" of the Experiments list. */
+function clearFilters() {
+  const f = prefs.filter;
+  for (const k of ['instrument', 'operator', 'date', 'status']) delete f[k];
+  savePrefs();
+  files.query = '';
+  if (files.search) files.search.value = '';
+  for (const sel of files.filters.querySelectorAll('select')) if (sel !== files.filters.querySelector('select[aria-label="' + en('Order') + '"]')) sel.value = '';
+  files.sig = '';
+  renderFiles();
 }
 async function loadFiles() {
   if (files.loading || (online && !editor())) return;
@@ -1873,27 +1916,46 @@ function fileRow(e) {
     problem ? h('span', { cls: 'saa-why' }, problem) : null);
   if (online) return h('div', { cls: 'saa-runrow saa-exprow' + (e.problem ? ' bad' : '') }, what, open, downloadButtons(e.runId));
   const more = h('button', { cls: 'btn sm ghost icon', type: 'button', title: en('More actions'), 'aria-label': en('More actions'), 'aria-haspopup': 'menu' }, icon('more'));
-  more.addEventListener('click', () => rowMenu(more, [
-    [en('Rename…'), () => renameFile(e), measuring || !!e.problem],
+  // (the same menu on a right click of the row and with the menu key; Enter opens, F2 renames, Delete to the Recycle Bin)
+  const items = () => [
+    [en('Open'), () => { if (!open.disabled) openFile(e, open); }, open.disabled, 'Enter'],
+    [en('Show in folder'), () => openFolder(e.file || ''), false],
+    [en('Rename…'), () => renameFile(e), measuring || !!e.problem, 'F2'],
     [en('Make the Excel file again'), () => regenerate(e), measuring || !!e.problem],
     [en('Export current data'), () => exportCurrent(e.runId, e.file, e.name), !measuring || !e.runId],
-    [en('Move to the Recycle Bin…'), () => recycle(e), measuring]]));
-  return h('div', { cls: 'saa-runrow saa-exprow' + (e.problem ? ' bad' : '') }, what, open,
+    [en('Move to the Recycle Bin…'), () => recycle(e), measuring, 'Delete']];
+  more.addEventListener('click', () => rowMenu(more, items()));
+  const row = h('div', { cls: 'saa-runrow saa-exprow' + (e.problem ? ' bad' : ''), tabindex: '0', 'aria-label': e.name || e.file || '' }, what, open,
     button(en('Show in folder'), () => openFolder(e.file || ''), 'sm ghost'),
     more);
+  rowKeys(row, items);
+  return row;
+}
+/** The menu of a row on its right click (where the mouse is) and with the keyboard (the menu key, Shift+F10: under the
+    row); the keys the menu names act on the row that has the focus. */
+function rowKeys(row, items) {
+  row.addEventListener('contextmenu', ev => { if (ev.target.closest('input, textarea')) return; ev.preventDefault(); rowMenu(row, items(), ev.clientX || ev.clientY ? { x: ev.clientX, y: ev.clientY } : null); });
+  row.addEventListener('keydown', ev => {
+    if (ev.target !== row) return;
+    if (ev.key === 'ContextMenu' || (ev.key === 'F10' && ev.shiftKey)) { ev.preventDefault(); rowMenu(row, items()); return; }
+    const hit = items().find(it => it[3] && it[3] === ev.key && !it[2]);
+    if (hit) { ev.preventDefault(); hit[1](); }
+  });
 }
 /** A small menu under a button: [label, action, disabled]. */
-function rowMenu(anchor, items) {
+function rowMenu(anchor, items, at) {
   closeMenu();
-  const menu = h('div', { cls: 'saa-menu', role: 'menu', 'data-saa': true }, items.map(([label, act, off]) => {
-    const b = h('button', { type: 'button', role: 'menuitem', onclick: () => { closeMenu(); act(); } }, label);
+  // [label, action, disabled, key]: the key is shown beside its label (the same in every language)
+  const menu = h('div', { cls: 'saa-menu', role: 'menu', 'data-saa': true }, items.map(([label, act, off, key]) => {
+    const b = h('button', { type: 'button', role: 'menuitem', onclick: () => { closeMenu(); act(); } }, h('span', null, label), key ? h('kbd', { cls: 'saa-menu-key', translate: 'no' }, key) : null);
     b.disabled = !!off;
     return b;
   }));
   document.body.appendChild(menu);
   const r = anchor.getBoundingClientRect(), w = menu.offsetWidth;
-  menu.style.left = Math.max(8, Math.min(window.innerWidth - w - 8, r.right - w)) + 'px';
-  menu.style.top = Math.min(window.innerHeight - menu.offsetHeight - 8, r.bottom + 4) + 'px';
+  const left = at ? at.x : r.right - w, top = at ? at.y : r.bottom + 4;
+  menu.style.left = Math.max(8, Math.min(window.innerWidth - w - 8, left)) + 'px';
+  menu.style.top = Math.max(8, Math.min(window.innerHeight - menu.offsetHeight - 8, top)) + 'px';
   const first = menu.querySelector('button:not(:disabled)');
   if (first) first.focus();
   const away = ev => { if (!menu.contains(ev.target) && ev.target !== anchor) closeMenu(); };
@@ -1987,7 +2049,10 @@ function omegaRow(r) {
   if (online) return h('div', { cls: 'saa-runrow' }, what, open);         // online: to look at only
   const saved = omega.saved.get(r.key);
   const save = saved != null ? button(en('Show in folder'), () => openFolder(saved), 'sm ghost') : button(en('Save'), () => saveOmega(r, save), 'sm ghost');
-  return h('div', { cls: 'saa-runrow' }, what, open, save);
+  const row = h('div', { cls: 'saa-runrow', tabindex: '0', 'aria-label': X.omegaTitle(r) }, what, open, save);
+  rowKeys(row, () => [[en('Open'), () => { if (!open.disabled) openOmega(r, open); }, open.disabled, 'Enter'],
+    saved != null ? [en('Show in folder'), () => openFolder(saved), false] : [en('Save'), () => saveOmega(r, save), save.disabled]]);
+  return row;
 }
 async function openOmega(r, b) {
   b.disabled = true;
@@ -2090,18 +2155,24 @@ async function loadLayouts() {
 }
 function renderLayouts() {
   if (!lay.body) return;
-  if (!layoutList) { lay.body.replaceChildren(h('p', { cls: lay.error ? 'saa-err' : 'hint', translate: 'no' }, lay.error || say('Loading…'))); return; }
-  if (!layoutList.length) { lay.body.replaceChildren(h('p', { cls: 'hint', translate: 'no' }, say('No plate layout has been saved yet'))); return; }
+  if (!layoutList) { lay.body.replaceChildren(lay.error ? emptyState(lay.error, [[say('Try again'), () => loadLayouts()]]) : skeletonRows(3)); return; }
+  if (!layoutList.length) {
+    lay.body.replaceChildren(emptyState(say('No plate layout has been saved yet. A layout names and groups the wells before a run; the next experiment of an instrument can use it.'),
+      [[say('New 96-well layout'), () => newLayoutIn(8)], [say('Import from Excel…'), () => lay.file.click()]]));
+    return;
+  }
   lay.body.replaceChildren(...layoutList.map(l => {
     const changed = X.stampMs(String(l.updatedAt || ''));
     const users = readers().filter(i => settings && settings.nextExperiment[i.key] && settings.nextExperiment[i.key].layoutId === l.id).map(i => X.reader(i.key).name);
-    return h('div', { cls: 'saa-runrow' },
+    const row = h('div', { cls: 'saa-runrow', tabindex: '0', 'aria-label': l.name || '' },
       h('div', { cls: 'saa-file', translate: 'no' }, h('b', null, l.name || say('Unnamed')),
         h('span', { cls: 'hint' }, [X.layoutMeta(l), fin(changed) ? say('changed {0}', X.clockText(changed, Date.now())) : ''].filter(Boolean).join(' · ')),
         users.length ? h('span', { cls: 'saa-next-use' }, say('Next experiment of {0}', users.join(', '))) : null),
       button(en('Edit'), () => editInPage(l), 'sm'),
       button(en('Use for the next experiment…'), () => useLayout(l), 'sm ghost'),
       button(en('Delete'), () => deleteLayout(l), 'sm ghost'));
+    rowKeys(row, () => [[en('Edit'), () => editInPage(l), false, 'Enter'], [en('Use for the next experiment…'), () => useLayout(l), false], [en('Delete'), () => deleteLayout(l), false, 'Delete']]);
+    return row;
   }));
 }
 /** The analysis page saved, renamed or deleted a layout (its menu "Layouts"): this view and "next experiment" follow. */
@@ -3097,6 +3168,11 @@ function guardKeys(e) {
     if (x) saveExperiment();
     else if (view === 'settings') flushSettings();
     return;
+  }
+  // Ctrl+F: the search of the list in view (the analysis has the page's own; the settings the center's)
+  if (ctrl && !e.altKey && !e.shiftKey && k === 'f' && !document.querySelector('.modal-back')) {
+    const box = view === 'experiments' ? files.search : view === 'bmg' ? omega.search : view === 'settings' ? (ps.center ? settingsView.querySelector('input[type="search"]') : ps.fb.search) : null;
+    if (box) { e.preventDefault(); e.stopImmediatePropagation(); box.focus(); box.select(); return; }
   }
   if (view === 'analysis' || document.querySelector('.modal-back')) return;
   const el = document.activeElement, typing = X.isEntry(el);

@@ -320,7 +320,6 @@ const ZH = {
     'New 96-well layout': '新建 96 孔布局',
     'New 384-well layout': '新建 384 孔布局',
     'Import from Excel…': '从 Excel 导入…',
-    'No plate layout has been saved yet': '还没有保存过孔板布局',
     '{0} named': '{0} 孔已命名',
     '{0:group}': '{0} 个分组',
     'changed {0}': '修改于 {0}',
@@ -729,7 +728,20 @@ const ZH = {
     'settings.json, for whoever helps you. A broken file is replaced by its backup.': 'settings.json，给帮你的人看。文件坏了会自动用备份。',
     'This PC and support': '这台电脑和支持',
     'Keep the experiments\' names in the support file': '支持文件里保留实验名',
-    'Off: names, operators, users and serial numbers are replaced by marks.': '不勾选时，实验名、操作人、用户名和序列号都换成记号。'
+    'Off: names, operators, users and serial numbers are replaced by marks.': '不勾选时，实验名、操作人、用户名和序列号都换成记号。',
+    // the overview and the lists: empty lists that lead on, the experiments by operator
+    'Not recorded: new experiments of this instrument are not recorded. It can be turned on under Settings, Instruments.': '不记录：这台仪器的新实验不会被记录。可以在 设置 → 仪器 里打开。',
+    'Turn recording on…': '打开记录…',
+    'Try again': '再试一次',
+    'All operators': '全部操作人',
+    'Clear the search and filters': '清除搜索和筛选',
+    'No experiment file has been saved yet. Every run an instrument measures is saved here by itself; a file from elsewhere can be opened in the analysis.': '还没有保存过实验文件。仪器测量的每个实验都会自动保存到这里；别处的文件可以在分析里打开。',
+    'Show the overview': '显示总览',
+    'Clear the search': '清除搜索',
+    'No plate layout has been saved yet. A layout names and groups the wells before a run; the next experiment of an instrument can use it.': '还没有保存过孔板布局。布局在实验开始前给孔命名和分组，仪器的下一个实验可以用它。',
+    'Search (Ctrl+F)': '搜索（Ctrl+F）',
+    'By instrument': '按仪器',
+    'By operator': '按操作人'
   },
   // messages of the backends with variable parts: {0} any text, {#0} a number, {~0} a message that is translated too
   patterns: [
@@ -1146,7 +1158,7 @@ function progressText(inst) {
     first cycle is not in yet is "measuring" without a run: it is not idle, and there is nothing to draw yet. */
 function tileParts(inst, loaded) {
   const run = !!inst.run;
-  return { run, idle: !run && inst.state === 'idle', chart: run, numbers: run && !!loaded, open: run && !!loaded, auto: run };
+  return { run, idle: !run && inst.state === 'idle', off: inst.state === 'off', chart: run && inst.state !== 'off', numbers: run && !!loaded, open: run && !!loaded, auto: run && inst.state !== 'off' };
 }
 /** Whether a text is `fmt` (with one number for {0}) as say() makes it, whatever the number. */
 function isCount(fmt, text) {
@@ -1249,6 +1261,17 @@ function timesText(inst, nowMs) {
     !measuring && fin(ended) ? say('Ended {0}', clockText(ended, nowMs)) : ''].filter(Boolean).join(' · ');
 }
 
+/** The times of a run in two parts, as timesText says them: { since: "Running for 9 h 10 min" (or "Took …" and "Ended …";
+    "Latest data: …" for a run that is neither), eta: "Expected end 11-19 03:45 (about 2 days 17 h left)" while it is
+    measured and its end can be told ('' else) }. The tile shows the end on a line of its own. */
+function timeParts(inst, nowMs) {
+  const run = inst && inst.run, measuring = !!inst && inst.state === 'measuring';
+  if (!run) return { since: '', eta: '' };
+  const t = runTiming(run, measuring, nowMs), ended = stampMs(run.updatedAt);
+  if (!measuring && inst.state !== 'finished') return { since: fin(ended) ? say('Latest data: {0}', clockText(ended, nowMs)) : '', eta: '' };
+  return { since: [fin(t.elapsed) ? say(measuring ? 'Running for {0}' : 'Took {0}', spanText(t.elapsed)) : '', !measuring && fin(ended) ? say('Ended {0}', clockText(ended, nowMs)) : ''].filter(Boolean).join(' · '),
+    eta: measuring && fin(t.endsAt) ? say('Expected end {0} (about {1} left)', clockText(t.endsAt, nowMs), spanText(t.remaining)) : '' };
+}
 /** For a run that is being measured: the seconds since its last data when that is more than two cycles (and
     more than five minutes) ago, else 0. An instrument that hangs, or software that waits for an answer, shows so. */
 function quietSeconds(run, nowMs) {
@@ -1439,10 +1462,14 @@ function experimentRows(list, query, filter, nowMs) {
   const rows = (Array.isArray(list) ? list : []).filter(e => isObj(e)
     && (!f.instrument || instrumentText(e.instrument) === f.instrument)
     && (!f.status || (f.status === 'problem' ? !!e.problem : e.status === f.status))
+    && (!f.operator || String(e.operator || '').trim() === f.operator)
     && (since === -Infinity || stampMs(e.startedAt) >= since)
     && found(words, [e.name, e.file, whenText(e.startedAt), e.startedAt, instrumentText(e.instrument), statusText(e.status),
       isObj(e.statusText) ? e.statusText.en : '', isObj(e.statusText) ? e.statusText.zh : '', e.operator, e.samples, e.runId]));
   if (f.sort === 'name') return rows.sort((a, b) => String(a.name || '').localeCompare(String(b.name || ''), undefined, { numeric: true }) || newestFirst(a, b));
+  if (f.sort === 'instrument') return rows.sort((a, b) => instrumentText(a.instrument).localeCompare(instrumentText(b.instrument)) || newestFirst(a, b));
+  // (those without an operator last)
+  if (f.sort === 'operator') return rows.sort((a, b) => (!a.operator - !b.operator) || String(a.operator || '').localeCompare(String(b.operator || '')) || newestFirst(a, b));
   rows.sort(newestFirst);
   return f.sort === 'oldest' ? rows.reverse() : rows;
 }
@@ -1454,6 +1481,10 @@ function experimentMeta(e, zh) {
 /** The instruments the experiments were measured on (for the filter), in order. */
 function instrumentsOf(list) {
   return [...new Set((Array.isArray(list) ? list : []).map(e => instrumentText(isObj(e) ? e.instrument : '')).filter(Boolean))].sort();
+}
+/** The operators of the experiments (for the filter), in order. */
+function operatorsOf(list) {
+  return [...new Set((Array.isArray(list) ? list : []).map(e => (isObj(e) ? String(e.operator || '').trim() : '')).filter(Boolean))].sort((a, b) => a.localeCompare(b));
 }
 /** The experiments whose files were deleted (restorable) that a search finds, newest first. */
 function removedRows(list, query) {
@@ -2784,10 +2815,10 @@ const logic = { ZH, PROGRAM, PROGRAMS, ME, say: (fmt, ...args) => say(fmt, ...ar
   TYPING_IDLE_MS, STATES, STATUS, HOLD, KINDS, EVENT_KINDS, REASONS, PROBLEMS, OWN_NAMES, plateOk, datasetId, usableCycles,
   kindOf, softwareOf, setScreenNames, reader, readerNames, runName, datasetName, experimentDatasetName, datasetInput, inProgressText,
   planChannel, differs, isEntry, holdReason, createFeed, endedEarly, cycleText, cyclesText, stateText, progressParts, progressText, tileParts, tileLive,
-  temperatureText, timesText, recordCycles,
+  temperatureText, timesText, timeParts, recordCycles,
   runSeconds, stampMs, wallMs, localStamp, clockText, spanText, runTiming, quietSeconds, runSummary, newlyPositive, timeText,
   miniCurves, axisSteps, shortNumber, lookBackAt, lookBackPlace, lookBackStep, interruptionText, interruptionLine,
-  searchWords, instrumentText, statusText, experimentList, experimentRows, experimentMeta, experimentStatus, experimentProblem, instrumentsOf, removedRows,
+  searchWords, instrumentText, statusText, experimentList, experimentRows, experimentMeta, experimentStatus, experimentProblem, instrumentsOf, operatorsOf, removedRows,
   omegaRows, omegaTitle, omegaMeta, omegaName, runOf, safeId, bytesText, storageProblem, placeOf, inFolder,
   problemLines, instrumentProblems, eventKey, newEvents, eventTitle, eventText, wanted, runOfDataset, isRunId, stableJson, analysisSig, analysisSigV1, SIG_VERSION, analysisView, hasSettings, analysisToSave,
   layoutNames, namesAnalysis, xlsxText, SYNC, textHash, revKey, versionOf, baseRevOf, conflictOf, KEEPALIVE_BYTES, keepaliveFits, sameAnnotation, createSync, syncTexts,
