@@ -50,7 +50,7 @@ try { if ((pkUi && pkUi.contrast === true) || (window.matchMedia && matchMedia('
 })();
 </script>
 <meta name="application-version" content="v3.22.0">
-<meta name="application-build" content="pk-v3-22-0-f9126e050d11">
+<meta name="application-build" content="pk-v3-22-0-4a47127ad38b">
 <style>
 :root {
   /* Layout idea: inputs on the left (plate, groups, settings), outputs on the right (curves, results).
@@ -4783,6 +4783,8 @@ const LOCALES = {
       'Exports follow the wells and layers chosen; formulas in CSV files are made harmless': '导出跟着选中的孔和分组层走；CSV 里的公式不会被执行',
       'The desktop program Plate Kinetics Analysis, updated from GitHub': '桌面版 Plate Kinetics Analysis，可以从 GitHub 检查更新',
       'Plate layouts exported as SVG, PNG, PDF and Excel; a PDF report; spliced runs as one curve; a better notes editor': '孔板排版可以导出成 SVG、PNG、PDF 和 Excel；PDF 报告；拼接的实验画成一条连续曲线；备注编辑更好用',
+      // autosave: every tab its own session
+      'Restored the unsaved work of {0} tabs (autosaved {1})': '已找回 {0} 个标签页里没保存的内容（自动保存于 {1}）',
       // the first use: a short tour
       'Getting started': '入门',
       'Close the tour': '关闭引导',
@@ -19607,17 +19609,27 @@ function projDb() {
     rq.onblocked = () => rej(new Error('IndexedDB blocked'));
   });
 }
-/** Reads (rec undefined) or writes the record of the project's file. */
-async function projStore(rec) {
-  const db = await projDb();
+/** Reads (rec undefined) or writes the record of the files that are open: this tab's (key: projKeyOf its autosave slot),
+    or that of another key. */
+async function projStore(rec, key) {
+  const db = await projDb(), k = key || projKeyOf(typeof AUTOSAVE !== 'undefined' && typeof AUTOSAVE.slot === 'function' ? AUTOSAVE.slot() : '');
   try {
     return await new Promise((res, rej) => {
       const tx = db.transaction('kv', rec === undefined ? 'readonly' : 'readwrite'), st = tx.objectStore('kv');
-      const rq = rec === undefined ? st.get('current') : st.put(rec, 'current');
+      const rq = rec === undefined ? st.get(k) : st.put(rec, k);
       tx.oncomplete = () => res(rec === undefined ? rq.result : true);
       tx.onerror = tx.onabort = () => rej(tx.error || new Error('IndexedDB'));
     });
   } finally { db.close(); }
+}
+/** The key of the record of the files that are open, for an autosave slot ('': the one of a version before, of all tabs). */
+const projKeyOf = slot => (slot ? 'files:' + slot : 'current');
+/** The records of autosave slots that were taken over (their datasets are in this tab's now): removed. */
+function projDrop(slots) {
+  projDb().then(db => {
+    try { const tx = db.transaction('kv', 'readwrite'), st = tx.objectStore('kv'); for (const s of slots) st.delete(projKeyOf(s)); tx.oncomplete = tx.onerror = tx.onabort = () => db.close(); }
+    catch (e) { db.close(); }
+  }, () => { /* no storage */ });
 }
 /** Keeps the project files that are open - names, files, the state they were saved in, their datasets - for the next start
     of the page (never in a shared room; an experiment file is not kept: its bytes are not either). */
@@ -19633,14 +19645,19 @@ function projKeep() {
   });
 }
 /** The session autosave restored: its project files come back with their datasets, and "●" where a dataset holds changes
-    that are not in its file. A record of before (one project for all the datasets, v 2 or none) is that one file. */
-async function projResume() {
-  let rec = null;
-  try { rec = await projStore(); } catch (e) { return; }      // no storage: as before (no files, no marker)
+    that are not in its file. A record of before (one project for all the datasets, v 2 or none) is that one file.
+    slots: the autosave slots the sessions came from (this tab's and those of tabs no longer open): the records of all
+    of them, kept as this tab's from then on. */
+async function projResume(slots) {
+  const keys = Array.isArray(slots) && slots.length ? slots.map(projKeyOf) : [undefined], recs = [];
+  try { for (const k of keys) recs.push(await projStore(undefined, k)); } catch (e) { return; }      // no storage: as before (no files, no marker)
   if (COLLAB.active || !S.ds.some(projCounted)) return;
-  rec = rec && typeof rec === 'object' ? rec : {};
-  const all = S.ds.filter(d => projCounted(d) && !d.pkSrc);
-  const docs = Array.isArray(rec.docs) ? rec.docs : rec.name || rec.handle || rec.hash ? [Object.assign({}, rec, { ds: all.map(d => d.id), before: true })] : [];
+  const all = S.ds.filter(d => projCounted(d) && !d.pkSrc), docs = [];
+  for (const one of recs) {
+    const rec = one && typeof one === 'object' ? one : {};
+    if (Array.isArray(rec.docs)) docs.push(...rec.docs);
+    else if ((rec.name || rec.handle || rec.hash) && recs.length === 1) docs.push(Object.assign({}, rec, { ds: all.map(d => d.id), before: true }));
+  }
   for (const r of docs) {
     if (!r || typeof r !== 'object' || !Array.isArray(r.ds)) continue;
     const list = all.filter(d => r.ds.includes(d.id) && !d.doc);
@@ -19655,6 +19672,7 @@ async function projResume() {
     doc.base = same ? fp : '\u0000' + fp;      // (never equal to what is on the page)
   }
   projCheck();
+  if (keys.length > 1) projKeep();          // (the files of the tabs taken over: this tab's from now on)
 }
 /** Leaving the page (beforeunload): asks while something is in no file. */
 function projUnload(e) {
@@ -20013,11 +20031,19 @@ function systemContrast() {
    per dataset (they do not change after import); names, groups, colours and settings form a small JSON document that
    is rewritten only when it differs from the one last saved. Nothing leaves the browser. Not used in collaboration
    rooms, where the server holds the data. Every storage call may fail (private mode, sandboxed frame, full disk):
-   after three failures in a row autosave gives up and the settings menu says so. */
+   after three failures in a row autosave gives up and the settings menu says so.
+   Every tab keeps its own session, a slot (META 'slot:<id>', its readings DATA [id, dataset id]); the tab keeps the id
+   (sessionStorage), so that a reload - or the browser bringing the tab back after a crash - finds its own. A slot is
+   in use while its tab holds the Web Lock 'pk-autosave:<id>' (where there are no Web Locks: while its tab writes
+   'beat:<id>' every 20 s). At its start a tab takes back its own slot and every slot no tab uses (tabs that were
+   closed, all of them after a crash), their datasets beside each other: the unsaved work of every tab comes back, not
+   only that of the tab saved last. A slot taken over is removed once its datasets are saved in this tab's. The session
+   of a version before (META 'session', its readings by dataset id) is taken over as such a slot. */
 const AUTOSAVE = (() => {
-  const DB = 'pk-autosave', META = 'meta', DATA = 'data', KEY = 'session';
+  const DB = 'pk-autosave', META = 'meta', DATA = 'data', OLD = 'session', LOCK = 'pk-autosave:';
   const usable = (() => { try { return typeof indexedDB !== 'undefined' && !!indexedDB; } catch (e) { return false; } })();
-  const a = { ok: usable, started: false, live: false, abandoned: false, busy: false, again: false, timer: 0, fails: 0, saved: 0, count: 0, lastJson: null, written: new Map(), db: null };
+  const a = { ok: usable, started: false, live: false, abandoned: false, busy: false, again: false, timer: 0, fails: 0, saved: 0, count: 0, lastJson: null, written: new Map(), db: null,
+    slot: '', claiming: null, adopt: [], free: new Map(), noLocks: false, beat: 0 };
   let opening = null;
   const wait = r => new Promise((res, rej) => { r.onsuccess = () => res(r.result); r.onerror = () => rej(r.error || new Error('IndexedDB')); });
   const done = tx => { const p = new Promise((res, rej) => { tx.oncomplete = () => res(); tx.onerror = tx.onabort = () => rej(tx.error || new Error('IndexedDB')); }); p.catch(() => {}); return p; };
@@ -20036,6 +20062,96 @@ const AUTOSAVE = (() => {
   }
   const enabled = () => a.ok && UI.autosave && !COLLAB.active;
   const readings = ds => { const y = {}; for (const id of ds.order) if (ds.wells[id].y) y[id] = ds.wells[id].y; return { t: ds.t, y }; };
+  /* the keys of a slot ('' : the session of a version before) */
+  const metaKey = s => (s ? 'slot:' + s : OLD);
+  const dataKey = (s, id) => (s ? [s, id] : id);
+  const slotKeys = s => (typeof IDBKeyRange === 'undefined' ? null : s ? IDBKeyRange.bound([s], [s, []]) : IDBKeyRange.bound('', [], false, true));
+  const locks = () => { try { return typeof navigator !== 'undefined' && navigator.locks && typeof navigator.locks.request === 'function' ? navigator.locks : null; } catch (e) { return null; } };
+  /** The Web Lock `name`, held from now on: resolves to the function that lets it go, or null when another tab holds it
+      (waited for up to `patience` ms). Without Web Locks (or where they may not be used): a function that does nothing. */
+  function hold(name, patience) {
+    const lk = locks();
+    if (!lk) { a.noLocks = true; return Promise.resolve(() => {}); }
+    return new Promise(res => {
+      const ac = patience && typeof AbortController === 'function' ? new AbortController() : null;
+      const t = ac ? setTimeout(() => ac.abort(), patience) : 0;
+      try {
+        lk.request(name, ac ? { signal: ac.signal } : { ifAvailable: true }, lock => {
+          clearTimeout(t);
+          if (!lock) { res(null); return null; }
+          return new Promise(free => res(free));               // held until free() is called, or the tab is gone
+        }).catch(e => { clearTimeout(t); if (e && e.name === 'AbortError') res(null); else { a.noLocks = true; res(() => {}); } });
+      } catch (e) { clearTimeout(t); a.noLocks = true; res(() => {}); }
+    });
+  }
+  /** This tab's slot: the one the tab had (a reload, a tab brought back), unless another tab holds it (a tab duplicated
+      with what it keeps): then a new one. */
+  function claim() {
+    if (a.slot) return Promise.resolve(a.slot);
+    if (!a.claiming) a.claiming = (async () => {
+      let s = '';
+      try { s = sessionStorage.getItem('pk.autosave.slot') || ''; } catch (e) { /* no sessionStorage */ }
+      let free = /^t[0-9a-z]{4,40}$/.test(s) ? await hold(LOCK + s, 2000) : null;
+      if (!free) { s = 't' + Date.now().toString(36) + Math.random().toString(36).slice(2, 8); free = await hold(LOCK + s, 0); }
+      try { sessionStorage.setItem('pk.autosave.slot', s); } catch (e) { /* the slot lasts as long as this page */ }
+      a.slot = s;
+      if (a.noLocks && !a.beat) { beat(); a.beat = setInterval(beat, 20000); if (a.beat && a.beat.unref) a.beat.unref(); }       // (no Web Locks: the beat says the slot is in use)
+      return s;
+    })();
+    return a.claiming;
+  }
+  function beat() {
+    if (!a.slot || !a.db || !enabled()) return;
+    try { const tx = a.db.transaction([META], 'readwrite'); done(tx); tx.objectStore(META).put(Date.now(), 'beat:' + a.slot); } catch (e) { /* the next one */ }
+  }
+  /** The slots other tabs use: those whose Web Lock is held; where Web Locks cannot be asked, those whose beat is younger
+      than a minute. */
+  async function inUse(db) {
+    const lk = locks();
+    if (lk && !a.noLocks && typeof lk.query === 'function') {
+      try { const q = await lk.query(); return new Set((q.held || []).map(x => String(x.name || '')).filter(n => n.startsWith(LOCK)).map(n => n.slice(LOCK.length))); }
+      catch (e) { /* not here: the beats */ }
+    }
+    const tx = db.transaction([META], 'readonly'), meta = tx.objectStore(META);
+    const keys = (await wait(meta.getAllKeys())).filter(k => typeof k === 'string' && k.startsWith('beat:'));
+    const beats = await Promise.all(keys.map(k => wait(meta.get(k)))), now = Date.now();
+    return new Set(keys.filter((k, i) => typeof beats[i] === 'number' && now - beats[i] < 60000).map(k => k.slice(5)));
+  }
+  /** The sessions kept in the slots `list`: [{ s, o (null: nothing in it), saved }], this tab's first, then the newest. */
+  async function readSlots(db, list) {
+    const tx = db.transaction([META, DATA], 'readonly'), meta = tx.objectStore(META), data = tx.objectStore(DATA), out = [];
+    for (const s of list) {
+      const rec = await wait(meta.get(metaKey(s)));
+      let o = null;
+      try { o = rec && typeof rec.json === 'string' ? JSON.parse(rec.json) : null; } catch (e) { o = null; }
+      const ids = isObj(o) && Array.isArray(o.datasetOrder) ? o.datasetOrder.filter(id => isObj(o.datasets) && isObj(o.datasets[id])) : [];
+      const recs = await Promise.all(ids.map(id => wait(data.get(dataKey(s, id)))));
+      const keep = [];
+      ids.forEach((id, i) => {
+        const d = o.datasets[id], r = recs[i];
+        if (!r || !ArrayBuffer.isView(r.t)) return;            // its readings are missing: leave this dataset out
+        d.t = r.t;
+        for (const wid of Object.keys(d.wells || {})) d.wells[wid].y = isObj(r.y) && ArrayBuffer.isView(r.y[wid]) ? r.y[wid] : null;
+        keep.push(id);
+      });
+      if (keep.length) o.datasetOrder = keep;
+      out.push({ s, o: keep.length ? o : null, saved: (rec && rec.saved) || 0 });
+    }
+    return out.sort((x, y) => (y.s === a.slot) - (x.s === a.slot) || y.saved - x.saved);
+  }
+  /** Removes the slots `list` (taken over by this tab, their datasets saved in its own; or empty) and lets them go. */
+  async function drop(db, list) {
+    const tx = db.transaction([META, DATA], 'readwrite'), meta = tx.objectStore(META), data = tx.objectStore(DATA), finished = done(tx);
+    for (const s of list) {
+      meta.delete(metaKey(s));
+      if (s) meta.delete('beat:' + s);
+      const keys = slotKeys(s);
+      if (keys) data.delete(keys);
+    }
+    await finished;
+    for (const s of list) { const f = a.free.get(s); a.free.delete(s); if (f) f(); }
+    if (typeof projDrop === 'function') projDrop(list);
+  }
   /** The small description of the session, without the timestamp (so that two equal sessions compare equal). */
   function describe() { const o = projectObj(true); delete o.saved; return JSON.stringify(o); }
   // an empty page must not erase a saved session it never loaded (first paint, or a restore that failed)
@@ -20050,19 +20166,19 @@ const AUTOSAVE = (() => {
     a.busy = true;
     try {
       const json = describe(), list = S.ds.slice(), now = Date.now();
-      const db = await open();
+      const db = await open(), slot = await claim();
       const tx = db.transaction([META, DATA], 'readwrite'), data = tx.objectStore(DATA), finished = done(tx);
-      // look at what is really stored: another tab of this app may have replaced it since our last save
-      const stored = new Set(await wait(data.getAllKeys()));
+      // look at what is really stored in this tab's slot (cleared meanwhile: written again)
+      const stored = new Set((await wait(data.getAllKeys(slotKeys(slot)))).map(k => (Array.isArray(k) ? k[1] : k)));
       let changed = json !== a.lastJson;
       for (const ds of list) {
         if (stored.delete(ds.id) && a.written.get(ds.id) === ds.t) continue;
-        data.put(readings(ds), ds.id);
+        data.put(readings(ds), dataKey(slot, ds.id));
         a.written.set(ds.id, ds.t);
         changed = true;
       }
-      stored.forEach(k => { data.delete(k); a.written.delete(k); changed = true; });      // datasets that were closed
-      if (changed) tx.objectStore(META).put({ saved: now, count: list.length, json }, KEY);
+      stored.forEach(k => { data.delete(dataKey(slot, k)); a.written.delete(k); changed = true; });      // datasets that were closed
+      if (changed) tx.objectStore(META).put({ saved: now, count: list.length, json }, metaKey(slot));
       await finished;
       if (changed) {
         a.lastJson = json; a.saved = now; a.count = list.length;
@@ -20070,6 +20186,8 @@ const AUTOSAVE = (() => {
       }
       a.live = a.live || list.length > 0;
       a.fails = 0;
+      // the slots taken over at the start: their datasets are in this tab's slot now
+      if (a.adopt.length) { const gone = a.adopt; a.adopt = []; try { await drop(db, gone); } catch (e) { a.adopt = gone.concat(a.adopt); } }
     } catch (e) {
       // Three failures in a row: the user is told once, and the saving rests for a minute and starts over with a new
       // connection (a store the browser has closed, a disk that was full for a while). It used to stop for good
@@ -20088,66 +20206,74 @@ const AUTOSAVE = (() => {
   }
   /** The page is being hidden or closed: write what is pending at once, without waiting for any answer. */
   function flushNow() {
-    if (!a.timer || !a.db || nothingToDo()) return;
+    if (!a.timer || !a.db || !a.slot || nothingToDo()) return;
     clearTimeout(a.timer); a.timer = 0;
     try {
       const json = describe();
       const tx = a.db.transaction([META, DATA], 'readwrite'), data = tx.objectStore(DATA);
       done(tx);
-      for (const ds of S.ds) if (a.written.get(ds.id) !== ds.t) { data.put(readings(ds), ds.id); a.written.set(ds.id, ds.t); }
-      tx.objectStore(META).put({ saved: Date.now(), count: S.ds.length, json }, KEY);
+      for (const ds of S.ds) if (a.written.get(ds.id) !== ds.t) { data.put(readings(ds), dataKey(a.slot, ds.id)); a.written.set(ds.id, ds.t); }
+      tx.objectStore(META).put({ saved: Date.now(), count: S.ds.length, json }, metaKey(a.slot));
       a.lastJson = null;          // the next regular save checks the stored keys again
     } catch (e) { /* the regular save reports failures */ }
   }
-  /** Load the saved session, if there is one. Resolves to { saved, count } or false. */
+  /** Load the saved sessions: this tab's own and those of tabs no longer open. Resolves to { saved, count, tabs, slots }
+      or false. */
   async function restore() {
     if (!enabled()) return false;
     let db;
     try { db = await open(14000); }                  // (boot() gives the session 15 seconds)
     catch (e) { a.ok = false; return false; }        // no storage here (private mode, sandboxed frame): the menu says so at once
     try {
-      const tx = db.transaction([META, DATA], 'readonly'), data = tx.objectStore(DATA);
-      const rec = await wait(tx.objectStore(META).get(KEY));
-      if (!rec || typeof rec.json !== 'string') return false;
-      const o = JSON.parse(rec.json);
-      const ids = (Array.isArray(o.datasetOrder) ? o.datasetOrder : []).filter(id => isObj(o.datasets) && isObj(o.datasets[id]));
-      const recs = await Promise.all(ids.map(id => wait(data.get(id))));
-      const keep = [];
-      ids.forEach((id, i) => {
-        const d = o.datasets[id], r = recs[i];
-        if (!r || !ArrayBuffer.isView(r.t)) return;            // its readings are missing: leave this dataset out
-        d.t = r.t;
-        for (const wid of Object.keys(d.wells || {})) d.wells[wid].y = isObj(r.y) && ArrayBuffer.isView(r.y[wid]) ? r.y[wid] : null;
-        keep.push(id);
-      });
-      if (!keep.length || a.abandoned) return false;
-      o.datasetOrder = keep;
+      const own = await claim(), used = await inUse(db);
+      const keys = await wait(db.transaction([META], 'readonly').objectStore(META).getAllKeys());
+      const others = keys.filter(k => k === OLD || (typeof k === 'string' && k.startsWith('slot:'))).map(k => (k === OLD ? '' : k.slice(5))).filter(s => s !== own && !used.has(s));
+      // a slot is taken over by one tab only: the one that gets its lock (another tab starting at the same time skips it)
+      const take = [];
+      for (const s of others) { const f = await hold(LOCK + s, 0); if (f) { take.push(s); a.free.set(s, f); } }
+      const found = await readSlots(db, [own].concat(take)), use = found.filter(f => f.o);
+      a.adopt = take;
+      if (!use.length || a.abandoned) {
+        if (a.abandoned) { for (const s of take) { const f = a.free.get(s); a.free.delete(s); if (f) f(); } a.adopt = []; }
+        else if (take.length) { a.adopt = []; await drop(db, take); }        // (nothing in them)
+        return false;
+      }
       if (S.ds.some(d => !d.isDemo)) {
         // (what was opened meanwhile may be this very session - its project, the same datasets: never twice)
-        o.datasetOrder = keep.filter(id => !S.ds.some(d => d.id === id));
-        if (!o.datasetOrder.length) return false;
         // data was loaded meanwhile (a file opened while a slow store was read): never put over it, and never lost -
-        // the session's datasets are added beside it (and saved with it from now on); the dataset shown stays
-        const shown = curDS(), told = {}, n = appendProject(o, told);
+        // the sessions' datasets are added beside it (and saved with it from now on); the dataset shown stays
+        const shown = curDS(), told = {};
+        let n = 0;
+        for (const f of use) {
+          f.o.datasetOrder = f.o.datasetOrder.filter(id => !S.ds.some(d => d.id === id));
+          if (f.o.datasetOrder.length) n += appendProject(f.o, told);
+        }
+        if (!n) return false;
         S.cur = Math.max(0, S.ds.indexOf(shown));
         invAll();
         toast(L('Your last session ({0:dataset}) was added', n) + (told.each ? L('. Its analysis settings differ from those in use, so every dataset keeps its own settings now (Analysis settings → Apply to: each dataset separately)') : ''), 9000);
         return false;
       }
-      loadProject(o, true);                                     // settings and view come from the preferences, which are newer
-      S.ds.forEach(ds => a.written.set(ds.id, ds.t));
-      a.live = true; a.saved = rec.saved || 0; a.count = S.ds.length;
-      return { saved: a.saved, count: a.count };
+      loadProject(use[0].o, true);                              // settings and view come from the preferences, which are newer
+      if (use[0].s === own) S.ds.forEach(ds => a.written.set(ds.id, ds.t));      // (in this tab's slot already)
+      const cur = S.cur;
+      let tabs = 1;
+      for (const f of use.slice(1)) { try { appendProject(f.o); tabs++; } catch (e) { /* a session that cannot be read */ } }
+      S.cur = clamp(cur, 0, S.ds.length - 1);
+      a.live = true; a.saved = Math.max(...use.map(f => f.saved)); a.count = S.ds.length;
+      return { saved: a.saved, count: a.count, tabs, slots: use.map(f => f.s) };
     } catch (e) { return false; }
   }
   async function clear() {
     clearTimeout(a.timer);
-    Object.assign(a, { timer: 0, lastJson: null, saved: 0, count: 0, live: false });
+    Object.assign(a, { timer: 0, lastJson: null, saved: 0, count: 0, live: false, adopt: [] });
+    for (const f of a.free.values()) f();                   // (the slots taken over: removed below with all the others)
+    a.free.clear();
     a.written.clear();
     if (typeof DESK !== 'undefined') DESK.mirrorDrop();      // (and the copy the window of the desktop program keeps)
     try {
       const db = await open(), tx = db.transaction([META, DATA], 'readwrite'), finished = done(tx);
-      tx.objectStore(META).clear(); tx.objectStore(DATA).clear();
+      tx.objectStore(META).clear(); tx.objectStore(DATA).clear();          // (every tab's: nothing is kept in this browser)
       await finished;
       return true;
     } catch (e) { return false; }
@@ -20156,13 +20282,18 @@ const AUTOSAVE = (() => {
     a.started = true;
     document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'hidden') flushNow(); });
     window.addEventListener('pagehide', flushNow);
+    // autosave switched off in another tab: off here too (that tab removed what this one kept)
+    window.addEventListener('storage', e => {
+      if (e.key !== 'pk.ui.v1') return;
+      try { const o = JSON.parse(e.newValue || 'null'); if (o && o.autosave === false && UI.autosave) { UI.autosave = false; clearTimeout(a.timer); a.timer = 0; } } catch (x) { /* not ours */ }
+    });
     touch();
   }
   /** Whether closing the page now would lose nothing (used to decide about the "leave page?" prompt). */
   // ... and nothing may be waiting to be written: the write attempted while the page is being hidden is not guaranteed
   // to finish, so in the half second after a change the "leave page?" prompt is still the safeguard
   const safe = () => enabled() && a.started && a.fails === 0 && !!a.db && !a.timer && !a.busy;
-  return { touch, save, restore, clear, start, enabled, safe, abandon: () => { a.abandoned = true; }, status: () => ({ ok: a.ok, saved: a.saved, count: a.count }) };
+  return { touch, save, restore, clear, start, enabled, safe, slot: () => a.slot, abandon: () => { a.abandoned = true; }, status: () => ({ ok: a.ok, saved: a.saved, count: a.count }) };
 })();
 
 function openMenu(anchor) {
@@ -20738,7 +20869,7 @@ const PKCollabCore = (() => {
 })();
 
 const COLLAB = (() => {
-  const K = PKCollabCore, BUILD = 'pk-v3-22-0-f9126e050d11', API = '/api/collab/rooms';
+  const K = PKCollabCore, BUILD = 'pk-v3-22-0-4a47127ad38b', API = '/api/collab/rooms';
   const route = /^\/share\/([A-Za-z0-9_-]{20,128})\/?$/.exec(typeof location === 'undefined' ? '' : location.pathname);
   const c = { active: !!route, roomId: route ? route[1] : null, state: null, connected: false, closed: false,
     intents: [], conflicts: [], inFlight: null, undoStack: [], redoStack: [], seen: new Set(), deferred: [],
@@ -22182,9 +22313,10 @@ function boot() {
       show();
       if (!r) AUTOSAVE.abandon();
       else {
-        projResume();
+        projResume(r.slots);
         const when = new Date(r.saved).toLocaleString(dateLocale(), { month: 'numeric', day: 'numeric', hour: '2-digit', minute: '2-digit', hour12: false });
-        toast(L('Restored your last session (autosaved {0})', when) + (UI.told ? '' : L('. It is kept in this browser only; you can turn this off in the menu at the top right')), UI.told ? 3200 : 7000);
+        toast((r.tabs > 1 ? L('Restored the unsaved work of {0} tabs (autosaved {1})', r.tabs, when) : L('Restored your last session (autosaved {0})', when))
+          + (UI.told ? '' : L('. It is kept in this browser only; you can turn this off in the menu at the top right')), UI.told && r.tabs < 2 ? 3200 : 7000);
         if (!UI.told) { UI.told = true; saveUi(); }
       }
       AUTOSAVE.start();
