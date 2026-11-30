@@ -52,7 +52,7 @@ try { if (pkUi && (pkUi.density === 'compact' || pkUi.density === 'comfortable')
 })();
 </script>
 <meta name="application-version" content="v3.23.0">
-<meta name="application-build" content="pk-v3-23-0-68f5112f30b7">
+<meta name="application-build" content="pk-v3-23-0-73437771ab0f">
 <style>
 :root {
   /* Layout idea: inputs on the left (plate, groups, settings), outputs on the right (curves, results).
@@ -311,7 +311,6 @@ h1, h2, h3 { text-wrap: balance; }
 .gsets.layers .vseg button { padding: 0 13px; }
 .gsets.layers .vseg button:disabled { opacity: 0.42; cursor: not-allowed; background: transparent; color: var(--ink-2); }
 .dimref { color: var(--ink-2); }
-.newg select.ng-to { height: 26px; max-width: 150px; padding: 0 4px; margin-right: 4px; font-size: var(--fs-2); }
 .well .wl .wn.sn { color: var(--muted); }
 .pop.layer-pop { width: 300px; }
 .opts .chk.off { color: var(--muted); cursor: default; }
@@ -324,9 +323,6 @@ h1, h2, h3 { text-wrap: balance; }
 .vq.m-half { background: linear-gradient(135deg, var(--c) 0 50%, transparent 50%); box-shadow: inset 0 0 0 1.2px var(--c); }
 .vq.m-dot { background: radial-gradient(circle, var(--c) 0 1.6px, transparent 2.1px); box-shadow: inset 0 0 0 1.2px var(--c); }
 .sqs { display: inline-flex; align-items: center; gap: 3px; }
-.newsw.mk { background: var(--surface); box-shadow: inset 0 0 0 1px var(--hair-2); }
-.newsw.mk .vq { width: 11px; height: 11px; }
-.newg .pal-n { margin: 0 0 0 4px; }
 .swgrid .sw.mk { display: grid; place-items: center; background: var(--surface); }
 .gsw.m-h { background: transparent; border-color: transparent; box-shadow: inset 0 0 0 2px var(--c); }
 .gsw.m-half { background: linear-gradient(135deg, var(--c) 0 50%, transparent 50%); border-color: transparent; box-shadow: inset 0 0 0 1.5px var(--c); }
@@ -450,7 +446,6 @@ h1, h2, h3 { text-wrap: balance; }
 .grow.gsr:hover .cname { color: var(--ink); }
 .cname { min-width: 0; padding: 0 6px; font-size: var(--fs-3); color: var(--ink); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .cname.un { color: var(--muted); }
-.gempty-2 { padding-top: 0; }
 .xsw { width: 13px; height: 13px; flex: none; border-radius: 3px; border: 1px solid var(--hair-2); background: repeating-linear-gradient(135deg, transparent 0 3px, var(--rule) 3px 4px); }
 .xrow { display: flex; align-items: center; gap: 8px; padding: 6px 12px 6px 14px; border-bottom: 1px solid var(--hair); background: var(--surface-2); font-size: var(--fs-2); color: var(--ink-2); }
 .xrow b { font-weight: var(--fw-strong); color: var(--ink); }
@@ -764,25 +759,6 @@ input[type="checkbox"], input[type="radio"] { accent-color: var(--accent); margi
 .pop.name-pop { width: 256px; }
 .pop.name-pop .name-in { width: 100%; margin: 2px 0 8px; }
 .pop.name-pop .name-acts { display: flex; align-items: center; gap: 6px; margin-top: 8px; }
-.selbar .row.chiprow { align-items: flex-start; flex-wrap: nowrap; }
-.rowlab { font-size: var(--fs-2); color: var(--muted); padding-top: 5px; flex: none; min-width: 28px; }
-.gchips { display: flex; flex-wrap: wrap; gap: 5px; align-items: center; flex: 1; min-width: 0; }
-.gchip {
-  display: inline-flex; align-items: center; gap: 6px; height: 26px; max-width: 160px; padding: 0 10px 0 5px;
-  border: 1px solid var(--hair-2); border-radius: var(--r-pill); background: var(--surface); color: var(--ink); font-size: var(--fs-2); cursor: pointer;
-}
-.gchip i { width: 14px; height: 14px; border-radius: 4px; background: var(--c); flex: none; position: relative; }
-.gchip i.d::after { content: ""; position: absolute; left: 2px; right: 2px; top: 6px; border-top: 2px dashed var(--on-colour); }
-.gchip span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.gchip:hover:not(:disabled) { border-color: var(--c); background: var(--surface-2); }
-.gchip.on { border-color: var(--c); box-shadow: inset 0 0 0 1px var(--c); font-weight: var(--fw-strong); }
-.gchip:disabled, .newsw:disabled { opacity: 0.5; cursor: default; }
-.newg { display: inline-flex; align-items: center; gap: 4px; margin: 0 4px 0 6px; }
-.newg .hint { margin-right: 3px; }
-.newsw { width: 24px; height: 24px; border-radius: var(--r-ctl); border: 0; padding: 0; background: var(--c); font: 600 var(--fs-5)/1 var(--font-sans); cursor: pointer; display: grid; place-items: center; }
-.newsw:hover:not(:disabled) { transform: scale(1.12); }
-:root[data-motion="reduce"] .newsw:hover:not(:disabled) { transform: none; }
-.gmore { height: 26px; max-width: 150px; }
 .swi { width: 12px; height: 12px; border-radius: 3px; background: var(--c, transparent); border: 1px solid var(--swatch-edge); display: inline-block; }
 
 /* ---------- groups ---------- */
@@ -816,8 +792,6 @@ input[type="checkbox"], input[type="radio"] { accent-color: var(--accent); margi
 .gset.add { border-style: dashed; color: var(--muted); background: transparent; }
 .gset.add:hover { color: var(--accent-strong); border-color: var(--accent); }
 .gset-in { height: 26px; width: 140px; }
-#chipLab:has(select) { padding-top: 0; }
-#chipLab select { height: 26px; font-size: var(--fs-2); max-width: 120px; padding: 0 4px; }
 
 /* ---------- settings ---------- */
 .settings { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px 18px; }
@@ -945,7 +919,6 @@ svg.chart:not(.chart-ov) .tb-neg { opacity: .28; }
 .pop .mk-sep { border-top: 1px solid var(--hair); margin: 2px 0; }
 .pop .mk-note { margin: 2px 0 0; font-size: var(--fs-1); line-height: 1.45; color: var(--muted); }
 .pop .mk-row { display: flex; gap: 6px; justify-content: flex-end; margin-top: 10px; }
-.pop textarea.notes-ta { display: block; width: 100%; box-sizing: border-box; min-height: 140px; resize: vertical; font: var(--fs-3)/1.5 var(--font-sans); }
 .legend { display: flex; flex-wrap: wrap; gap: 2px 10px; padding: 6px 14px 12px; min-height: 30px; }
 .lg { display: inline-flex; align-items: center; gap: 6px; padding: 2px 5px; border-radius: var(--r-ctl); color: var(--ink-2); font-size: var(--fs-2); cursor: pointer; border: 0; background: transparent; max-width: 260px; }
 .lg:hover { background: var(--surface-2); color: var(--ink); }
@@ -1118,14 +1091,6 @@ kbd { display: inline-block; min-width: 20px; padding: 0 5px; font: var(--fs-1)/
 html[lang="en"] .field { grid-template-columns: 100px minmax(0, 1fr); }
 .ramp-prev span { display: inline-flex; align-items: center; gap: 6px; font-size: var(--fs-2); padding: 2px 8px 2px 4px; border: 1px solid var(--hair); border-radius: var(--r-pill); }
 .ramp-prev i { width: 14px; height: 14px; border-radius: 4px; background: var(--c); display: block; }
-.empty-state { grid-column: 1 / -1; display: grid; place-items: center; min-height: 72vh; color: var(--ink-2); }
-.empty-state .es { max-width: 560px; text-align: center; background: var(--surface); border: 1px solid var(--hair); border-radius: var(--r-card); padding: 30px 34px 24px; }
-.empty-state .es-plate { width: 120px; height: 80px; color: var(--ink); margin-bottom: 10px; }
-.empty-state h2 { font-size: var(--fs-6); margin: 0 0 8px; color: var(--ink); }
-.empty-state p { margin: 0 0 12px; line-height: 1.6; }
-.empty-state .es-act { display: flex; gap: 10px; justify-content: center; margin: 18px 0 16px; }
-.empty-state .es-act .btn { height: 36px; padding: 0 18px; font-size: var(--fs-3); }
-.empty-state .es-list { text-align: left; margin: 0 auto 14px; padding-left: 20px; max-width: 440px; line-height: 1.75; font-size: var(--fs-3); }
 
 
 html.pk-wait body { visibility: hidden; }
@@ -1154,7 +1119,7 @@ html.pk-wait:lang(zh)::after { content: "\6B63\5728\52A0\8F7D\2026"; }
 /* Windows' high-contrast themes (forced colours): the system's colours everywhere but in the data - the curves, the
    wells and the swatches keep theirs; what is on or picked is marked with the system's highlight */
 @media (forced-colors: active) {
-  #plate, #chartFig svg, .sw, .gsw, .newsw, .vq, .swi, .gchip i, .minigrid, .palprev i, table.data .sw { forced-color-adjust: none; }
+  #plate, #chartFig svg, .sw, .gsw, .vq, .swi, .minigrid, .palprev i, table.data .sw { forced-color-adjust: none; }
   .seg button.on, .ds-tab.on, .cmdp-it.on, .save-split.need-save #btnSave { outline: 2px solid Highlight; outline-offset: -2px; }
   :focus-visible { outline: 3px solid Highlight; }
   .toast, .modal, .pop, .card { border: 1px solid CanvasText; }
@@ -1177,7 +1142,6 @@ html.pk-wait:lang(zh)::after { content: "\6B63\5728\52A0\8F7D\2026"; }
 .about-back { margin: 8px 0 0; }
 .about-lic pre { white-space: pre-wrap; font: var(--fs-1) var(--font-mono); max-height: 40vh; overflow: auto; padding: 8px; background: var(--surface-2); border: 1px solid var(--hair); border-radius: var(--r-ctl); }
 .about-card .note { grid-column: 1 / -1; margin-top: 2px; font-size: var(--fs-2); color: var(--ink-2); }
-.es-get { margin-top: 2px; }
 /* ---------- frames: a thick line along the outer edge of a block of wells, drawn over the plate in the gaps ---------- */
 .plate-frames { position: absolute; left: 0; top: 0; pointer-events: none; overflow: visible; }
 .selbar .swi.fr-grp { background: conic-gradient(#e41a1c 0 25%, #377eb8 0 50%, #4daf4a 0 75%, #984ea3 0); }
@@ -4048,7 +4012,6 @@ const LOCALES = {
       'Colour {0}{~1}': '颜色 {0}{~1}',
       'Only the {0} wells selected for this export (group statistics and significance tests are computed from them)': '只含导出时选中的 {0} 孔（分组统计和显著性检验都按这些孔计算）',
       'Switch grouping set': '切换分组层',
-      'New group in this colour{~0}': '用这个颜色新建分组{~0}',
       'New group with colour {0}': '用颜色 {0} 新建分组',
       'Anyone with the link can edit. Data, groups, names, colours, exclusions and analysis settings are shared. Everyone follows the same selected wells and current dataset; zoom, language and page view remain personal.': '持链接者均可编辑，共享数据、分组、名称、颜色、排除标记和分析参数。所有人跟随同一组选中孔和当前数据集，缩放、语言和页面视图仍各自控制。',
       'Changes synchronize automatically. When two people change the same thing, your draft is kept and you choose. While disconnected the draft exists on this page only, so download it before closing. Undo applies to your own synchronized steps.': '修改自动同步；同一处发生冲突时保留你的草稿，由你选择。断线时草稿仅保留在本页，关闭前请下载。撤销只针对自己已同步的操作。',
@@ -4706,13 +4669,10 @@ const LOCALES = {
       'Well names and data are kept; the wells are just no longer grouped in “{0}”, the other layers stay as they are. You can undo this.': '孔的名称和数据会保留，只是在“{0}”里不再分组，其他分组层不变。可以撤销。',
       'Combinations come from the layers by themselves; groups made here go into “{0}”': '组合由各分组层自动得出；在这里新建的分组放进“{0}”',
       'To group the same wells another way as well (for example by dilution or replicate), make a new grouping layer with “+” in the row of grouping layers.': '同一批孔还要按别的方式分（例如稀释度、复孔），点“分组层”那一行的“+”新建一个分组层。',
-      'New group: {0}': '新建分组：{0}',
       'Filled': '实心',
       'Hollow': '空心',
       'Half filled': '半实心',
       'Dotted': '圆点',
-      'no colour': '不用颜色',
-      'shades of one colour': '深浅梯度',
       'Marks': '标记',
       'A layer without colours: its groups are marks': '这个分组层不用颜色：分组用实心、空心等标记区分',
       'Colour instead…': '改用颜色…',
@@ -4760,10 +4720,6 @@ const LOCALES = {
       'Group ({0})': '分组（{0}）',
       '“{0}”: wells excluded in some grouping layers only are now excluded from the whole plate (every layer): {1}': '“{0}”：原来只在部分分组层排除的孔，现在整块板都排除（所有分组层都不计）：{1}',
       'Colours another layer uses come last, so that the layers do not look alike.': '其他分组层用过的颜色排在后面，免得几个分组层看起来一样。',
-      'New group into': '新建分组放进',
-      'The grouping layer new groups go into': '新建的分组放进哪个分组层',
-      'The grouping layer new groups go into: the active one at first; pick another one to group the selected wells there without switching to it': '新建的分组放进哪个分组层：默认是当前分组层；选别的分组层，不用切换就能把选中的孔分到那里',
-      'New group “{1}” with {0:well} in “{2}”; “{3}” stays the active layer': '已在“{2}”里用 {0} 孔新建“{1}”；当前分组层仍是“{3}”',
       'Ungroup from “{0}”': '移出“{0}”的分组',
       'Remove the selected wells from their group in “{0}” (key 0); the other layers keep theirs': '把选中的孔移出“{0}”里的分组（按 0）；其他分组层不变',
       'Select wells first': '请先选中孔',
@@ -9185,7 +9141,7 @@ function groupDashMap(ds) {
 }
 const slotSpec = i => 'slot:' + (i + 1);
 function nextSlot(ds, si) {
-  // (si: another layer than the active one, a new group put into it without switching: newGroupInto)
+  // (si: the layer; the active one when not given)
   if (si == null) si = ds.gs;
   const normCol = c => (typeof c === 'string' && c.startsWith('#') ? c.toLowerCase() : c);
   const used = new Set((si === ds.gs ? ds.groups : ds.sets[si].groups || []).map(g => normCol(g.color)));
@@ -9563,7 +9519,6 @@ function layerSwitched(ds, from) {
   if (Array.isArray(v.pHid)) v.pHid = v.pHid.filter(x => x !== id);
   if (from && from.id !== id && ds.sets.includes(from) && !v.cpart.includes(from.id)) v.cpart.push(from.id);
   v.open = null;
-  v.into = null;
 }
 /** "Curves by": the groups of the active layer ('layer') or combinations ('combo'). */
 function setLayerCurves(ds, cm) {
@@ -10445,57 +10400,6 @@ function clearAllAsk(ds) {
   const nm = ds.sets[ds.gs].name;
   return [L('Delete all groups of “{0}”', nm), `<span translate="no">${esc(L('Well names and data are kept; the wells are just no longer grouped in “{0}”, the other layers stay as they are. You can undo this.', nm))}</span>` + hit];
 }
-/** The layer (index) that new groups go into: the one picked in the selection card ("New group into [Layer 2 ▾]"),
-    else the active one. (A view of the moment: not kept, forgotten when another layer is made the active one.) */
-function newGroupTarget(ds) {
-  const v = lvOf(ds), i = v.into ? layerIdx(ds, v.into) : -1;
-  return i >= 0 ? i : ds.gs;
-}
-/** The new-group label of the selection card: "New group"; with two layers or more "New group into [Layer 1 ▾]", a
-    small picker of the layer the new group goes into - the active one at first; another one takes the selected wells
-    without switching to it (newGroupInto). */
-function newGroupLabel(ds) {
-  if (ds.sets.length < 2) return `<span class="hint">${L('New group')}</span>`;
-  const si = newGroupTarget(ds);
-  return `<span class="hint">${esc(L('New group into'))}</span><select class="ng-to" data-newto aria-label="${esc(L('The grouping layer new groups go into'))}" title="${esc(L('The grouping layer new groups go into: the active one at first; pick another one to group the selected wells there without switching to it'))}" translate="no">`
-    + ds.sets.map((s, i) => `<option value="${esc(s.id)}"${i === si ? ' selected' : ''}>${esc(s.name + (i === ds.gs ? L(' ({0})', L('active')) : ''))}</option>`).join('') + '</select>';
-}
-/** A new group of the selected wells (a coloured "+", the key G) in the layer new groups go into (newGroupTarget): in
-    the active layer as always (addToGroup, opt as there); in another one without switching to it - named as addToGroup
-    names a group (the name the wells share, unless a group of any layer has it; else newGroupName of that layer), in
-    the colour clicked (else that layer's next one: nextSlot) - one step to undo, the active layer stays the active one
-    and a toast says where the group went. */
-function newGroupInto(ds, opt) {
-  opt = opt || {};
-  const si = newGroupTarget(ds);
-  if (si === ds.gs) { addToGroup('__new', opt); return null; }
-  const s = ds.sets[si], ids = ds.order.filter(id => ds.sel.has(id));
-  if (!ids.length) return null;
-  if (regroupRefused(ds, ids, '__new', si)) return null;
-  pushUndo(ds, 'New group');
-  const names = new Set(ids.map(id => ds.wells[id].name).filter(Boolean));
-  let nm = names.size === 1 ? [...names][0] : newGroupName(ds, si);
-  if (allGroups(ds).some(x => x.g.name === nm)) nm = newGroupName(ds, si);
-  const g = { id: uid('g'), name: nm, color: opt.color || nextSlot(ds, si), visible: true };
-  s.groups = (s.groups || []).concat([g]);
-  s.assign = Object.assign({}, s.assign);
-  for (const id of ids) s.assign[id] = g.id;
-  ds.ver++;
-  inv('plate', 'sel', 'groups', 'settings', 'chart', 'results');
-  toast(L('New group “{1}” with {0:well} in “{2}”; “{3}” stays the active layer', ids.length, nm, s.name, ds.sets[ds.gs].name), 4000);
-  return g;
-}
-/** "Ungroup" of the selection card: it takes the selected wells out of their group in the active layer only; with two
-    layers or more it says which ("Ungroup from “Sample”"), and when it cannot, its title says why (nothing selected,
-    the selected wells in no group, their groups in other layers only); one layer: as before. sel: the selected wells. */
-function ungroupButton(ds, sel) {
-  const n = sel.length, multi = ds.sets.length > 1, nm = ds.sets[ds.gs].name, on = n > 0 && sel.some(w => w.group);
-  const elsewhere = multi && n > 0 && !on && ds.sets.some((s, i) => i !== ds.gs && sel.some(w => s.assign && s.assign[w.id]));
-  // (one layer: the title of before, also when it cannot)
-  const tip = !multi ? 'Remove the selected wells from their group (key 0)' : on ? L('Remove the selected wells from their group in “{0}” (key 0); the other layers keep theirs', nm)
-    : !n ? L('Select wells first') : elsewhere ? L('None of the selected wells is grouped in “{0}”: their groups are in other layers. Make that layer the active one to ungroup them there.', nm) : L('None of the selected wells is in a group');
-  return `<button class="btn sm ghost" type="button" data-ungroup${multi ? ' translate="no"' : ''} title="${esc(tip)}"${on ? '' : ' disabled'}>${multi ? esc(L('Ungroup from “{0}”', nm)) : 'Ungroup'}</button>`;
-}
 /** The tools of the selection card that act on the active layer only: with two layers or more their titles say so,
     naming it (the frames are each layer's; "Clear labels" clears the group of the active layer only), and "Add frame"
     says it ("Add frame (Sample)"); with one layer the titles of the page (written in English: the page translates
@@ -10540,23 +10444,6 @@ function undoneText(ds, was, what, step) {
   if (ds.sets.length < 2 || !s || s.id === was) return !lb ? what : redo ? L('Redone: {0}', L(lb)) : L('Undone: {0}', L(lb));
   if (lb) return redo ? L('Redone in “{0}”: {1}', s.name, L(lb)) : L('Undone in “{0}”: {1}', s.name, L(lb));
   return redo ? L('Redone in “{0}”', s.name) : L('Undone in “{0}”', s.name);
-}
-/** A button per free colour of the palette of the layer new groups go into (newGroupTarget): the colours of the
-    palette (those no other layer uses first: layerSlotOrder), shades of one colour, or the marks of a layer without
-    colours. */
-function newGroupSwatches(ds, dis, dark) {
-  const si = newGroupTarget(ds), s = ds.sets[si], pal = COLLAB.active && palOf(s) === 'mark' ? 'cat' : palOf(s);
-  const used = new Set((si === ds.gs ? ds.groups : s.groups || []).map(g => g.color));
-  if (pal === 'mark') return MARKS.map((m, i) => { const spec = 'mark:' + (i + 1), t = esc(L('New group: {0}', L(MARK_NAMES[i]))); return `<button class="newsw mk" type="button" data-new="${spec}" title="${t}" aria-label="${t}"${dis}>${vqHtml(spec, dark)}</button>`; }).join('')
-    + `<span class="hint pal-n">${esc(L('no colour'))}</span>`;
-  if (pal === 'seq') {
-    const specs = Array.from({ length: 6 }, (_, i) => rampSpec(okHue(s.hue), i, 6)), free = specs.filter(x => !used.has(x));
-    return (free.length ? free : specs).map((spec, i) => { const c = resolveColor(spec, dark); return `<button class="newsw" type="button" data-new="${spec}" style="--c:${c};color:${inkOn(c)}" title="${esc(L('New group in this colour{~0}', ''))}" aria-label="${esc(L('New group with colour {0}', i + 1))}"${dis}>+</button>`; }).join('')
-      + `<span class="hint pal-n">${esc(L('shades of one colour'))}</span>`;
-  }
-  const free = layerSlotOrder(ds, si).filter(i => !used.has(slotSpec(i))).slice(0, 8);
-  if (!free.length) { let i = 0; while (used.has(slotSpec(i))) i++; free.push(i); }
-  return free.map(i => { const c = resolveColor(slotSpec(i), dark); return `<button class="newsw" type="button" data-new="${slotSpec(i)}" style="--c:${c};color:${inkOn(c)}" title="${L('New group in this colour{~0}', slotDash(i) ? L(' (dashed in charts)') : '')}" aria-label="${L('New group with colour {0}', i + 1)}"${dis}>+</button>`; }).join('');
 }
 /** The colour of the next new group of a layer of shades or of marks (null: one of the palette, as nextSlot gives); si:
     the layer (the active one when not given). */
@@ -22552,8 +22439,6 @@ function keyFor(id) {
   const k = KEYMAP.find(x => x[0] === id);
   return k ? k[1] : '';
 }
-/** Whether a keydown is the key of a command. */
-const keyHit = (e, id) => { const k = keyFor(id); return !!k && keyOfEvent(e) === k; };
 /** Keys as text (⌘ on a Mac). */
 const keyText = spec => (spec ? spec.replace(/^Ctrl(?=\+)/, modKey()).replace(/\+\+$/, '++') : '');
 /** Keys as <kbd> elements. */
@@ -23607,7 +23492,7 @@ const PKCollabCore = (() => {
 })();
 
 const COLLAB = (() => {
-  const K = PKCollabCore, BUILD = 'pk-v3-23-0-68f5112f30b7', API = '/api/collab/rooms';
+  const K = PKCollabCore, BUILD = 'pk-v3-23-0-73437771ab0f', API = '/api/collab/rooms';
   const route = /^\/share\/([A-Za-z0-9_-]{20,128})\/?$/.exec(typeof location === 'undefined' ? '' : location.pathname);
   const c = { active: !!route, roomId: route ? route[1] : null, state: null, connected: false, closed: false,
     intents: [], conflicts: [], inFlight: null, undoStack: [], redoStack: [], seen: new Set(), deferred: [],
@@ -24643,11 +24528,6 @@ async function openPkZip(zip, name, where) {
   const src = { name: /\.pkd$/i.test(file) ? file : file + '.pkd', handle: w.handle || null, path: w.path || '', entries,
     stamp: w.handle && w.file && w.file.lastModified != null ? w.file.lastModified + '/' + w.file.size : '' };
   return openPkRun(await zip.json('run.json'), { name: file, info: await zip.json('info.json'), analysis, src });
-}
-/** The experiment file of the dataset in front (its pkSrc), or null. */
-function projExperiment() {
-  const d = docOf(curDS());
-  return d && d.kind === 'exp' ? d.src : null;
 }
 /** In the data folder of an instrument program (…\PlateKineticsLive-data\…): that program writes it. */
 const pkManaged = path => /[\\/]PlateKineticsLive(?:-Archimed)?-data[\\/]/i.test(String(path || ''));
