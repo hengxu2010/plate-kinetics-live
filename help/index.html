@@ -962,8 +962,9 @@ sc start PlateKineticsLive</pre>
 <h2 id="zh-it-logs">11. 日志和隐私</h2>
 <div class="tw"><table>
 <tr><th>日志</th><th>内容</th></tr>
-<tr><td><code>System\log\&lt;程序名&gt;.log</code></td><td class="wrap-ok">程序（服务）做了什么：启动和停止、找到的仪器、看到的实验和它们的结束、写了哪些文件、改名和删到回收站、错误。有实验名、文件名和 Windows 用户名，没有测量数值。超过 10 MB 换新文件，保留 4 个旧的（.1 到 .4）</td></tr>
-<tr><td><code>System\log\crash-&lt;时间&gt;.txt</code></td><td class="wrap-ok">未处理的错误</td></tr>
+<tr><td><code>System\log\&lt;程序名&gt;.log</code></td><td class="wrap-ok">程序（服务）做了什么：启动和停止、找到的仪器、看到的实验和它们的结束、写了哪些文件、改名和删到回收站、错误。有实验名、文件名和 Windows 用户名，没有测量数值。超过 5 MB 换新文件，最多留 10 个，超过 30 天的删掉；每行带电脑的时区</td></tr>
+<tr><td><code>System\log\crash-&lt;时间&gt;.txt</code></td><td class="wrap-ok">记录程序没处理到的错误：时间、版本、Windows、错误和日志的最后 200 行</td></tr>
+<tr><td><code>System\users\&lt;用户&gt;\crash\</code></td><td class="wrap-ok">这个用户的窗口出错时的报告（同样的内容，留最近 30 份）；桌面分析程序的在它自己的用户文件夹里。下次打开时窗口会提示“上次异常退出”</td></tr>
 <tr><td><code>System\users\&lt;用户&gt;\window.log</code></td><td class="wrap-ok">这个用户的窗口</td></tr>
 <tr><td><code>%TEMP%\&lt;程序名&gt;-setup.log</code></td><td class="wrap-ok">安装、更新、搬家、卸载</td></tr>
 <tr><td>Windows 事件日志</td><td class="wrap-ok">服务控制管理器记录服务的启动、停止和失败。程序读取（不写）系统和应用程序日志来查实验中断的原因</td></tr>
@@ -1852,8 +1853,9 @@ sc start PlateKineticsLive</pre>
 <h2 id="en-it-logs">11. Logs and privacy</h2>
 <div class="tw"><table>
 <tr><th>Log</th><th>Content</th></tr>
-<tr><td><code>System\log\&lt;name&gt;.log</code></td><td class="wrap-ok">What the program (service) did: start and stop, the instruments found, the runs seen and how they ended, the files written, renames, moves to the Recycle Bin, errors. It holds experiment names, file names and Windows user names, but no measured values. Beyond 10 MB a new file is begun; 4 older ones are kept (.1 to .4)</td></tr>
-<tr><td><code>System\log\crash-&lt;time&gt;.txt</code></td><td class="wrap-ok">Unhandled errors</td></tr>
+<tr><td><code>System\log\&lt;name&gt;.log</code></td><td class="wrap-ok">What the program (service) did: start and stop, the instruments found, the runs seen and how they ended, the files written, renames, moves to the Recycle Bin, errors. It holds experiment names, file names and Windows user names, but no measured values. Beyond 5 MB a new file is begun; at most 10 are kept, none older than 30 days; every line has the PC's time zone</td></tr>
+<tr><td><code>System\log\crash-&lt;time&gt;.txt</code></td><td class="wrap-ok">Errors the recorder did not handle: the time, version, Windows, the error and the last 200 lines of the log</td></tr>
+<tr><td><code>System\users\&lt;user&gt;\crash\</code></td><td class="wrap-ok">Reports of this user's window when it failed (the same content, the newest 30 kept); the desktop analysis program keeps them in its own user folder. At the next start the window says that the program ended unexpectedly last time</td></tr>
 <tr><td><code>System\users\&lt;user&gt;\window.log</code></td><td class="wrap-ok">That user's window</td></tr>
 <tr><td><code>%TEMP%\&lt;name&gt;-setup.log</code></td><td class="wrap-ok">Install, update, move, uninstall</td></tr>
 <tr><td>Windows event logs</td><td class="wrap-ok">The Service Control Manager logs the service's starts, stops and failures. The program reads (never writes) the System and Application logs to find why a run was interrupted</td></tr>
