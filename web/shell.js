@@ -329,6 +329,11 @@ function mount(pkApp) {
     const st = sync.status(x, ds.id);
     return st.state === 'local' || (st.state === 'newer' && sync.changedHere(x, ds.id));
   };
+  // the page's Save of an experiment, and its "Save all": the program saves the experiments (at once, not ~3 s later)
+  if (app && app.S) app.S.saveInProgram = ds => { const x = expOf(ds); if (x) sync.saveNow(x, ds.id); };
+  if (app && app.S) app.S.saveAllElsewhere = () => {
+    for (const ds of app.S.ds) { const x = expOf(ds); if (x && sync.status(x, ds.id).state === 'local') sync.saveNow(x, ds.id); }
+  };
   // the plate layouts the page saves and applies (its menu "Layouts"): the program's own library (/api/layouts, the one
   // the next experiment of an instrument uses); the online view does not reach it: the page keeps them in the browser,
   // and saves them for one who is signed in for editing only
