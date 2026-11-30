@@ -50,7 +50,7 @@ try { if ((pkUi && pkUi.contrast === true) || (window.matchMedia && matchMedia('
 })();
 </script>
 <meta name="application-version" content="v3.22.0">
-<meta name="application-build" content="pk-v3-22-0-4a47127ad38b">
+<meta name="application-build" content="pk-v3-22-0-4398e2799a23">
 <style>
 :root {
   /* Layout idea: inputs on the left (plate, groups, settings), outputs on the right (curves, results).
@@ -4784,6 +4784,7 @@ const LOCALES = {
       'The desktop program Plate Kinetics Analysis, updated from GitHub': '桌面版 Plate Kinetics Analysis，可以从 GitHub 检查更新',
       'Plate layouts exported as SVG, PNG, PDF and Excel; a PDF report; spliced runs as one curve; a better notes editor': '孔板排版可以导出成 SVG、PNG、PDF 和 Excel；PDF 报告；拼接的实验画成一条连续曲线；备注编辑更好用',
       // autosave: every tab its own session
+      'Not saved: the dataset is too large for a file the page can open again ({0} MB).': '没有保存：这个数据集太大，存成文件后页面打不开（{0} MB）。',
       'Restored the unsaved work of {0} tabs (autosaved {1})': '已找回 {0} 个标签页里没保存的内容（自动保存于 {1}）',
       // the first use: a short tour
       'Getting started': '入门',
@@ -19389,6 +19390,18 @@ async function writesOver(h, doc) {
 }
 /** The most a project's project.json may hold for the page to open it again (as pkZip reads an entry). */
 const PROJ_MAX_TEXT = 256 * 1024 * 1024;
+/** The size of project.json (UTF-8, as it is written) when it is more than the page can open again, else 0. Counted
+    only when it could be: a text of n characters is n to 3n bytes (4 for a pair of surrogates, 2 characters). */
+function projTooLarge(json) {
+  if (json.length > PROJ_MAX_TEXT) return json.length;
+  if (json.length * 3 <= PROJ_MAX_TEXT) return 0;
+  let n = 0;
+  for (let i = 0; i < json.length; i++) {
+    const c = json.charCodeAt(i);
+    n += c < 0x80 ? 1 : c < 0x800 ? 2 : c >= 0xd800 && c < 0xdc00 && i + 1 < json.length ? (i++, 4) : 3;
+  }
+  return n > PROJ_MAX_TEXT ? n : 0;
+}
 /** Writes a project file of list (its file doc, or a new one: asked where) - "Save" of a project file, of a dataset in
     no file, and "Save all in one project file…" (o.room: a shared room's, kept apart from the room). */
 async function saveDocFile(doc, list, as, o) {
@@ -19400,7 +19413,8 @@ async function saveDocFile(doc, list, as, o) {
     if (!list.length) { toast('Nothing to save'); return false; }
     const json = withDs(list, () => JSON.stringify(projectObj()));
     // a file the page could not open again is not made: said before anything is asked
-    if (json.length > PROJ_MAX_TEXT) { toastStay(L('Not saved: the datasets are too large for one file ({0} MB). Save them in several files.', Math.round(json.length / 1048576))); return false; }
+    const big = projTooLarge(json);
+    if (big) { toastStay(L('Not saved: the datasets are too large for one file ({0} MB). Save them in several files.', Math.round(big / 1048576))); return false; }
     const fp = fpOf(list), data = await projectPk(json, list.length), suggested = projSuggest(list, doc);
     const done = (d, how) => {
       if (o.room) return how;
@@ -19508,6 +19522,9 @@ async function saveDatasetFile(which) {
   if (!ds || !S.ds.includes(ds)) return false;
   projCommit();
   const json = withDs([ds], () => JSON.stringify(projectObj()));
+  // (a file the page could not open again is not made: said before anything is asked)
+  const big = projTooLarge(json);
+  if (big) { toastStay(L('Not saved: the dataset is too large for a file the page can open again ({0} MB).', Math.round(big / 1048576))); return false; }
   const text = await projectPk(json, 1), name = safeName(ds.name + '_' + dateTag()) + '.pkd', own = docOf(ds);
   const h = await pickSave(name, own && own.handle);
   if (h === null) return false;
@@ -20869,7 +20886,7 @@ const PKCollabCore = (() => {
 })();
 
 const COLLAB = (() => {
-  const K = PKCollabCore, BUILD = 'pk-v3-22-0-4a47127ad38b', API = '/api/collab/rooms';
+  const K = PKCollabCore, BUILD = 'pk-v3-22-0-4398e2799a23', API = '/api/collab/rooms';
   const route = /^\/share\/([A-Za-z0-9_-]{20,128})\/?$/.exec(typeof location === 'undefined' ? '' : location.pathname);
   const c = { active: !!route, roomId: route ? route[1] : null, state: null, connected: false, closed: false,
     intents: [], conflicts: [], inFlight: null, undoStack: [], redoStack: [], seen: new Set(), deferred: [],
