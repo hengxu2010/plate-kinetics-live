@@ -89,6 +89,7 @@ try { if (pkUi && (pkUi.density === 'compact' || pkUi.density === 'comfortable')
   --bg: var(--plane); --text: var(--ink); --text-2: var(--ink-2); --text-3: var(--muted); --border: var(--hair); --border-strong: var(--hair-2);
   --ok: #107c41; --err: #c42b1c; --info: #0f6cbd; --warn-mark: #fab219;
   --on-colour: #ffffff;                          /* a mark drawn on a colour of the data (a dash on a swatch) */
+  --paper: #ffffff;                              /* a page to print: white in every theme */
   --swatch-edge: rgba(0, 0, 0, 0.12);            /* the thin edge of a colour swatch */
   --overlay: rgba(8, 12, 13, 0.42);              /* behind a dialog */
   /* type: one ramp (12 / 14 / 16 / 20 / 28 of P 0.1; the body of this dense page follows the density: 13 px standard) */
@@ -1106,7 +1107,13 @@ html[lang="en"] .field { grid-template-columns: 100px minmax(0, 1fr); }
 html.pk-wait body { visibility: hidden; }
 /* the page waits for its first drawing (the language, a saved session; 3 s at most): it says so, after a moment, in
    the language it will be in */
-html.pk-wait::after { content: "Loading\2026"; position: fixed; inset: 0; z-index: 1000; display: grid; place-items: center; font: var(--fs-3)/1.4 var(--font-sans); color: var(--ink-2); background: var(--plane); animation: pk-wait-in var(--dur) 0.3s both; }
+/* (a start that takes a moment: the shape of the page in grey - a skeleton - with "Loading…" over it) */
+html.pk-wait::before { content: ""; position: fixed; inset: 0; z-index: 1000; animation: pk-wait-in var(--dur) 0.3s both; background:
+  linear-gradient(var(--surface), var(--surface)) 0 0 / 100% 54px no-repeat,
+  linear-gradient(var(--surface-2), var(--surface-2)) 16px 70px / calc(38% - 24px) 44% no-repeat,
+  linear-gradient(var(--surface-2), var(--surface-2)) calc(38% + 8px) 70px / calc(62% - 24px) 44% no-repeat,
+  linear-gradient(var(--surface-2), var(--surface-2)) 16px calc(44% + 86px) / calc(100% - 32px) 34% no-repeat, var(--plane); }
+html.pk-wait::after { content: "Loading\2026"; position: fixed; inset: 0; z-index: 1000; display: grid; place-items: center; font: var(--fs-3)/1.4 var(--font-sans); color: var(--ink-2); background: transparent; animation: pk-wait-in var(--dur) 0.3s both; }
 html.pk-wait:lang(zh)::after { content: "\6B63\5728\52A0\8F7D\2026"; }
 @keyframes pk-wait-in { from { opacity: 0; } to { opacity: 1; } }
 /* high contrast (Settings > Appearance, or the system asks for more contrast): darker text and lines, stronger accent */
@@ -1313,6 +1320,32 @@ html.pk-wait:lang(zh)::after { content: "\6B63\5728\52A0\8F7D\2026"; }
   .start-hero { flex-direction: column; align-items: flex-start; gap: var(--sp-3); padding: var(--sp-4); }
   .start { padding: var(--sp-3) 0; }
 }
+
+/* find (Ctrl+F), right-click menus with keys, print (Ctrl+P), a long task */
+.pop.find-pop { width: 340px; }
+.find-q { width: 100%; height: var(--ctl-h); }
+.find-n { margin: var(--sp-2) 0; }
+.find-list { display: flex; flex-wrap: wrap; gap: var(--sp-1); max-height: 160px; overflow: auto; margin-bottom: var(--sp-2); }
+.find-list .chip { display: inline-flex; align-items: center; gap: var(--sp-1); min-height: 24px; padding: 0 var(--sp-2); border: 1px solid var(--hair-2); border-radius: var(--r-pill); background: var(--surface); color: var(--ink); font: inherit; font-size: var(--fs-2); cursor: pointer; }
+.find-list .chip:hover, .find-list .chip:focus-visible { background: var(--accent-wash); border-color: var(--accent); }
+.pop .mi .kb, .pop.ds-menu .mi .kb { margin-left: auto; padding-left: var(--sp-4); font: var(--fs-1) var(--font-mono); color: var(--muted); }
+.pop.ds-menu .mi, .pm-acts .mi { display: flex; align-items: baseline; gap: var(--sp-3); }
+.pm-acts .mi { width: 100%; padding: 6px 10px; border: 0; border-radius: var(--r-ctl); background: transparent; color: var(--ink); font: inherit; font-size: var(--fs-3); text-align: left; cursor: pointer; }
+.pm-acts .mi:hover:not(:disabled), .pm-acts .mi:focus-visible { background: var(--surface-2); }
+.pm-acts .mi:disabled { color: var(--muted); cursor: default; }
+.pop .pe-sep { height: 1px; margin: var(--sp-1) 6px; background: var(--hair); }
+.print-grid { display: grid; grid-template-columns: minmax(220px, 1fr) minmax(240px, 360px); gap: var(--sp-5); align-items: start; }
+.print-opts { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: var(--sp-3) var(--sp-3); align-items: center; }
+.print-opts .opts { display: flex; flex-direction: column; gap: 6px; }
+.print-opts .hint { grid-column: 1 / -1; margin: 0; }
+.print-prev { width: 100%; border: 1px solid var(--hair-2); border-radius: var(--r-ctl); background: var(--paper); box-shadow: var(--elev-1); overflow: hidden; }
+.print-prev iframe { width: 100%; height: 100%; border: 0; display: block; }
+.toast.task { align-items: center; min-width: 280px; }
+.task-bar { flex: 1; min-width: 60px; height: 4px; border-radius: var(--r-pill); background: color-mix(in srgb, var(--surface) 25%, transparent); overflow: hidden; }
+.task-bar i { display: block; height: 100%; width: 0; background: var(--surface); transition: width var(--dur) var(--ease); }
+.task-bar.busy i { width: 35%; animation: pk-task calc(var(--dur-slow) * 5) var(--ease) infinite; }
+@keyframes pk-task { from { transform: translateX(-100%); } to { transform: translateX(300%); } }
+@media (max-width: 760px) { .print-grid { grid-template-columns: minmax(0, 1fr); } }
 
 /* ---------- the settings center ---------- */
 /* An accent colour chosen in the settings: --accent-l (light) and --accent-d (dark) on the root, the rest worked out */
@@ -5311,7 +5344,42 @@ const LOCALES = {
       'Pack a report': '打包报告',
       'Packing the report…': '正在打包报告…',
       'The program did not answer.': '程序没有回应。',
-      'The setting could not be saved: {~0}': '这项设置没能保存：{~0}'
+      'The setting could not be saved: {~0}': '这项设置没能保存：{~0}',
+      // find, print, menus with their keys, a long task, undo in the message
+      'Find wells and groups': '查找孔和分组',
+      'Find a well (A1) or a name': '查找孔（A1）或名称',
+      'Select all found': '选中找到的全部',
+      'Type a well, a name or a group': '输入孔位、名称或分组',
+      '{0:well} found': '找到 {0} 个孔',
+      'Nothing found': '没有找到',
+      'Find…': '查找…',
+      'cmd|Find…': '查找 搜索 孔 名称 分组',
+      'Print…': '打印…',
+      'cmd|Print…': '打印 纸 PDF 预览',
+      'Into a new group': '放进新分组',
+      'Out of their group': '移出分组',
+      'Well colour…': '孔的颜色…',
+      'Clear labels…': '清除标注…',
+      'Axes & appearance…': '坐标轴与外观…',
+      'No curves to print': '没有可以打印的曲线',
+      'No table to print': '没有可以打印的表格',
+      'The chart': '曲线图',
+      'The plate': '孔板',
+      'The table of results': '结果表',
+      'The whole report': '整份报告',
+      'What': '打印什么',
+      'Orientation': '方向',
+      'Scale': '缩放',
+      'Fit to the page': '适合页面',
+      'Paper: {0} (Settings → Export).': '纸张：{0}（设置 → 导出）。',
+      'Print': '打印',
+      'Cancelling…': '正在取消…',
+      'Preparing the export': '正在准备导出',
+      'The export was cancelled: nothing was saved.': '导出已取消：什么都没有保存。',
+      '{0} of {1}': '第 {0} 个，共 {1} 个',
+      'Packing': '正在打包',
+      'Cleared the names, groups and colours of {0:well}': '已清除 {0} 个孔的名称、分组和颜色',
+      'Changed again since: use Undo ({0}) step by step': '之后又有改动：请用撤销（{0}）一步步退回'
     },
     patterns: [
       ['The instrument file lacks {0}', '仪器文件缺少 {0}'],
@@ -11800,7 +11868,7 @@ function frameMenu(anchor, withAdd) {
   const f = frameState(ds), cur = okFrameColor(UI.frameColor) || FRAME_DEFAULT, dark = isDark(), hit = edgesOn(ds, ds.sel).length;
   const custom = /^#/.test(cur) && !FRAME_COLORS.some(x => x[0] === cur) ? cur : FRAME_DEFAULT;
   const del = `<button class="btn sm" type="button" data-fx="del"${hit ? '' : ' disabled'}>Remove frame</button>`;
-  const html = '<h4>Frame' + layerTagHtml(ds) + '</h4>' +
+  const html = (withAdd ? plateMenuHtml(ds) : '') + '<h4>Frame' + layerTagHtml(ds) + '</h4>' +
     (withAdd ? `<div class="row"><button class="btn sm primary" type="button" data-fx="add"${ds.sel.size ? '' : ' disabled'}>Add frame</button>${del}</div>` : '') +
     `<div class="fr-lab">Frame colour</div><div class="swgrid">${FRAME_COLORS.map(([c, name]) => `<button class="sw${c === cur ? ' on' : ''}" type="button" data-fc="${c}" style="--c:${frameInk(c, dark)}" title="${L(name)}" aria-label="${L(name)}"></button>`).join('')}</div>
     <div class="row"><button class="btn sm${cur === 'group' ? ' active' : ''}" type="button" data-fc="group">Group colour</button><label class="lbl">Custom… <input type="color" value="${custom}"></label></div>
@@ -11812,6 +11880,8 @@ function frameMenu(anchor, withAdd) {
     p.classList.add('fr-pop');
     const mark = () => $$('[data-fc]', p).forEach(b => b.classList.toggle(b.classList.contains('sw') ? 'on' : 'active', b.dataset.fc === UI.frameColor));
     p.addEventListener('click', e => {
+      const mi = e.target.closest('[data-mi]');
+      if (mi) { if (!mi.disabled) { closePop(); plateMenuAct(mi.dataset.mi); } return; }
       const b = e.target.closest('[data-fc], [data-fw], [data-fx]');
       if (!b || b.disabled) return;
       if (b.dataset.fc) { pickFrameColor(b.dataset.fc); mark(); return; }
@@ -12516,10 +12586,21 @@ function clearMeta() {
     ids.forEach(id => { const w = ds.wells[id]; w.name = ''; w.group = null; w.color = null; });
     ds.ver++;
     invAll();
-    toast(L('Cleared the names, groups and colours of {0:well} (undo available)', ids.length));
+    undoToast(ds, L('Cleared the names, groups and colours of {0:well}', ids.length));
   };
-  if (ids.length > 12 || ids.some(id => ds.wells[id].name || ds.wells[id].group)) confirmBox('Clear labels', esc(L('Clear the names, groups and colours of {0:well}? Exclusions are kept. You can undo this.', ids.length)), 'Clear labels', go, true);
-  else go();
+  go();                     // (done at once: the message that follows has Undo - P 0.2, "undo rather than ask")
+}
+/** "… · Undo": a message after an edit that can be undone; Undo takes back that very step (the dataset is shown
+    again first; a step that is no longer the last one is left to Ctrl+Z). */
+function undoToast(ds, msg) {
+  const step = ds.undo[ds.undo.length - 1];
+  return toastUndo(msg, () => {
+    const i = S.ds.indexOf(ds);
+    if (i < 0) return;
+    if (ds.undo[ds.undo.length - 1] !== step) { toast(L('Changed again since: use Undo ({0}) step by step', keyText(keyFor('undo'))), 4000); return; }
+    if (S.cur !== i) switchDS(i);
+    undo();
+  });
 }
 
 /* ---------- groups ---------- */
@@ -17512,7 +17593,7 @@ function plateLayoutSheets(ds, mode, opt) {
 /** Export HTML as PDF: uses native WebView2 PrintToPdfAsync inside desktop exe, or hidden print iframe in browsers. */
 function printHtmlDoc(htmlStr, fallbackFilename, opt) {
   opt = opt || {};
-  if (typeof DESK !== 'undefined' && DESK.active() && window.PKHost && window.PKHost.nativePdf) {
+  if (!opt.print && typeof DESK !== 'undefined' && DESK.active() && window.PKHost && window.PKHost.nativePdf) {
     const pdfName = String(fallbackFilename || 'report.pdf').replace(/\.html?$/i, '') + '.pdf';
     DESK.post({ cmd: 'exportPdf', html: htmlStr, filename: pdfName, landscape: !!opt.landscape, pageSize: opt.pageSize || 'A4' });
     return true;
@@ -17916,14 +17997,9 @@ function openExport() {
     m.close();
     // a large export keeps the page busy for a moment: say so first and let the browser paint it
     const load = jobs.reduce((n, j) => n + dataWells(j.d).length * j.d.t.length, 0) * (o.format === 'html' || o.format === 'pdf' ? 4 : 1);
-    let working = null;
-    if (load > 120000) {
-      working = document.createElement('div');
-      working.className = 'toast';
-      working.textContent = L('Preparing the export…');
-      $('#toasts').appendChild(working);
-      await new Promise(r => requestAnimationFrame(() => setTimeout(r, 0)));
-    }
+    const task = longTask('Preparing the export');
+    if (load > 120000) await new Promise(r => requestAnimationFrame(() => setTimeout(r, 0)));
+    const stopped = () => { if (!task.cancelled()) return false; toast(L('The export was cancelled: nothing was saved.'), 4000); return true; };
     const make = async ({ d, od }) => {
       // Every dataset is written with the settings it is analysed with (with "each dataset separately" they differ).
       // What reads S.set runs at once, before anything is awaited, and S.set is put back.
@@ -17936,7 +18012,9 @@ function openExport() {
     };
     try {
       if (!all) {
+        task.step(jobs[0].d.name);
         const out = await make(jobs[0]);
+        if (stopped()) return;
         if (o.format === 'pdf') { printHtmlDoc(out, base + '.html', { landscape: !!UI.exp.land, pageSize: UI.exp.page === 'letter' ? 'Letter' : 'A4' }); return; }
         if (o.format === 'xlsx') await saveFile(base + '.xlsx', new Blob([out], { type: MIME.xlsx }));
         else if (o.format === 'zip') await saveFile(base + '.zip', new Blob([await C.zipDeflate(out)], { type: MIME.zip }));
@@ -17944,7 +18022,10 @@ function openExport() {
         return;
       }
       const files = [], used = new Set();
-      for (const job of jobs) {
+      for (const [i, job] of jobs.entries()) {
+        if (stopped()) return;
+        task.step(L('{0} of {1}', i + 1, jobs.length) + ' · ' + job.d.name, i / jobs.length);
+        await new Promise(r => setTimeout(r, 0));
         let n = safeName(job.d.name).slice(0, 80);
         while (used.has(n.toLowerCase())) n += '_';
         used.add(n.toLowerCase());
@@ -17952,13 +18033,15 @@ function openExport() {
         if (o.format === 'zip') out.forEach(f => files.push({ name: n + '/' + f.name, data: f.data }));
         else files.push({ name: n + '.' + o.format, data: out });
       }
+      if (stopped()) return;
+      task.step(L('Packing'), 1);
       await saveFile(base + '.zip', new Blob([await C.zipDeflate(files)], { type: MIME.zip }));
       if (jobs.length < S.ds.length) toast(L('{0} dataset(s) had no wells in the chosen range and were skipped', S.ds.length - jobs.length), 4500);
     } catch (e) {
       console.error(e);
       toast(L('Export failed: ') + (e && e.message ? e.message : e), 5000);
     } finally {
-      if (working) working.remove();
+      task.done();
     }
   };
 }
@@ -19453,8 +19536,10 @@ function dsMenu(anchor, i) {
   const why = COLLAB.active ? L('Splicing is not available in a shared room') : S.ds.length < 2 ? L('Open or import a second dataset first: splicing joins two datasets') : '';
   const html = `<button class="mi" type="button" role="menuitem" data-act="splice"${why ? ' disabled' : ''}>${esc(L('Splice…'))}</button>` +
     (why ? `<p class="hint mi-note">${esc(why)}</p>` : '') +
-    `<button class="mi" type="button" role="menuitem" data-act="rename">${esc(L('Rename'))}</button>` +
+    `<button class="mi" type="button" role="menuitem" data-act="rename"><span>${esc(L('Rename'))}</span><span class="kb">${esc(L('Double-click'))}</span></button>` +
     `<button class="mi" type="button" role="menuitem" data-act="saveone">${esc(L('Save a copy of this dataset…'))}</button>` +
+    (ds === curDS() ? `<button class="mi" type="button" role="menuitem" data-act="save"><span>${esc(L('Save'))}</span><span class="kb">${esc(keyText(keyFor('save')))}</span></button>` : '') +
+    `<button class="mi" type="button" role="menuitem" data-act="close"><span>${esc(L('Close'))}</span><span class="kb">${ds === curDS() ? esc(keyText(keyFor('closeDs'))) : ''}</span></button>` +
     (r ? `<p class="hint mi-note" translate="no">${esc(L('Spliced from “{0}” and “{1}”', r.parts[0].name, r.parts[1].name))}</p>` : '');
   const el = openPop(anchor, html, p => { p.classList.add('ds-menu'); p.dataset.i = String(i); p.setAttribute('role', 'menu'); });
   el.addEventListener('click', e => {
@@ -19465,6 +19550,8 @@ function dsMenu(anchor, i) {
     if (j < 0) return;
     if (b.dataset.act === 'splice') openSplice(j);
     else if (b.dataset.act === 'saveone') saveDatasetFile(ds);
+    else if (b.dataset.act === 'save') saveProject();
+    else if (b.dataset.act === 'close') closeMany([ds]);
     else { const t = $(`#dsTabs .ds-tab[data-i="${j}"]`); if (t) t.dispatchEvent(new MouseEvent('dblclick', { bubbles: true })); }
   });
   const first = $('.mi:not(:disabled)', el);
@@ -21824,7 +21911,9 @@ const KEYMAP = [
   ['newLayout', 'Ctrl+N', 'New plate layout…', 'Files', () => !COLLAB.active],
   ['undo', 'Ctrl+Z', 'Undo', 'Editing', () => !!(curDS() && curDS().undo && curDS().undo.length)],
   ['redo', 'Ctrl+Y', 'Redo', 'Editing', () => !!(curDS() && curDS().redo && curDS().redo.length)],
-  ['selectAll', 'Ctrl+A', 'Select all', 'Editing', () => !!curDS()]
+  ['selectAll', 'Ctrl+A', 'Select all', 'Editing', () => !!curDS()],
+  ['find', 'Ctrl+F', 'Find…', 'Editing', () => !!(curDS() && !curDS().layout)],
+  ['print', 'Ctrl+P', 'Print…', 'Files', () => !!curDS()]
 ];
 /** Keys that stay as they are (the clipboard, the zoom of the window, its full screen, the second key of Redo). */
 const KEYS_KEPT = ['Ctrl+C', 'Ctrl+V', 'Ctrl+X', 'Ctrl+Shift+Z', 'Ctrl+=', 'Ctrl+-', 'Ctrl+0', 'Ctrl+Shift+=', 'F11', 'F5', 'Ctrl+R', 'Ctrl+F5'];
@@ -22036,6 +22125,216 @@ function deskSections() {
   ] });
 }
 
+/* ---------- find (Ctrl+F): wells by their id or name, groups by their name ----------
+   A small box over the plate: what is typed finds wells (A1, B12; a name such as "CSF 3") and groups (their wells);
+   Enter selects every well found, a click on one selects it alone; Esc closes. In Chinese and English alike (names
+   are the user's own). */
+/** The wells and groups of ds that match q: { wells: [id], groups: [group], all: [id] } (all: every well found). */
+function findIn(ds, q) {
+  const t = String(q || '').trim().toLowerCase();
+  if (!ds || !t) return { wells: [], groups: [], all: [] };
+  const exact = ds.order.filter(id => id.toLowerCase() === t || id.toLowerCase() === t.replace(/^([a-p])0+(\d)/, '$1$2'));
+  const named = ds.order.filter(id => !exact.includes(id) && String(ds.wells[id].name || '').toLowerCase().includes(t));
+  const groups = ds.groups.filter(g => String(g.name || '').toLowerCase().includes(t));
+  const gw = ds.order.filter(id => groups.some(g => g.id === ds.wells[id].group));
+  const wells = exact.concat(named);
+  return { wells, groups, all: [...new Set(wells.concat(gw))] };
+}
+function openFind() {
+  const ds = curDS(), anchor = $('#plate');
+  if (!ds || !anchor) return;
+  const html = `<div class="find-row"><input type="search" class="find-q" autocomplete="off" spellcheck="false" aria-label="${esc(L('Find wells and groups'))}" placeholder="${esc(L('Find a well (A1) or a name'))}"></div>
+    <p class="hint find-n" role="status" aria-live="polite"></p><div class="find-list" role="list"></div>
+    <div class="row"><button class="btn sm primary" type="button" data-fsel disabled>${esc(L('Select all found'))}</button><span class="spacer"></span><span class="hint">Enter · Esc</span></div>`;
+  openPop(anchor, html, p => {
+    p.classList.add('find-pop');
+    const q = $('.find-q', p), n = $('.find-n', p), list = $('.find-list', p), all = $('[data-fsel]', p);
+    let found = { wells: [], groups: [], all: [] };
+    const draw = () => {
+      found = findIn(curDS(), q.value);
+      const k = found.all.length;
+      n.textContent = !q.value.trim() ? L('Type a well, a name or a group') : k ? L('{0:well} found', k) + (found.groups.length ? ' · ' + L('{0:group}', found.groups.length) : '') : L('Nothing found');
+      list.innerHTML = found.groups.slice(0, 8).map((g, i) => `<button class="chip" type="button" data-fg="${i}" translate="no">${gNameHtml(g)}</button>`).join('')
+        + found.wells.slice(0, 24).map(id => `<button class="chip" type="button" data-fw="${esc(id)}" translate="no"><b>${esc(id)}</b>${ds.wells[id].name ? ' ' + esc(ds.wells[id].name) : ''}</button>`).join('');
+      all.disabled = !k;
+    };
+    const pick = ids => { if (!ids.length) return; closePop(); selectIds(ids, false); const ws = $(`#plate .well[data-w="${ids[0]}"]`); if (ws && ws.scrollIntoView) ws.scrollIntoView({ block: 'nearest' }); toast(L('{0:well} selected', ids.length), 2500); };
+    q.addEventListener('input', draw);
+    q.addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); pick(found.all); } else if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); closePop(); } });
+    all.addEventListener('click', () => pick(found.all));
+    list.addEventListener('click', e => {
+      const g = e.target.closest('[data-fg]'), w = e.target.closest('[data-fw]');
+      if (g) { const grp = found.groups[+g.dataset.fg]; pick(ds.order.filter(id => ds.wells[id].group === grp.id)); }
+      else if (w) pick([w.dataset.fw]);
+    });
+    draw();
+    setTimeout(() => q.focus(), 0);
+  });
+}
+
+/* ---------- right-click menus with their keys: the plate, the chart, the list of datasets ---------- */
+/** A menu item with its keys beside it. */
+const menuItem = (act, label, keys, off) => `<button class="mi" type="button" role="menuitem" data-mi="${act}"${off ? ' disabled' : ''}><span>${esc(L(label))}</span>${keys ? `<span class="kb">${esc(keyText(keys) || keys)}</span>` : ''}</button>`;
+/** The part of the plate's menu that edits the wells selected (its frames below it). */
+function plateMenuHtml(ds) {
+  const n = ds.sel.size, sel = ds.order.filter(id => ds.sel.has(id)).map(id => ds.wells[id]).filter(w => w.y), allEx = sel.length && sel.every(w => w.excluded);
+  return `<div class="pm-acts" role="menu" aria-label="${esc(L('Wells'))}">`
+    + menuItem('name', 'Name…', '', !n) + menuItem('newgroup', 'Into a new group', 'G', !n) + menuItem('nogroup', 'Out of their group', '0', !n)
+    + menuItem('colour', 'Well colour…', '', !n) + menuItem('exclude', allEx ? 'Restore' : 'Exclude', '', !sel.length) + menuItem('clear', 'Clear labels…', '', !n)
+    + '<div class="pe-sep"></div>' + menuItem('all', 'Select all', keyFor('selectAll')) + menuItem('invert', 'Invert the selection', '') + menuItem('none', 'Clear selection', 'Esc', !n)
+    + menuItem('find', 'Find…', keyFor('find')) + '</div><div class="pe-sep"></div>';
+}
+function plateMenuAct(act) {
+  const ds = curDS();
+  if (!ds) return;
+  const click = id => { const b = $(id); if (b && !b.disabled) b.click(); };
+  if (act === 'name') click('#btnNamePop');
+  else if (act === 'newgroup') { if (ds.sel.size) addToGroup('__new', { focus: false }); }
+  else if (act === 'nogroup') addToGroup('__none');
+  else if (act === 'colour') click('#btnSelColor');
+  else if (act === 'exclude') toggleExclude();
+  else if (act === 'clear') clearMeta();
+  else if (act === 'all') selectIds(ds.order, false);
+  else if (act === 'invert') click('#btnSelInv');
+  else if (act === 'none') selectIds([], false);
+  else if (act === 'find') openFind();
+}
+/** The chart's menu (right-click on it). */
+function chartMenu(x, y) {
+  const ds = curDS();
+  if (!ds || ds.layout) return;
+  const at = { getBoundingClientRect: () => ({ left: x, right: x, top: y, bottom: y, width: 0, height: 0 }), contains: () => false };
+  const html = menuItem('zoom', 'Reset zoom', L('Double-click'), !S.zoom) + '<div class="pe-sep"></div>'
+    + menuItem('copy', 'Copy the chart as an image', '') + menuItem('img', 'Save the chart as an image', '') + menuItem('png', 'Export the chart as PNG', '') + menuItem('svg', 'Export the chart as SVG', '')
+    + '<div class="pe-sep"></div>' + menuItem('axes', 'Axes & appearance…', '') + menuItem('print', 'Print…', keyFor('print'));
+  openPop(at, html, p => {
+    p.classList.add('ds-menu', 'ctx-menu');
+    p.setAttribute('role', 'menu');
+    p.addEventListener('click', e => {
+      const b = e.target.closest('[data-mi]');
+      if (!b || b.disabled) return;
+      closePop();
+      const a = b.dataset.mi;
+      if (a === 'zoom') { S.zoom = null; inv('chart'); }
+      else if (a === 'axes') { const ax = $('#btnAxes'); if (ax) openAxisPop(ax); }
+      else if (a === 'print') openPrint('chart');
+      else exportChart(a);
+    });
+    setTimeout(() => { const f = $('.mi:not(:disabled)', p); if (f) f.focus(); }, 0);
+  });
+}
+
+/* ---------- print (Ctrl+P): what is in view, with a preview, the paper's orientation and the scale ----------
+   The chart, the plate, the table of results, or the whole report; A4 or Letter as the settings say. Printing goes
+   through the system's print window (also in the programs: there it can print to a printer or save a PDF). */
+const PRINT = { what: 'chart', land: null, scale: 'fit' };
+/** The page to print: a document of its own (no buttons of the page in it). */
+function printDoc(what, o) {
+  const ds = curDS();
+  if (!ds) return '';
+  const size = (UI.exp && UI.exp.page === 'letter' ? 'Letter' : 'A4') + (o.land ? ' landscape' : ' portrait');
+  if (what === 'report') {
+    ensureAnalysis(ds);
+    const shown = S.set;
+    let doc;
+    S.set = setOf(ds);
+    try { doc = buildReport(ds, { format: 'pdf', scope: 'all', curves: true, well: true, group: true, layout: true, info: true, stat: S.view.stat.mode !== 'none', setIdx: ds.gs, ungrouped: true }); }
+    finally { S.set = shown; }
+    return String(doc).replace(/@page\{size:[^;}]*/, '@page{size:' + size).replace('</style>', o.scale === 'fit' ? '</style>' : `body{zoom:${+o.scale / 100}}</style>`);
+  }
+  let inner = '', title = ds.name;
+  if (what === 'chart') { const f = exportChartSvgString(); inner = f ? `<div class="fig">${f.svg}</div>` : `<p>${esc(L('No curves to print'))}</p>`; title += ' · ' + L('Kinetic curves'); }
+  else if (what === 'plate') { const f = plateLayoutSvg(ds, {}); inner = `<div class="fig">${f.svg}</div>`; title += ' · ' + L('Plate layout'); }
+  else {
+    const t = $('#resBody table');
+    inner = t ? `<div class="tbl">${t.outerHTML}</div>` : `<p>${esc(L('No table to print'))}</p>`;
+    title += ' · ' + L('Results');
+  }
+  const fit = o.scale === 'fit';
+  return `<!DOCTYPE html><html lang="${C.locale() ? C.locale().lang : 'en'}"><head><meta charset="utf-8"><title>${esc(title)}</title><style>
+@page{size:${size};margin:12mm}
+*{box-sizing:border-box;-webkit-print-color-adjust:exact !important;print-color-adjust:exact !important}
+html,body{margin:0;padding:0;background:#fff;color:#111;font-family:${EXPORT_FONT}}
+body{padding:2mm}
+h1{font-size:13pt;font-weight:600;margin:0 0 1mm}
+.sub{font-size:8.5pt;color:#555;margin:0 0 4mm}
+.fig svg{display:block;margin:0 auto;${fit ? `width:100%;height:auto;max-height:${o.land ? 150 : 230}mm` : 'width:auto;height:auto;max-width:none'}}
+${fit ? '' : `.fig,.tbl{zoom:${+o.scale / 100}}`}
+.tbl table{border-collapse:collapse;font-size:7.5pt;width:${fit ? '100%' : 'auto'}}
+.tbl th,.tbl td{border:0.5pt solid #bbb;padding:1.2mm 1.6mm;text-align:left}
+.tbl th{background:#f1f3f3}
+.tbl button,.tbl input,.tbl svg.sorti{display:none}
+</style></head><body><h1>${esc(title)}</h1><p class="sub">${esc(provenanceText(ds))}</p>${inner}</body></html>`;
+}
+/** The print window: what to print, its orientation and scale, a preview; Print opens the system's print window. */
+function openPrint(what) {
+  const ds = curDS();
+  if (!ds) { toast(L('Import data first')); return; }
+  closePop();
+  if (what) PRINT.what = what;
+  if (ds.layout && PRINT.what !== 'plate') PRINT.what = 'plate';
+  const opts = [['chart', 'The chart'], ['plate', 'The plate'], ['table', 'The table of results'], ['report', 'The whole report']].filter(([k]) => !ds.layout || k === 'plate');
+  const land = () => (PRINT.land != null ? PRINT.land : PRINT.what === 'chart' || PRINT.what === 'plate' ? true : !!UI.exp.land);
+  const m = openModal({ title: 'Print', wide: true, body: `<div class="print-grid"><div class="print-opts">
+      <span class="lab">${esc(L('What'))}</span><div class="opts">${opts.map(([k, t]) => `<label class="chk"><input type="radio" name="prW" value="${k}"${PRINT.what === k ? ' checked' : ''}> ${esc(L(t))}</label>`).join('')}</div>
+      <span class="lab">${esc(L('Orientation'))}</span><div class="seg sm" role="radiogroup" aria-label="${esc(L('Orientation'))}"><button type="button" role="radio" data-land="0">${esc(L('Portrait'))}</button><button type="button" role="radio" data-land="1">${esc(L('Landscape'))}</button></div>
+      <span class="lab">${esc(L('Scale'))}</span><select class="print-scale" aria-label="${esc(L('Scale'))}">${[['fit', L('Fit to the page')], ['100', '100%'], ['75', '75%'], ['50', '50%']].map(([v, t]) => `<option value="${v}"${PRINT.scale === v ? ' selected' : ''}>${esc(t)}</option>`).join('')}</select>
+      <p class="hint">${esc(L('Paper: {0} (Settings → Export).', UI.exp.page === 'letter' ? 'Letter' : 'A4'))}</p></div>
+      <div class="print-prev" aria-label="${esc(L('Preview'))}"><iframe title="${esc(L('Preview'))}" sandbox="allow-same-origin"></iframe></div></div>`,
+    foot: `<button class="btn" type="button" data-cancel>${esc(L('Cancel'))}</button><button class="btn primary" type="button" data-ok>${esc(L('Print…'))}</button>` });
+  const fr = $('iframe', m.el), seg = $('.seg', m.el);
+  const draw = () => {
+    $$('[data-land]', seg).forEach(b => { const on = (b.dataset.land === '1') === land(); b.classList.toggle('on', on); b.setAttribute('aria-checked', String(on)); });
+    const doc = printDoc(PRINT.what, { land: land(), scale: PRINT.scale });
+    const page = land() ? 'aspect-ratio:297/210' : 'aspect-ratio:210/297';
+    fr.parentNode.setAttribute('style', page);
+    const z = Math.max(0.2, Math.min(0.6, (fr.clientWidth || 340) / (land() ? 1123 : 794)));       // (the page's width at 96 dpi)
+    fr.srcdoc = doc.replace('</style>', `html{zoom:${z.toFixed(3)}}body{padding:12mm}</style>`);
+  };
+  m.el.addEventListener('change', e => {
+    if (e.target.name === 'prW') { PRINT.what = e.target.value; PRINT.land = null; draw(); }
+    else if (e.target.classList.contains('print-scale')) { PRINT.scale = e.target.value; draw(); }
+  });
+  seg.addEventListener('click', e => { const b = e.target.closest('[data-land]'); if (b) { PRINT.land = b.dataset.land === '1'; draw(); } });
+  $('[data-cancel]', m.el).onclick = m.close;
+  $('[data-ok]', m.el).onclick = () => { const doc = printDoc(PRINT.what, { land: land(), scale: PRINT.scale }); m.close(); printHtmlDoc(doc, fileStem(ds.name) + '.html', { landscape: land(), pageSize: UI.exp.page === 'letter' ? 'Letter' : 'A4', print: true }); };
+  draw();
+  return m;
+}
+
+/* ---------- a task that takes long: progress after a second, Cancel after five ----------
+   const job = longTask('Exporting'); … job.step(text, done/total); if (job.cancelled()) …; job.done(). Nothing is
+   shown for a task done within a second; Cancel stops it before its next step (and what was not finished is not
+   saved). */
+function longTask(label) {
+  const t0 = Date.now();
+  let el = null, cancelled = false, last = '', frac = -1, closed = false;
+  const show = () => {
+    if (closed || el) return;
+    el = document.createElement('div');
+    el.className = 'toast stay task';
+    el.setAttribute('role', 'status');
+    el.innerHTML = `<span class="task-t" translate="no"></span><span class="task-bar" aria-hidden="true"><i></i></span><button class="toast-undo" type="button" hidden translate="no">${esc(L('Cancel'))}</button>`;
+    $('.toast-undo', el).addEventListener('click', () => { cancelled = true; $('.task-t', el).textContent = L('Cancelling…'); $('.toast-undo', el).hidden = true; });
+    $('#toasts').appendChild(el);
+    paint();
+  };
+  const paint = () => {
+    if (!el) return;
+    $('.task-t', el).textContent = cancelled ? L('Cancelling…') : (L(label) + (last ? ' · ' + last : ''));
+    const bar = $('.task-bar i', el);
+    bar.style.width = frac >= 0 ? Math.round(frac * 100) + '%' : '';
+    bar.parentNode.classList.toggle('busy', frac < 0);
+    $('.toast-undo', el).hidden = cancelled || Date.now() - t0 < 5000;
+  };
+  const t1 = setTimeout(show, 1000), t2 = setTimeout(paint, 5000);
+  return {
+    step(text, f) { last = text || ''; frac = typeof f === 'number' && isFinite(f) ? clamp(f, 0, 1) : -1; paint(); if (el && deskHost()) DESK.post({ cmd: 'taskbar', progress: frac >= 0 ? Math.round(frac * 100) : null, state: 'normal' }); },
+    cancelled: () => cancelled,
+    done() { closed = true; clearTimeout(t1); clearTimeout(t2); if (el) { el.remove(); if (deskHost()) DESK.post({ cmd: 'taskbar', progress: null }); } }
+  };
+}
+
 /* ---------- recent files ----------
    In the desktop program its window keeps the list (DESK.recent: { name, path, exists, pinned }); in a browser the page
    keeps the project files it opened or saved through the File System Access API (their handles, in IndexedDB 'pk-project'
@@ -22218,6 +22517,8 @@ function paletteCommands() {
     ['Export the chart as PNG', '', 'chart picture image', chart && btn('#btnChartPng')],
     ['Export the chart as SVG', '', 'chart vector image', chart && btn('#btnChartSvg')],
     ['Save the chart as an image', '', 'chart picture image png svg', chart && (() => exportChart('img'))],
+    ['Find…', keyText(keyFor('find')), 'find search well name group', chart && (() => openFind())],
+    ['Print…', keyText(keyFor('print')), 'print paper pdf preview', has && (() => openPrint())],
     ['Light theme', '', 'appearance colour', UI.theme !== 'light' && theme('light')],
     ['Dark theme', '', 'appearance colour night', UI.theme !== 'dark' && theme('dark')],
     ['Theme of the system', '', 'appearance colour', UI.theme !== 'auto' && theme('auto')],
@@ -23399,6 +23700,7 @@ function init() {
   $('#btnAxes').addEventListener('click', e => openAxisPop(e.currentTarget));
   $('#chartShape').addEventListener('click', e => { const b = e.target.closest('button[data-v]'); if (!b) return; UI.chartShape = b.dataset.v; saveUi(); inv('chart'); });
   $('#btnChartCopy').addEventListener('click', () => exportChart('copy'));
+  $('#chartFig').addEventListener('contextmenu', e => { const ds = curDS(); if (!ds || ds.layout) return; e.preventDefault(); hideTip(); chartMenu(e.clientX, e.clientY); });
   $('#btnChartPng').addEventListener('click', () => exportChart('png'));
   $('#btnChartSvg').addEventListener('click', () => exportChart('svg'));
 
@@ -23431,6 +23733,8 @@ function init() {
     else if (is('export') && !typing && curDS()) { e.preventDefault(); openExport(); }
     else if (is('closeDs') && !typing && curDS()) { e.preventDefault(); closeMany([curDS()]); }
     else if (is('newLayout') && !typing && !COLLAB.active) { e.preventDefault(); openNewLayout(); }
+    else if (is('find') && curDS() && !homeOn()) { e.preventDefault(); openFind(); }
+    else if (is('print') && curDS() && !homeOn()) { e.preventDefault(); openPrint(); }
     else if (!mod && e.key === 'F11' && typeof DESK !== 'undefined' && DESK.active()) { e.preventDefault(); DESK.post({ cmd: 'toggleFullscreen' }); }
     else if (mod && (e.key === '=' || e.key === '+') && typeof DESK !== 'undefined' && DESK.active()) { e.preventDefault(); zoomBy(0.1); }
     else if (mod && e.key === '-' && typeof DESK !== 'undefined' && DESK.active()) { e.preventDefault(); zoomBy(-0.1); }
