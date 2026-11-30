@@ -5447,7 +5447,27 @@ const LOCALES = {
       '{0:dataset} are closed: {1}. What they hold is in no file, so it is gone then.': '会关掉 {0} 个数据集：{1}。它们的内容没有存成文件，关掉后就没有了。',
       'Close them': '关掉它们',
       'Recovered work…': '找回的工作…',
-      'cmd|Recovered work…': '找回 恢复 自动保存 崩溃'
+      'cmd|Recovered work…': '找回 恢复 自动保存 崩溃',
+      // undo with what it takes back; cut, copy, paste
+      'Copy the grouping layer': '复制分组层',
+      'Copy to other datasets': '复制到其他数据集',
+      'Rename grouping layer': '改名分组层',
+      'Move grouping layer': '移动分组层',
+      'Frame thickness': '框线粗细',
+      'Move group': '移动分组',
+      'Apply layout': '套用布局',
+      'Analysis from the program': '程序里的分析',
+      'Restore the preset groups': '恢复预制分组',
+      'Cut': '剪切',
+      'Undo: {0} ({1})': '撤销：{0}（{1}）',
+      'Undo the last action ({0})': '撤销上一步（{0}）',
+      'Undo: {0}': '撤销：{0}',
+      'Redo: {0} ({1})': '重做：{0}（{1}）',
+      'Redo ({0})': '重做（{0}）',
+      'Redo: {0}': '重做：{0}',
+      'The browser did not let the page copy: {~0}': '浏览器不让页面复制：{~0}',
+      '{0:well} copied (well, name, group): paste them into Excel': '已复制 {0} 个孔（孔位、名称、分组），可以粘贴到 Excel',
+      '{0:well} cut: their names, groups and colours are on the clipboard': '已剪切 {0} 个孔：它们的名称、分组和颜色在剪贴板上'
     },
     patterns: [
       ['The instrument file lacks {0}', '仪器文件缺少 {0}'],
@@ -9205,7 +9225,7 @@ function addSet(ds, copy, quiet, stay) {
   const cap = setCap();
   if (ds.sets.length >= cap) { toast(L('Up to {0} grouping layers', cap)); return null; }
   const parts = copy === true ? { groups: true, frames: true } : copy || {};
-  pushUndo(ds);
+  pushUndo(ds, copy ? 'Copy the grouping layer' : 'New grouping layer');
   stashSet(ds);
   const cur = ds.sets[ds.gs], keep = ds.gs, named = copy === true || !!parts.groups;
   const s = newSet(named ? freeSetName(ds, cur.name + L(' copy')) : freeSetName(ds));
@@ -9244,7 +9264,7 @@ function copySetTo(ds, targets, parts) {
     if (!d || d === ds) continue;
     if (d.plate.rows !== ds.plate.rows || d.plate.cols !== ds.plate.cols) { skipped.push([d, 'plate']); continue; }
     if (d.sets.length >= cap) { skipped.push([d, 'full']); continue; }
-    pushUndo(d);
+    pushUndo(d, 'Copy to other datasets');
     const ns = newSet(d.sets.some(x => x.name === s.name) ? freeSetName(d, s.name + L(' copy')) : s.name);
     copySetParts(s, ns, parts, new Set(d.order));
     d.sets.push(ns);
@@ -9279,7 +9299,7 @@ function withSet(ds, si, fn) {
 }
 function deleteSet(ds, i) {
   if (ds.sets.length < 2 || !ds.sets[i]) return;
-  pushUndo(ds);
+  pushUndo(ds, 'Delete grouping layer');
   stashSet(ds);
   const keep = ds.sets[ds.gs];
   ds.sets.splice(i, 1);
@@ -9294,7 +9314,7 @@ function renameSet(ds, i, name) {
   name = String(name || '').trim();
   const s = ds.sets[i];
   if (!s || !name || name === s.name) return;
-  pushUndo(ds);
+  pushUndo(ds, 'Rename grouping layer');
   s.name = name;
   invAll();
 }
@@ -9506,7 +9526,7 @@ function setLayerMode(ds, mode) {
 function moveSet(ds, i, dir) {
   const j = i + dir;
   if (!ds.sets[i] || !ds.sets[j]) return false;
-  pushUndo(ds);
+  pushUndo(ds, 'Move grouping layer');
   stashSet(ds);
   const keep = ds.sets[ds.gs];
   [ds.sets[i], ds.sets[j]] = [ds.sets[j], ds.sets[i]];
@@ -11187,8 +11207,11 @@ function updateUndoButtons() {
   $('#btnRedo').disabled = !ds || !ds.redo.length;
   // (its title says what Ctrl+Z takes back, when the step has a label)
   const lb = ds && ds.undo.length ? stepLabel(ds.undo[ds.undo.length - 1]) : '';
-  const t = lb ? L('Undo: {0} (Ctrl+Z)', L(lb)) : L('Undo the last action (Ctrl+Z)');
-  if (b.title !== t) b.title = t;
+  const t = lb ? L('Undo: {0} ({1})', L(lb), keyText(keyFor('undo'))) : L('Undo the last action ({0})', keyText(keyFor('undo')));
+  if (b.title !== t) { b.title = t; b.setAttribute('aria-label', lb ? L('Undo: {0}', L(lb)) : L('Undo')); }
+  const rb = $('#btnRedo'), rl = ds && ds.redo.length ? stepLabel(ds.redo[ds.redo.length - 1]) : '';
+  const rt = rl ? L('Redo: {0} ({1})', L(rl), keyText(keyFor('redo'))) : L('Redo ({0})', keyText(keyFor('redo')));
+  if (rb.title !== rt) { rb.title = rt; rb.setAttribute('aria-label', rl ? L('Redo: {0}', L(rl)) : L('Redo')); }
 }
 function undo() { if (COLLAB.active) { COLLAB.undo(); return; } if (spliceUndo()) return; const ds = curDS(); if (!ds || !ds.undo.length) return; const s = ds.undo.pop(), was = ds.sets[ds.gs].id; ds.redo.push(counterSnap(ds, s)); restoreSnap(ds, s); tbUndone(s); invAll(); toast(undoneText(ds, was, 'Undone', s)); }
 function redo() { if (COLLAB.active) { COLLAB.redo(); return; } const ds = curDS(); if (!ds || !ds.redo.length) return; const s = ds.redo.pop(), was = ds.sets[ds.gs].id; ds.undo.push(counterSnap(ds, s)); restoreSnap(ds, s); tbUndone(s); invAll(); toast(undoneText(ds, was, 'Redone', s)); }
@@ -11844,7 +11867,7 @@ function addFrame() {
   const ds = curDS();
   if (!ds || !ds.sel.size || COLLAB.active) return;
   const ids = new Set(ds.order.filter(id => ds.sel.has(id)));
-  pushUndo(ds);
+  pushUndo(ds, 'Add frame');
   frameOutline(ds, ids, okFrameColor(UI.frameColor) || FRAME_DEFAULT, frameState(ds));
   inv('plate', 'sel');
   toast(L('Frame around {0:well}', ids.size));
@@ -11856,7 +11879,7 @@ function removeFrames() {
   if (!ds || COLLAB.active) return;
   const hit = edgesOn(ds, ds.sel);
   if (!hit.length) { toast(ds.frames && ds.frames.groups ? L('None of the selected wells has a frame of its own; the frames of the groups go with “Frame every group”') : L('None of the selected wells has a frame'), 4000); return; }
-  pushUndo(ds);
+  pushUndo(ds, 'Remove frame');
   for (const [m, k] of hit) delete ds.frames[m][k];
   inv('plate', 'sel');
   toast(L('Removed the frame lines on the edges of {0:well}', ds.sel.size));
@@ -11864,7 +11887,7 @@ function removeFrames() {
 function clearFrames() {
   const ds = curDS();
   if (!ds || !hasFrames(ds) || COLLAB.active) return;
-  pushUndo(ds);
+  pushUndo(ds, 'Clear all frames');
   ds.frames.h = {};
   ds.frames.v = {};
   ds.frames.groups = false;
@@ -11877,7 +11900,7 @@ function toggleGroupFrames(on) {
   if (!ds || COLLAB.active) return;
   const f = frameState(ds);
   if (f.groups === !!on) return;
-  pushUndo(ds);
+  pushUndo(ds, 'Frame every group');
   f.groups = !!on;
   inv('plate', 'sel');
 }
@@ -11892,7 +11915,7 @@ function pickFrameColor(spec) {
   if (ds && !COLLAB.active && ds.frames && ds.sel.size) {
     const as = id => (spec === 'group' ? 'w:' + id : spec);
     const hit = outlineEdges(ds, new Set(ds.order.filter(id => ds.sel.has(id)))).filter(([m, k, id]) => ds.frames[m] && ds.frames[m][k] && ds.frames[m][k] !== as(id));
-    if (hit.length) { pushUndo(ds); for (const [m, k, id] of hit) ds.frames[m][k] = as(id); inv('plate'); }
+    if (hit.length) { pushUndo(ds, 'Frame colour'); for (const [m, k, id] of hit) ds.frames[m][k] = as(id); inv('plate'); }
   }
   inv('sel');
 }
@@ -11905,7 +11928,7 @@ function setFrameWidth(w) {
   if (!ds || COLLAB.active) return;
   const f = frameState(ds);
   if (f.width === w) return;
-  if (hasFrames(ds)) pushUndo(ds);
+  if (hasFrames(ds)) pushUndo(ds, 'Frame thickness');
   f.width = w;
   inv('plate', 'sel');
 }
@@ -12731,7 +12754,7 @@ function deleteGroups(ds, gids) {
 function moveGroup(ds, id, dir) {
   const i = ds.groups.findIndex(g => g.id === id), j = i + dir;
   if (i < 0 || j < 0 || j >= ds.groups.length) return false;
-  pushUndo(ds);
+  pushUndo(ds, 'Move group');
   [ds.groups[i], ds.groups[j]] = [ds.groups[j], ds.groups[i]];
   return true;
 }
@@ -12944,7 +12967,7 @@ function setupGroups() {
     const g = gById(ds, b.closest('.grow').dataset.g);
     if (!g) return;
     const act = b.dataset.act;
-    if (act === 'color') { layerColorPop(b, g.color, spec => { pushUndo(ds); g.color = spec; rerender(); }); return; }
+    if (act === 'color') { layerColorPop(b, g.color, spec => { pushUndo(ds, 'Group colour'); g.color = spec; rerender(); }); return; }
     if (act === 'vis') { g.visible = !g.visible; inv('groups', 'chart', 'results'); return; }
     if (act === 'up' || act === 'down') { if (moveGroup(ds, g.id, act === 'up' ? -1 : 1)) rerender(); return; }
     if (act === 'del') { const gone = deleteGroups(ds, [g.id]); toast(rolesGoneText(gone, L('Deleted group “{0}” (undo available)', gName(g))), gone.length ? 7000 : undefined); }
@@ -12993,7 +13016,7 @@ function setupGroups() {
     if (!ds) return;
     const act = b.dataset.act;
     if (act === 'restorepresets') {
-      pushUndo(ds);
+      pushUndo(ds, 'Restore the preset groups');
       const made = makePresetGroups(ds, ds.gs, PRESET_COUNT);
       ds.groups.push(...made);
       if (ds.sets[ds.gs]) ds.sets[ds.gs].groups = ds.groups;
@@ -13119,7 +13142,7 @@ function onSetting(e) {
     clearTimeout(setTimer);
     setTimer = setTimeout(() => inv('plate', 'groups', 'settings', 'chart', 'results'), e.type === 'input' ? 280 : 0);
   } else if (id === 'r_blank' || id === 'r_neg') {
-    pushUndo(ds);
+    pushUndo(ds, id === 'r_blank' ? 'Blank subtraction' : 'Negative control');
     ds.roles[id === 'r_blank' ? 'blank' : 'neg'] = el.value || null;
     if (id === 'r_neg' && el.value && S.set.thrMode !== 'neg') { S.set.thrMode = 'neg'; S.setVer++; }
     ds.ver++;
@@ -18713,7 +18736,7 @@ function applyLayout(ds, l, parts) {
   if (parts && COLLAB.active) parts = Object.assign({}, parts, { frames: false });
   if (!ds || !l || l.plate.rows !== ds.plate.rows || l.plate.cols !== ds.plate.cols || !parts || !Object.values(parts).some(Boolean)) return false;
   if (l.analysis) return applyLayoutLayers(ds, l, parts);
-  pushUndo(ds);
+  pushUndo(ds, 'Apply layout');
   const cell = id => (Object.prototype.hasOwnProperty.call(l.wells, id) ? l.wells[id] : null);
   if (parts.names) for (const id of ds.order) ds.wells[id].name = (cell(id) && cell(id).name) || '';
   if (parts.groups) {
@@ -19020,11 +19043,28 @@ function parseLayoutText(text, ds) {
   return map;
 }
 function applyLayoutFromDataset(ds, src) {
-  pushUndo(ds);
+  pushUndo(ds, 'Apply layout');
   copyLayout(src, ds, false);
   invAll();
 }
-function openPasteLayout() {
+/** Ctrl+C on the plate: the wells selected as a table (well, name, group) for Excel; Ctrl+X: the same, then their names,
+    groups and colours cleared (one step: Undo puts them back). */
+async function copyWells(cut) {
+  const ds = curDS();
+  if (!ds || !ds.sel.size) return;
+  const ids = ds.order.filter(id => ds.sel.has(id));
+  const rows = [[L('Well'), L('Name'), L('Group')]].concat(ids.map(id => { const w = ds.wells[id], g = gById(ds, w.group); return [id, w.name || '', g ? g.name : '']; }));
+  const text = rows.map(r => r.map(v => String(v).replace(/[\t\r\n]+/g, ' ')).join('\t')).join('\n');
+  try { await navigator.clipboard.writeText(text); }
+  catch (e) { toast(L('The browser did not let the page copy: {~0}', e && e.message ? e.message : String(e))); return; }
+  if (!cut) { toast(L('{0:well} copied (well, name, group): paste them into Excel', ids.length)); return; }
+  pushUndo(ds, 'Cut');
+  ids.forEach(id => { const w = ds.wells[id]; w.name = ''; w.group = null; w.color = null; });
+  ds.ver++;
+  invAll();
+  undoToast(ds, L('{0:well} cut: their names, groups and colours are on the clipboard', ids.length));
+}
+function openPasteLayout(text) {
   const ds = curDS();
   if (!ds) return;
   const m = openModal({
@@ -19038,6 +19078,7 @@ function openPasteLayout() {
     foot: `<button class="btn" type="button" data-cancel>Cancel</button><button class="btn primary" type="button" data-ok>Apply to plate</button>`,
     keep: () => !!(($('#plText') || {}).value || '').trim()
   });
+  if (typeof text === 'string' && $('#plText')) { $('#plText').value = text; $('#plText').dispatchEvent(new Event('input', { bubbles: true })); }
   const q = s => $(s, m.el);
   const prevGrid = () => {
     const map = parseLayoutText(q('#plText').value, ds);
@@ -19285,7 +19326,7 @@ function openColoring() {
   q('[data-ok]').onclick = () => {
     const out = plan();
     if (!out.length) return;
-    pushUndo(ds);
+    pushUndo(ds, 'Colours');
     out.forEach(x => { x.g.color = x.color; });
     if (val('coTarget') === 'all') {
       const m = val('coMode');
@@ -22701,8 +22742,8 @@ function paletteCommands() {
     ['Save all', keyText(keyFor('saveAll')), 'file project every', n > 0 && (() => saveAll())],
     ['Save all in one project file…', '', 'file project every one', n > 1 && (() => saveAllInOne())],
     ['Export data…', keyText(keyFor('export')), 'excel table report pdf csv', has && (() => openExport())],
-    ['Undo', keyText(keyFor('undo')), 'back', btn('#btnUndo')],
-    ['Redo', keyText(keyFor('redo')), 'again', btn('#btnRedo')],
+    ['Undo', keyText(keyFor('undo')), 'back', btn('#btnUndo'), has && ds.undo.length ? stepLabel(ds.undo[ds.undo.length - 1]) : ''],
+    ['Redo', keyText(keyFor('redo')), 'again', btn('#btnRedo'), has && ds.redo.length ? stepLabel(ds.redo[ds.redo.length - 1]) : ''],
     ['Select all', keyText(keyFor('selectAll')), 'wells plate', has && btn('#btnSelAll')],
     ['Invert the selection', '', 'wells plate invert', has && btn('#btnSelInv')],
     ['Clear selection', 'Esc', 'wells plate none', has && ds.sel.size > 0 && btn('#btnSelNone')],
@@ -22742,7 +22783,7 @@ function paletteCommands() {
     ['Start page', '', 'home start recent files welcome', !sideShell() && !homeOn() && (() => openHome())],
     ['Recovered work…', '', 'recover autosave crash restore', recoveredOpen().length > 0 && (() => openRecovered())],
     ['Show the tour again', '', 'getting started first steps guide introduction', () => openTour(0, true)]
-  ].filter(c => typeof c[3] === 'function').map(([label, keys, words, run]) => ({ label, keys, words, cmd: 'cmd|' + label, run }));
+  ].filter(c => typeof c[3] === 'function').map(([label, keys, words, run, what]) => ({ label, keys, words, cmd: 'cmd|' + label, run, what: what || '' }));
   let more = [];
   try { more = typeof S.commands === 'function' ? S.commands() : []; } catch (e) { more = []; }
   for (const c of Array.isArray(more) ? more : []) if (c && typeof c.label === 'string' && typeof c.run === 'function') list.push({ label: c.label, keys: String(c.keys || ''), words: String(c.words || ''), cmd: 'cmd|' + c.label, run: c.run });
@@ -22772,7 +22813,7 @@ function openPalette() {
   const inp = $('.cmdp-q', m.el), box = $('.cmdp-list', m.el);
   let shown = all, at = 0;
   const draw = () => {
-    box.innerHTML = shown.length ? shown.map((c, i) => `<div class="cmdp-it${i === at ? ' on' : ''}" role="option" id="cmdp-${i}" data-i="${i}" aria-selected="${i === at}" translate="no"><span class="nm">${esc(L(c.label))}</span>${c.keys ? `<span class="kb">${esc(c.keys)}</span>` : ''}</div>`).join('')
+    box.innerHTML = shown.length ? shown.map((c, i) => `<div class="cmdp-it${i === at ? ' on' : ''}" role="option" id="cmdp-${i}" data-i="${i}" aria-selected="${i === at}" translate="no"><span class="nm">${esc(L(c.label))}${c.what ? `<span class="hint"> · ${esc(L(c.what))}</span>` : ''}</span>${c.keys ? `<span class="kb">${esc(c.keys)}</span>` : ''}</div>`).join('')
       : `<p class="hint cmdp-none" translate="no">${esc(L('No command matches'))}</p>`;
     if (shown.length) { inp.setAttribute('aria-activedescendant', 'cmdp-' + at); const on = $('.cmdp-it.on', box); if (on && on.scrollIntoView) on.scrollIntoView({ block: 'nearest' }); }
     else inp.removeAttribute('aria-activedescendant');
@@ -23950,6 +23991,15 @@ function init() {
 
   // files dropped anywhere open the import dialog
   window.addEventListener('dragover', e => { if (e.dataTransfer && [...e.dataTransfer.types].includes('Files')) e.preventDefault(); });
+  // a table pasted where nothing is typed (Ctrl+V): the plate layout from Excel, with it already in the box
+  document.addEventListener('paste', e => {
+    const t = e.target, tag = (t && t.tagName || '').toLowerCase();
+    if (tag === 'input' || tag === 'textarea' || (t && t.isContentEditable) || $('.modal-back') || setcIsOpen() || !curDS() || COLLAB.active) return;
+    const text = e.clipboardData && e.clipboardData.getData('text/plain');
+    if (!text || !/\t|\n/.test(text.trim())) return;
+    e.preventDefault();
+    openPasteLayout(text);
+  });
   window.addEventListener('drop', e => {
     if (!e.dataTransfer || !e.dataTransfer.files.length) return;
     e.preventDefault();
@@ -23997,6 +24047,9 @@ function init() {
     else if (is('closeDs') && !typing && curDS()) { e.preventDefault(); closeMany([curDS()]); }
     else if (is('newLayout') && !typing && !COLLAB.active) { e.preventDefault(); openNewLayout(); }
     else if (is('find') && curDS() && !homeOn()) { e.preventDefault(); openFind(); }
+    else if (mod && !e.shiftKey && !e.altKey && (k === 'c' || k === 'x') && !typing && curDS() && curDS().sel.size && !String(window.getSelection ? window.getSelection() : '').trim()) {
+      e.preventDefault(); copyWells(k === 'x');
+    }
     else if (is('print') && curDS() && !homeOn()) { e.preventDefault(); openPrint(); }
     else if (!mod && e.key === 'F11' && typeof DESK !== 'undefined' && DESK.active()) { e.preventDefault(); DESK.post({ cmd: 'toggleFullscreen' }); }
     else if (mod && (e.key === '=' || e.key === '+') && typeof DESK !== 'undefined' && DESK.active()) { e.preventDefault(); zoomBy(0.1); }
