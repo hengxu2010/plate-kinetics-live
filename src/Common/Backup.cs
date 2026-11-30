@@ -811,6 +811,130 @@ namespace SAAControl
             return new Dictionary<string, object> { ["target"] = target, ["items"] = BackupJob.List(target, here) };
         }
 
+        /// <summary>The backup folder that is set, as a place to read from (ApiError when there is none, or no backup yet).</summary>
+        string ReadableTarget()
+        {
+            var s = Settings();
+            if (s.Folder.Length == 0) throw new ApiError(409, "no backup folder is chosen", "\u8fd8\u6ca1\u6709\u9009\u5907\u4efd\u6587\u4ef6\u5939");
+            string target = SafeTarget(s.Folder) ?? throw new ApiError(400, "not a path: " + s.Folder);
+            if (!Directory.Exists(target))
+                throw new ApiError(404, "there is no backup in " + s.Folder + " (yet), or the folder cannot be reached",
+                                   s.Folder + " \u91cc\u8fd8\u6ca1\u6709\u5907\u4efd\uff0c\u6216\u8005\u8fde\u4e0d\u4e0a\u8fd9\u4e2a\u6587\u4ef6\u5939");
+            return target;
+        }
+
+        /// <summary>GET /api/backup/preview: what the backup holds, before anything is restored - the experiments ("here":
+        /// the data folder has it, it is never replaced), the plate layouts ("here": one of that id is in the library,
+        /// "same": with the same content) and whether the settings are there (GET /api/backup/settings gives them, for the
+        /// import's list of changes).</summary>
+        public Dictionary<string, object> Preview(Func<string, bool> here, LayoutStore layouts)
+        {
+            string target = ReadableTarget();
+            var items = BackupJob.List(target, here);
+            var layoutItems = new List<object>();
+            string folder = Path.Combine(target, InstallShared.SystemFolder, "layouts");
+            try
+            {
+                if (Directory.Exists(folder))
+                    foreach (string path in Directory.GetFiles(folder, "*.json").OrderBy(x => x, StringComparer.OrdinalIgnoreCase))
+                    {
+                        string id = Path.GetFileNameWithoutExtension(path);
+                        var saved = ReadLayout(path);
+                        if (saved == null || !LayoutStore.IsId(id)) continue;
+                        var mine = layouts?.Get(id);
+                        layoutItems.Add(new Dictionary<string, object>
+                        {
+                            ["id"] = id, ["name"] = saved.TryGetValue("name", out object n) ? n : id, ["here"] = mine != null,
+                            ["same"] = mine != null && SameLayout(mine, saved),
+                        });
+                    }
+            }
+            catch (Exception error) { Log.Warning("the layouts of the backup could not be listed (" + error.Message + ")"); }
+            return new Dictionary<string, object>
+            {
+                ["target"] = target, ["experiments"] = items, ["layouts"] = layoutItems,
+                ["settings"] = File.Exists(Path.Combine(target, InstallShared.SystemFolder, "settings.json")),
+                ["conflicts"] = (long)(items.OfType<Dictionary<string, object>>().Count(i => i["here"] is bool h && h) + layoutItems.OfType<Dictionary<string, object>>().Count(l => (bool)l["here"] && !(bool)l["same"])),
+            };
+        }
+
+        static Dictionary<string, object> ReadLayout(string path)
+        {
+            try { return LayoutStore.Normalize(Json.Parse(new UTF8Encoding(false, true).GetString(SafeFile.ReadAll(path))) as Dictionary<string, object>, false); }
+            catch (Exception) { return null; }
+        }
+
+        static bool SameLayout(Dictionary<string, object> a, Dictionary<string, object> b)
+        {
+            Dictionary<string, object> Plain(Dictionary<string, object> l) => l.Where(e => e.Key != "id" && e.Key != "updatedAt").ToDictionary(e => e.Key, e => e.Value);
+            return Json.Serialize(Plain(a)) == Json.Serialize(Plain(LayoutStore.Normalize(b, false)));
+        }
+
+        /// <summary>GET /api/backup/settings: the settings in the backup (for POST /api/settings/import?preview=1).</summary>
+        public Dictionary<string, object> SettingsInBackup()
+        {
+            string file = Path.Combine(ReadableTarget(), InstallShared.SystemFolder, "settings.json");
+            if (!File.Exists(file)) throw new ApiError(404, "the backup holds no settings", "\u5907\u4efd\u91cc\u6ca1\u6709\u8bbe\u7f6e");
+            try { return Json.Parse(new UTF8Encoding(false, true).GetString(SafeFile.ReadAll(file))) as Dictionary<string, object> ?? throw new FormatException("not an object"); }
+            catch (Exception error) when (!(error is ApiError))
+            {
+                throw new ApiError(409, "the settings in the backup cannot be read (" + error.Message + ")", "\u5907\u4efd\u91cc\u7684\u8bbe\u7f6e\u8bfb\u4e0d\u51fa\u6765");
+            }
+        }
+
+        /// <summary>POST /api/backup/restore {"files": [...], "layouts": [ids], "layoutConflict": "skip" | "copy" |
+        /// "replace"}: what the user ticked of the preview. An experiment the data folder has is never replaced (skipped,
+        /// said why); a layout whose id is in the library is skipped, kept as a copy beside it ("<name> (backup)"), or -
+        /// only when the user chose so - replaces it (the one before stays as layouts\<id>.json.bak). Answers
+        /// {"restored": [files], "layouts": [{"id", "as"}], "skipped": [{"item", "reason", "reasonZh"}]}.</summary>
+        public Dictionary<string, object> RestoreMany(Dictionary<string, object> body, Func<string, bool> here, LayoutStore layouts)
+        {
+            string target = ReadableTarget();
+            var files = body.TryGetValue("files", out object f) && f is List<object> fl ? fl.OfType<string>().Distinct().ToList() : new List<string>();
+            var ids = body.TryGetValue("layouts", out object l) && l is List<object> ll ? ll.OfType<string>().Distinct().ToList() : new List<string>();
+            string conflict = body.TryGetValue("layoutConflict", out object c) ? c as string ?? "skip" : "skip";
+            if (conflict != "skip" && conflict != "copy" && conflict != "replace")
+                throw new ApiError(400, "layoutConflict must be skip, copy or replace");
+            var restored = new List<object>();
+            var restoredLayouts = new List<object>();
+            var skipped = new List<object>();
+            void Skip(string item, string en, string zh) => skipped.Add(new Dictionary<string, object> { ["item"] = item, ["reason"] = en, ["reasonZh"] = zh });
+            foreach (string file in files)
+            {
+                try { restored.Add(BackupJob.Restore(target, file, layout.Experiments, here)); }
+                catch (ApiError error) { Skip(file, error.Message, error.MessageZh ?? error.Message); }
+                catch (Exception error) when (error is IOException || error is UnauthorizedAccessException)
+                {
+                    Skip(file, "it could not be written (" + error.Message + ")", "\u6ca1\u80fd\u5199\u5165\uff08" + error.Message + "\uff09");
+                }
+            }
+            foreach (string id in ids)
+            {
+                string path = Path.Combine(target, InstallShared.SystemFolder, "layouts", id + ".json");
+                var saved = LayoutStore.IsId(id) && File.Exists(path) ? ReadLayout(path) : null;
+                if (saved == null) { Skip("layout " + id, "the backup has no such layout", "\u5907\u4efd\u91cc\u6ca1\u6709\u8fd9\u4e2a\u5e03\u5c40"); continue; }
+                var mine = layouts.Get(id);
+                if (mine != null && SameLayout(mine, saved)) { Skip("layout " + id, "the same layout is in the library", "\u5e03\u5c40\u5e93\u91cc\u5df2\u6709\u4e00\u6837\u7684\u5e03\u5c40"); continue; }
+                if (mine != null && conflict == "skip")
+                {
+                    Skip("layout " + id, "a layout of that id is in the library (kept as it is)", "\u5e03\u5c40\u5e93\u91cc\u5df2\u6709\u540c\u4e00\u4e2a\u5e03\u5c40\uff08\u4fdd\u7559\u539f\u6837\uff09");
+                    continue;
+                }
+                var copy = new Dictionary<string, object>(saved);
+                if (mine != null && conflict == "copy")
+                {
+                    copy["id"] = "";
+                    copy["name"] = (saved["name"] as string ?? id) + Runtime.Say("\uff08\u5907\u4efd\uff09", " (backup)");
+                }
+                else copy["id"] = id;
+                string savedAs = layouts.Save(copy);
+                Log.Info("the layout " + id + " was restored from the backup" + (savedAs != id ? " as " + savedAs : mine != null ? " (it replaced the one in the library)" : ""));
+                restoredLayouts.Add(new Dictionary<string, object> { ["id"] = id, ["as"] = savedAs });
+            }
+            Log.Info("restored from the backup: " + restored.Count + " experiment(s), " + restoredLayouts.Count + " layout(s); " + skipped.Count + " skipped");
+            return new Dictionary<string, object> { ["restored"] = restored, ["layouts"] = restoredLayouts, ["skipped"] = skipped };
+        }
+
         /// <summary>POST /api/backup/restore?file=.</summary>
         public Dictionary<string, object> Restore(string file, Func<string, bool> here)
         {

@@ -621,13 +621,23 @@ namespace SAAControl
                         break;
                     }
                     case "dismissUpdate":
-                        Updater.DismissVersion(appName, Field("version"));
+                    {
+                        // "Skip this version": into the settings' skipped versions too (the settings view lists them)
+                        string skipped = Field("version");
+                        Updater.DismissVersion(appName, skipped);
+                        Task.Run(() => SkipVersion(skipped));
+                        break;
+                    }
+                    case "cancelUpdate":
+                        try { updateCancel?.Cancel(); } catch (Exception) { }
                         break;
                     case "setAutoUpdate":
                     {
                         if (message.TryGetValue("on", out object ao) && ao is bool autoOn)
                         {
                             Updater.SetAutoCheck(appName, autoOn);
+                            if (prefs != null) prefs.AutoCheck = autoOn;
+                            Task.Run(() => ChangeSettings(new Dictionary<string, object> { ["update"] = new Dictionary<string, object> { ["autoCheck"] = autoOn } }));
                             var _ = RenewHostInfoAsync();      // (a page loaded again reads the setting from window.PKHost)
                         }
                         break;
@@ -1230,7 +1240,47 @@ namespace SAAControl
         /// <summary>The analysis programs (the standalone one, an analysis-only installation) follow their own releases
         /// and check for them at the start unless the user switched that off; the recorder checks only when asked.</summary>
         bool ForAnalysis => AnalysisOnly || Standalone;
-        bool AutoUpdate => Updater.AutoCheck(appName, ForAnalysis);
+        bool AutoUpdate => prefs?.AutoCheck ?? Updater.AutoCheck(appName, ForAnalysis);
+
+        UpdatePrefs prefs;                     // the settings' choices about updates and the network, as last read
+        System.Threading.CancellationTokenSource updateCancel;    // "Cancel" of a download (or the window closing)
+
+        /// <summary>The settings' choices about updates and the network: the analysis program's own settings, the recording
+        /// program's from its service (2 s at most; its defaults when it does not answer). Not on the window's thread.</summary>
+        UpdatePrefs ReadPrefs()
+        {
+            if (ProgramSettings != null) return UpdatePrefs.From(ProgramSettings.Get(), true);
+            var read = UpdatePrefs.From(ServiceCall("GET", "api/settings", null, 2000) as Dictionary<string, object>, ForAnalysis);
+            read.LastCheck = Updater.LastCheck(appName);
+            return read;
+        }
+
+        /// <summary>Changes settings: the analysis program's own, or the recording program's through its service. Not on the
+        /// window's thread; a failure is logged.</summary>
+        void ChangeSettings(Dictionary<string, object> change)
+        {
+            try
+            {
+                if (ProgramSettings != null) ProgramSettings.Update(change);
+                else if (ServiceCall("POST", "api/settings", change, 5000) == null) Log.Warning("the settings could not be changed (the service did not answer)");
+            }
+            catch (Exception error) { Log.Warning("the settings could not be changed (" + error.Message + ")"); }
+        }
+
+        void SkipVersion(string version)
+        {
+            if (string.IsNullOrWhiteSpace(version)) return;
+            try
+            {
+                if (ProgramSettings != null) { ProgramSettings.SkipVersion(version); return; }
+                var list = ReadPrefs().Skipped;
+                string v = version.Trim().TrimStart('v', 'V');
+                if (list.Contains(v)) return;
+                list.Add(v);
+                ChangeSettings(new Dictionary<string, object> { ["update"] = new Dictionary<string, object> { ["skipped"] = list.Select(x => (object)x).ToList() } });
+            }
+            catch (Exception error) { Log.Warning("the skipped version could not be kept (" + error.Message + ")"); }
+        }
 
         /// <summary>The check at the window's start, when it is switched on (never for a recorder whose user did not
         /// switch it on: an instrument PC connects nowhere by itself). Nothing leaves this method unlogged.</summary>
@@ -1239,20 +1289,37 @@ namespace SAAControl
             try
             {
                 await Task.Delay(6000);
-                if (IsDisposed || closeAsked || closeConfirmed || !AutoUpdate) return;
-                await RunUpdateCheckAsync(false);
+                while (!IsDisposed && !closeConfirmed)
+                {
+                    var read = await Task.Run(() => ReadPrefs());
+                    prefs = read;
+                    if (!closeAsked && read.Due(DateTime.Now)) await RunUpdateCheckAsync(false);
+                    await Task.Delay(TimeSpan.FromHours(1), gone.Token);
+                }
             }
+            catch (TaskCanceledException) { }
             catch (Exception error) { Log.Warning("the check for updates at the start failed (" + error.Message + ")"); }
         }
 
-        /// <summary>Asks GitHub (in the background, within its deadlines) and tells the page; a manual check always gets
-        /// its answer. What a check without an error found is what "Update now" installs.</summary>
         async Task RunUpdateCheckAsync(bool manual)
         {
             try
             {
                 string ver = !string.IsNullOrWhiteSpace(CurrentVersion) ? CurrentVersion : AnalysisRunner.ProgramVersion();
+                prefs = await Task.Run(() => ReadPrefs());
+                Updater.Prefs = prefs;
                 UpdateResult res = await Updater.CheckAsync(appName, ver, ForAnalysis, manual);
+                if (!prefs.Network.Offline)
+                {
+                    // (when the check was made, for the frequency of the next one)
+                    DateTime now = DateTime.Now;
+                    prefs.LastCheck = now;
+                    var _ = Task.Run(() =>
+                    {
+                        if (ProgramSettings != null) ProgramSettings.RecordUpdateCheck(now);
+                        else Updater.RecordCheck(appName, now);
+                    });
+                }
                 if (IsDisposed || closeConfirmed) return;
                 if (string.IsNullOrEmpty(res.Error)) pendingUpdate = res;
                 else Log.Warning("the check for updates failed (" + res.Error + ")");
@@ -1290,6 +1357,11 @@ namespace SAAControl
                 }
                 installingUpdate = true;
                 UpdateProblem failed;
+                updateCancel?.Dispose();
+                updateCancel = System.Threading.CancellationTokenSource.CreateLinkedTokenSource(gone.Token);
+                var cancelled = updateCancel.Token;
+                prefs = await Task.Run(() => ReadPrefs());
+                Updater.Prefs = prefs;
                 try
                 {
                     Post(Updater.Info(update, false, true, auto, "downloading", 0));
@@ -1306,7 +1378,7 @@ namespace SAAControl
                                 }));
                         }
                         catch (Exception) { }
-                    }, gone.Token);
+                    }, cancelled);
                 }
                 finally
                 {
@@ -1316,8 +1388,11 @@ namespace SAAControl
                 if (IsDisposed || gone.IsCancellationRequested) return;
                 if (failed != null)
                 {
-                    Log.Warning("the update to version " + update.Version + " failed: " + failed.Message);
-                    Post(Updater.Info(update, false, here, auto, "error", -1, failed));
+                    bool byUser = cancelled.IsCancellationRequested;
+                    Log.Warning("the update to version " + update.Version + (byUser ? " was cancelled" : " failed: " + failed.Message));
+                    var info = Updater.Info(update, false, here, auto, "error", -1, failed);
+                    if (byUser) info["cancelled"] = true;
+                    Post(info);
                     return;
                 }
                 Post(Updater.Info(update, false, true, auto, "installing"));

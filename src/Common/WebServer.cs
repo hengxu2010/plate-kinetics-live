@@ -140,6 +140,8 @@ namespace SAAControl
             ["/api/backup/restore"] = new[] { "POST" },
             ["/api/settings/defaults"] = new[] { "GET" }, ["/api/settings/export"] = new[] { "GET" }, ["/api/settings/import"] = new[] { "POST" },
             ["/api/service"] = new[] { "GET" }, ["/api/diagnostics"] = new[] { "GET" },
+            ["/api/data/move"] = new[] { "GET", "POST" }, ["/api/data/move/check"] = new[] { "POST" }, ["/api/data/move/cancel"] = new[] { "POST" },
+            ["/api/data/move/delete-old"] = new[] { "POST" }, ["/api/backup/preview"] = new[] { "GET" }, ["/api/backup/settings"] = new[] { "GET" },
         };
         static readonly HashSet<string> NeedWatcher = new HashSet<string> { "/api/state", "/api/run", "/api/runs" };
 
@@ -212,6 +214,29 @@ namespace SAAControl
                 case "/api/settings": case "/api/settings/defaults": case "/api/settings/export": case "/api/settings/import":
                     return experiments.Settings.Answer(method, path, key => First(query, key), method == "POST" ? Body(body) : null,
                                                        Runtime.ProgramName ?? AppName, Experiments.ProgramVersion());
+                case "/api/data/move":
+                {
+                    var move = DataMove.Current ?? throw new ApiError(409, "this process does not record: the move is the background service's");
+                    if (method == "GET") return move.Status();
+                    return move.Start(Body(body).TryGetValue("folder", out object f) ? f as string : null);
+                }
+                case "/api/data/move/check":
+                    return (DataMove.Current ?? throw new ApiError(409, "this process does not record: the move is the background service's"))
+                           .Check(Body(body).TryGetValue("folder", out object cf) ? cf as string : null);
+                case "/api/data/move/cancel":
+                    (DataMove.Current ?? throw new ApiError(409, "this process does not record")).Cancel();
+                    return new Dictionary<string, object> { ["ok"] = true };
+                case "/api/data/move/delete-old":
+                {
+                    var posted = Body(body);
+                    return (DataMove.Current ?? throw new ApiError(409, "this process does not record"))
+                           .DeleteOld(posted.TryGetValue("folder", out object of) ? of as string : null, posted.TryGetValue("confirm", out object c) && c is bool yes && yes);
+                }
+                case "/api/backup/preview":
+                    return (BackupRunner.Current ?? throw new ApiError(409, "this process does not record: the backup is the background service's"))
+                           .Preview(experiments.HasFile, experiments.Layouts);
+                case "/api/backup/settings":
+                    return (BackupRunner.Current ?? throw new ApiError(409, "this process does not record: the backup is the background service's")).SettingsInBackup();
                 case "/api/service": return ServiceInfo != null ? ServiceInfo() : ServiceAnswer(AppName, null, MeasuringNow(watcher));
                 case "/api/diagnostics": return Diagnostics.Build(experiments, watcher != null ? MeasuringNow(watcher) : new List<string>());
                 case "/api/layouts":
@@ -270,6 +295,8 @@ namespace SAAControl
                 case "/api/backup/restore":
                 {
                     var runner = BackupRunner.Current ?? throw new ApiError(409, "this process does not record: the backup is the background service's");
+                    if (First(query, "file") == null && body != null && body.Length > 0)
+                        return runner.RestoreMany(Body(body), experiments.HasFile, experiments.Layouts);
                     var answer = runner.Restore(First(query, "file"), experiments.HasFile);
                     Log.Info("restored from the backup: " + answer["file"]);
                     return answer;

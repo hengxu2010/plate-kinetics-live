@@ -219,9 +219,17 @@ namespace SAAControl
         [DllImport("user32.dll")]
         static extern bool AllowSetForegroundWindow(int processId);
 
+        static string movedMissing;            // data-location.txt names a folder that is not there now
+
         static string DataDir(string appName, Args args, out string note)
         {
             note = "";
+            if (args.Value("--data-dir") != null) return args.Value("--data-dir");
+            // the data folder was moved (DataMove): there, while it is there; else the one beside the program goes on
+            // recording, and the program says that the moved one is missing
+            string moved = DataLocation.Read(Files.ProgramDir);
+            if (moved != null) return moved;
+            movedMissing = DataLocation.Named(Files.ProgramDir);
             return args.Value("--data-dir") ?? DataFolder(Files.ProgramDir, out note, appName.EndsWith("-Archimed", StringComparison.OrdinalIgnoreCase),
                                                           mayRename: !FormerServiceHere(appName));
         }
@@ -416,6 +424,13 @@ namespace SAAControl
                      FreeText(experiments.Storage.FreeBytes()) + "; Windows " + Environment.OSVersion.Version + ", code page " + Encoding.Default.CodePage);
             if (note.Length > 0) Log.Info(note);
             foreach (string line in notes) Log.Info(line);
+            if (movedMissing != null)
+            {
+                Log.Error("the moved data folder " + movedMissing + " is not there: the program records in " + layout.Root + " meanwhile");
+                Problems.Set("data-folder-missing", Problems.Error,
+                             "The data folder was moved to " + movedMissing + ", but it cannot be found now (a disk missing?). Recording goes on in " + layout.Root + " meanwhile.",
+                             "\u6570\u636e\u6587\u4ef6\u5939\u5df2\u642c\u5230 " + movedMissing + "\uff0c\u4f46\u73b0\u5728\u627e\u4e0d\u5230\u5b83\uff08\u786c\u76d8\u4e0d\u5728\uff1f\uff09\u3002\u6682\u65f6\u8bb0\u5f55\u5728 " + layout.Root + "\u3002");
+            }
             if (reason != null) Log.Info(reason);
             if (saidWaiting != null)
                 Log.Warning("before this start the service waited " + Lasted(waited.Elapsed) + " for another instance of the program, which held port " +
@@ -493,6 +508,25 @@ namespace SAAControl
             // it again), and the PC is checked every 10 minutes (sleep, a pending restart, the instruments' disks)
             Watchdog.Start(asService);
             PcChecks.Start(layout.Root);
+            // the move of the data folder (DataMove.cs): its background part; the service starts again in the new folder
+            DataMove.Current = new DataMove(layout, Files.ProgramDir, () => Service.MeasuringNow(watcher));
+            if (asService)
+                DataMove.Restart = () =>
+                {
+                    Thread.Sleep(2000);
+                    Log.Info("the service ends to start again in the moved data folder (Windows starts it after 10 s)");
+                    Watchdog.Stopped();
+                    try
+                    {
+                        string moved = DataLocation.Read(Files.ProgramDir);
+                        string state = Path.Combine(layout.Logs, "run-state.json");
+                        if (moved != null && File.Exists(state))
+                            File.Copy(state, Path.Combine(moved, InstallShared.SystemFolder, "log", "run-state.json"), true);
+                    }
+                    catch (Exception) { }
+                    Log.Close();
+                    Environment.Exit(Watchdog.ExitCode);
+                };
             // the automatic backup to another disk or a network folder (off until the settings turn it on: Backup.cs)
             var backup = new BackupRunner(layout, experiments.Settings, appName);
             backup.Start();

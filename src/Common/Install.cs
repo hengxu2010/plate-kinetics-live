@@ -32,6 +32,45 @@ using Microsoft.Win32;
 
 namespace SAAControl
 {
+    /// <summary>Where the data folder is after it was moved (DataMove.cs): data-location.txt beside the program names it
+    /// (one line, its full path). Without that file the data folder is beside the program, as always.</summary>
+    public static class DataLocation
+    {
+        public const string FileName = "data-location.txt";
+
+        public static string PointerPath(string programDir) => Path.Combine(programDir ?? "", FileName);
+
+        /// <summary>The path the file names (null: no file, or nothing usable in it).</summary>
+        public static string Named(string programDir)
+        {
+            try
+            {
+                string file = PointerPath(programDir);
+                if (!File.Exists(file)) return null;
+                string path = File.ReadAllText(file, System.Text.Encoding.UTF8).Trim().Trim('"');
+                return path.Length > 0 && Path.IsPathRooted(path) ? Path.GetFullPath(path) : null;
+            }
+            catch (Exception) { return null; }
+        }
+
+        /// <summary>The moved data folder, when it is there (a folder with its System folder); null: use the one beside the
+        /// program (also when the moved one cannot be found now: recording goes on, and the program says so).</summary>
+        public static string Read(string programDir)
+        {
+            string named = Named(programDir);
+            return named != null && Directory.Exists(Path.Combine(named, InstallShared.SystemFolder)) ? named : null;
+        }
+
+        /// <summary>Names the data folder (a temporary file first, then put in place).</summary>
+        public static void Write(string programDir, string dataFolder)
+        {
+            string file = PointerPath(programDir), temp = file + ".tmp";
+            File.WriteAllText(temp, Path.GetFullPath(dataFolder) + "\r\n", new System.Text.UTF8Encoding(false));
+            if (File.Exists(file)) File.Replace(temp, file, null);
+            else File.Move(temp, file);
+        }
+    }
+
     public static class Uninstaller
     {
         public const int Ok = 0, Failed = 1, Running = 2, Cancelled = 3, NotInstalled = 4, ServiceInstalled = 5;
@@ -488,6 +527,9 @@ namespace SAAControl
         /// one of an earlier name that is there (the program renames it at a start), else the one of its name.</summary>
         public static string DataFolderIn(string dir)
         {
+            // the data folder was moved (DataMove): where data-location.txt says, while that folder is there
+            string moved = DataLocation.Read(dir);
+            if (moved != null) return moved;
             string fresh = Path.Combine(dir, DataFolder);
             if (Directory.Exists(fresh)) return fresh;
             foreach (string old in OldDataFolders)

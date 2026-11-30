@@ -23,6 +23,7 @@ using System.Collections.Generic;
 using System.Diagnostics;
 using System.Globalization;
 using System.IO;
+using System.Linq;
 using System.Net;
 using System.Security.Cryptography;
 using System.Text;
@@ -49,6 +50,51 @@ namespace SAAControl
         public string Error = "";
         /// <summary>The error in Chinese; "" where only Windows' own words are there (they are in Windows' language).</summary>
         public string ErrorZh = "";
+    }
+
+    /// <summary>The user's choices about updates and the network (settings "update" and "network"), as the window gives
+    /// them to the updater (Updater.Prefs).</summary>
+    public sealed class UpdatePrefs
+    {
+        public bool AutoCheck;
+        public string Frequency = "daily", Channel = "stable";
+        public List<string> Skipped = new List<string>();
+        public DateTime? LastCheck;
+        public NetworkChoice Network = new NetworkChoice();
+
+        /// <summary>From settings as GET /api/settings gives them (null: the defaults of the program: the recorder does
+        /// not check by itself, the analysis program does).</summary>
+        public static UpdatePrefs From(Dictionary<string, object> settings, bool analysis)
+        {
+            var prefs = new UpdatePrefs { AutoCheck = analysis };
+            var update = settings != null && settings.TryGetValue("update", out object u) ? u as Dictionary<string, object> : null;
+            if (update != null)
+            {
+                if (update.TryGetValue("autoCheck", out object a) && a is bool on) prefs.AutoCheck = on;
+                if (update.TryGetValue("frequency", out object f) && f is string frequency) prefs.Frequency = frequency;
+                if (update.TryGetValue("channel", out object c) && c is string channel) prefs.Channel = channel;
+                if (update.TryGetValue("skipped", out object k) && k is List<object> skipped) prefs.Skipped = skipped.OfType<string>().ToList();
+                if (update.TryGetValue("lastCheck", out object l) && l is string last) prefs.LastCheck = Clock.Local(last);
+            }
+            var network = settings != null && settings.TryGetValue("network", out object n) ? n as Dictionary<string, object> : null;
+            if (network != null)
+            {
+                prefs.Network.Proxy = network.TryGetValue("proxy", out object pr) ? pr as string ?? "system" : "system";
+                prefs.Network.ProxyHost = network.TryGetValue("proxyHost", out object ph) ? ph as string ?? "" : "";
+                prefs.Network.ProxyPort = network.TryGetValue("proxyPort", out object pp) && pp is long port ? (int)port : 0;
+                prefs.Network.Offline = network.TryGetValue("offline", out object o) && o is bool off && off;
+            }
+            return prefs;
+        }
+
+        /// <summary>A check the program makes by itself is due: switched on, not offline, and the last one is older than
+        /// the frequency (at every start; once a day; once a week).</summary>
+        public bool Due(DateTime now)
+        {
+            if (!AutoCheck || Network.Offline) return false;
+            if (Frequency == "start" || LastCheck == null) return true;
+            return now - LastCheck.Value >= (Frequency == "weekly" ? TimeSpan.FromDays(7) : TimeSpan.FromDays(1));
+        }
     }
 
     /// <summary>Why an update is not installed, in English and in Chinese (MessageZh "" where only Windows' own words
@@ -95,10 +141,55 @@ namespace SAAControl
         sealed class UpdaterException : Exception
         {
             public readonly string Zh;
+            /// <summary>A failure of the network that may pass (a stall, a time limit): the download is tried again.</summary>
+            public bool Retry;
             public UpdaterException(string en, string zh) : base(en) { Zh = zh; }
         }
 
-        static UpdateProblem ProblemOf(Exception error) => new UpdateProblem(error.Message, (error as UpdaterException)?.Zh);
+        static UpdateProblem ProblemOf(Exception error)
+        {
+            UpdateProblem reach = Unreachable(error);
+            return reach ?? new UpdateProblem(error.Message, (error as UpdaterException)?.Zh);
+        }
+
+        /// <summary>The user's choices (the window sets them before a check or a download); null: the program's defaults.</summary>
+        public static volatile UpdatePrefs Prefs;
+
+        /// <summary>The offline mode is on: nothing is sent.</summary>
+        public static UpdateProblem OfflineProblem() =>
+            new UpdateProblem("the offline mode is on: the program does not connect to the internet. Turn it off in Settings > Network to check for updates.",
+                              "\u79bb\u7ebf\u6a21\u5f0f\u5df2\u6253\u5f00\uff1a\u7a0b\u5e8f\u4e0d\u8054\u7f51\u3002\u8981\u68c0\u67e5\u66f4\u65b0\uff0c\u8bf7\u5148\u5728\u201c\u8bbe\u7f6e \u2192 \u7f51\u7edc\u201d\u91cc\u5173\u6389\u79bb\u7ebf\u6a21\u5f0f\u3002");
+
+        /// <summary>A failure of the network in plain words ("cannot reach GitHub"); null when the error is another one.</summary>
+        public static UpdateProblem Unreachable(Exception error)
+        {
+            var web = error as WebException ?? error?.InnerException as WebException;
+            if (web == null) return null;
+            if (web.Response is HttpWebResponse answer && (int)answer.StatusCode == 407)
+                return new UpdateProblem("the proxy server asks for a sign-in, which the program cannot give: choose another proxy in Settings > Network, or ask the network's administrator",
+                                         "\u4ee3\u7406\u670d\u52a1\u5668\u8981\u6c42\u767b\u5f55\uff0c\u7a0b\u5e8f\u6ca1\u6cd5\u767b\u5f55\uff1a\u8bf7\u5728\u201c\u8bbe\u7f6e \u2192 \u7f51\u7edc\u201d\u91cc\u6362\u4e00\u4e2a\u4ee3\u7406\uff0c\u6216\u8005\u95ee\u7f51\u7edc\u7ba1\u7406\u5458");
+            switch (web.Status)
+            {
+                case WebExceptionStatus.NameResolutionFailure: case WebExceptionStatus.ConnectFailure: case WebExceptionStatus.ProxyNameResolutionFailure:
+                case WebExceptionStatus.ConnectionClosed: case WebExceptionStatus.ReceiveFailure: case WebExceptionStatus.SendFailure:
+                case WebExceptionStatus.Timeout: case WebExceptionStatus.KeepAliveFailure: case WebExceptionStatus.PipelineFailure:
+                case WebExceptionStatus.SecureChannelFailure: case WebExceptionStatus.TrustFailure: case WebExceptionStatus.RequestCanceled:
+                    return new UpdateProblem("cannot reach GitHub: there is no internet connection, or the network blocks github.com (" + web.Status +
+                                             "). Check the network, or the proxy in Settings > Network.",
+                                             "\u8fde\u4e0d\u4e0a GitHub\uff1a\u6ca1\u6709\u7f51\u7edc\uff0c\u6216\u8005\u7f51\u7edc\u62e6\u4f4f\u4e86 github.com\uff08" + web.Status +
+                                             "\uff09\u3002\u8bf7\u68c0\u67e5\u7f51\u7edc\uff0c\u6216\u5728\u201c\u8bbe\u7f6e \u2192 \u7f51\u7edc\u201d\u91cc\u8bbe\u7f6e\u4ee3\u7406\u3002");
+                default: return null;
+            }
+        }
+
+        /// <summary>The proxy a request goes through, as the settings say: Windows' (system), none, or the one given.</summary>
+        static IWebProxy ProxyFor(NetworkChoice network)
+        {
+            if (network == null || network.Proxy == "system") return WebRequest.DefaultWebProxy;
+            if (network.Proxy == "manual" && network.ProxyHost.Length > 0 && network.ProxyPort > 0)
+                return new WebProxy(network.ProxyHost, network.ProxyPort) { BypassProxyOnLocal = true };
+            return null;
+        }
 
         /// <summary>GitHub repository (owner/repo) for a given program.
         /// Each program follows its own release tag series (including Live installed in Analysis-only mode,
@@ -494,12 +585,30 @@ namespace SAAControl
         {
             string repo = RepoFor(appName, analysisOnly);
             var res = new UpdateResult { Manual = manual, CurrentVersion = currentVersion ?? "", ReleaseUrl = ReleasesPage(repo) };
+            UpdatePrefs prefs = Prefs;
+            if (prefs != null && prefs.Network.Offline)
+            {
+                // (the offline mode: nothing is sent; a check the program makes by itself does not even say so)
+                var off = OfflineProblem();
+                res.Error = off.Message;
+                res.ErrorZh = off.MessageZh;
+                return res;
+            }
             try
             {
-                var api = new Uri("https://api.github.com/repos/" + repo + "/releases/latest");
+                bool beta = prefs != null && prefs.Channel == "beta";
+                // the stable channel: the latest release; the beta channel: the newest of the latest releases, pre-releases too
+                var api = new Uri("https://api.github.com/repos/" + repo + (beta ? "/releases?per_page=20" : "/releases/latest"));
                 byte[] body = Timed(CheckSeconds, 0, NoAnswer(CheckSeconds), CancellationToken.None,
                                     limit => Fetch(api, false, "application/vnd.github+json", MaxReleaseBytes, limit));
-                res = ReadRelease(Encoding.UTF8.GetString(body), appName, currentVersion, analysisOnly, manual, ReadDismissedVersion(appName), out string sums);
+                string json = Encoding.UTF8.GetString(body);
+                if (beta) json = NewestOf(json);
+                res = ReadRelease(json, appName, currentVersion, analysisOnly, manual, ReadDismissedVersion(appName), out string sums, allowPrerelease: beta);
+                if (res.Available && !manual && prefs != null && prefs.Skipped.Any(v => string.Equals(v.TrimStart('v', 'V'), res.Version, StringComparison.OrdinalIgnoreCase)))
+                {
+                    res.Available = false;             // a version the user skipped is not announced by itself again
+                    return res;
+                }
                 if (res.Available && !res.CanInstall && TrustedAsset(sums, repo, out Uri list))
                 {
                     // the release's own list of checksums; when it cannot be had, the version is announced all the same
@@ -529,17 +638,37 @@ namespace SAAControl
             }
             catch (Exception error)
             {
-                res.Error = error.Message;
-                res.ErrorZh = (error as UpdaterException)?.Zh ?? "";
+                UpdateProblem reach = Unreachable(error);
+                res.Error = reach?.Message ?? error.Message;
+                res.ErrorZh = reach?.MessageZh ?? (error as UpdaterException)?.Zh ?? "";
                 return res;
             }
+        }
+
+        /// <summary>Of GitHub's list of releases (the beta channel), the release with the highest version that is not a
+        /// draft, as one release's JSON ("{}" when there is none).</summary>
+        public static string NewestOf(string listJson)
+        {
+            List<object> list = null;
+            try { list = Json.Parse(listJson ?? "") as List<object>; }
+            catch (Exception) { }
+            Dictionary<string, object> best = null;
+            string bestVersion = null;
+            foreach (var release in (list ?? new List<object>()).OfType<Dictionary<string, object>>())
+            {
+                if (release.TryGetValue("draft", out object d) && d is bool draft && draft) continue;
+                string version = (release.TryGetValue("tag_name", out object t) ? t as string ?? "" : "").TrimStart('v', 'V');
+                if (ParseVersion(version) == null) continue;
+                if (bestVersion == null || IsNewer(version, bestVersion)) { best = release; bestVersion = version; }
+            }
+            return best != null ? Json.Serialize(best) : "{}";
         }
 
         /// <summary>What a release (GitHub's JSON of releases/latest) means for this program; no network, no files.
         /// dismissed: the version the user said "Later" to (a check the user did not ask for does not announce it again).
         /// shaUrl: the release's checksum file to read when its notes carry no SHA-256 of the installer; "" for none.</summary>
         public static UpdateResult ReadRelease(string json, string appName, string currentVersion, bool analysisOnly, bool manual, string dismissed,
-                                               out string shaUrl)
+                                               out string shaUrl, bool allowPrerelease = false)
         {
             shaUrl = "";
             string repo = RepoFor(appName, analysisOnly);
@@ -555,7 +684,7 @@ namespace SAAControl
                 return res;
             }
             if (rel.TryGetValue("draft", out object d) && d is bool draft && draft) return res;
-            if (rel.TryGetValue("prerelease", out object p) && p is bool pre && pre) return res;
+            if (!allowPrerelease && rel.TryGetValue("prerelease", out object p) && p is bool pre && pre) return res;
             string tag = rel.TryGetValue("tag_name", out object tn) ? tn as string : "";
             string notes = rel.TryGetValue("body", out object bd) ? bd as string : "";
             string cleanVer = (tag ?? "").TrimStart('v', 'V');
@@ -648,7 +777,10 @@ namespace SAAControl
             using (var limit = new Deadline(seconds, idleSeconds, slow, cancel))
             {
                 try { return step(limit); }
-                catch (Exception) when (limit.Over != null) { throw new UpdaterException(limit.Over.Message, limit.Over.MessageZh); }
+                catch (Exception) when (limit.Over != null)
+                {
+                    throw new UpdaterException(limit.Over.Message, limit.Over.MessageZh) { Retry = !cancel.IsCancellationRequested };
+                }
             }
         }
 
@@ -662,9 +794,12 @@ namespace SAAControl
                 if (redirects && !TrustedHop(at))
                     throw new UpdaterException("the download was sent to an address that is not GitHub's (" + at.Host + ")",
                                                "\u4e0b\u8f7d\u88ab\u8f6c\u5230\u4e86\u4e0d\u5c5e\u4e8e GitHub \u7684\u5730\u5740\uff08" + at.Host + "\uff09");
+                var network = Prefs?.Network;
+                if (network != null && network.Offline) throw new UpdaterException(OfflineProblem().Message, OfflineProblem().MessageZh);
                 var request = (HttpWebRequest)WebRequest.Create(at);
                 request.Method = "GET";
                 request.UserAgent = UserAgent;
+                request.Proxy = ProxyFor(network);
                 if (accept != null) request.Accept = accept;
                 request.AllowAutoRedirect = false;
                 request.Timeout = limit.RequestMilliseconds;
@@ -795,7 +930,24 @@ namespace SAAControl
                 folder = NewUpdateFolder(appName);
                 string file = Path.Combine(folder, SetupAssetPrefix(appName, analysisOnly));
                 var slow = new UpdateProblem("the download took longer than " + DownloadSeconds / 60 + " minutes", "\u4e0b\u8f7d\u8d85\u8fc7\u4e86 " + DownloadSeconds / 60 + " \u5206\u949f");
-                Timed(DownloadSeconds, DownloadIdleSeconds, slow, cancel, limit => Download(address, file, onProgress, limit));
+                // a download cut by the network (a stall, a lost connection) is tried again, after 5 and 15 seconds
+                for (int attempt = 1; ; attempt++)
+                {
+                    try
+                    {
+                        if (File.Exists(file)) File.Delete(file);
+                        Timed(DownloadSeconds, DownloadIdleSeconds, slow, cancel, limit => Download(address, file, onProgress, limit));
+                        break;
+                    }
+                    catch (Exception error) when (attempt < DownloadTries && !cancel.IsCancellationRequested
+                                                  && ((error as UpdaterException)?.Retry == true || Unreachable(error) != null))
+                    {
+                        Log.Warning("the download of version " + Shown(update.Version) + " failed (" + error.Message + "): it is tried again (" + (attempt + 1) + " of " + DownloadTries + ")");
+                        try { onProgress?.Invoke(0); } catch (Exception) { }
+                        if (cancel.WaitHandle.WaitOne(TimeSpan.FromSeconds(attempt == 1 ? 5 : 15)))
+                            return new UpdateProblem("the update was cancelled", "\u66f4\u65b0\u5df2\u53d6\u6d88");
+                    }
+                }
                 UpdateProblem problem = VerifyInstaller(file, update.Sha256, out FileStream held);
                 if (problem != null) return problem;
                 string arguments = "/S /RELAUNCH" + (analysisOnly ? " /ANALYSISONLY" : "");
@@ -819,6 +971,16 @@ namespace SAAControl
                 }
             }
         }
+
+        /// <summary>How often a download is tried when the network fails.</summary>
+        public static int DownloadTries = 3;
+
+        /// <summary>The last check the window made by itself (the recording program keeps it per user; the analysis program
+        /// in its settings).</summary>
+        public static DateTime? LastCheck(string appName) =>
+            ReadState(appName).TryGetValue("lastCheck", out object v) && v is string s ? Clock.Local(s) : null;
+
+        public static void RecordCheck(string appName, DateTime at) => WriteState(appName, "lastCheck", Clock.Iso(at));
 
         static bool Download(Uri address, string file, Action<int> onProgress, Deadline limit)
         {
