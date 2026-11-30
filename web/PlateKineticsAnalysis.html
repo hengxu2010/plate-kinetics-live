@@ -52,7 +52,7 @@ try { if (pkUi && (pkUi.density === 'compact' || pkUi.density === 'comfortable')
 })();
 </script>
 <meta name="application-version" content="v3.22.0">
-<meta name="application-build" content="pk-v3-22-0-aba03bd7b5ee">
+<meta name="application-build" content="pk-v3-22-0-86cda15bc930">
 <style>
 :root {
   /* Layout idea: inputs on the left (plate, groups, settings), outputs on the right (curves, results).
@@ -1403,6 +1403,8 @@ html.setc-on, html.setc-on body { overflow: hidden; }
 .setc-ctl select { max-width: 320px; }
 .setc-ctl input[type="text"] { width: 240px; }
 .setc-defc { display: flex; justify-content: flex-end; }
+.setc-item.wide { grid-template-columns: minmax(0, 1fr) 74px; }
+.setc-item.wide .setc-ctl { grid-column: 1 / -1; grid-row: 2; justify-content: flex-start; overflow-x: auto; }
 .setc-num { display: inline-flex; align-items: center; gap: 6px; }
 .setc-seg { flex-wrap: wrap; }
 .setc-seg button { min-height: 28px; height: auto; }
@@ -1483,7 +1485,7 @@ html.setc-on, html.setc-on body { overflow: hidden; }
     <span class="top-sep"></span>
     <button class="btn" id="btnImport" type="button">
       <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><path d="M8 2v8m0 0L5 7m3 3 3-3M2.5 11v2.5h11V11"/></svg>Import data</button>
-    <button class="btn" id="btnOpen" type="button" title="Open a saved project file (.json)"><span class="l-narrow">Open</span><span class="l-wide">Open project</span></button>
+    <button class="btn" id="btnOpen" type="button" title="Open a saved project or experiment file (.pkd)"><span class="l-narrow">Open</span><span class="l-wide">Open project</span></button>
     <span class="save-split"><button class="btn" id="btnSave" type="button" title="Save this dataset into its file (Ctrl+S); the arrow: Save as…, Save all"><span class="l-narrow">Save</span><span class="l-wide">Save</span><span class="l-saved">Saved ✓</span></button><button class="btn save-more" id="btnSaveMore" type="button" title="Save as…, Save all, Save all in one project file…" aria-label="More ways to save" aria-haspopup="menu"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4.5 6.5 8 10l3.5-3.5"/></svg></button></span>
     <button class="btn" id="btnShare" type="button">Share</button>
     <button class="btn primary" id="btnExport" type="button">Export data…</button>
@@ -2938,23 +2940,23 @@ const LOCALES = {
       'Grouping set': '分组层',
       'Analysis settings': '分析设置',
       '“{0}” has the extension of before (.pk): rename it to .pkd, then open it - only the name changes, the data stay as they are': '“{0}”是旧后缀（.pk）：把后缀改成 .pkd 再打开，只改名字，数据不变',
-      'Layout of the plate': '孔板排版',
+      'Layout of the plate': '孔板布局',
       'no measurement data yet': '还没有测量数据',
       'Name the wells and make the groups on the plate on the left: several grouping layers too, quick groups, Paste layout, frames. Then:': '在左边的孔板上给孔命名、建分组：也可以用多个分组层、快速分组、粘贴布局、框线。然后：',
-      'Import data into this layout…': '导入数据到这个排版…',
+      'Import data into this layout…': '导入数据到这个布局…',
       'Save to layouts…': '存进布局库…',
-      'Export the layout…': '导出排版…',
-      'Import data into this layout': '导入数据到这个排版',
-      ': the data get its names, groups, colours, frames and excluded wells, and take its place.': '：数据套上它的名称、分组、颜色、框线和排除的孔，并换下这个排版。',
+      'Export the layout…': '导出布局…',
+      'Import data into this layout': '导入数据到这个布局',
+      ': the data get its names, groups, colours, frames and excluded wells, and take its place.': '：数据套上它的名称、分组、颜色、框线和排除的孔，并换下这个布局。',
       'Save to layouts': '存进布局库',
       ': kept with the saved plate layouts (Layouts ▾), to apply to any data later.': '：和保存的布局放在一起（“布局 ▾”），以后可以套用到任何数据上。',
-      'Export the layout': '导出排版',
+      'Export the layout': '导出布局',
       ': the plate as an image, a PDF or an Excel sheet, to print for the bench.': '：把孔板导出成图片、PDF 或 Excel 表，打印出来放在实验台上。',
-      'New plate layout': '新建孔板排版',
-      'New plate layout…': '新建孔板排版…',
-      'layout': '排版',
-      'A plate layout is made outside a shared room': '孔板排版要在共享房间以外新建',
-      'Layout {0}': '排版 {0}',
+      'New plate layout': '新建孔板布局',
+      'New plate layout…': '新建孔板布局…',
+      'layout': '布局',
+      'A plate layout is made outside a shared room': '孔板布局要在共享房间以外新建',
+      'Layout {0}': '布局 {0}',
       'Create': '创建',
       'A plate without measurement data: name the wells and make the groups as on data; then import data into it, or save it to the layouts.': '这是一块还没有测量数据的孔板：像对数据一样命名、分组；之后可以把数据导入进来，或者存进布局库。',
       '“{0}”: name the wells and make the groups on the plate': '“{0}”：在孔板上给孔命名、建分组',
@@ -2962,7 +2964,7 @@ const LOCALES = {
       'Into “{0}”: what is ticked replaces that part of the dataset (also when the layout has none of it); the rest stays as it is. Undo is available.': '套用到“{0}”：勾选的部分替换数据集里的对应内容（布局里没有的也会清空），其余不变。可以撤销。',
       'Groups: its {0} grouping layers (in place of those of the dataset)': '分组：它的 {0} 个分组层（替换数据集现有的分组层）',
       'Keeps the names of the wells, the excluded wells and every grouping layer with its groups, colours and frames.': '保存孔的名称、排除的孔，以及每个分组层的分组、颜色和框线。',
-      'Save the layout': '保存排版',
+      'Save the layout': '保存布局',
       'No measurement data yet?': '还没有测量数据？',
       'Name and group the wells first, import the data later.': '先给孔命名、分组，以后再导入数据。',
       'Dataset names': '数据集名称',
@@ -3038,10 +3040,10 @@ const LOCALES = {
       'minutes (min)': '分钟 min',
       'Y-axis label': '纵轴名称',
       'Kinetic curves': '动力学曲线',
-      'Reset zoom': '重置缩放',
+      'Reset zoom': '还原缩放',
       'Fix the X / Y axis ranges and ticks; grid lines, data points, labels and export size': '固定 X / Y 轴范围和刻度，网格线、数据点、标注方式、导出尺寸',
       'Axes…': '坐标轴…',
-      'Copy the chart to the clipboard as an image, ready to paste into slides or a document': '把图表作为图片复制到剪贴板，可直接粘贴到 PPT / Word',
+      'Copy the chart to the clipboard as an image, ready to paste into slides or a document': '把曲线图作为图片复制到剪贴板，可直接粘贴到 PPT / Word',
       'Copy image': '复制图片',
       'Export a PNG image (2× resolution)': '导出 PNG 图片（2 倍分辨率）',
       'Export an SVG vector graphic (editable in Illustrator / Inkscape)': '导出 SVG 矢量图，可在 Illustrator / Inkscape 中编辑',
@@ -3076,7 +3078,7 @@ const LOCALES = {
       'hours': '小时',
       'milliseconds': '毫秒',
       'Blank': '空白',
-      'Cycle': '循环数',
+      'Cycle': '轮',
       'Positive control': '阳性对照',
       'invalid number of fields': '字段数量无效',
       'The encrypted data is incomplete': '加密数据不完整',
@@ -3292,7 +3294,7 @@ const LOCALES = {
       'Signal data': '信号数据',
       'Time source': '时间来源',
       'Import source': '导入来源',
-      'Reading interval': '读取间隔',
+      'Reading interval': '读数间隔',
       'field|Analysis settings': '分析参数',
       'Project content': '项目内容',
       'Group membership': '分组归属',
@@ -3330,7 +3332,7 @@ const LOCALES = {
       'Plateau method': '平台期方法',
       'Dataset order': '数据集顺序',
       'field|Overflow readings': '超量程读数',
-      '(removed)': '（已移除）',
+      '(removed)': '（已删除）',
       'Version saved': '版本已保存',
       'Version restored': '已恢复版本',
       'Close and delete': '关闭并删除',
@@ -3353,7 +3355,7 @@ const LOCALES = {
       'Group-positive share': '分组阳性比例',
       'T50 definition': 'T50 定义',
       'Example flag': '示例数据标记',
-      'Removed group': '已移除的分组',
+      'Removed group': '已删除的分组',
       'Discard the draft on this page': '放弃本页草稿',
       'Close the room now': '立即关闭房间',
       'title|Temporary collaboration': '临时多人协作',
@@ -3370,7 +3372,7 @@ const LOCALES = {
       'Invalid change path': '无效的修改路径',
       'Lag amplitude %': '起峰振幅百分比',
       'Threshold k (× SD)': '阈值标准差倍数',
-      'Removed dataset': '已移除的数据集',
+      'Removed dataset': '已关闭的数据集',
       'Enter a version name': '请输入版本名称',
       'Owner key restored': '管理凭据已恢复',
       'Creating the room…': '正在创建房间…',
@@ -3393,7 +3395,7 @@ const LOCALES = {
       'the project lacks required information': '项目缺少必要信息',
       'Plateau amplitude %': '平台期振幅百分比',
       'AUC baseline': 'AUC 积分方式',
-      'Removed grouping set': '已移除的分组层',
+      'Removed grouping set': '已删除的分组层',
       'Save the current shared version': '保存当前协作版本',
       'Restore the whole room': '恢复整个协作房间',
       'Maximum of the smoothed curve': '平滑后曲线的最大值',
@@ -3432,10 +3434,10 @@ const LOCALES = {
       'row': '行',
       'Choose at least one item to export': '请至少选择一项导出内容',
       'Plate layout applied (undo available)': '板布局已应用（可撤销）',
-      'A grouping-set identifier is invalid or duplicated': '分组方案标识无效或重复',
-      'the import notes are nested too deeply': '导入说明信息的层级过多',
-      'the import notes have too many entries': '导入说明信息的项目过多',
-      'the import notes are too large': '导入说明信息的内容过多',
+      'A grouping-set identifier is invalid or duplicated': '分组层标识无效或重复',
+      'the import notes are nested too deeply': '导入说明的层级过多',
+      'the import notes have too many entries': '导入说明的项目过多',
+      'the import notes are too large': '导入说明的内容过多',
       'a saved version needs a name': '保存的版本需要填写名称',
       'The room was restored to a saved version': '房间已恢复到保存的版本',
       'Connection interrupted, reconnecting': '连接暂时中断，正在恢复',
@@ -3464,7 +3466,7 @@ const LOCALES = {
       'Help': '帮助',
       'Drag': '拖动',
       'a point count, quantity or ordering value is not valid': '点数、数量或顺序设置不正确',
-      'a grouping set has too many groups': '单套方案的分组数量超过上限',
+      'a grouping set has too many groups': '单个分组层的分组数量超过上限',
       'Set ': '分组层 ',
       'Email': '邮箱',
       'exact': '精确',
@@ -3590,7 +3592,7 @@ const LOCALES = {
       'Groups · ': '分组 · ',
       'Double-click': '双击',
       'Plate grids': '板格式',
-      'each dataset needs between 1 and 4 grouping sets': '每个数据集需要保留 1 至 4 套分组方案',
+      'each dataset needs between 1 and 4 grouping sets': '每个数据集需要保留 1 至 4 个分组层',
       'the item being changed no longer exists, or this kind of change is not supported': '正在修改的内容已不存在，或修改方式不受支持',
       'This saved version is no longer available. Open the version list again': '这个保存的版本已不可用，请重新查看版本列表',
       'The room is unavailable, closed or expired. The copy on this page can still be downloaded': '房间已不可用、关闭或到期；本页副本仍可下载',
@@ -3679,7 +3681,7 @@ const LOCALES = {
       'Assign to group': '加入分组',
       'Remove from group': '移出该组',
       'Delete groups': '删除分组',
-      'Rename group': '重命名分组',
+      'Rename group': '改名分组',
       'Name wells': '命名孔',
       'Colour of wells': '孔的颜色',
       'Quick groups': '快速分组',
@@ -3760,7 +3762,7 @@ const LOCALES = {
       ' · individual wells': ' · 各孔曲线',
       'Show only this group': '只显示这一组',
       'Shortcuts and tips': '快捷键与操作说明',
-      'The import notes exceed the sharing limit. The data on this page is kept; download the project to continue locally': '导入说明信息超过共享上限；本页数据仍保留，可下载项目到本地继续分析',
+      'The import notes exceed the sharing limit. The data on this page is kept; download the project to continue locally': '导入说明超过共享上限；本页数据仍保留，可下载项目到本地继续分析',
       'All pairs of groups': '所有分组两两比较',
       'Time / cycle column': '时间 / 循环列',
       'Choose a layout.': '请选择数据布局。',
@@ -3783,11 +3785,11 @@ const LOCALES = {
       'This room has reached its limit of saved versions; the existing ones remain available. Download the project to keep it for longer': '当前房间保存的版本数量已达上限，已有版本仍可使用；可下载当前项目长期保留',
       '… {0} more wells': '… 另 {0} 孔',
       'Preparing the export…': '正在生成导出文件…',
-      'Print / save as PDF': '打印 / 存为 PDF',
+      'Print / save as PDF': '打印 / 导出 PDF',
       '… {0} more groups': '… 另 {0} 组',
       'Tables without well IDs': '没有孔位的表格',
       'Could not read it: use the original private owner-key file of this room, and allow the browser to store site data.': '无法读取：请使用当前房间的原始私有管理凭据文件，并允许浏览器保存网站数据。',
-      'Up to 4 grouping sets': '最多 4 套分组方案',
+      'Up to 4 grouping sets': '最多 4 个分组层',
       '(not set)': '（未指定）',
       'Positive / valid wells': '阳性孔 / 有效孔',
       'Positive wells (A, B)': '阳性孔 (A, B)',
@@ -3823,7 +3825,7 @@ const LOCALES = {
       'No well has a value for {~0} (e.g. all negative).': '所有孔的{~0}都没有数值（例如全部为阴性）。',
       'The image could not be copied; ': '没能复制图片，',
       'First data {0}': '首个数据{0}号',
-      'Sample-name column (optional)': '样本名称列（可选）',
+      'Sample-name column (optional)': '样品名称列（可选）',
       'Keep rows equal to this value': '只保留等于此值的行',
       'Read and preview this mapping': '按此映射读取并预览',
       'Several channels in one file': '一个文件里有多个通道',
@@ -3890,7 +3892,7 @@ const LOCALES = {
       'Sort; again to reverse, a third time to clear': '排序；再点倒序，第三次取消',
       '{0}{1} (double-click to rename)': '{0}{1}（双击改名）',
       'Follow group': '跟随分组',
-      'Name or filter column is outside the sheet.': '样本名称列或筛选列超出范围。',
+      'Name or filter column is outside the sheet.': '样品名称列或筛选列超出范围。',
       ' (active: {0})': '（当前：{0}）',
       'Delete “': '删除“',
       '” and its groups? Well names and data are kept. You can undo this.': '”及其中的分组？孔的名称和数据保留。可以撤销。',
@@ -3957,8 +3959,8 @@ const LOCALES = {
       'You can pass the file on to colleagues or keep it on a shared drive of the lab.': '可以把这个文件发给同事，或放在实验室的共享盘里。',
       'Duplicate well {0}. Narrow the range or read channels separately.': '孔位 {0} 重复，请缩小孔位范围或分别读取不同通道。',
       'Room data is kept on the server, so autosave in this browser is not used here.': '协作房间的数据保存在服务器上，这里不使用本机自动保存。',
-      'Add a grouping set (up to {0}): the same wells can be grouped in different ways': '新建一套分组方案（最多 {0} 套），同一批孔可以有不同的分组方式',
-      '+ New set': '+ 新方案',
+      'Add a grouping set (up to {0}): the same wells can be grouped in different ways': '新建一个分组层（最多 {0} 个），同一批孔可以有不同的分组方式',
+      '+ New set': '+ 新分组层',
       '. It is kept in this browser only; you can turn this off in the settings (Ctrl+,)': '。数据只存在本机浏览器里，可以在设置里关闭（Ctrl+,）',
       'Uses the test settings of the comparison plot, for every parameter column shown in the tables': '按“参数对比图”里的检验设置，对表格中显示的每个参数做检验',
       'Choose the channel below. Add the same file again to import another channel.': '下方选择本次要导入的通道。需要其他通道时，可再次添加同一个文件。',
@@ -3993,7 +3995,7 @@ const LOCALES = {
       'One 8×12 or 16×24 grid per reading, with the time above or beside it (SoftMax Pro and others)': '每个读数一个 8×12 或 16×24 的网格，时间写在网格上方或左侧（SoftMax Pro 等）',
       'Questions, suggestions, a file the import cannot read, or a paper that used this app: you are welcome to write.': '有问题或建议、遇到识别不了的文件，或者在论文里用到了本程序，欢迎来信。',
       'Choose the private owner-key file downloaded when the room was created. The file is read on this device only; the key never becomes part of the public room link.': '选择创建房间时下载的私有管理凭据文件。文件只在本机读取；凭据不会加入公开协作链接。',
-      'Import notes': '导入提示',
+      'Import notes': '导入说明',
       ': {~0}': '：{~0}',
       '{0} of {1} wells did not rise; the median counts them as later than the end of their run': '{1} 孔中 {0} 孔没有起峰，按晚于观察终点计入中位数',
       'Create groups': '建立分组',
@@ -4048,22 +4050,22 @@ const LOCALES = {
       'Columns shown': '显示的参数列',
       'Cross table parameters': '交叉表显示参数',
       'Choose which parameters appear in each cell of the cross table (defaults to lag time only)': '选择交叉表每格中显示哪些参数（默认仅显示起峰时间）',
-      'Notes': '实验记录',
+      'Notes': '实验备注',
       'Export ▾': '导出 ▾',
-      'Export plate layout': '导出孔板排布',
-      'Export plate layout as image, PDF, Excel (with bracket lines) or CSV': '单独导出孔板排布（图片、PDF、带连线分组的 Excel 或 CSV）',
-      'Open experiment notes editor (structured info, templates, long notes)': '打开实验记录编辑器（结构化信息、模板、长文编辑与预览）',
+      'Export plate layout': '导出孔板布局',
+      'Export plate layout as image, PDF, Excel (with bracket lines) or CSV': '单独导出孔板布局（图片、PDF、带连线分组的 Excel 或 CSV）',
+      'Open experiment notes editor (structured info, templates, long notes)': '打开实验备注编辑器（结构化信息、模板、长文编辑与预览）',
       'Plate view': '排布方式',
       'PNG image (2×)': 'PNG 图片（2× 高清）',
       'SVG vector': 'SVG 矢量图',
       'PDF (single-page landscape)': 'PDF（单页横版排布）',
-      'Excel layout .xlsx (with bracket lines)': 'Excel 排布表 .xlsx（保留连线分组）',
+      'Excel layout .xlsx (with bracket lines)': 'Excel 布局表 .xlsx（保留连线分组）',
       'CSV grid (active layer)': 'CSV 矩阵（当前分组层）',
       'Positive (+) & excluded marks': '显示阳性 (+) 与排除标记',
       'Legend below plate': '底部附分组图例',
       'Names & Calls': '孔名与判定',
       'Calls & Lag': '阳性判定与起峰时间',
-      'Open experiment notes editor': '打开实验记录',
+      'Open experiment notes editor': '打开实验备注',
       'Reagents & Conditions': '试剂与体系条件',
       'Write experiment notes, observations, anomalies or conclusions here…': '在此记录实验目的、样品处理、体系条件、现象观察或结论…',
       'Group statistics list': '分组统计列表',
@@ -4086,7 +4088,7 @@ const LOCALES = {
       'Downloading update v{0}… {1}%': '正在下载更新 v{0}… {1}%',
       'Installing update v{0}…': '正在安装更新 v{0}…',
       'Update failed: {0}': '更新失败：{0}',
-      'Release notes': '更新内容',
+      'Release notes': '更新说明',
       'Update now': '立即更新',
       'Later': '稍后',
       'Already up to date (v{0})': '已是最新版本 (v{0})',
@@ -4097,7 +4099,7 @@ const LOCALES = {
       'Import data files / folder…': '导入数据文件 / 文件夹…',
       'Recent files': '最近打开的文件',
       'No recent files yet': '暂无最近文件',
-      'Clear recent list': '清空最近列表',
+      'Clear recent list': '清除最近文件',
       'Show in folder': '在文件夹中显示',
       'Restored local desktop autosave backup': '已恢复本地自动备份',
       'Channel {0}': '通道 {0}',
@@ -4157,19 +4159,19 @@ const LOCALES = {
       'valid': '有效孔',
       'excluded': '排除',
       'smoothing': '平滑',
-      'No experiment notes yet': '暂无实验记录',
+      'No experiment notes yet': '暂无实验备注',
       'Write detailed experiment notes here (supports ## headings, **bold**, - bullet lists, --- dividers)…': '在此记录详细实验过程与结论（支持 ## 标题、**加粗**、- 列表、--- 分隔线）…',
       '{0} / {1} chars': '{0} / {1} 字',
       'Saved automatically; written into Excel exports and PDF/HTML reports': '自动保存在本机；导出 Excel 与 PDF/HTML 报告时自动附带',
-      'Clear experiment notes': '清空实验记录',
-      'Clear all experiment notes for “{0}”?': '确定清空“{0}”的全部实验记录吗？',
-      'plate_layout': '孔板排布',
-      'Experiment notes (part {0})': '实验记录（第 {0} 段）',
+      'Clear experiment notes': '清除实验备注',
+      'Clear all experiment notes for “{0}”?': '确定清除“{0}”的全部实验备注吗？',
+      'plate_layout': '孔板布局',
+      'Experiment notes (part {0})': '实验备注（第 {0} 段）',
       'The control “{0}” has no values for this parameter (negative wells report no lag time, for example), so nothing can be compared: pick another parameter, or another control under “Significance tests…”.': '对照组“{0}”在这个参数上没有数值（例如阴性孔不报告起峰时间），所以无法比较：请换一个参数，或在“显著性检验…”里换一个对照组。',
-      'New grouping set': '新建分组方案',
-      'Each set keeps its own groups and colours; switch between sets at any time.': '每套方案独立保存分组与颜色，可在方案之间随时切换。',
-      'Empty set': '空白方案',
-      'Copy the active set': '复制当前方案',
+      'New grouping set': '新建分组层',
+      'Each set keeps its own groups and colours; switch between sets at any time.': '每个分组层独立保存分组与颜色，可以随时切换。',
+      'Empty set': '空白分组层',
+      'Copy the active set': '复制当前分组层',
       'Wells that did not rise take part in the rank test as later than every measured time{0}.': '没有起峰的孔按“晚于所有已测时间”参与秩检验{0}。',
       'Current dataset': '当前数据集',
       'One export per dataset, each with its own active grouping set, packed together': '每个数据集各导出一份，按各自当前的分组层，一起打包',
@@ -4213,7 +4215,7 @@ const LOCALES = {
       'Versions': '版本记录',
       'Download project / draft': '下载项目 / 草稿',
       'Resolve conflicts': '处理冲突',
-      'Rename, copy or delete the active set': '重命名、复制或删除当前方案',
+      'Rename, copy or delete the active set': '改名、复制或删除当前分组层',
       'Set options…': '方案设置…',
       'Rename': '改名',
       'Copy to a new set': '复制为新方案',
@@ -4284,7 +4286,7 @@ const LOCALES = {
       'px, empty = automatic': 'px，留空 = 自动',
       'Export size': '导出尺寸',
       'px (PNG at 2×)': 'px（PNG 再放大 2 倍）',
-      'Clear axis settings': '清空坐标轴设置',
+      'Clear axis settings': '清除坐标轴设置',
       'Range': '范围',
       'Selected wells ({0})': '选中的 {0} 孔',
       'Selected wells with data ({0})': '选中的有数据的 {0} 孔',
@@ -4324,7 +4326,7 @@ const LOCALES = {
       'Experiment notes': '实验备注',
       'Experiment notes · {0}': '实验备注 · {0}',
       'Experiment notes: none — click to add': '实验备注：未填写，点击添加',
-      'For example: date, sample source, reagent lot, operator, instrument settings…': '例如：日期、样本来源、试剂批号、操作人、仪器条件……',
+      'For example: date, sample source, reagent lot, operator, instrument settings…': '例如：日期、样品来源、试剂批号、操作人、仪器条件……',
       'Kept in this browser automatically; written into Excel exports and reports; use “Save project” to take it to another computer': '自动保存在这个浏览器里；导出 Excel 和报告时会写上；要带到别的电脑请“保存项目”',
       'Not saved automatically: use “Save project” before closing the page': '没有自动保存：关闭页面前请“保存项目”',
       'Not shared with the room and not kept after a reload: use “Save project” to keep them': '不会共享到房间，刷新后也不保留；要保留请“保存项目”',
@@ -4459,7 +4461,7 @@ const LOCALES = {
       'Source: {0} · {1} · exported {2}': '来源：{0} · {1} · 导出于 {2}',
       'Selection and groups': '选择与分组',
       'Add frame': '加框线',
-      'Remove frame': '去掉框线',
+      'Remove frame': '删除框线',
       'Clear all frames': '清除全部框线',
       'Frame every group': '按组画框线',
       'Group colour': '组的颜色',
@@ -4541,11 +4543,11 @@ const LOCALES = {
       'What the copy takes': '复制哪些内容',
       'Groups and colours': '分组和颜色',
       'Frames': '框线',
-      'Copy to other datasets…': '复制到其他实验…',
-      'Save as layout…': '保存为布局…',
+      'Copy to other datasets…': '复制到其他数据集…',
+      'Save as layout…': '存进布局库…',
       'Open or import another dataset first': '请先打开或导入另一个实验',
       'Each set has its own groups, colours, frames and excluded wells; the chart, the statistics and the exports use the active set. The exported “Per-well parameters” sheet lists the groups of every set.': '每套方案有自己的分组、颜色、框线和排除的孔；曲线图、统计和导出都按当前方案。导出的“每孔参数”表会列出每套方案的分组。',
-      'Copy the grouping set to other datasets': '把分组层复制到其他实验',
+      'Copy the grouping set to other datasets': '把分组层复制到其他数据集',
       '“{0}” goes to each dataset ticked as a new grouping set; their own sets stay as they are.': '“{0}”会作为新的分组层加到勾选的每个实验里，它们原有的分组层不变。',
       'Only datasets with a {0}-well plate can take it, each up to 4 grouping sets.': '只有 {0} 孔板的实验可以加，每个实验最多 4 套方案。',
       '{0}-well plate': '{0} 孔板',
@@ -4557,7 +4559,7 @@ const LOCALES = {
       'Not copied to “{0}”: it has 4 grouping sets already': '没有复制到“{0}”：它已有 4 套方案',
       'Remove the frame lines on the edges of the selected wells, nothing else': '去掉选中孔四条边上的框线，别的不动',
       'Removed the frame lines on the edges of {0:well}': '已去掉 {0} 个孔四周的框线',
-      'To change the colour of a frame, select the wells it goes around and pick a colour. “Remove frame” takes away only the lines on the edges of the selected wells.': '要改某个框线的颜色：选中它框住的孔，再点颜色。“去掉框线”只去掉选中孔四条边上的线。',
+      'To change the colour of a frame, select the wells it goes around and pick a colour. “Remove frame” takes away only the lines on the edges of the selected wells.': '要改某个框线的颜色：选中它框住的孔，再点颜色。“删除框线”只删除选中孔四条边上的线。',
       'Layouts': '布局',
       'Keep the names, groups, frames and excluded wells as a plate layout, or apply a saved one': '把名称、分组、框线和排除的孔存成布局，或套用保存过的布局',
       'Save the current layout…': '保存当前布局…',
@@ -4572,7 +4574,7 @@ const LOCALES = {
       '{0:name}': '{0} 个名称',
       'frames': '框线',
       '{0:excluded well}': '{0} 个排除的孔',
-      'Save as layout': '保存为布局',
+      'Save as layout': '存进布局库',
       'Layout name': '布局名称',
       'Keeps the names of the wells and, of the grouping set “{0}”, the groups with their colours, the frames and the excluded wells.': '保存孔的名称和排除的孔，以及分组层“{0}”的分组和颜色、框线。',
       'Nothing to keep yet: the wells have no names, groups, frames or excluded wells': '还没有可保存的内容：孔没有名称、分组、框线，也没有排除的孔',
@@ -4600,7 +4602,7 @@ const LOCALES = {
       'New grouping layer: group the same wells once more, another way': '新建分组层：同一批孔换一种方式再分一次组',
       'New grouping layer': '新建分组层',
       'Up to {0} grouping layers': '最多 {0} 个分组层',
-      'Layer options: rename, copy, move, copy to other datasets, save as layout, delete': '分组层设置：改名、复制、调整顺序、复制到其他实验、保存为布局、删除',
+      'Layer options: rename, copy, move, copy to other datasets, save as layout, delete': '分组层设置：改名、复制、调整顺序、复制到其他数据集、存进布局库、删除',
       'Layer options': '分组层设置',
       'How the layers are shown': '分组层怎么呈现',
       'Expand': '展开',
@@ -4694,7 +4696,7 @@ const LOCALES = {
       'A curve per combination of the layers ticked; the layers not ticked are pooled': '几个分组层的组合各一条线；没勾的分组层合并计算',
       'Split by': '分面',
       'One small chart per group of “{0}”, on the same axes': '每个“{0}”一张小图，共用坐标轴',
-      'Layers': '参与',
+      'Layers': '分组层',
       'Only one group of “{0}”': '只看“{0}”的一组',
       'All': '全部',
       'How the group statistics are shown': '分组统计的样子',
@@ -4755,10 +4757,10 @@ const LOCALES = {
       'Rename a dataset tab or a grouping layer': '给数据集标签或分组层改名',
       'A grouping-layer identifier is invalid or duplicated': '分组层标识无效或重复',
       'Layer order': '分组层顺序',
-      'Removed grouping layer': '已移除的分组层',
+      'Removed grouping layer': '已删除的分组层',
       'each dataset needs between 1 and 4 grouping layers': '每个数据集需要保留 1 至 4 个分组层',
       'a grouping layer has too many groups': '单个分组层的分组数量超过上限',
-      'Copy the grouping layer to other datasets': '把分组层复制到其他实验',
+      'Copy the grouping layer to other datasets': '把分组层复制到其他数据集',
       '“{0}” goes to each dataset ticked as a new grouping layer; their own layers stay as they are.': '“{0}”会作为新的分组层加到勾选的每个实验里，它们原有的分组层不变。',
       'Saved plate layouts': '保存的布局',
       'Import from a file…': '从文件导入…',
@@ -5010,12 +5012,12 @@ const LOCALES = {
       'Save says whether everything is saved (“Saved ✓”)': '“保存”按钮会显示是不是都存好了（“已保存 ✓”）',
       'Plate layouts exported to a file and imported from one; all datasets closed at once': '布局可以导出成文件、从文件导入；可以一次关闭全部数据集',
       'One file type, .pkd, for experiments and projects; older project files still open': '实验和项目都用同一种文件 .pkd；旧的项目文件照样能打开',
-      'New plate layout: a plate without data that keeps names, groups and every grouping layer': '新建孔板排版：没有数据的孔板，可以命名、分组、保存全部分组层',
+      'New plate layout: a plate without data that keeps names, groups and every grouping layer': '新建孔板布局：没有数据的孔板，可以命名、分组、保存全部分组层',
       'The datasets are listed in a side bar (drag to sort)': '数据集列在左边的侧栏里（拖动可以排序）',
       'A stray click moves nothing: the group of grouped wells changes only after the old one is unticked; questions and undo before what replaces work': '防误点：已分组的孔要先去掉原来的勾才能换组；会替换内容的操作先问、可以撤销',
       'Exports follow the wells and layers chosen; formulas in CSV files are made harmless': '导出跟着选中的孔和分组层走；CSV 里的公式不会被执行',
       'The desktop program Plate Kinetics Analysis, updated from GitHub': '桌面版 Plate Kinetics Analysis，可以从 GitHub 检查更新',
-      'Plate layouts exported as SVG, PNG, PDF and Excel; a PDF report; spliced runs as one curve; a better notes editor': '孔板排版可以导出成 SVG、PNG、PDF 和 Excel；PDF 报告；拼接的实验画成一条连续曲线；备注编辑更好用',
+      'Plate layouts exported as SVG, PNG, PDF and Excel; a PDF report; spliced runs as one curve; a better notes editor': '孔板布局可以导出成 SVG、PNG、PDF 和 Excel；PDF 报告；拼接的实验画成一条连续曲线；备注编辑更好用',
       // autosave: every tab its own session
       'Not saved: the dataset is too large for a file the page can open again ({0} MB).': '没有保存：这个数据集太大，存成文件后页面打不开（{0} MB）。',
       'Restored the unsaved work of {0} tabs (autosaved {1})': '已找回 {0} 个标签页里没保存的内容（自动保存于 {1}）',
@@ -5153,7 +5155,7 @@ const LOCALES = {
       'How many files the list of recent files keeps (5–50).': '最近文件列表最多记几个文件（5–50）。',
       'files': '个文件',
       'Clear the recent files': '清除最近文件',
-      'Empties the list. The files themselves are not touched.': '清空列表，文件本身不受影响。',
+      'Empties the list. The files themselves are not touched.': '清除列表，文件本身不受影响。',
       'Clear…': '清除…',
       'Dataset name when opening a file': '打开文件时数据集的名称',
       'A dataset that comes alone in its own file: named after the file, or as the file names it inside.': '单独存成一个文件的数据集：用文件名命名，还是用文件里保存的名称。',
@@ -5243,8 +5245,8 @@ const LOCALES = {
       'Lists every setting that differs from its default; you choose which go back.': '列出所有和默认值不同的设置，你选哪些恢复。',
       'Clear': '清除',
       'The list of recent files is empty.': '最近文件列表是空的。',
-      'The list of recent files is empty now.': '最近文件列表已清空。',
-      'The list of {0:file} opened recently is emptied (pinned files stay). The files themselves are not touched.': '最近打开的 {0} 个文件的列表会被清空（固定的文件保留）。文件本身不受影响。',
+      'The list of recent files is empty now.': '最近文件列表已清除。',
+      'The list of {0:file} opened recently is emptied (pinned files stay). The files themselves are not touched.': '最近打开的 {0} 个文件的列表会被清除（固定的文件保留）。文件本身不受影响。',
       'Delete the autosaved drafts': '删除自动保存的草稿',
       'The copies that autosave keeps in this browser for a crash are deleted, of every tab. Your files are not touched; what is open now is kept again at its next change.': '自动保存在这个浏览器里为防崩溃留下的副本（所有标签页的）都会删除。不会动你的文件；现在打开的内容下次改动时会重新保存。',
       'The autosaved drafts were deleted.': '自动保存的草稿已删除。',
@@ -5384,7 +5386,14 @@ const LOCALES = {
       '{0} with data': '{0} 个有数据',
       'Settings, keyboard shortcuts, help': '设置、快捷键、帮助',
       'Version {0}': '版本 {0}',
-      'The program ended unexpectedly the last time. Your work up to its last autosave is back. If it happens again, pack a report for whoever helps you (no experiment data is in it).': '程序上次意外退出了。到最后一次自动保存为止的工作已经找回来。如果再发生，请打包一份报告交给帮你的人（报告里没有实验数据）。'
+      'The program ended unexpectedly the last time. Your work up to its last autosave is back. If it happens again, pack a report for whoever helps you (no experiment data is in it).': '程序上次意外退出了。到最后一次自动保存为止的工作已经找回来。如果再发生，请打包一份报告交给帮你的人（报告里没有实验数据）。',
+      // the word list (docs/terms.md), F1, the desktop program's report and update
+      'Save the dataset in front into its file (names, groups, settings and notes)': '把当前数据集存进它的文件（命名、分组、设置和备注）',
+      'Open a saved project or experiment file (.pkd)': '打开保存过的项目或实验文件（.pkd）',
+      'The report is on the desktop: {0}. Pass it on yourself; it holds no experiment data.': '报告已经放在桌面上：{0}。请自己交给别人；里面没有实验数据。',
+      'The report could not be packed: {~0}': '报告没能打包：{~0}',
+      'Cancel the download': '取消下载',
+      'The download was cancelled; nothing was installed.': '已取消下载，什么都没有安装。'
     },
     patterns: [
       ['The instrument file lacks {0}', '仪器文件缺少 {0}'],
@@ -21635,7 +21644,7 @@ function setcItemHtml(it, terms) {
   let note = '';
   try { note = typeof it.note === 'function' ? String(it.note() || '') : ''; } catch (e) { note = ''; }
   const tags = [scope ? `<span class="setc-tag">${esc(L(scope))}</span>` : '', it.restart ? `<span class="setc-tag warn">${esc(L('After a restart'))}</span>` : ''].join('');
-  return `<div class="setc-item${ch ? ' changed' : ''}${dis ? ' off' : ''}" data-set-item="${esc(it.id)}" id="${id}">
+  return `<div class="setc-item${ch ? ' changed' : ''}${dis ? ' off' : ''}${it.wide ? ' wide' : ''}" data-set-item="${esc(it.id)}" id="${id}">
     <div class="setc-txt"><div class="setc-name"><span class="setc-dot" title="${esc(L('Changed from the default'))}"></span><span id="${id}-n">${setcMark(L(it.label), terms)}</span>${ch ? `<span class="sr-only"> (${esc(L('changed'))})</span>` : ''}${tags}</div>
       ${it.desc ? `<div class="setc-desc">${setcMark(L(it.desc), terms)}</div>` : ''}${note ? `<div class="setc-desc">${esc(note)}</div>` : ''}${dis ? `<div class="setc-desc setc-why">${esc(dis)}</div>` : ''}<div class="setc-err" role="alert" hidden></div></div>
     <div class="setc-ctl">${setcControl(it)}</div>
@@ -21872,6 +21881,8 @@ const SETC_API = {
   open: where => setcOpen(where),
   close: () => setcClose(),
   isOpen: () => setcIsOpen(),
+  /** The category in view ('' while closed or searching). */
+  current: () => (SETC.open && SETC.el && !SETC.q ? SETC.at : ''),
   addSection: sec => setcAddSection(sec),
   removeSection: id => setcRemoveSection(id),
   refresh: () => setcRefresh(),
@@ -22421,7 +22432,7 @@ function openHelp() {
     [L('Editing'), [
       [keyKbd(keyFor('undo')), L('Undo')],
       [k(mod + ' + Shift + Z') + ' <span class="hint">/</span> ' + keyKbd(keyFor('redo')), L('Redo')],
-      [keyKbd(keyFor('save')), L('Save the project (data, names, groups and settings)')],
+      [keyKbd(keyFor('save')), L('Save the dataset in front into its file (names, groups, settings and notes)')],
       [keyKbd(keyFor('saveAs')), L('Save the project under another name or in another place')],
       [keyKbd(keyFor('saveAll')), L('Save all')],
       [keyKbd(keyFor('open')), L('Open project')],
@@ -22503,7 +22514,7 @@ function paletteCommands() {
     ['Keyboard shortcuts', keyText(keyFor('keys')), 'keys keyboard shortcut change', () => openKeys()],
     ['Help', keyText(keyFor('help')), 'shortcuts keys manual tips', () => openHelpKey()],
     // (in a program F1 is its manual: the page's own list of keys is a command of its own there)
-    ['Shortcuts and tips', '', 'keys keyboard help', typeof S.openHelp === 'function' && (() => openHelp())],
+    ['Shortcuts and tips', '', 'keys keyboard help', (typeof S.openHelp === 'function' || (deskHost() && !!window.PKHost.helpTopics)) && (() => openHelp())],
     ['About and offline copy…', '', 'version download offline', () => openAbout()],
     ['Next dataset', keyText(keyFor('nextDs')), 'switch dataset tab', n > 1 && (() => stepDS(1))],
     ['Previous dataset', keyText(keyFor('prevDs')), 'switch dataset tab', n > 1 && (() => stepDS(-1))],
@@ -22584,9 +22595,33 @@ function openPalette() {
   draw();
   return m;
 }
-/** F1: the help of the program the page is in, else the page's own. */
+/** The chapter of the manual for what has the focus or is in view: the settings' category, a dialog, a card, else the
+    analysis page in general (the topics of the manual: docs.md 2). */
+function helpTopic() {
+  if (setcIsOpen()) return SETC.q ? 'settings' : 'settings-' + SETC.at;
+  const tops = $$('.modal-back'), top = tops[tops.length - 1], dlg = top && $('.modal', top);
+  if (dlg) {
+    const t = dlg.getAttribute('aria-label') || '';
+    const map = { 'Import data': 'analysis-import', 'Export data': 'analysis-export', 'Print': 'analysis-export', 'Keyboard shortcuts': 'shortcuts', 'Shortcuts and tips': 'shortcuts', 'Settings file': 'settings-advanced' };
+    for (const k of Object.keys(map)) if (t === k || t === L(k)) return map[k];
+  }
+  if (homeOn() || !curDS()) return 'analysis-import';
+  const a = document.activeElement, at = sel => !!(a && a.closest && a.closest(sel));
+  if (at('#dsSide')) return 'analysis-import';
+  if (at('#plateCard') || at('#layoutCard')) return 'analysis-plate';
+  if (at('#groupCard')) return 'analysis-groups';
+  if (at('#chartCard')) return 'analysis-curves';
+  if (at('#resultsCard')) return 'analysis-results';
+  if (at('#settingsCard')) return 'analysis-settings';
+  if (at('.save-split')) return 'analysis-save';
+  return 'analysis';
+}
+/** F1: the manual of the program the page is in, at the chapter of what is in view; in the desktop program its window
+    opens the manual there; else the page's own help. */
 function openHelpKey() {
-  if (typeof S.openHelp === 'function') { try { S.openHelp(); return; } catch (e) { console.error(e); } }
+  const topic = helpTopic();
+  if (typeof S.openHelp === 'function') { try { S.openHelp(topic); return; } catch (e) { console.error(e); } }
+  if (deskHost() && window.PKHost.helpTopics && DESK.post({ cmd: 'help', lang: S.lang, topic })) return;
   openHelp();
 }
 /** Ctrl+comma: the settings of the program the page is in, else the page's own (appearance, autosave, help). */
@@ -22941,7 +22976,7 @@ const PKCollabCore = (() => {
 })();
 
 const COLLAB = (() => {
-  const K = PKCollabCore, BUILD = 'pk-v3-22-0-aba03bd7b5ee', API = '/api/collab/rooms';
+  const K = PKCollabCore, BUILD = 'pk-v3-22-0-86cda15bc930', API = '/api/collab/rooms';
   const route = /^\/share\/([A-Za-z0-9_-]{20,128})\/?$/.exec(typeof location === 'undefined' ? '' : location.pathname);
   const c = { active: !!route, roomId: route ? route[1] : null, state: null, connected: false, closed: false,
     intents: [], conflicts: [], inFlight: null, undoStack: [], redoStack: [], seen: new Set(), deferred: [],
@@ -23726,7 +23761,7 @@ function init() {
     // Save (Ctrl/⌘+S: the browser would offer to save the page, without the data), Save as…, Save all
     const key = keyOfEvent(e), is = id => !!key && key === keyFor(id);
     if (is('save') || is('saveAs') || is('saveAll')) { e.preventDefault(); if (!$('.modal-back') && !setcIsOpen()) { if (is('saveAll')) saveAll(); else saveProject(is('saveAs')); } return; }
-    if ($('.modal-back')) return;
+    if ($('.modal-back')) { if (is('help') && !$('.modal-back .help')) { e.preventDefault(); openHelpKey(); } return; }
     // the settings center over the page (or its keys being changed): only its own keys and those of the window
     if (SETC.keyGrab) return;
     if (setcIsOpen() && !SETC.host) { if (is('settings')) { e.preventDefault(); setcClose(); } return; }
@@ -24129,6 +24164,8 @@ const DESK = {
     if (typeof m.auto === 'boolean') DESK.autoUpdate = m.auto;
     if (window.SAAShell && typeof window.SAAShell.updateInfo === 'function') { try { window.SAAShell.updateInfo(m); } catch (e) { console.error(e); } return; }
     const error = String((/^zh/i.test(S.lang || '') && typeof m.errorZh === 'string' && m.errorZh) || m.error || '');
+    // a download that was cancelled: the bar goes, and says so (nothing was installed)
+    if (m.cancelled) { const bar = $('#pkUpdateBar'); if (bar) bar.hidden = true; DESK.update = null; toast(L('The download was cancelled; nothing was installed.'), 4000); return; }
     if (m.state === 'downloading' || m.state === 'installing' || m.state === 'error' || m.available) DESK.showUpdateBanner(Object.assign({}, m, { error }));
     // a check the user asked for says how it ended, also when there is nothing new
     else if (m.manual) toast(error ? L('Update check failed: {0}', error) : L('Already up to date (v{0})', (window.PKHost || {}).version || APP.version), 4500);
@@ -24164,7 +24201,8 @@ const DESK = {
       + (info.url ? btn('notes', L('Release notes'), 'ghost') : '')
       + (!busy && !failed && info.canInstall ? btn('install', L('Update now'), 'primary') : '')
       + (!busy && !failed && !info.canInstall && info.url ? btn('page', L('Download page'), 'primary') : '')
-      + (!busy ? btn('later', failed ? L('Close') : L('Later'), 'ghost') : '') + '</span>';
+      + (!busy ? btn('later', failed ? L('Close') : L('Later'), 'ghost') : '')
+      + (info.state === 'downloading' ? btn('cancel', L('Cancel the download'), 'ghost') : '') + '</span>';
     bar.hidden = false;
     bar.onclick = e => {
       const b = e.target.closest('[data-ua]');
@@ -24173,6 +24211,7 @@ const DESK = {
       if ((a === 'notes' || a === 'page') && info.url) window.open(info.url, '_blank', 'noopener');
       else if (a === 'install') DESK.installUpdate(info.version);
       else if (a === 'retry') { bar.hidden = true; DESK.post({ cmd: 'checkUpdate', manual: true }); toast(L('Checking for updates…'), 2500); }
+      else if (a === 'cancel') { DESK.post({ cmd: 'cancelUpdate' }); b.disabled = true; }
       // "Later" puts this version off (the window does not offer it again by itself); a failed update is only closed
       else if (a === 'later') { bar.hidden = true; if (!failed) DESK.post({ cmd: 'dismissUpdate', version: info.version }); }
     };
@@ -24396,6 +24435,10 @@ const DESK = {
       else if (m.cmd === 'updateInfo') DESK.onUpdateInfo(m);
       else if (m.cmd === 'apiResult') { const f = DESKSET.wait.get(m.id); if (f) { DESKSET.wait.delete(m.id); f(m); } }
       else if (m.cmd === 'lastRunEnded' && m.unclean && !window.SAAShell) DESK.lastRunEnded(m);
+      else if (m.cmd === 'reportPacked' && !window.SAAShell) {
+        if (m.ok) toast(L('The report is on the desktop: {0}. Pass it on yourself; it holds no experiment data.', String(m.path || '').replace(/^.*[\\/]/, '')), 7000);
+        else toastStay(L('The report could not be packed: {~0}', String(m.error || '')));
+      }
       else if (m.cmd === 'autosaveRestored' && typeof m.json === 'string') DESK.later(() => DESK.restoreMirror(m.json));
     });
     // the window's copy of the session is written once more when the page goes, when it is behind
