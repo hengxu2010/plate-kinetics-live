@@ -506,6 +506,8 @@ function go(next, quiet) {
   const changed = view !== next;
   view = next;
   setAttr(shell, 'data-view', next);
+  // (also on the root: what the page puts outside the shell - its first-use tour - follows the view: shell.css)
+  setAttr(document.documentElement, 'data-saa-view', next);
   for (const name in views) if (views[name]) show(views[name], name === next);
   for (const name in navButtons) navButtons[name].classList.toggle('on', name === next);
   if (quiet) return;
@@ -2022,7 +2024,8 @@ function renderSettings() {
   const kindsLabel = { completed: en('An experiment is completed'), stopped: en('An experiment stopped early'), interrupted: en('An experiment was interrupted'),
     stuck: en('No new data for a long time'), 'save-failed': en('Data could not be saved') };
   const ed = edition();
-  set.body.replaceChildren(
+  // (replaceChildren writes null as the text "null": what is not there is left out first)
+  set.body.replaceChildren(...[
     card(en('Instruments'), h('p', { cls: 'hint' }, en('The name on screen is shown on the tiles, in the lists and in the notifications; file names keep the model and serial number. The next experiment of an instrument gets the name and the plate layout chosen here (once).')), ...instRows),
     card(en('Notifications'),
       h('p', { cls: 'hint' }, ed === 'installed' ? en('Windows notifications come from the program\'s icon in the taskbar, also when the window is closed. The window shows them too, without a sound.')
@@ -2054,7 +2057,7 @@ function renderSettings() {
     card(en('Support'),
       h('p', { cls: 'hint' }, en('A file for whoever helps you: the program\'s logs, versions, settings and checks. Unless you tick the box it holds no experiment data, and the experiments\' names, the operators, the users\' names and the serial numbers are replaced by marks. Nothing is sent anywhere: you pass the file on yourself.')),
       h('label', { cls: 'chk saa-check' }, set.withData = h('input', { type: 'checkbox' }), h('span', null, en('Include the experiment files (larger; holds your data)'))),
-      h('div', { cls: 'saa-card-actions' }, button(en('Save a support file…'), () => supportBundle(), 'sm'))));
+      h('div', { cls: 'saa-card-actions' }, button(en('Save a support file…'), () => supportBundle(), 'sm')))].filter(Boolean));
   for (const c of set.body.querySelectorAll('.saa-card')) c.setAttribute('data-find', (X.settingWords(c.querySelector('h2') ? c.querySelector('h2').textContent : '') + ' ' + c.textContent).toLowerCase());
   changed();
   searchSettings();
@@ -2182,7 +2185,7 @@ async function restoreFromBackup() {
         h('span', { cls: 'hint' }, [i.startedAt ? String(i.startedAt).replace('T', ' ').slice(0, 16) : '', i.instrument || '', X.statusText(i.status)].filter(Boolean).join(' · '))),
       i.here ? h('span', { cls: 'hint' }, say('On this PC'))
         : h('span', { cls: 'saa-backup-act' }, i.goneSince ? h('span', { cls: 'hint' }, say('Deleted on this PC')) : null, dataButton(say('Restore'), () => restoreOne(i), 'sm primary')))),
-      found.length > MOST ? h('p', { cls: 'hint' }, say('Showing the first {0} of {1}.', MOST, found.length)) : null);
+      ...(found.length > MOST ? [h('p', { cls: 'hint' }, say('Showing the first {0} of {1}.', MOST, found.length))] : []));
   }
   async function restoreOne(i) {
     try {
