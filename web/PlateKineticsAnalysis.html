@@ -507,6 +507,10 @@ table.data td .sqs .vq { width: 9px; height: 9px; }
 .topbar.wrap .ds-tabs { order: 3; flex: 1 0 100%; border-top: 1px solid var(--hair); padding: 6px 0 1px; }
 .topbar.wrap .ds-tabs:empty { display: none; }
 .topbar.wrap .top-actions { margin-left: auto; }
+/* when the buttons themselves do not fit (a language with longer words, a narrow window): they wrap onto a second row
+   of the bar, never past the edge of the window (fitBar) */
+.topbar.tight { height: auto; flex-wrap: wrap; row-gap: 7px; padding-top: 7px; padding-bottom: 7px; }
+.topbar.tight .top-actions { flex: 1 1 100%; flex-wrap: wrap; justify-content: flex-end; row-gap: 6px; min-width: 0; }
 .top-sep { width: 1px; height: 22px; background: var(--hair); margin: 0 2px; }
 .seg.lang button { min-width: 40px; }
 
@@ -794,7 +798,7 @@ input[type="checkbox"], input[type="radio"] { accent-color: var(--accent); margi
 .gsw .dash { position: absolute; left: 3px; right: 3px; top: 8px; border-top: 2px dashed var(--on-colour); }
 .gname { border: 1px solid transparent; background: transparent; height: 26px; padding: 0 6px; font-size: var(--fs-3); width: 100%; border-radius: var(--r-ctl); }
 .gname:hover { border-color: var(--hair-2); background: var(--surface); }
-.gname:focus { border-color: var(--accent); background: var(--surface); outline: none; }
+.gname:focus { border-color: var(--accent); background: var(--surface); outline: none; box-shadow: inset 0 0 0 1px var(--accent); }
 .gmeta { display: inline-flex; align-items: center; gap: 6px; font: var(--fs-1) var(--font-mono); color: var(--muted); white-space: nowrap; }
 .gact { display: inline-flex; gap: 2px; }
 .gact .btn { color: var(--muted); }
@@ -2464,12 +2468,14 @@ function parseWellTagged(v) {
   return { r, c: N - 1, id: LETTERS[r] + N, tag };
 }
 
-const NUM_RE = /^[-+]?(\d+\.?\d*|\.\d+)([eE][-+]?\d+)?$/;
+// (one way only to match a run of digits: a long run that does not end as a number is turned down at once - with
+// "\d+\.?\d*" a damaged cell of 100,000 digits took half a minute)
+const NUM_RE = /^[-+]?(\d+(\.\d*)?|\.\d+)([eE][-+]?\d+)?$/;
 function num(v) {
   if (typeof v === 'number') return isFinite(v) ? v : NaN;
   if (v == null || typeof v === 'boolean') return NaN;
   let s = String(v).trim();
-  if (!s) return NaN;
+  if (!s || s.length > 64) return NaN;                 // (no reading is written with more than 64 characters)
   s = s.replace(/[\u00a0\u2009\u202f]/g, '');
   // (groups of thousands follow one to three digits, the first of them not 0: "0,123" is never 123)
   if (CTX.dc) {
@@ -10151,8 +10157,16 @@ function fitExpand(pl) {
 function headParts(text) {
   return String(text).split(' · ').map((p, i, a) => `<span class="hp">${esc(p)}${i < a.length - 1 ? ' ·' : ''}</span>`).join(' ');
 }
+/** The head of the chart card: in parts (it wraps, never cut), the whole of it in the tooltip. */
+function chartInfoSet(text) {
+  const el = $('#chartInfo');
+  if (!el) return;
+  el.innerHTML = text ? headParts(text) : '';
+  el.title = text;
+  fitHeads();
+}
 function fitHeads() {
-  for (const c of [$('#plateInfo'), $('#groupCount')]) {
+  for (const c of [$('#plateInfo'), $('#groupCount'), $('#chartInfo')]) {
     const head = c && c.closest('.card-head');
     if (!head) continue;
     head.classList.remove('hc2', 'hcf');
@@ -10643,7 +10657,7 @@ function layerFacets(ds, data, fig, box) {
   $('#legend').innerHTML = layerLegendItems(data).concat((data.lnotes || []).map(x => `<span class="lg-note" translate="no">${esc(x)}</span>`)).join('');
   $('#legendNotes').innerHTML = '';
   const ng = new Set(data.series.filter(s => !s.faint).map(s => s.id)).size;
-  $('#chartInfo').textContent = $('#chartInfo').title = L('{0:group} × {1:chart}', ng, n) + (data.note ? ' · ' + tr(data.note) : '');
+  chartInfoSet(L('{0:group} × {1:chart}', ng, n) + (data.note ? ' · ' + tr(data.note) : ''));
   renderTimeBar(null);
 }
 /** Small charts as one picture (export, report): two across, the same axes, the legend below them. */
@@ -12286,7 +12300,7 @@ function renderPlate() {
   renderPlateOpts(ds, split, nData);
   const head = (ds.layout ? L('{0}-well plate', rows * cols) : L('{0} wells · {1} with data', rows * cols, nData))
     + (W.crop && !split ? ' · ' + L('shown: {0}–{1}', C.wellId(W.r0, W.c0), C.wellId(W.r1, W.c1)) : '') + layerPlateInfo(ds, hk);
-  if (ds.sets.length > 1) $('#plateInfo').innerHTML = headParts(head); else $('#plateInfo').textContent = head;
+  $('#plateInfo').innerHTML = headParts(head);           // (in parts: it wraps between them, never cut - GB.0-6)
   fitHeads();
   $$('#plateFmt button').forEach(b => b.classList.toggle('on', +b.dataset.v === rows * cols));
   $('#plateMode').value = mode;
@@ -13084,9 +13098,9 @@ function renderGroups() {
   const list = $('#groupList');
   const dark = isDark(), dmap = groupDashMap(ds);
   const usedCount = ds.groups.filter(g => groupWells(ds, g).length > 0).length;
-  $('#groupCount').textContent = usedCount
+  $('#groupCount').innerHTML = headParts(usedCount
     ? (usedCount < ds.groups.length ? L('{0} / {1} presets', usedCount, ds.groups.length) : Lc('count', '{0:group}', usedCount))
-    : ds.groups.length ? L('{0} presets', ds.groups.length) : '';
+    : ds.groups.length ? L('{0} presets', ds.groups.length) : '');
   if (!ds.groups.length) {
     list.innerHTML = `<div class="gempty">${esc(L('No groups yet. Click “+ Add preset group” above, or use “Quick groups…” / “Group by name”.'))}</div>`;
   } else {
@@ -13476,7 +13490,15 @@ function renderSide() {
 }
 /** The side bar starts under the top bar (where that bar is not sticky, a narrow window, it scrolls away); with the
     bar open, two columns that would be too narrow side by side go under one another. */
+/** The top bar: its buttons on a second row when they do not fit beside the rest (G 11.0-4: room for longer words). */
+function fitBar() {
+  const bar = $('header.topbar');
+  if (!bar) return;
+  bar.classList.remove('tight');
+  if (bar.scrollWidth > bar.clientWidth + 1) bar.classList.add('tight');
+}
 function placeSide() {
+  fitBar();
   const side = $('#dsSide'), bar = $('header.topbar');
   if (!side || !bar) return;
   const on = !side.hidden;
@@ -14480,7 +14502,7 @@ function renderChart() {
   box.innerHTML = g.svg + g.ov;
   CH.geo = g; CH.svg = $('svg', box); CH.ovSvg = $('svg.chart-ov', box); CH.col = col; CH.hlSvg = null;
   const info = data.kind === 'group' ? L('{0:group}', data.series.length) : L('{0:curve}', data.series.length);
-  $('#chartInfo').textContent = $('#chartInfo').title = info + (data.note ? ' · ' + tr(data.note) : '');
+  chartInfoSet(info + (data.note ? ' · ' + tr(data.note) : ''));
   renderLegend(ds, data, g, side);
   if (side) { leg.style.paddingTop = (g.m.t + 2) + 'px'; leg.style.maxHeight = (g.H + 4) + 'px'; }
   if (CH.hl) chartHighlight(CH.hl);
@@ -22455,6 +22477,7 @@ const SETC_API = {
   onChange: fn => { if (typeof fn === 'function') SETC.listeners.push(fn); }
 };
 S.settings = SETC_API;
+S.openPalette = () => openPalette();             // (the search box of a shell's title bar)
 /* ---------- keyboard shortcuts: one key for each command, changed in the settings ----------
    A key is written as the settings keep it: the modifiers Ctrl (⌘ on a Mac), Alt, Shift, then the key - "Ctrl+Shift+S",
    "F1", "Ctrl+,". The letter, digit or mark comes from the key's place on the keyboard (e.code), so neither Shift nor
@@ -23393,6 +23416,7 @@ function applyLang() {
   projShow();                          // the window's title: the project's name, "●" while it has unsaved changes
   $$('#langSeg button').forEach(b => b.classList.toggle('on', b.dataset.lang === S.lang));
   $('#langSeg').setAttribute('aria-label', L('Language'));
+  if (typeof fitBar === 'function') fitBar();
   $('#brandVersion').title = L('About this app, and a copy for offline use');
   stopI18nObserver();
   untrTree(document.body);
@@ -24199,7 +24223,16 @@ const COLLAB = (() => {
       c.blocked = false; schedule();
     };
     ['input', 'change', 'click', 'focusout', 'keydown', 'drop'].forEach(type => document.addEventListener(type, notify, true));
-    setInterval(() => { if (!c.closed && !editableFocus()) { drain(); collect(); renderBar(); pump(); } }, 1500);
+    // in a tab or window that is not in view the room is looked at every 12 s instead of 1.5 s (G 13.0-9), and at once
+    // when it is in view again (what came meanwhile arrives over the connection all the same)
+    const tick = () => { drain(); collect(); renderBar(); pump(); };
+    setInterval(() => {
+      if (c.closed || editableFocus()) return;
+      if (document.hidden && (c.hiddenTicks = (c.hiddenTicks || 0) + 1) % 8) return;
+      c.hiddenTicks = 0;
+      tick();
+    }, 1500);
+    document.addEventListener('visibilitychange', () => { if (!document.hidden && !c.closed && !editableFocus()) tick(); });
     setInterval(() => { if (!c.closed && c.state && Date.now() >= Date.parse(c.state.expiresAt)) refresh(); }, 30000);
     window.addEventListener('online', () => { if (!c.closed) connect(); });
     window.addEventListener('beforeunload', e => { collect(); if (pending() && !c.closed) { e.preventDefault(); e.returnValue = ''; } });
