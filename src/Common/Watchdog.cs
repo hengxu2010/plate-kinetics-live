@@ -68,24 +68,7 @@ namespace SAAControl
 
         /// <summary>The newest crash file of the last 30 days: {"file" (its name), "path", "at", "kind" (its first line)};
         /// null when there is none.</summary>
-        public static Dictionary<string, object> LastCrash()
-        {
-            try
-            {
-                string folder = logFolder;
-                if (folder == null || !Directory.Exists(folder)) return null;
-                var crash = Directory.GetFiles(folder, "crash-*.txt").Select(p => new FileInfo(p))
-                                     .Where(f => DateTime.Now - f.LastWriteTime < TimeSpan.FromDays(30))
-                                     .OrderByDescending(f => f.LastWriteTimeUtc).FirstOrDefault();
-                if (crash == null) return null;
-                return new Dictionary<string, object>
-                {
-                    ["file"] = crash.Name, ["path"] = crash.FullName, ["at"] = Clock.Iso(crash.LastWriteTime),
-                    ["kind"] = File.ReadLines(crash.FullName).FirstOrDefault() ?? "",
-                };
-            }
-            catch (Exception) { return null; }
-        }
+        public static Dictionary<string, object> LastCrash() => CrashReports.Newest(logFolder);
         public static string LogFolder => logFolder;
 
         /// <summary>A watcher's look at its instruments is done; measuringNow: the keys of the instruments measuring.</summary>

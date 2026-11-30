@@ -144,6 +144,7 @@ namespace SAAControl
             if (args.Has("--install-service")) return ServiceMode.Install(appName, serviceDescription);
             if (args.Has("--uninstall-service")) return ServiceMode.Uninstall(appName);
             if (args.Has("--start-service")) return ServiceMode.Start(appName, 60) ? 0 : 1;
+            if (args.Has("--restart-service")) return ServiceMode.Restart(appName, 60) ? 0 : 1;
             if (args.Has("--service"))
             {
                 ServiceBase.Run(new HostService(appName, stop => RunCore(appName, defaultPort, args, makeWatcher, stop, null, rebuildRecord)));
@@ -637,7 +638,7 @@ namespace SAAControl
             try
             {
                 var window = ShowWindowLoop(appName, url, layout, userDir, "webview", true, open, recordsHere: false, view: view);
-                if (window.StartFailure != null) OpenInBrowser(url);
+                if (window.BrowserFallback) OpenInBrowser(url);
             }
             catch (Exception error)
             {
@@ -721,6 +722,7 @@ namespace SAAControl
                                         Path.Combine(layout.SystemDir, profile + "-window.json"))
             {
                 ExperimentsFolder = layout.Experiments, RecordsHere = recordsHere, CurrentVersion = AnalysisRunner.ProgramVersion(),
+                LogFolder = layout.Logs, SettingsFilePath = layout.Settings, DataFolder = layout.Root, TokenFile = layout.Token,
             };
             EventWaitHandle show = null;
             try { show = new EventWaitHandle(false, EventResetMode.AutoReset, ShowEventName(appName)); }

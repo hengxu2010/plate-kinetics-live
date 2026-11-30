@@ -226,6 +226,26 @@ namespace SAAControl
         /// <summary>Start the service and wait until it runs (seconds). False when it does not.</summary>
         public static bool Start(string appName, int seconds) => Start(appName, seconds, out _);
 
+        /// <summary>"--restart-service" (as administrator; the settings' "Restart service"): the service is stopped (30 s
+        /// at most) and started again. True when it runs again.</summary>
+        public static bool Restart(string appName, int seconds)
+        {
+            try
+            {
+                using (var sc = new ServiceController(appName))
+                {
+                    sc.Refresh();
+                    if (sc.Status == ServiceControllerStatus.Running || sc.Status == ServiceControllerStatus.StartPending)
+                    {
+                        try { sc.Stop(); } catch (InvalidOperationException) { }
+                        WaitFor(sc, ServiceControllerStatus.Stopped, TimeSpan.FromSeconds(30));
+                    }
+                }
+            }
+            catch (Exception) { }
+            return Start(appName, seconds);
+        }
+
         /// <summary>Start the service and wait until it runs (seconds). One that is starting is waited for; one that is
         /// stopping (a restart, an update) is started once it has stopped. False when it does not run; error is then the
         /// Windows error of the failed start (5: this user may not start it), or 0.</summary>

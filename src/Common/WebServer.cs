@@ -209,19 +209,9 @@ namespace SAAControl
                 case "/api/experiments/regenerate-xlsx": return experiments.RegenerateXlsx(First(query, "file"));
                 case "/api/experiments/recycle": return experiments.Recycle(First(query, "file"), InUserSession);
                 case "/api/experiments/restore": return experiments.Restore(First(query, "runId"));
-                case "/api/settings": return method == "GET" ? experiments.Settings.Get() : experiments.Settings.Update(Body(body));
-                case "/api/settings/defaults": return SettingsStore.Defaults(experiments.Settings.Kind);
-                case "/api/settings/export":
-                    return experiments.Settings.Export(First(query, "private") == "1", Runtime.ProgramName ?? AppName, Experiments.ProgramVersion());
-                case "/api/settings/import":
-                {
-                    var posted = Body(body);
-                    if (First(query, "preview") == "1") return experiments.Settings.ImportPreview(posted.TryGetValue("pkset", out object pk) ? pk : posted);
-                    if (!posted.TryGetValue("pkset", out object file)) throw new ApiError(400, "send {\"pkset\": <the file>, \"ids\": [<the ids to take over>]}");
-                    var ids = posted.TryGetValue("ids", out object i) && i is List<object> list ? list.OfType<string>() : null;
-                    if (ids == null) throw new ApiError(400, "\"ids\" must list the settings to take over");
-                    return experiments.Settings.Import(file, ids);
-                }
+                case "/api/settings": case "/api/settings/defaults": case "/api/settings/export": case "/api/settings/import":
+                    return experiments.Settings.Answer(method, path, key => First(query, key), method == "POST" ? Body(body) : null,
+                                                       Runtime.ProgramName ?? AppName, Experiments.ProgramVersion());
                 case "/api/service": return ServiceInfo != null ? ServiceInfo() : ServiceAnswer(AppName, null, MeasuringNow(watcher));
                 case "/api/diagnostics": return Diagnostics.Build(experiments, watcher != null ? MeasuringNow(watcher) : new List<string>());
                 case "/api/layouts":

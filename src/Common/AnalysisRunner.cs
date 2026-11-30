@@ -33,6 +33,9 @@ namespace SAAControl
         [DllImport("user32.dll")]
         static extern bool AllowSetForegroundWindow(int processId);
 
+        /// <summary>The desktop analysis program's settings (its user folder's settings.json); null before Run.</summary>
+        public static SettingsStore Settings { get; private set; }
+
         static string UserDataFolder(string appName)
         {
             string local = Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData);
@@ -93,6 +96,10 @@ namespace SAAControl
             string userDir = UserDataFolder(appName);
             Directory.CreateDirectory(userDir);
             Log.Open(Path.Combine(userDir, "analysis.log"));
+            // its settings (update, network, log: the page's settings view reaches them through the window)
+            Settings = new SettingsStore(Path.Combine(userDir, "settings.json"), SettingsKind.Analysis);
+            Settings.ApplyToProgram();
+            Settings.Changed += changed => changed.ApplyToProgram();
             List<string> filesToOpen = IncomingPaths(argv);
             // the jump list's "Open files...": the window's dialog (the running window's, when there is one)
             bool pick = argv != null && argv.Any(a => a.Equals(PickOption, StringComparison.OrdinalIgnoreCase));
@@ -147,6 +154,9 @@ namespace SAAControl
                     window.VirtualHostName = virtualHost;
                     window.VirtualHostFolder = webDir;
                     window.CurrentVersion = ProgramVersion();
+                    window.ProgramSettings = Settings;
+                    window.LogFolder = userDir;
+                    window.SettingsFilePath = Settings.File;
 
                     var initial = new List<string>(filesToOpen);
                     initial.AddRange(TakeRequests(appName));

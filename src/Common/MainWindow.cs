@@ -110,8 +110,27 @@ namespace SAAControl
                                     "Closing this window stops recording: runs that are measuring are not recorded until the program is started " +
                                     "again (the instrument software goes on). Close it anyway?";
 
-        /// <summary>Set when the web control could not be started: the host then shows the page in the default browser.</summary>
+        /// <summary>Set when the web control could not be started (the window shows why: StartupPanel).</summary>
         public Exception StartFailure { get; private set; }
+
+        /// <summary>The user chose "Open in the browser" after the page could not be shown: the host opens it there.</summary>
+        public bool BrowserFallback { get; private set; }
+
+        /// <summary>The folders and files of the window's commands (the host sets them): the program's log folder, its
+        /// settings file, its data folder, and the file of the local server's token (the recording program).</summary>
+        public string LogFolder { get; set; }
+        public string SettingsFilePath { get; set; }
+        public string DataFolder { get; set; }
+        public string TokenFile { get; set; }
+
+        /// <summary>The desktop analysis program's settings (it has no local server: the page reaches them with
+        /// {cmd: "api"}); null in the recording program.</summary>
+        public SettingsStore ProgramSettings { get; set; }
+
+        bool restoreFullscreen;                // the window was full screen last time
+        bool closeChoiceAsked;                 // the user chose what closing does just now (no second note)
+        StartupPanel startupPanel;             // why the page is not there, instead of a blank window
+        int loadFailures;                      // loads of the page in a row that failed
 
         /// <param name="userDir">this Windows user's window folder (System\users\&lt;user&gt;)</param>
         /// <param name="profile">the web control's folder in it: "webview" for the program's own window, another for a
@@ -137,8 +156,9 @@ namespace SAAControl
                 new Size(Math.Min(width * DeviceDpi / 96, area.Width), Math.Min(height * DeviceDpi / 96, area.Height));
             Size = Scaled(1500, 950);              // the Edge window's first size
             StartPosition = FormStartPosition.CenterScreen;
-            MinimumSize = Scaled(640, 480);
+            MinimumSize = WindowPlacement.Minimum(DeviceDpi, area);
             RestorePlacement();
+            Shown += (s, e) => { if (restoreFullscreen && !isFullscreen) ToggleFullscreen(); };
             view = NewView();
             Controls.Add(view);
             Load += async (s, e) => await StartAsync();
@@ -499,6 +519,27 @@ namespace SAAControl
                         var _ = ExportPdfAsync(Field("html"), Field("filename"), landscape);
                         break;
                     }
+                    case "openLogFolder":
+                        BeginInvoke(new Action(() => OpenInExplorer(LogFolder ?? userDir)));
+                        break;
+                    case "openSettingsFile":
+                        BeginInvoke(new Action(OpenSettingsFile));
+                        break;
+                    case "openDataFolder":
+                        BeginInvoke(new Action(() => OpenInExplorer(DataFolder)));
+                        break;
+                    case "pickFolder":
+                    {
+                        string purpose = Field("purpose"), start = Field("path");
+                        BeginInvoke(new Action(() => PickFolder(purpose, start)));
+                        break;
+                    }
+                    case "restartService":
+                        BeginInvoke(new Action(RestartService));
+                        break;
+                    case "api":
+                        BeginInvoke(new Action(() => AnswerApi(message)));
+                        break;
                     case "pickBackupFolder":
                     {
                         string start = Field("path");
@@ -680,6 +721,27 @@ namespace SAAControl
             if (!closeConfirmed) SavePlacement();
             if (closeConfirmed || view.CoreWebView2 == null || e.CloseReason == CloseReason.WindowsShutDown
                 || e.CloseReason == CloseReason.TaskManagerClosing || StartFailure != null) return;
+            // the recording program's window (the service records): what closing does is the user's choice (settings:
+            // general.closeAction); neither choice stops recording
+            if (e.CloseReason == CloseReason.UserClosing && !RecordsHere && !Standalone && !AnalysisOnly && !closeAsked)
+            {
+                string action = ReadCloseAction();
+                if (action == "ask")
+                {
+                    var (choice, remember) = CloseChoice.Ask(this, Text);
+                    if (choice == CloseChoice.Cancel) { e.Cancel = true; return; }
+                    closeChoiceAsked = true;
+                    if (remember) SaveCloseAction(choice);
+                    action = choice;
+                }
+                if (action == "tray")
+                {
+                    e.Cancel = true;
+                    Hide();
+                    Log.Info("the window went to the background (the tray icon or the Start menu brings it back)");
+                    return;
+                }
+            }
             if (RecordsHere && !stopAsked && !closeAsked)
             {
                 if (MessageBox.Show(this, OneLanguage(StopQuestion), Text, MessageBoxButtons.YesNo, MessageBoxIcon.Warning, MessageBoxDefaultButton.Button2) != DialogResult.Yes)
@@ -705,6 +767,292 @@ namespace SAAControl
 
         DateTime closeAskedAt;
 
+        /// <summary>What closing the window does (settings: general.closeAction "ask", "tray", "exit"), asked of the service
+        /// at the moment of closing (2 s at most; "ask" when it does not answer).</summary>
+        string ReadCloseAction()
+        {
+            var settings = ServiceCall("GET", "api/settings", null, 2000) as Dictionary<string, object>;
+            string action = settings != null && settings.TryGetValue("general", out object g) && g is Dictionary<string, object> general
+                            && general.TryGetValue("closeAction", out object a) ? a as string : null;
+            return action == "tray" || action == "exit" ? action : "ask";
+        }
+
+        /// <summary>"Remember my choice": the service keeps it (in the background; a failure is only logged).</summary>
+        void SaveCloseAction(string choice)
+        {
+            var body = new Dictionary<string, object> { ["general"] = new Dictionary<string, object> { ["closeAction"] = choice } };
+            Task.Run(() =>
+            {
+                if (ServiceCall("POST", "api/settings", body, 5000) == null) Log.Warning("the choice of what closing the window does could not be kept");
+            });
+        }
+
+        /// <summary>A request to the local server of the recording program (with its token); null when it does not answer.</summary>
+        object ServiceCall(string method, string path, object body, int milliseconds)
+        {
+            try
+            {
+                string token = TokenFile != null && File.Exists(TokenFile) ? File.ReadAllText(TokenFile).Trim() : null;
+                if (token == null || !url.StartsWith("http://127.0.0.1:", StringComparison.Ordinal)) return null;
+                var request = (System.Net.HttpWebRequest)System.Net.WebRequest.Create(url + path);
+                request.Method = method;
+                request.Proxy = null;
+                request.Timeout = milliseconds;
+                request.ReadWriteTimeout = milliseconds;
+                request.Headers["X-SAA-Token"] = token;
+                if (body != null)
+                {
+                    byte[] bytes = System.Text.Encoding.UTF8.GetBytes(Json.Serialize(body, ensureAscii: false));
+                    request.ContentType = "application/json";
+                    request.ContentLength = bytes.Length;
+                    using (Stream stream = request.GetRequestStream()) stream.Write(bytes, 0, bytes.Length);
+                }
+                using (var response = (System.Net.HttpWebResponse)request.GetResponse())
+                using (var reader = new StreamReader(response.GetResponseStream(), System.Text.Encoding.UTF8))
+                    return Json.Parse(reader.ReadToEnd());
+            }
+            catch (Exception error)
+            {
+                Log.Detail("the local server did not answer " + method + " /" + path + " (" + error.Message + ")");
+                return null;
+            }
+        }
+
+        // ---- the window's commands of the settings view: logs, settings file, data folder, a folder, the service
+
+        void OpenInExplorer(string folder)
+        {
+            try
+            {
+                if (string.IsNullOrEmpty(folder) || !Directory.Exists(folder)) folder = userDir;
+                string explorer = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.Windows), "explorer.exe");
+                using (Process.Start(new ProcessStartInfo(explorer, "\"" + folder + "\"") { UseShellExecute = false })) { }
+            }
+            catch (Exception error) { Log.Warning("Explorer could not be opened (" + error.Message + ")"); }
+        }
+
+        /// <summary>The settings file in Notepad (for those who know what they do; the view says that the program takes
+        /// changes made there at its next start).</summary>
+        void OpenSettingsFile()
+        {
+            string file = SettingsFilePath;
+            if (string.IsNullOrEmpty(file) || !File.Exists(file)) { OpenInExplorer(file != null ? Path.GetDirectoryName(file) : null); return; }
+            try
+            {
+                string notepad = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.Windows), "notepad.exe");
+                using (Process.Start(new ProcessStartInfo(notepad, "\"" + file + "\"") { UseShellExecute = false })) { }
+            }
+            catch (Exception error) { Log.Warning("the settings file could not be opened (" + error.Message + ")"); }
+        }
+
+        /// <summary>A folder the page asks for (purpose: what for; "dataMove": a new place of the data folder).</summary>
+        void PickFolder(string purpose, string start)
+        {
+            string chosen = null;
+            try
+            {
+                using (var dialog = new FolderBrowserDialog
+                {
+                    ShowNewFolderButton = true,
+                    Description = purpose == "dataMove"
+                        // "Choose the new place of the data folder (a folder of its own; the experiments are copied into it)"
+                        ? Runtime.Say("\u9009\u62e9\u6570\u636e\u6587\u4ef6\u5939\u7684\u65b0\u4f4d\u7f6e\uff08\u5355\u72ec\u7684\u4e00\u4e2a\u6587\u4ef6\u5939\uff0c\u5b9e\u9a8c\u4f1a\u590d\u5236\u5230\u91cc\u9762\uff09",
+                                      "Choose the new place of the data folder (a folder of its own; the experiments are copied into it)")
+                        : Runtime.Say("\u9009\u62e9\u6587\u4ef6\u5939", "Choose a folder"),
+                })
+                {
+                    try { if (!string.IsNullOrWhiteSpace(start) && Directory.Exists(start)) dialog.SelectedPath = start; } catch (Exception) { }
+                    if (dialog.ShowDialog(this) == DialogResult.OK) chosen = NetworkPath(dialog.SelectedPath);
+                }
+            }
+            catch (Exception error) { Log.Warning("the folder dialog could not be shown (" + error.Message + ")"); }
+            Post(new Dictionary<string, object> { ["cmd"] = "folderPicked", ["purpose"] = purpose ?? "", ["path"] = chosen });
+        }
+
+        /// <summary>Restarting the background service: the user is told what it means (recording pauses for some seconds,
+        /// what is missed is caught up; which instruments measure now), then Windows asks for the administrator.</summary>
+        void RestartService()
+        {
+            void Answer(bool ok, bool cancelled, string en, string zh) =>
+                Post(new Dictionary<string, object> { ["cmd"] = "serviceRestarted", ["ok"] = ok, ["cancelled"] = cancelled, ["error"] = en, ["errorZh"] = zh });
+            if (Standalone || AnalysisOnly) { Answer(false, false, "this program has no background service", "\u8fd9\u4e2a\u7a0b\u5e8f\u6ca1\u6709\u540e\u53f0\u670d\u52a1"); return; }
+            var service = ServiceCall("GET", "api/service", null, 3000) as Dictionary<string, object>;
+            var measuring = service != null && service.TryGetValue("measuring", out object m) && m is List<object> list ? list.OfType<string>().ToList() : new List<string>();
+            // "Restart the background service? Recording stops for about 10 seconds; readings missed meanwhile are filled in
+            // from the instrument software's files afterwards - nothing is lost. [N instruments are measuring now: ...]
+            // Windows will ask for the administrator's confirmation."
+            string zh = "\u8981\u91cd\u542f\u540e\u53f0\u670d\u52a1\u5417\uff1f\n\n\u8bb0\u5f55\u4f1a\u505c\u5927\u7ea6 10 \u79d2\uff1b\u8fd9\u671f\u95f4\u6f0f\u6389\u7684\u8bfb\u6570\uff0c\u4e4b\u540e\u4f1a\u4ece\u4eea\u5668\u8f6f\u4ef6\u7684\u6587\u4ef6\u91cc\u8865\u56de\uff0c\u4e0d\u4f1a\u4e22\u6570\u636e\u3002" +
+                        (measuring.Count > 0 ? "\n\n\u73b0\u5728\u6709 " + measuring.Count + " \u53f0\u4eea\u5668\u6b63\u5728\u6d4b\u91cf\uff1a" + string.Join("\u3001", measuring) + "\u3002\u4eea\u5668\u672c\u8eab\u4e0d\u4f1a\u53d7\u5f71\u54cd\u3002" : "") +
+                        "\n\nWindows \u4f1a\u8bf7\u4f60\u786e\u8ba4\u7ba1\u7406\u5458\u6743\u9650\u3002";
+            string en = "Restart the background service?\n\nRecording stops for about 10 seconds; readings missed meanwhile are filled in from the instrument software's files afterwards - nothing is lost." +
+                        (measuring.Count > 0 ? "\n\n" + measuring.Count + " instrument(s) are measuring now: " + string.Join(", ", measuring) + ". The instruments themselves are not affected." : "") +
+                        "\n\nWindows will ask for the administrator's confirmation.";
+            if (MessageBox.Show(this, Runtime.Say(zh, en), Text, MessageBoxButtons.YesNo, MessageBoxIcon.Question,
+                                measuring.Count > 0 ? MessageBoxDefaultButton.Button2 : MessageBoxDefaultButton.Button1) != DialogResult.Yes)
+            {
+                Answer(false, true, "", "");
+                return;
+            }
+            Task.Run(() =>
+            {
+                try
+                {
+                    using (var process = Process.Start(new ProcessStartInfo(Application.ExecutablePath, "--restart-service") { UseShellExecute = true, Verb = "runas" }))
+                    {
+                        if (process == null || !process.WaitForExit(120000))
+                        {
+                            BeginInvoke(new Action(() => Answer(false, false, "the restart did not finish within 2 minutes", "\u91cd\u542f\u5728 2 \u5206\u949f\u5185\u6ca1\u6709\u5b8c\u6210")));
+                            return;
+                        }
+                        bool ok = process.ExitCode == 0;
+                        Log.Info("the background service was restarted by the user" + (ok ? "" : ": it failed (exit code " + process.ExitCode + ")"));
+                        BeginInvoke(new Action(() => Answer(ok, false, ok ? "" : "the service did not start again (see the log)",
+                                                            ok ? "" : "\u670d\u52a1\u6ca1\u6709\u91cd\u65b0\u542f\u52a8\uff08\u8bf7\u770b\u65e5\u5fd7\uff09")));
+                    }
+                }
+                catch (System.ComponentModel.Win32Exception error) when (error.NativeErrorCode == 1223)
+                {
+                    BeginInvoke(new Action(() => Answer(false, true, "", "")));          // the user said no to Windows' question
+                }
+                catch (Exception error)
+                {
+                    Log.Warning("the service could not be restarted (" + error.Message + ")");
+                    BeginInvoke(new Action(() => Answer(false, false, error.Message, "\u91cd\u542f\u5931\u8d25\uff1a" + error.Message)));
+                }
+            });
+        }
+
+        /// <summary>{cmd: "api"} of the desktop analysis program's page: the settings routes and the diagnostics, with the
+        /// same bodies and answers as the recording program's local server ({cmd: "apiResult", id, status, body}).</summary>
+        void AnswerApi(Dictionary<string, object> message)
+        {
+            object id = message.TryGetValue("id", out object i) ? i : null;
+            string method = message.TryGetValue("method", out object me) ? (me as string ?? "GET").ToUpperInvariant() : "GET";
+            string path = message.TryGetValue("path", out object pa) ? pa as string ?? "" : "";
+            var query = message.TryGetValue("query", out object q) ? q as Dictionary<string, object> : null;
+            var body = message.TryGetValue("body", out object b) ? b as Dictionary<string, object> : null;
+            int status = 200;
+            object answer;
+            try
+            {
+                if (ProgramSettings == null) throw new ApiError(404, "not found");
+                string Query(string key) => query != null && query.TryGetValue(key, out object v) && v != null ? Convert.ToString(v, System.Globalization.CultureInfo.InvariantCulture) : null;
+                if (path == "/api/diagnostics")
+                    answer = new Dictionary<string, object>
+                    {
+                        ["health"] = null, ["settingsProblem"] = ProgramSettings.LoadProblem, ["lastStart"] = null,
+                        ["lastCrash"] = CrashReports.Newest(CrashReports.FolderIn(userDir)), ["measuring"] = new List<object>(), ["logVerbose"] = Log.Verbose,
+                    };
+                else answer = ProgramSettings.Answer(method, path, Query, body, InstallShared.DisplayName(appName), CurrentVersion ?? AnalysisRunner.ProgramVersion())
+                              ?? throw new ApiError(404, "not found");
+            }
+            catch (ApiError error)
+            {
+                status = error.Status;
+                var fields = new Dictionary<string, object> { ["error"] = error.Message };
+                if (error.MessageZh != null) fields["errorZh"] = error.MessageZh;
+                if (error.Fields != null) foreach (var f in error.Fields) fields[f.Key] = f.Value;
+                answer = fields;
+            }
+            catch (Exception error)
+            {
+                status = 500;
+                answer = new Dictionary<string, object> { ["error"] = error.Message };
+            }
+            Post(new Dictionary<string, object> { ["cmd"] = "apiResult", ["id"] = id, ["status"] = (long)status, ["body"] = answer });
+        }
+
+        // ---- the page cannot be shown: why, and what can be done (never a blank window)
+
+        void ShowStartupProblem(bool webControl, string detail)
+        {
+            if (startupPanel == null)
+            {
+                startupPanel = new StartupPanel(!Standalone && !AnalysisOnly);
+                startupPanel.Retry += RetryStart;
+                startupPanel.OpenLog += () => OpenInExplorer(LogFolder ?? userDir);
+                startupPanel.CopyReport += () =>
+                {
+                    try
+                    {
+                        Clipboard.SetText(StartupReport(detail));
+                        MessageBox.Show(this, Runtime.Say("\u95ee\u9898\u8bf4\u660e\u5df2\u590d\u5236\uff0c\u53ef\u4ee5\u7c98\u8d34\u5230\u90ae\u4ef6\u6216\u804a\u5929\u91cc\u53d1\u7ed9\u6280\u672f\u652f\u6301\u3002",
+                                                          "The report was copied: paste it into a mail or a chat for whoever supports you."), Text);
+                    }
+                    catch (Exception) { }
+                };
+                startupPanel.OpenInBrowser += () =>
+                {
+                    BrowserFallback = true;
+                    closeConfirmed = true;
+                    Close();
+                };
+                Controls.Add(startupPanel);
+            }
+            if (webControl)
+                // "The window cannot show its page: Windows' web component (WebView2) did not start. ... Try again; if it
+                // stays so, install or repair the Microsoft Edge WebView2 Runtime (Windows Settings > Apps)."
+                startupPanel.Say("\u7a97\u53e3\u91cc\u7684\u9875\u9762\u6ca1\u80fd\u663e\u793a",
+                                 "The window cannot show its page",
+                                 "Windows \u7684\u7f51\u9875\u7ec4\u4ef6\uff08WebView2\uff09\u6ca1\u6709\u542f\u52a8\u3002" + (RecordsHere || Standalone || AnalysisOnly ? "" : "\u540e\u53f0\u670d\u52a1\u7167\u5e38\u8bb0\u5f55\uff0c\u4e0d\u53d7\u5f71\u54cd\u3002") +
+                                 "\n\u8bf7\u5148\u70b9\u201c\u91cd\u8bd5\u201d\uff1b\u5982\u679c\u8fd8\u662f\u4e0d\u884c\uff0c\u8bf7\u5728 Windows \u8bbe\u7f6e \u2192 \u5e94\u7528\u91cc\u4fee\u590d\u6216\u91cd\u65b0\u5b89\u88c5 \u201cMicrosoft Edge WebView2 Runtime\u201d\u3002",
+                                 "Windows' web component (WebView2) did not start." + (RecordsHere || Standalone || AnalysisOnly ? "" : " The background service keeps recording.") +
+                                 "\nClick Try again; if it stays so, repair or reinstall \"Microsoft Edge WebView2 Runtime\" in Windows Settings > Apps.",
+                                 detail);
+            else
+                // "Waiting for the background service: the window tries again every 3 seconds. ..."
+                startupPanel.Say("\u6b63\u5728\u7b49\u540e\u53f0\u670d\u52a1",
+                                 "Waiting for the background service",
+                                 "\u540e\u53f0\u670d\u52a1\u8fd8\u6ca1\u6709\u56de\u5e94\uff08\u521a\u5f00\u673a\u6216\u521a\u66f4\u65b0\u65f6\u4f1a\u8fd9\u6837\uff09\u3002\u7a97\u53e3\u6bcf 3 \u79d2\u81ea\u52a8\u91cd\u8bd5\uff0c\u8fde\u4e0a\u4ee5\u540e\u8fd9\u4e2a\u63d0\u793a\u4f1a\u81ea\u5df1\u6d88\u5931\u3002" +
+                                 "\n\u5982\u679c\u51e0\u5206\u949f\u540e\u8fd8\u662f\u8fd9\u6837\uff0c\u8bf7\u6253\u5f00\u65e5\u5fd7\u6587\u4ef6\u5939\u770b\u770b\uff0c\u6216\u8005\u628a\u95ee\u9898\u8bf4\u660e\u53d1\u7ed9\u6280\u672f\u652f\u6301\u3002\u4eea\u5668\u6b63\u5728\u6d4b\u91cf\u65f6\u8bf7\u4e0d\u8981\u91cd\u542f\u7535\u8111\u3002",
+                                 "The background service has not answered yet (so it is just after a start of Windows or an update). The window tries again every 3 seconds; this note goes away once it answers." +
+                                 "\nIf it stays so for some minutes, open the log folder, or send the report to whoever supports you. Do not restart the PC while an instrument is measuring.",
+                                 detail);
+        }
+
+        void HideStartupProblem()
+        {
+            if (startupPanel != null && startupPanel.Visible) startupPanel.Visible = false;
+        }
+
+        /// <summary>"Try again": the web control made again (it did not start), or the page loaded now.</summary>
+        void RetryStart()
+        {
+            HideStartupProblem();
+            if (StartFailure != null)
+            {
+                StartFailure = null;
+                try
+                {
+                    var old = view;
+                    Controls.Remove(old);
+                    try { old.Dispose(); } catch (Exception) { }
+                    view = NewView();
+                    Controls.Add(view);
+                    pageReady = false;
+                    var _ = StartAsync();
+                }
+                catch (Exception error) { Log.Error("the web control could not be made again", error); }
+                return;
+            }
+            loadFailures = 0;
+            try { view.CoreWebView2?.Navigate(url); } catch (Exception) { }
+        }
+
+        /// <summary>The report "Copy a report" puts on the clipboard: what failed and where, without the user's files.</summary>
+        string StartupReport(string detail)
+        {
+            string webView = "?";
+            try { webView = CoreWebView2Environment.GetAvailableBrowserVersionString(); } catch (Exception e) { webView = "not available (" + e.Message + ")"; }
+            return InstallShared.DisplayName(appName) + " " + (CurrentVersion ?? AnalysisRunner.ProgramVersion()) + " (" + Runtime.Edition + ")\r\n" +
+                   "time: " + Clock.Now() + "\r\n" +
+                   "Windows: " + Environment.OSVersion.VersionString + "\r\n" +
+                   "WebView2: " + webView + "\r\n" +
+                   "problem: " + (StartFailure != null ? "the web control did not start: " + StartFailure.Message : "the page did not load (" + loadFailures + " tries)") + "\r\n" +
+                   (string.IsNullOrEmpty(detail) ? "" : "detail: " + detail + "\r\n") +
+                   "log: " + (Log.CurrentFile ?? "") + "\r\n";
+        }
+
         void OnLeft(bool left)
         {
             if (!closeAsked) return;
@@ -716,7 +1064,7 @@ namespace SAAControl
                 return;
             }
             closeConfirmed = true;
-            TellServiceGoesOn();
+            if (!closeChoiceAsked) TellServiceGoesOn();
             BeginInvoke(new Action(Close));
         }
 
@@ -784,30 +1132,30 @@ namespace SAAControl
             catch (Exception) { try { deferral.Complete(); } catch (Exception) { } }
         }
 
+        /// <summary>The size, place, maximized and full-screen state and zoom of last time (this user's window.json, else
+        /// the earlier version's), fitted to the screens there are now (WindowPlacement.Fit).</summary>
         void RestorePlacement()
         {
+            var primary = Screen.PrimaryScreen.WorkingArea;
             foreach (string file in new[] { placementFile, firstPlacement })
             {
+                WindowPlacement placement = null;
                 try
                 {
-                    if (string.IsNullOrEmpty(file) || !File.Exists(file)) continue;
-                    if (!(Json.Parse(File.ReadAllText(file)) is Dictionary<string, object> p)) continue;
-                    var r = new Rectangle(Convert.ToInt32(p["x"]), Convert.ToInt32(p["y"]), Convert.ToInt32(p["width"]), Convert.ToInt32(p["height"]));
-                    if (r.Width < MinimumSize.Width || r.Height < MinimumSize.Height) continue;   // (the minimum at the screen's scale)
-                    bool visible = false;
-                    foreach (var s in Screen.AllScreens) if (s.WorkingArea.IntersectsWith(r)) { var i = Rectangle.Intersect(s.WorkingArea, r); visible |= i.Width >= 200 && i.Height >= 120; }
-                    if (!visible) continue;        // the screen it was on is gone
-                    StartPosition = FormStartPosition.Manual;
-                    Bounds = r;
-                    if (p.TryGetValue("maximized", out var m) && m is bool max && max) WindowState = FormWindowState.Maximized;
-                    if (p.TryGetValue("zoom", out var z) && z != null)
-                    {
-                        double zv = Convert.ToDouble(z);
-                        if (zv >= 0.6 && zv <= 2.0) savedZoom = zv;
-                    }
-                    return;
+                    if (!string.IsNullOrEmpty(file) && File.Exists(file))
+                        placement = WindowPlacement.From(Json.Parse(File.ReadAllText(file)) as Dictionary<string, object>);
                 }
                 catch (Exception) { }
+                if (placement == null) continue;
+                Rectangle fitted = WindowPlacement.Fit(placement.Bounds, Screen.AllScreens.Select(x => x.WorkingArea).ToList(), primary, MinimumSize);
+                if (fitted.Location != placement.Bounds.Location)
+                    Log.Info("the window's place of last time is on no screen now: it opens in the middle of the main screen");
+                StartPosition = FormStartPosition.Manual;
+                Bounds = fitted;
+                if (placement.Maximized || placement.Fullscreen) WindowState = FormWindowState.Maximized;
+                restoreFullscreen = placement.Fullscreen;
+                savedZoom = placement.Zoom;
+                return;
             }
         }
 
@@ -815,15 +1163,14 @@ namespace SAAControl
         {
             try
             {
-                var r = isFullscreen ? prevBounds : (WindowState == FormWindowState.Normal ? Bounds : RestoreBounds);
-                var p = new Dictionary<string, object>
+                var placement = new WindowPlacement
                 {
-                    ["x"] = (long)r.X, ["y"] = (long)r.Y, ["width"] = (long)r.Width, ["height"] = (long)r.Height,
-                    ["maximized"] = isFullscreen ? prevWindowState == FormWindowState.Maximized : WindowState == FormWindowState.Maximized,
-                    ["zoom"] = Math.Round(savedZoom, 2),
+                    Bounds = isFullscreen ? prevBounds : (WindowState == FormWindowState.Normal ? Bounds : RestoreBounds),
+                    Maximized = isFullscreen ? prevWindowState == FormWindowState.Maximized : WindowState == FormWindowState.Maximized,
+                    Fullscreen = isFullscreen, Zoom = savedZoom,
                 };
                 Directory.CreateDirectory(userDir);
-                File.WriteAllText(placementFile, Json.Serialize(p));
+                File.WriteAllText(placementFile, Json.Serialize(placement.ToJson()));
             }
             catch (Exception) { }
         }
@@ -1422,7 +1769,7 @@ namespace SAAControl
 
         void ApplyZoom(double factor)
         {
-            savedZoom = Math.Max(0.6, Math.Min(2.0, Math.Round(factor, 2)));
+            savedZoom = Math.Max(WindowPlacement.MinZoom, Math.Min(WindowPlacement.MaxZoom, Math.Round(factor, 2)));
             try { if (view != null) view.ZoomFactor = savedZoom; } catch (Exception) { }
             SavePlacement();
         }
@@ -1475,6 +1822,12 @@ namespace SAAControl
                 if (!string.IsNullOrEmpty(VirtualHostName) && !string.IsNullOrEmpty(VirtualHostFolder) && Directory.Exists(VirtualHostFolder))
                     core.SetVirtualHostNameToFolderMapping(VirtualHostName, VirtualHostFolder, CoreWebView2HostResourceAccessKind.Allow);
                 try { if (Math.Abs(savedZoom - 1.0) > 0.005) view.ZoomFactor = savedZoom; } catch (Exception) { }
+                // Ctrl+plus, Ctrl+minus, Ctrl+0 and Ctrl+wheel (the web control's own) are remembered for the next start
+                var zoomed = view;
+                zoomed.ZoomFactorChanged += (s, e) =>
+                {
+                    try { savedZoom = Math.Max(WindowPlacement.MinZoom, Math.Min(WindowPlacement.MaxZoom, Math.Round(zoomed.ZoomFactor, 2))); } catch (Exception) { }
+                };
                 core.Settings.AreDevToolsEnabled = false;
                 core.Settings.IsStatusBarEnabled = false;
                 core.Settings.AreBrowserAcceleratorKeysEnabled = true;
@@ -1508,11 +1861,17 @@ namespace SAAControl
                     }
                     // the page could not be loaded (the service may still be starting): try again in 3 s, until it loads
                     if (!e.IsSuccess && !closeConfirmed && e.NavigationId == pageNavigation
-                        && e.WebErrorStatus != CoreWebView2WebErrorStatus.OperationCanceled) reload.Start();
+                        && e.WebErrorStatus != CoreWebView2WebErrorStatus.OperationCanceled)
+                    {
+                        reload.Start();
+                        if (++loadFailures == 3) ShowStartupProblem(false, "the page " + url + " did not load: " + e.WebErrorStatus);
+                    }
                     // the page is there: experiment files waiting to be shown go to it
                     if (e.IsSuccess && e.NavigationId == pageNavigation)
                     {
                         pageReady = true;
+                        loadFailures = 0;
+                        HideStartupProblem();
                         if (toOpen.Count > 0 || toOpenLocal.Count > 0 || pendingView != null) opening.Start();
                     }
                 };
@@ -1537,8 +1896,8 @@ namespace SAAControl
             catch (Exception error)
             {
                 StartFailure = error;
-                Log.Error("the window's web control could not be started: showing the page in the default browser", error);
-                BeginInvoke(new Action(Close));
+                Log.Error("the window's web control could not be started: the window says why", error);
+                BeginInvoke(new Action(() => ShowStartupProblem(true, error.Message)));
             }
         }
 

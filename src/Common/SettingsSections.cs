@@ -863,6 +863,39 @@ namespace SAAControl
             return new Dictionary<string, object> { ["changes"] = changes, ["ignored"] = ignored };
         }
 
+        /// <summary>The answer of a settings route: GET/POST /api/settings, GET /api/settings/defaults, GET
+        /// /api/settings/export[?private=1], POST /api/settings/import[?preview=1] (body {"pkset", "ids"}, or for a preview
+        /// the file itself). null: not a settings route. Throws ApiError as the routes do.</summary>
+        public object Answer(string method, string path, Func<string, string> query, Dictionary<string, object> body, string program, string version)
+        {
+            string Q(string key) => query?.Invoke(key);
+            switch (path)
+            {
+                case "/api/settings":
+                    if (method == "GET") return Get();
+                    if (method == "POST") return Update(body ?? throw new ApiError(400, "the settings must be a JSON object"));
+                    throw new ApiError(405, "method not allowed");
+                case "/api/settings/defaults":
+                    if (method != "GET") throw new ApiError(405, "method not allowed");
+                    return Defaults(Kind);
+                case "/api/settings/export":
+                    if (method != "GET") throw new ApiError(405, "method not allowed");
+                    return Export(Q("private") == "1" || Q("private") == "true" || Q("private") == "True", program, version);
+                case "/api/settings/import":
+                {
+                    if (method != "POST") throw new ApiError(405, "method not allowed");
+                    var posted = body ?? throw new ApiError(400, "send the settings file");
+                    if (Q("preview") == "1" || Q("preview") == "true" || Q("preview") == "True")
+                        return ImportPreview(posted.TryGetValue("pkset", out object pk) ? pk : posted);
+                    if (!posted.TryGetValue("pkset", out object file)) throw new ApiError(400, "send {\"pkset\": <the file>, \"ids\": [<the ids to take over>]}");
+                    var ids = posted.TryGetValue("ids", out object i) && i is List<object> list ? list.OfType<string>() : null;
+                    if (ids == null) throw new ApiError(400, "\"ids\" must list the settings to take over");
+                    return Import(file, ids);
+                }
+                default: return null;
+            }
+        }
+
         /// <summary>POST /api/settings/import {"pkset", "ids"}: the ids chosen of what the preview listed are taken over
         /// (saved as one POST). Returns the settings as saved.</summary>
         public Dictionary<string, object> Import(object file, IEnumerable<string> chosen)
