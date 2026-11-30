@@ -242,6 +242,7 @@ footer { max-width: 1200px; margin: 0 auto; padding: 0 20px 36px; color: var(--m
 <a href="#zh-analysis-settings">6. 分析设置</a>
 <a href="#zh-analysis-export">7. 导出、报告和打印</a>
 <a href="#zh-analysis-save">8. 保存和项目文件</a>
+<a href="#zh-analysis-methods">9. 结果是怎么算出来的</a>
 <div class="grp">IT 指南</div>
 <a href="#zh-it-req">1. 系统要求</a>
 <a href="#zh-it-install">2. 安装和静默安装</a>
@@ -811,6 +812,22 @@ Experiments\2026-11\2026-11-20 14-05-32 Plate 7 - FLUOstar Omega 415-0123.xlsx</
 <li><b>项目文件</b>（.pkd）存一个或几个数据集，连同样品名称、分组、分析设置和实验备注。旧的项目文件（.json、.pkproj）照样能打开，保存时另存成 .pkd，不覆盖旧文件。文件格式见“参考 → 文件格式”。</li>
 <li>Live 里仪器测的实验由程序自动保存（列表里没有“●”），见用户手册第 5 节。</li>
 </ul>
+<h2 id="zh-analysis-methods">9. 结果是怎么算出来的</h2>
+<p>这一章和分析页面里“分析设置”下面的“定义”是同一份。设置里的名字（阈值、截止时间、平滑、持续点数……）见第 6 节。</p>
+<div class="tw"><table>
+<tr><th>名称</th><th>怎么算</th></tr>
+<tr><td>F0 基线</td><td class="wrap-ok">时间窗内前 N 个读数的平均值（已扣除空白）。SD 为这 N 个读数的标准差。</td></tr>
+<tr><td>Fmax / Tmax</td><td class="wrap-ok">（平滑后）曲线的最大值及其出现时间；ΔF = Fmax − F0，倍数 = Fmax / F0。</td></tr>
+<tr><td>阈值与阳性</td><td class="wrap-ok">曲线连续 n 个读数 ≥ 阈值即视为越过阈值，越过时刻由相邻两点线性插值得到；曲线末尾高于阈值但不足 n 个的读数不算越过。在截止时间之前越过、且 ΔF &gt; 0 的孔判为阳性。“阴性对照均值 + k×SD”使用阴性对照组全部读数计算。“每孔基线 + k×SD”遇到基线读数完全相同（SD = 0）时，改用读数分辨率对应的舍入噪声（最小步长 ÷ √12）。</td></tr>
+<tr><td>起峰时间</td><td class="wrap-ok">阈值法 = 越过阈值的时间（time to threshold）；振幅百分比法 = 首次达到 <code>F0 + p%·ΔF</code> 的时间；切线法 = 最大斜率处切线与 <code>F = F0</code> 的交点，<code>t_lag = t_ms − (F_ms − F0) / k_max</code>；S 型拟合 <code>F = A1 + (A2 − A1) / (1 + e^((t½ − t)/τ))</code>（Levenberg–Marquardt），起峰时间 = t½ − 2τ，表观速率 k = 1/τ。</td></tr>
+<tr><td>1/起峰时间</td><td class="wrap-ok">起峰时间的倒数，可作为速率指标（部分文献称 RAF）。没有起峰的孔记为 0，所以分组均值包含全部有效孔。</td></tr>
+<tr><td>没有起峰的孔</td><td class="wrap-ok">阴性孔没有起峰时间、T50 和达到平台期时间，只知道它们比观察终点（时间窗末尾或截止时间）更晚。分组统计里，均值只统计起峰的孔并标出 n；“中位数”把这些孔按晚于终点计入，过半的孔没有起峰时写作“&gt; 终点时间”。组间比较：t 检验只比较起峰的孔，Mann–Whitney 检验把它们排在最后一起比较，Fisher 精确检验比较阳性孔数。</td></tr>
+<tr><td>T50</td><td class="wrap-ok">曲线首次达到 <code>F0 + ½ΔF</code>（或 <code>½ Fmax</code>）的时间，线性插值。</td></tr>
+<tr><td>达到平台期时间</td><td class="wrap-ok">曲线进入平台期的时间。默认 = 首次持续达到 <code>F0 + 90%·ΔF</code> 的时间；切线法 = 最大斜率切线与 <code>F = Fmax</code> 的交点，<code>t = t_ms + (Fmax − F_ms) / k_max</code>；拟合法 = t½ + 2τ，如果落在最后一个读数之后（平台期没有被测到）则不报告。Fmax 出现的时刻在平台期有噪声时会前后跳动，不代表进入平台期，默认不显示（可在“显示列…”中勾选）。</td></tr>
+<tr><td>最大斜率</td><td class="wrap-ok">在平滑后曲线上以 w 个点做滑动线性回归得到 dF/dt，取最大值，同时给出该点的时间和荧光值。</td></tr>
+<tr><td>分组阳性</td><td class="wrap-ok">组内阳性复孔比例 ≥ 设定值（默认 50%，如 4 孔中 ≥ 2 孔）即判该组（样品）阳性。</td></tr>
+<tr><td>AUC</td><td class="wrap-ok">时间窗内梯形法积分；扣除基线时积分 F − F0。单位为 信号 × 时间。</td></tr>
+</table></div>
 </section>
 
 <!-- ---------------------------------------------------------------- IT 指南 -->
@@ -1148,6 +1165,7 @@ sc start PlateKineticsLive</pre>
 <a href="#en-analysis-settings">6. Analysis settings</a>
 <a href="#en-analysis-export">7. Export, reports, printing</a>
 <a href="#en-analysis-save">8. Saving, project files</a>
+<a href="#en-analysis-methods">9. How the results are computed</a>
 <div class="grp">IT guide</div>
 <a href="#en-it-req">1. Requirements</a>
 <a href="#en-it-install">2. Installing, silent installs</a>
@@ -1717,6 +1735,22 @@ Experiments\2026-11\2026-11-20 14-05-32 Plate 7 - FLUOstar Omega 415-0123.xlsx</
 <li><b>Project files</b> (.pkd) hold one or more datasets with their sample names, groups, analysis settings and experiment notes. Older project files (.json, .pkproj) open as before; saving makes a .pkd and leaves the old file alone. See Reference, File formats.</li>
 <li>In Live, the experiments of the instruments are saved by the program (no “●” in the list); see user guide, section 5.</li>
 </ul>
+<h2 id="en-analysis-methods">9. How the results are computed</h2>
+<p>This chapter is the same as “Definitions” under Analysis settings in the analysis page. The names of the settings (threshold, cut-off, smoothing, sustained points …) are in section 6.</p>
+<div class="tw"><table>
+<tr><th>Name</th><th>How it is computed</th></tr>
+<tr><td>Baseline F0</td><td class="wrap-ok">Mean of the first N readings in the time window (after blank subtraction). SD is the standard deviation of those N readings.</td></tr>
+<tr><td>Fmax / Tmax</td><td class="wrap-ok">Maximum of the (smoothed) curve and the time it occurs; ΔF = Fmax − F0, fold = Fmax / F0.</td></tr>
+<tr><td>Threshold &amp; call</td><td class="wrap-ok">A curve crosses the threshold when n consecutive readings are ≥ the threshold; the crossing time is interpolated linearly between neighbouring points. Readings above the threshold at the very end of a run that are fewer than n do not count. Wells that cross before the cut-off time with ΔF &gt; 0 are positive. “Negative-control mean + k×SD” uses all readings of the negative-control group. With “baseline + k×SD”, a baseline whose readings are all identical (SD = 0) is given the rounding noise of the readings instead (smallest step ÷ √12).</td></tr>
+<tr><td>Lag time</td><td class="wrap-ok">Threshold = time the threshold is crossed (time to threshold); amplitude % = first time <code>F0 + p%·ΔF</code> is reached; tangent = the max-slope tangent meeting <code>F = F0</code>, <code>t_lag = t_ms − (F_ms − F0) / k_max</code>; sigmoid fit <code>F = A1 + (A2 − A1) / (1 + e^((t½ − t)/τ))</code> (Levenberg–Marquardt), lag time = t½ − 2τ, apparent rate k = 1/τ.</td></tr>
+<tr><td>1/lag time</td><td class="wrap-ok">Reciprocal of the lag time, usable as a rate (called RAF in some papers). A well that did not rise counts as 0, so the mean of a group includes every valid well.</td></tr>
+<tr><td>Wells that do not rise</td><td class="wrap-ok">A negative well has no lag time, T50 or time to plateau: all that is known is that they are later than the end of its run (the end of the time window, or the cut-off time). In the group statistics the mean uses only the wells that rose and shows their number; the “Median” counts the others as later than the end and reads “&gt; end time” when half of the wells or more did not rise. Between groups, the t-test compares only the wells that rose, the Mann–Whitney test ranks the others last, and Fisher’s exact test compares the numbers of positive wells.</td></tr>
+<tr><td>T50</td><td class="wrap-ok">First time the curve reaches <code>F0 + ½ΔF</code> (or <code>½ Fmax</code>), interpolated linearly.</td></tr>
+<tr><td>Time to plateau</td><td class="wrap-ok">Time the curve enters its plateau. Default = first sustained time at <code>F0 + 90%·ΔF</code>; tangent = the max-slope tangent meeting <code>F = Fmax</code>, <code>t = t_ms + (Fmax − F_ms) / k_max</code>; fit = t½ + 2τ, not reported when it lies after the last reading (the plateau was not observed). The instant of the maximum reading jumps around on a noisy plateau and does not mark plateau entry; it is hidden by default (tick it under “Columns…”).</td></tr>
+<tr><td>Max slope</td><td class="wrap-ok">dF/dt from a sliding linear regression over w points of the smoothed curve; the maximum is reported with its time and signal.</td></tr>
+<tr><td>Group positive</td><td class="wrap-ok">A group (sample) is positive when the share of positive replicates is ≥ the setting (default 50%, e.g. ≥ 2 of 4 wells).</td></tr>
+<tr><td>AUC</td><td class="wrap-ok">Trapezoidal integral over the time window; with baseline removal it integrates F − F0. Units: signal × time.</td></tr>
+</table></div>
 </section>
 
 <!-- ---------------------------------------------------------------- IT guide -->
