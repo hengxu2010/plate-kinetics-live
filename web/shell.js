@@ -89,12 +89,15 @@ const ICONS = {
   play: 'M5 3.5v9l7-4.5z',
   search: 'M7 2.5a4.5 4.5 0 1 0 0 9 4.5 4.5 0 0 0 0-9zM10.4 10.4l3.6 3.6'
 };
+/** The path of an icon: the page's own set first (app.S.icons: one set of line icons for the whole software), else the
+    shell's (the same drawing, 16 x 16, stroke 1.5). */
+const iconPath = name => { const own = app && app.S && app.S.icons && typeof app.S.icons === 'object' ? app.S.icons[name] : null; return typeof own === 'string' && own ? own : ICONS[name]; };
 function icon(name) {
   const svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
   svg.setAttribute('viewBox', '0 0 16 16'); svg.setAttribute('fill', 'none'); svg.setAttribute('stroke', 'currentColor');
   svg.setAttribute('stroke-width', '1.5'); svg.setAttribute('stroke-linecap', 'round'); svg.setAttribute('stroke-linejoin', 'round'); svg.setAttribute('aria-hidden', 'true');
   const path = document.createElementNS('http://www.w3.org/2000/svg', 'path');
-  path.setAttribute('d', ICONS[name]);
+  path.setAttribute('d', iconPath(name));
   svg.appendChild(path);
   return svg;
 }
@@ -2260,7 +2263,7 @@ const SECTION_ICONS = { window: 'window', instruments: 'reader', next: 'next', d
   updates: 'update', network: 'network', service: 'service', support: 'help' };
 const clone = v => (v === undefined ? undefined : JSON.parse(JSON.stringify(v)));
 /** An icon as the page's settings center takes it: the text of a small svg. */
-const iconText = name => '<svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="' + (ICONS[name] || ICONS.settings) + '"/></svg>';
+const iconText = name => '<svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="' + (iconPath(name) || ICONS.settings) + '"/></svg>';
 
 /** The checks of this PC and the program's versions (GET /api/health). */
 async function loadHealth() {
