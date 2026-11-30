@@ -2642,11 +2642,32 @@ function renderBackupStatus(box) {
   const st = state && state.backup;
   const line = h('p', { cls: 'hint', translate: 'no', role: 'status' }, X.backupLine(st, inChinese()));
   liveBit(line, () => X.backupLine(state && state.backup, inChinese()));
-  box.append(findable(h('div', { cls: 'saa-set-block', translate: 'no' }, h('h3', null, say('Last backup')), line,
+  // everything as one zip file (a program that has it: the one with "backup.every"); how far it is
+  const zipOn = ps.has.has('backup.every'), zip = h('p', { cls: 'hint', translate: 'no', role: 'status' }, zipLine(st && st.zip));
+  liveBit(zip, () => zipLine(state && state.backup && state.backup.zip));
+  box.append(findable(h('div', { cls: 'saa-set-block', translate: 'no' }, h('h3', null, say('Last backup')), line, zipOn ? zip : null,
     h('div', { cls: 'saa-card-actions' },
       dataButton(say('Back up now'), () => backupNow(), 'sm'),
-      dataButton(say('Restore from backup…'), () => restoreFromBackup(), 'sm'))),
-    'program.backup.now', ['Back up now', 'Restore from backup', 'Backup']));
+      dataButton(say('Restore from backup…'), () => restoreFromBackup(), 'sm'),
+      zipOn ? dataButton(say('Save everything as one zip file…'), () => zipBackup(), 'sm ghost') : null)),
+    'program.backup.now', ['Back up now', 'Restore from backup', 'Backup', 'Save everything as one zip file']));
+}
+/** How far the zip of everything is (/api/state backup.zip: { state: idle | running | done | failed, done, total, file,
+    message, messageZh }); '' when there is none. */
+function zipLine(z) {
+  if (!z || typeof z !== 'object' || !z.state || z.state === 'idle') return '';
+  if (z.state === 'running') return say('Packing the zip file… {0} of {1}', z.done || 0, z.total || '?');
+  if (z.state === 'failed') return say('The zip file could not be made: {0}', String((inChinese() ? z.messageZh || z.message : z.message || z.messageZh) || ''));
+  return z.file ? say('Zip file made: {0}', z.file) : '';
+}
+/** Everything (experiments, layouts, settings) as one zip file in a folder the user chooses: the window's folder dialog
+    first, then POST /api/backup/zip; its progress is in /api/state's backup.zip. */
+function zipBackup() {
+  const go2 = folder => api('/api/backup/zip', { method: 'POST', body: { folder }, seconds: 30 })
+    .then(() => { toast(say('The zip file is being made in {0}.', folder), 5000); setTimeout(poll, 1500); })
+    .catch(e => failNote(e.status === 404 ? say('This needs a newer version of the program.') : say('The zip file could not be made: {0}', e.message), e));
+  if (host()) { picks.zip = p => { delete picks.zip; go2(p); }; tellHost({ cmd: 'pickFolder', purpose: 'zip', path: '' }); return; }
+  askText(say('Save everything as one zip file'), say('Folder'), '', say('Save')).then(folder => { if (folder) go2(folder); });
 }
 /** The notifications: for each group of events a message in the window, a Windows notification, a sound. */
 function renderNotifyTable(el) {
