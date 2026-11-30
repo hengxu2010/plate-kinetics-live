@@ -31,6 +31,8 @@
 <script>
 /* A light / dark choice made in this browser is applied before the first paint (the rest lives at the end of the page). */
 try { var pkUi = JSON.parse(localStorage.getItem('pk.ui.v1') || 'null'); if (pkUi && (pkUi.theme === 'light' || pkUi.theme === 'dark')) document.documentElement.setAttribute('data-theme', pkUi.theme); } catch (e) { /* storage unavailable */ }
+/* (and high contrast, chosen here or asked for by the system) */
+try { if ((pkUi && pkUi.contrast === true) || (window.matchMedia && matchMedia('(prefers-contrast: more)').matches)) document.documentElement.setAttribute('data-contrast', 'more'); } catch (e) { /* no matchMedia */ }
 /* English is the language of the page; another one that was chosen in this browser is put in by the script at the
    end, and a saved session is read back a moment later still. Until the page has been drawn for the first time it
    stays hidden, so that neither text in the wrong language nor an empty shell flashes by. The timer is only a safety
@@ -48,7 +50,7 @@ try { var pkUi = JSON.parse(localStorage.getItem('pk.ui.v1') || 'null'); if (pkU
 })();
 </script>
 <meta name="application-version" content="v3.22.0">
-<meta name="application-build" content="pk-v3-22-0-7710554f5878">
+<meta name="application-build" content="pk-v3-22-0-670b3a1d4708">
 <style>
 :root {
   /* Layout idea: inputs on the left (plate, groups, settings), outputs on the right (curves, results).
@@ -59,7 +61,7 @@ try { var pkUi = JSON.parse(localStorage.getItem('pk.ui.v1') || 'null'); if (pkU
   --surface-2: #f4f6f6;
   --ink: #0e1213;
   --ink-2: #4b5254;
-  --muted: #7d8486;
+  --muted: #5e6567;              /* (hints: 4.5:1 and more on every surface, also on --hair) */
   --hair: #e1e4e3;
   --hair-2: #ccd2d1;
   --rule: #b9c0bf;
@@ -69,7 +71,7 @@ try { var pkUi = JSON.parse(localStorage.getItem('pk.ui.v1') || 'null'); if (pkU
   --accent-wash: rgba(7, 118, 130, 0.09);
   --accent-wash-2: rgba(7, 118, 130, 0.16);
   --pos: #d03b3b;
-  --warn: #b26f00;
+  --warn: #955c00;
   --warn-wash: rgba(250, 178, 25, 0.16);
   --shadow: 0 8px 28px rgba(14, 18, 19, 0.14);
   --s1: #2a78d6; --s2: #eb6834; --s3: #1baf7a; --s4: #eda100;
@@ -88,7 +90,7 @@ try { var pkUi = JSON.parse(localStorage.getItem('pk.ui.v1') || 'null'); if (pkU
     --surface-2: #1d2122;
     --ink: #eef0ef;
     --ink-2: #b7bdbd;
-    --muted: #838a8b;
+    --muted: #959c9d;
     --hair: #2a2f30;
     --hair-2: #3a4142;
     --rule: #4d5455;
@@ -115,7 +117,7 @@ try { var pkUi = JSON.parse(localStorage.getItem('pk.ui.v1') || 'null'); if (pkU
     --surface-2: #1d2122;
     --ink: #eef0ef;
     --ink-2: #b7bdbd;
-    --muted: #838a8b;
+    --muted: #959c9d;
     --hair: #2a2f30;
     --hair-2: #3a4142;
     --rule: #4d5455;
@@ -176,11 +178,11 @@ h1, h2, h3 { text-wrap: balance; }
 .ds-tabs.measure .ds-tab { flex: none; }
 .ds-tabs.tight .meta, .ds-tabs.tight .demo { display: none; }
 .ds-tab .meta { flex: none; font: 11px var(--font-mono); color: var(--muted); white-space: nowrap; }
-.ds-tab .x { flex: none; width: 22px; height: 22px; border: 0; border-radius: 5px; background: transparent; color: var(--muted); cursor: pointer; display: grid; place-items: center; }
+.ds-tab .x { flex: none; width: 24px; height: 24px; border: 0; border-radius: 5px; background: transparent; color: var(--muted); cursor: pointer; display: grid; place-items: center; }
 .ds-tab .x:hover { background: var(--hair); color: var(--ink); }
 .ds-tab .demo { flex: none; font-size: 10.5px; padding: 0 6px; border-radius: 999px; border: 1px solid var(--hair-2); color: var(--ink-2); white-space: nowrap; }
 /* a dataset's menu (the ⋯ of the dataset in front, or a right-click on any dataset), and the dialog of "Splice…" */
-.ds-tab .mb { flex: none; width: 22px; height: 22px; margin: 0 -4px; border: 0; border-radius: 5px; background: transparent; color: var(--muted); cursor: pointer; display: grid; place-items: center; }
+.ds-tab .mb { flex: none; width: 24px; height: 24px; margin: 0 -5px; border: 0; border-radius: 5px; background: transparent; color: var(--muted); cursor: pointer; display: grid; place-items: center; }
 .ds-tab .mb:hover { background: var(--hair); color: var(--ink); }
 .ds-tab .mb svg { width: 14px; height: 14px; }
 .ds-tab .demo.spl { border-style: dashed; }
@@ -198,7 +200,7 @@ h1, h2, h3 { text-wrap: balance; }
 /* "Save project" with its arrow ("Save as…"), and the project's name in the top bar */
 .save-split { display: inline-flex; flex: none; }
 .save-split #btnSave { border-top-right-radius: 0; border-bottom-right-radius: 0; }
-.save-split .save-more { width: 22px; padding: 0; margin-left: -1px; border-top-left-radius: 0; border-bottom-left-radius: 0; color: var(--ink-2); }
+.save-split .save-more { width: 24px; padding: 0; margin-left: -1px; border-top-left-radius: 0; border-bottom-left-radius: 0; color: var(--ink-2); }
 .save-split .save-more svg { width: 12px; height: 12px; }
 /* Save says where the work is: highlighted while there are changes that are not in the file, "Saved ✓" when all of it is */
 #btnSave .l-saved { display: none; }
@@ -391,7 +393,9 @@ h1, h2, h3 { text-wrap: balance; }
 .frk svg { display: block; width: 24px; height: 8px; }
 .glist.segd .grow { grid-template-columns: 14px 16px 22px minmax(5.5em, 1fr) minmax(0, max-content) auto; padding-left: 8px; border-top: 0; }
 .gseg + .gseg { border-top: 1px solid var(--hair); }
-.gcar { width: 14px; height: 22px; padding: 0; border: 0; border-radius: 4px; background: transparent; color: var(--muted); cursor: pointer; display: grid; place-items: center; }
+.gcar { width: 14px; height: 22px; padding: 0; border: 0; border-radius: 4px; background: transparent; color: var(--muted); cursor: pointer; display: grid; place-items: center; position: relative; }
+/* small buttons that keep their look: a click lands on 24 x 24 px around them */
+.gcar::after, .gsw::after { content: ""; position: absolute; left: 50%; top: 50%; width: 24px; height: 24px; transform: translate(-50%, -50%); }
 .gcar:hover { color: var(--ink); background: var(--surface); }
 .gcar svg { width: 12px; height: 12px; transform: rotate(-90deg); transition: transform 0.12s; }
 .gseg.open .gcar svg { transform: none; }
@@ -721,7 +725,7 @@ input[type="checkbox"], input[type="radio"] { accent-color: var(--accent); margi
 .gchip:disabled, .newsw:disabled { opacity: 0.5; cursor: default; }
 .newg { display: inline-flex; align-items: center; gap: 4px; margin: 0 4px 0 6px; }
 .newg .hint { margin-right: 3px; }
-.newsw { width: 22px; height: 22px; border-radius: 6px; border: 0; padding: 0; background: var(--c); font: 600 15px/1 var(--font-sans); cursor: pointer; display: grid; place-items: center; }
+.newsw { width: 24px; height: 24px; border-radius: 6px; border: 0; padding: 0; background: var(--c); font: 600 15px/1 var(--font-sans); cursor: pointer; display: grid; place-items: center; }
 .newsw:hover:not(:disabled) { transform: scale(1.12); }
 @media (prefers-reduced-motion: reduce) { .newsw:hover:not(:disabled) { transform: none; } }
 .gmore { height: 26px; max-width: 150px; }
@@ -837,7 +841,7 @@ svg.chart:not(.chart-ov) .tb-neg { opacity: .28; }
 #plate.cutting .well svg { clip-path: inset(0 calc(100% - var(--cut, 100%)) 0 0); }
 #btnReplay svg { width: 11px; height: 11px; }
 /* notes about the experiment of a dataset: an icon before its name, filled while it has notes */
-.ds-tab .nb { flex: none; width: 22px; height: 22px; margin: 0 -2px 0 -4px; border: 0; border-radius: 5px; background: transparent; color: var(--muted); cursor: pointer; display: grid; place-items: center; }
+.ds-tab .nb { flex: none; width: 24px; height: 24px; margin: 0 -3px 0 -5px; border: 0; border-radius: 5px; background: transparent; color: var(--muted); cursor: pointer; display: grid; place-items: center; }
 .ds-tab .nb:hover { background: var(--hair); color: var(--ink); }
 .ds-tab .nb svg { width: 14px; height: 14px; }
 .ds-tab .nb.has { color: var(--accent); }
@@ -864,8 +868,8 @@ svg.chart:not(.chart-ov) .tb-neg { opacity: .28; }
 .nt-ta { display: block; width: 100%; box-sizing: border-box; min-height: 270px; resize: vertical; padding: 11px 13px; font: 13px/1.65 var(--font-sans); border: 1px solid var(--hair-2); border-radius: 9px; background: var(--surface); color: var(--ink); }
 .nt-ta:focus { outline: none; border-color: var(--accent); }
 .heat-ctl { display: inline-flex; align-items: center; gap: 5px; margin-left: 6px; }
-.heat-ctl select { height: 22px; font-size: 11px; padding: 0 6px; border-radius: 5px; border: 1px solid var(--hair-2); background: var(--surface); color: var(--ink); }
-.heat-ctl button { height: 22px; padding: 0 6px; font-size: 11px; }
+.heat-ctl select { height: 24px; font-size: 11px; padding: 0 6px; border-radius: 5px; border: 1px solid var(--hair-2); background: var(--surface); color: var(--ink); }
+.heat-ctl button { height: 24px; padding: 0 6px; font-size: 11px; }
 .pk-upd-bar { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 7px 14px; background: var(--accent-wash); border-bottom: 1px solid var(--accent); color: var(--ink); font-size: 12.5px; }
 .pk-upd-acts { display: flex; align-items: center; gap: 6px; flex: none; }
 .pop.rc-pop { width: 310px; }
@@ -961,8 +965,8 @@ table.data td .sw + .sw, table.data td .hint { font-family: var(--font-sans); }
   box-shadow: var(--shadow); padding: 10px; width: 236px;
 }
 .pop h4 { margin: 0 0 8px; font: 600 10.5px var(--font-mono); letter-spacing: 0.08em; text-transform: uppercase; color: var(--muted); }
-.swgrid { display: grid; grid-template-columns: repeat(8, 22px); gap: 5px; margin-bottom: 10px; }
-.sw { width: 22px; height: 22px; border-radius: 5px; border: 1px solid rgba(0, 0, 0, 0.12); background: var(--c); cursor: pointer; padding: 0; }
+.swgrid { display: grid; grid-template-columns: repeat(8, 24px); gap: 5px; margin-bottom: 10px; }
+.sw { width: 24px; height: 24px; border-radius: 5px; border: 1px solid rgba(0, 0, 0, 0.12); background: var(--c); cursor: pointer; padding: 0; }
 .sw:hover { transform: scale(1.12); }
 .pop .row { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
 .pop.wide { width: 330px; }
@@ -1046,6 +1050,32 @@ html[lang="en"] .field { grid-template-columns: 100px minmax(0, 1fr); }
 
 
 html.pk-wait body { visibility: hidden; }
+/* the page waits for its first drawing (the language, a saved session; 3 s at most): it says so, after a moment, in
+   the language it will be in */
+html.pk-wait::after { content: "Loading\2026"; position: fixed; inset: 0; z-index: 1000; display: grid; place-items: center; font: 13px/1.4 var(--font-sans); color: var(--ink-2); background: var(--plane); animation: pk-wait-in 0.2s 0.3s both; }
+html.pk-wait:lang(zh)::after { content: "\6B63\5728\52A0\8F7D\2026"; }
+@keyframes pk-wait-in { from { opacity: 0; } to { opacity: 1; } }
+/* high contrast (Settings > Appearance, or the system asks for more contrast): darker text and lines, stronger accent */
+:root[data-contrast="more"] { --ink: #000000; --ink-2: #1d2223; --muted: #384042; --hair: #8a9293; --hair-2: #5e6567; --rule: #4b5254; --accent: #00545d; --accent-strong: #00363c;
+  --accent-wash: rgba(0, 84, 93, 0.13); --accent-wash-2: rgba(0, 84, 93, 0.24); --warn: #6f4300; --grid: #c4cac9; --axis: #5e6567; }
+@media (prefers-color-scheme: dark) {
+  :root[data-contrast="more"]:not([data-theme="light"]) { --ink: #ffffff; --ink-2: #e2e6e6; --muted: #c6cbcb; --hair: #6b7374; --hair-2: #8c9495; --rule: #a3aaab; --accent: #74dbe6; --accent-strong: #b8eef4;
+    --accent-wash: rgba(116, 219, 230, 0.16); --accent-wash-2: rgba(116, 219, 230, 0.3); --warn: #ffc94d; --grid: #3d4445; --axis: #8c9495; }
+}
+:root[data-contrast="more"][data-theme="dark"] { --ink: #ffffff; --ink-2: #e2e6e6; --muted: #c6cbcb; --hair: #6b7374; --hair-2: #8c9495; --rule: #a3aaab; --accent: #74dbe6; --accent-strong: #b8eef4;
+  --accent-wash: rgba(116, 219, 230, 0.16); --accent-wash-2: rgba(116, 219, 230, 0.3); --warn: #ffc94d; --grid: #3d4445; --axis: #8c9495; }
+:root[data-contrast="more"] :focus-visible { outline-width: 3px; }
+:root[data-contrast="more"] .btn, :root[data-contrast="more"] .seg { border-color: var(--hair-2); }
+/* Windows' high-contrast themes (forced colours): the system's colours everywhere but in the data - the curves, the
+   wells and the swatches keep theirs; what is on or picked is marked with the system's highlight */
+@media (forced-colors: active) {
+  #plate, #chartFig svg, .sw, .gsw, .newsw, .vq, .swi, .gchip i, .minigrid, .palprev i, table.data .sw { forced-color-adjust: none; }
+  .seg button.on, .ds-tab.on, .cmdp-it.on, .save-split.need-save #btnSave { outline: 2px solid Highlight; outline-offset: -2px; }
+  :focus-visible { outline: 3px solid Highlight; }
+  .toast, .modal, .pop, .card { border: 1px solid CanvasText; }
+  .btn:disabled { color: GrayText; }
+  html.pk-wait::after { color: CanvasText; background: Canvas; }
+}
 .brand-version { font: 500 10px/1.3 var(--font-mono); color: var(--accent-strong); background: var(--accent-wash); border: 1px solid var(--hair); border-radius: 4px; padding: 2px 5px; white-space: nowrap; letter-spacing: 0; cursor: pointer; }
 .brand-version:hover, .brand-version:focus-visible { border-color: var(--accent); }
 /* about and download */
@@ -4713,6 +4743,13 @@ const LOCALES = {
       'cmd|Language: Chinese': '语言 中文',
       'cmd|Language: English': '语言 英文',
       'cmd|Try the example data': '示例 例子 演示',
+      // easy to read: high contrast
+      'High contrast': '高对比度',
+      '(the system asks for it: on)': '（系统设置要求高对比度，已开启）',
+      'High contrast: on': '打开高对比度',
+      'High contrast: off': '关闭高对比度',
+      'cmd|High contrast: on': '高对比度 外观 看不清',
+      'cmd|High contrast: off': '高对比度 外观',
       '“{0}” contains {1:dataset}. Add them alongside your current datasets, or replace everything open?': '“{0}”包含 {1} 个数据集。要添加到当前工作区保留原有数据，还是替换当前打开的全部数据？'
     },
     patterns: [
@@ -19848,13 +19885,14 @@ function loadDemo(grouped) {
 
 /* ===================== this browser: theme, autosave, help ===================== */
 /* Choices that belong to the browser rather than to a project, so they are kept out of S.view and of project files. */
-const UI = { theme: 'auto', autosave: true, told: false, themeApplied: false, autoGroup: false, frameColor: FRAME_DEFAULT, frameWidth: 'medium', chartShape: 'wide', dsNames: 'file', settingsOpen: false, side: 'auto', skipEmpty: true, plateCrop: false };
+const UI = { theme: 'auto', contrast: false, autosave: true, told: false, themeApplied: false, autoGroup: false, frameColor: FRAME_DEFAULT, frameWidth: 'medium', chartShape: 'wide', dsNames: 'file', settingsOpen: false, side: 'auto', skipEmpty: true, plateCrop: false };
 function loadUi() {
   try {
     const o = JSON.parse(localStorage.getItem('pk.ui.v1') || 'null');
     if (!o || typeof o !== 'object') return;
     if (['auto', 'light', 'dark'].includes(o.theme)) UI.theme = o.theme;
     if (typeof o.autosave === 'boolean') UI.autosave = o.autosave;
+    if (typeof o.contrast === 'boolean') UI.contrast = o.contrast;
     if (typeof o.autoGroup === 'boolean') UI.autoGroup = o.autoGroup;
     if (okFrameColor(o.frameColor) && okFrameColor(o.frameColor) !== FRAME_OLD_DEFAULT) UI.frameColor = okFrameColor(o.frameColor);
     if (FRAME_WIDTHS.includes(o.frameWidth)) UI.frameWidth = o.frameWidth;
@@ -19868,13 +19906,19 @@ function loadUi() {
   } catch (e) { /* storage unavailable */ }
 }
 function saveUi() {
-  try { localStorage.setItem('pk.ui.v1', JSON.stringify({ theme: UI.theme, autosave: UI.autosave, told: UI.told, autoGroup: UI.autoGroup, frameColor: UI.frameColor, frameWidth: UI.frameWidth, chartShape: UI.chartShape, dsNames: UI.dsNames, settingsOpen: UI.settingsOpen, side: UI.side, skipEmpty: UI.skipEmpty, plateCrop: UI.plateCrop })); } catch (e) { /* storage unavailable */ }
+  try { localStorage.setItem('pk.ui.v1', JSON.stringify({ theme: UI.theme, contrast: UI.contrast, autosave: UI.autosave, told: UI.told, autoGroup: UI.autoGroup, frameColor: UI.frameColor, frameWidth: UI.frameWidth, chartShape: UI.chartShape, dsNames: UI.dsNames, settingsOpen: UI.settingsOpen, side: UI.side, skipEmpty: UI.skipEmpty, plateCrop: UI.plateCrop })); } catch (e) { /* storage unavailable */ }
 }
-/** 'auto' follows the system (and leaves alone a data-theme set by a host page); 'light' / 'dark' pin it. */
+/** 'auto' follows the system (and leaves alone a data-theme set by a host page); 'light' / 'dark' pin it. High contrast
+    (data-contrast="more"): chosen here, or asked for by the system (prefers-contrast: more). */
 function applyTheme() {
   const root = document.documentElement;
   if (UI.theme === 'auto') { if (UI.themeApplied) root.removeAttribute('data-theme'); UI.themeApplied = false; }
   else { if (root.getAttribute('data-theme') !== UI.theme) root.setAttribute('data-theme', UI.theme); UI.themeApplied = true; }
+  if (UI.contrast || systemContrast()) root.setAttribute('data-contrast', 'more'); else root.removeAttribute('data-contrast');
+}
+/** Whether the system asks for more contrast. */
+function systemContrast() {
+  try { return typeof window !== 'undefined' && !!window.matchMedia && matchMedia('(prefers-contrast: more)').matches; } catch (e) { return false; }
 }
 
 /* Autosave. The session lives in IndexedDB and comes back the next time the page is opened. Readings are stored once
@@ -20043,7 +20087,8 @@ function openMenu(anchor) {
     : L('Saved automatically after each change. Kept in this browser only, never uploaded.');
   const themes = [['auto', L('System')], ['light', L('Light')], ['dark', L('Dark')]];
   const html = `<h4>${L('Appearance')}</h4>
-    <div class="seg sm" data-themes role="group" aria-label="${L('Appearance')}">${themes.map(([v, t]) => `<button type="button" data-v="${v}"${UI.theme === v ? ' class="on"' : ''}>${t}</button>`).join('')}</div>
+    <div class="seg sm" data-themes role="group" aria-label="${L('Appearance')}">${themes.map(([v, t]) => `<button type="button" data-v="${v}"${UI.theme === v ? ' class="on"' : ''}${UI.theme === v ? ' aria-pressed="true"' : ' aria-pressed="false"'}>${t}</button>`).join('')}</div>
+    <label class="chk" style="margin-top:8px;white-space:normal"><input type="checkbox" data-contrast${UI.contrast ? ' checked' : ''}> ${L('High contrast')}${systemContrast() && !UI.contrast ? ` <span class="hint">${L('(the system asks for it: on)')}</span>` : ''}</label>
     <h4 style="margin-top:14px">${L('Autosave')}</h4>
     <label class="chk" style="white-space:normal"><input type="checkbox" data-autosave${UI.autosave && usable ? ' checked' : ''}${usable ? '' : ' disabled'}> ${L('Keep my work in this browser and restore it next time')}</label>
     <p class="hint" style="margin:6px 0 0">${esc(info)}</p>
@@ -20053,10 +20098,11 @@ function openMenu(anchor) {
     p.classList.add('wide');
     p.addEventListener('click', e => {
       const b = e.target.closest('[data-themes] button');
-      if (b) { UI.theme = b.dataset.v; saveUi(); applyTheme(); $$('[data-themes] button', p).forEach(x => x.classList.toggle('on', x === b)); return; }
+      if (b) { UI.theme = b.dataset.v; saveUi(); applyTheme(); $$('[data-themes] button', p).forEach(x => { x.classList.toggle('on', x === b); x.setAttribute('aria-pressed', String(x === b)); }); return; }
       if (e.target.closest('[data-help]')) { closePop(); openHelp(); }
     });
     p.addEventListener('change', e => {
+      if (e.target.matches('[data-contrast]')) { UI.contrast = e.target.checked; saveUi(); applyTheme(); return; }
       if (!e.target.matches('[data-autosave]')) return;
       closePop();
       if (e.target.checked) { UI.autosave = true; saveUi(); AUTOSAVE.touch(); toast(L('Autosave is on')); return; }
@@ -20199,6 +20245,7 @@ function paletteCommands() {
     ['Light theme', '', 'appearance colour', UI.theme !== 'light' && theme('light')],
     ['Dark theme', '', 'appearance colour night', UI.theme !== 'dark' && theme('dark')],
     ['Theme of the system', '', 'appearance colour', UI.theme !== 'auto' && theme('auto')],
+    [UI.contrast ? 'High contrast: off' : 'High contrast: on', '', 'appearance contrast accessibility', () => { UI.contrast = !UI.contrast; saveUi(); applyTheme(); }],
     ['Language: Chinese', '', 'zh', S.lang !== 'zh' && C.LOCALES.zh && (() => setLang('zh'))],
     ['Language: English', '', 'en', S.lang !== 'en' && (() => setLang('en'))],
     ['Try the example data', '', 'demo example', !S.ds.some(d => d.isDemo) && (() => loadDemo())]
@@ -20528,7 +20575,7 @@ const PKCollabCore = (() => {
 })();
 
 const COLLAB = (() => {
-  const K = PKCollabCore, BUILD = 'pk-v3-22-0-7710554f5878', API = '/api/collab/rooms';
+  const K = PKCollabCore, BUILD = 'pk-v3-22-0-670b3a1d4708', API = '/api/collab/rooms';
   const route = /^\/share\/([A-Za-z0-9_-]{20,128})\/?$/.exec(typeof location === 'undefined' ? '' : location.pathname);
   const c = { active: !!route, roomId: route ? route[1] : null, state: null, connected: false, closed: false,
     intents: [], conflicts: [], inFlight: null, undoStack: [], redoStack: [], seen: new Set(), deferred: [],
@@ -21342,6 +21389,7 @@ function init() {
     new ResizeObserver(fitPlate).observe($('#plate'));
   } else window.addEventListener('resize', fitPlate);
   if (window.matchMedia) { const mq = matchMedia('(prefers-color-scheme: dark)'); const f = () => invAll(); if (mq.addEventListener) mq.addEventListener('change', f); else if (mq.addListener) mq.addListener(f); }
+  if (window.matchMedia) { const mc = matchMedia('(prefers-contrast: more)'); const f = () => { applyTheme(); invAll(); }; if (mc.addEventListener) mc.addEventListener('change', f); else if (mc.addListener) mc.addListener(f); }
   new MutationObserver(() => invAll()).observe(document.documentElement, { attributes: true, attributeFilter: ['data-theme'] });
 }
 
