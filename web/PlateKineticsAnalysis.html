@@ -102,7 +102,7 @@ try { if (pkUi && (pkUi.density === 'compact' || pkUi.density === 'comfortable')
   /* elevation: cards, menus and popovers, dialogs */
   --elev-1: var(--card-shadow); --elev-2: var(--shadow); --elev-3: 0 24px 70px rgba(0, 0, 0, 0.28); --elev-side: 0 10px 34px rgba(0, 0, 0, 0.22); --elev-pill: 0 1px 2px rgba(14, 18, 19, 0.06);
   /* motion: 150-250 ms, eased; none where fewer animations are asked for (data-motion="reduce") */
-  --dur-fast: 150ms; --dur: 200ms; --dur-slow: 250ms; --ease: cubic-bezier(0.33, 0, 0.1, 1);
+  --dur-fast: 150ms; --dur: 200ms; --dur-slow: 250ms; --dur-spin: 800ms; --ease: cubic-bezier(0.33, 0, 0.1, 1);
   /* layers */
   --z-bar: 30; --z-tour: 90; --z-setc: 95; --z-modal: 100; --z-pop: 120; --z-toast: 200;
   /* icons: 16 / 20 / 24 */
@@ -655,6 +655,13 @@ html.saa-mode-shell body > .topbar { margin-left: 0 !important; }
 .btn.icon { width: var(--ctl-h); padding: 0; }
 .btn.sm.icon { width: var(--ctl-h-sm); }
 .btn:disabled { opacity: 0.42; cursor: not-allowed; }
+.btn:active:not(:disabled) { background: var(--hair); border-color: var(--rule); }
+.btn.primary:active:not(:disabled) { background: var(--accent-strong); border-color: var(--accent-strong); box-shadow: inset 0 1px 2px color-mix(in srgb, var(--ink) 30%, transparent); }
+.btn.ghost:active:not(:disabled) { background: var(--hair); }
+.btn[aria-busy="true"] { cursor: progress; }
+.btn[aria-busy="true"]:disabled { opacity: 0.75; }
+.btn[aria-busy="true"]::before { content: ""; width: 12px; height: 12px; flex: none; border: 2px solid currentColor; border-right-color: transparent; border-radius: 50%; animation: pk-spin var(--dur-spin) linear infinite; }
+@keyframes pk-spin { to { transform: rotate(360deg); } }
 .btn svg { width: var(--icon-s); height: var(--icon-s); }
 :focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
 input[type="text"], input[type="number"], select, textarea {
@@ -726,6 +733,10 @@ input[type="checkbox"], input[type="radio"] { accent-color: var(--accent); margi
 .well .wn { position: absolute; left: 4px; right: 3px; bottom: 1px; font-size: 9.5px; line-height: 1.25; color: var(--ink-2); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .well .wv { position: absolute; inset: 0; display: grid; place-items: center; font: 400 var(--fs-1) var(--font-mono); }
 .well .wcall { position: absolute; right: 3px; top: 0; font: 600 10px var(--font-mono); color: var(--pos); }
+.well .wgn { position: absolute; top: 6px; right: 4px; z-index: 2; font-size: 9px; font-weight: var(--fw-strong); line-height: 1; color: var(--ink-2); font-variant-numeric: tabular-nums; pointer-events: none; }
+.well .wcall ~ .wgn { right: 14px; }
+.plate.p384 .well .wgn { display: none; }
+.gsw .gnum { font-size: 9px; font-weight: var(--fw-strong); line-height: 1; pointer-events: none; }
 .plate.p384 .well .wid, .plate.p384 .well .wn, .plate.p384 .well .wv, .plate.p384 .well .wcall { display: none; }
 /* 384 wells as a heat map: the value is written into the well while the wells are wide enough for it (fitPlate) */
 .plate.p384.vals .well .wv { display: grid; font: 600 var(--wv, 8px)/1 var(--font-sans); font-variant-numeric: tabular-nums; letter-spacing: -0.02em; }
@@ -5504,7 +5515,15 @@ const LOCALES = {
       'Updated to version {0}.': '已更新到版本 {0}。',
       'See what is new': '看看新功能',
       'The version before is back: the program starts again.': '已退回到上一个版本，程序会重新启动。',
-      'Could not go back to the version before: {0}': '没能退回到上一个版本：{0}'
+      'Could not go back to the version before: {0}': '没能退回到上一个版本：{0}',
+      // round 3: group numbers, F5, a layout back, print
+      'Group numbers on the plate': '孔板上显示分组编号',
+      'Each well of a group shows the group’s number (the number key that puts wells into it), so that groups differ by more than their colour.': '分组里的每个孔显示该组的编号（就是把孔放进这个组的数字键），这样分组不只靠颜色区分。',
+      'The layout “{0}” is back': '布局“{0}”已恢复',
+      'Drawn again: “{0}” is in no project file that could be read again.': '已重新绘制：“{0}”不在可以重新读取的项目文件里。',
+      'Drawn again.': '已重新绘制。',
+      'Read “{0}” again from its file': '已从文件重新读取“{0}”',
+      'Read the project file of the dataset in front again (the browser reloads with Ctrl+F5)': '重新读取当前数据集的项目文件（浏览器整页刷新用 Ctrl+F5）'
     },
     patterns: [
       ['The instrument file lacks {0}', '仪器文件缺少 {0}'],
@@ -10359,7 +10378,7 @@ function layerRowsHtml(ds, dark, dmap) {
       const tags = (ds.roles.blank === g.id ? `<span class="tag role">${esc(L('Blank'))}</span>` : '') + (ds.roles.neg === g.id ? `<span class="tag role">${esc(L('Negative control'))}</span>` : '') + (info.gpos ? `<span class="tag pos">${esc(L('Positive group'))}</span>` : '');
       head = `<div class="grow ghead${g.visible ? '' : ' hid'}${isEmpty ? ' empty' : ''}" data-g="${g.id}" title="${esc(isEmpty ? L('No wells assigned yet — select wells on the plate and tick the box to assign them here') : L('Click row to select wells of this group (Ctrl/⌘ or Shift for more); tick the box after selecting wells to assign them here'))}">${caret}`
         + `<input type="checkbox" class="gtick" aria-label="${esc(L('Tick to assign the selected wells to {0} (untick to remove them)', nm))}">`
-        + `<button class="gsw${mk && mk !== 'f' ? ' m-' + mk : ''}" type="button" data-act="color" style="--c:${resolveColor(g.color, dark)}" title="${esc(L('Change colour'))}" aria-label="${esc(L('Change the colour of {0}', nm))}">${dmap[g.id] && !mk ? '<i class="dash"></i>' : ''}</button>`
+        + `<button class="gsw${mk && mk !== 'f' ? ' m-' + mk : ''}" type="button" data-act="color" style="--c:${resolveColor(g.color, dark)}" title="${esc(L('Change colour'))}" aria-label="${esc(L('Change the colour of {0}', nm))}">${dmap[g.id] && !mk ? '<i class="dash"></i>' : gNumHtml(ds, g, dark)}</button>`
         + `<input class="gname" value="${esc(g.name)}" data-act="name" placeholder="${esc(L('Group name'))}" aria-label="${esc(L('Group name'))}" translate="no">`
         + `<span class="gmeta">${tags}${esc(meta(s))}</span>`
         + `<span class="gact">`
@@ -11437,6 +11456,12 @@ function toast(msg, ms) {
 /** A message of a failure (something was not saved): it stays until it is closed - one who was away still reads it.
     The same message again is not stacked; the last one is in front. */
 /** A message with one button (gone after a while). */
+/** A button while what it started runs: busy (a turning mark, aria-busy) and not to be clicked again. */
+function btnBusy(b, on) {
+  if (!b) return;
+  b.disabled = !!on;
+  if (on) b.setAttribute('aria-busy', 'true'); else b.removeAttribute('aria-busy');
+}
 function toastButton(msg, label, run, ms) {
   const el = document.createElement('div');
   el.className = 'toast undo';
@@ -11846,7 +11871,7 @@ function openAbout(history) {
     }
   };
   const go = $('[data-ok]', m.el);
-  if (go) { go.onclick = async () => { go.disabled = true; try { await downloadApp(); } finally { go.disabled = false; } }; go.focus(); }
+  if (go) { go.onclick = async () => { btnBusy(go, true); try { await downloadApp(); } finally { btnBusy(go, false); } }; go.focus(); }
 }
 
 /* ===================== plate, selection bar, groups, settings, tabs ===================== */
@@ -12292,6 +12317,7 @@ function renderPlate() {
   const LP = PA.stack ? PA : null, mg = PA.mg, hasM = mg.hasAny;
   const place = (r, c) => (hasM ? `grid-row:${r};grid-column:${c};` : '');
   const parts = [`<div class="hd corner" data-all="1" style="${place(mg.R_CH, mg.C_RH)}" title="Select all / none">⊞</div>`];
+  const gnum = UI.groupNums === false ? null : new Map(ds.groups.map((g, i) => [g.id, i + 1]));     // (the number keys' numbers)
   for (let c = W.c0; c <= W.c1; c++) parts.push(`<div class="hd" data-col="${c}" style="${place(mg.R_CH, mg.C_W0 + c - W.c0)}" title="${L('Select column {0}', c + 1)}">${c + 1}</div>`);
   for (let r = W.r0; r <= W.r1; r++) {
     parts.push(`<div class="hd" data-row="${r}" style="${place(mg.R_W0 + r - W.r0, mg.C_RH)}" title="${L('Select row {0}', C.LETTERS[r])}">${C.LETTERS[r]}</div>`);
@@ -12328,6 +12354,8 @@ function renderPlate() {
           : `<span class="wl"><span class="wid">${w.id}</span>${wn[0] ? `<span class="wn${wn[1] ? ' sn' : ''}" translate="no">${esc(wn[0])}</span>` : ''}</span>`;
         if (LP && w.y) { cls.push('st'); label = LP.well(w); }
       }
+      const gn = gnum && w.group && !big && !LP ? gnum.get(w.group) : 0;
+      if (gn) label += `<span class="wgn">${gn}</span>`;
       parts.push(`<div class="${cls.join(' ')}" data-w="${w.id}" style="${style}" role="gridcell" aria-selected="${ds.sel.has(w.id)}">${inner}${label}</div>`);
     }
   }
@@ -18867,7 +18895,7 @@ function layoutMetaText(l) {
 async function layoutsList() {
   const h = layoutHost(), raw = h && typeof h.list === 'function' ? await h.list() : readLocalLayouts();
   return (Array.isArray(raw) ? raw : []).map(cleanLayout).filter(Boolean)
-    .sort((a, b) => a.name.localeCompare(b.name, undefined, { numeric: true, sensitivity: 'base' }) || String(a.id).localeCompare(String(b.id)));
+    .sort((a, b) => a.name.localeCompare(b.name, 'zh', { numeric: true, sensitivity: 'base' }) || String(a.id).localeCompare(String(b.id)));
 }
 /** Keeps a layout (a new one when it has no id, or an id that is not kept); resolves to its id. */
 async function layoutKeep(l) {
@@ -19033,14 +19061,14 @@ function openSaveLayout(ds) {
   const go = async () => {
     const name = inp.value.replace(/[\u0000-\u001f\u007f]/g, ' ').trim().slice(0, 200);
     if (!name) { toast(L('Give the layout a name')); inp.focus(); return; }
-    ok.disabled = true;
+    btnBusy(ok, true);
     try {
       const id = await layoutSaveAs(ds, name, async old => (await askBox(L('A layout of this name exists'), L('Replace the layout “{0}”?', old.name), [['replace', L('Replace'), true], ['cancel', L('Cancel')]], 'cancel')) === 'replace');
-      if (id === null) { ok.disabled = false; inp.focus(); return; }
+      if (id === null) { btnBusy(ok, false); inp.focus(); return; }
       if (ds.layout) { ds.libId = id; try { ds.libFp = layoutFp(layoutAnalysisOf(ds)); } catch (e) { ds.libFp = ''; } inv('tabs'); }          // (a plate layout: its Save writes this one from now on)
       m.close();
       toast(L('Layout “{0}” saved', name) + ' · ' + layoutWhere(), 5000);
-    } catch (e) { ok.disabled = false; toastStay(L('The layout could not be saved: {~0}', e.message)); }
+    } catch (e) { btnBusy(ok, false); toastStay(L('The layout could not be saved: {~0}', e.message)); }
   };
   ok.onclick = go;
   inp.addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); go(); } });
@@ -19201,7 +19229,13 @@ function openManageLayouts() {
     else if (k === 'ok') rename();
     else if (k === 'del' && l) {
       confirmBox('Delete the layout', L('Delete the layout “{0}”?', '<span translate="no">' + esc(l.name) + '</span>'), 'Delete', async () => {
-        try { await layoutDrop(l.id); toast(L('Deleted the layout “{0}”', l.name)); }
+        try {
+          await layoutDrop(l.id);
+          toastButton(L('Deleted the layout “{0}”', l.name), L('Undo'), async () => {
+            try { await layoutKeep(Object.assign({}, l)); toast(L('The layout “{0}” is back', l.name)); } catch (e) { toastStay(L('The layout could not be saved: {~0}', e.message)); }
+            try { await reload(); } catch (e) { /* the window was closed meanwhile */ }
+          }, 10000);
+        }
         catch (e) { toast(L('The layout could not be deleted: {~0}', e.message), 8000); }
         await reload();
       });
@@ -20952,7 +20986,31 @@ function setupProjectFile() {
 }
 /* desk (the desktop program): { path, name } of the file, when its window handed it over: the path is where Save writes
    the file of the datasets it brings (none for a file dropped or picked in the page: Save asks where). */
-async function openProjectFile(f, handle, desk) {
+/** F5: the project file of the dataset in front read again from the disk (it may have been changed there: another
+    window, a colleague); changes that are in no file are asked about first. A dataset in no project file: drawn again,
+    and said so. The browser's own reload stays Ctrl+F5 / Ctrl+R. */
+const REREAD = { path: '' };
+async function refreshKey() {
+  const ds = curDS(), doc = ds ? docOf(ds) : null;
+  if (!ds || !doc || doc.kind !== 'project' || doc.old || (!doc.handle && !doc.path)) {
+    invAll();
+    toast(ds ? L('Drawn again: “{0}” is in no project file that could be read again.', ds.name) : L('Drawn again.'), 4000);
+    return;
+  }
+  if (doc.handle) {
+    try {
+      const h = doc.handle;
+      if (h.queryPermission && (await h.queryPermission({ mode: 'read' })) !== 'granted' && h.requestPermission && (await h.requestPermission({ mode: 'read' })) !== 'granted') {
+        toast(L('The browser did not allow the page to read “{0}”. Open it with “Open”.', doc.name), 5000);
+        return;
+      }
+      await openProjectFile(await h.getFile(), h, null, 'reread');
+    } catch (e) { toast(L('Cannot open: {~0}', fileProblem(e)), 6000); }
+    return;
+  }
+  if (deskHost()) { REREAD.path = doc.path; DESK.post({ cmd: 'openRecent', path: doc.path }); }
+}
+async function openProjectFile(f, handle, desk, how) {
   try {
     // looked at before anything is asked: a file that is no project must not offer to replace the datasets
     let o;
@@ -21009,12 +21067,39 @@ async function openProjectFile(f, handle, desk) {
     const hasOpen = S.ds.some(d => !d.isDemo || dsEdited(d) || !!d.notes || hasAssignedGroups(d));
     if (!hasOpen) { goReplace(); return; }
     // the project that is open already (its file, or every one of its datasets on the page): said so, Replace first
-    let again = incoming.every(d => S.ds.some(x => x.id === d.id));
-    try { for (const d of DOCS) if (!again && handle && d.handle) again = await sameFile(handle, d.handle); } catch (e) { /* not known: asked as usual */ }
-    for (const d of DOCS) if (!again && desk && desk.path && d.path && typeof DESK !== 'undefined') again = DESK.samePath(d.path, desk.path);
+    let again = incoming.every(d => S.ds.some(x => x.id === d.id)), againDoc = null;
+    try { for (const d of DOCS) if (!againDoc && handle && d.handle && await sameFile(handle, d.handle)) againDoc = d; } catch (e) { /* not known: asked as usual */ }
+    for (const d of DOCS) if (!againDoc && desk && desk.path && d.path && typeof DESK !== 'undefined' && DESK.samePath(d.path, desk.path)) againDoc = d;
+    if (againDoc) again = true;
+    // F5 (refreshKey): read again in place of its datasets, without the question
+    const rr = typeof REREAD !== 'undefined' ? REREAD : { path: '' };
+    const reread = how === 'reread' || !!(desk && desk.path && rr.path && typeof DESK !== 'undefined' && DESK.samePath(rr.path, desk.path));
+    if (desk) rr.path = '';
+    // read again, while datasets of other files are open too: the datasets of that file give way to what it holds now,
+    // in their place; the others stay (changes that are in no file are asked about first, as for any open)
+    const goReread = () => {
+      const mine = againDoc ? docSets(againDoc) : S.ds.filter(d => incoming.some(x => x.id === d.id));
+      try {
+        const at = mine.length ? S.ds.indexOf(mine[0]) : S.ds.length;
+        if (againDoc) { const k = DOCS.indexOf(againDoc); if (k >= 0) DOCS.splice(k, 1); }
+        const keep = S.ds.filter(d => !mine.includes(d)), told = {}, cut = Math.min(at, keep.length);
+        S.ds = keep.slice();
+        appendProject(o, told);
+        const added = S.ds.filter(d => !keep.includes(d));
+        S.ds = keep.slice(0, cut).concat(added, keep.slice(cut));
+        if (added.length === 1) nameFromFile(added, f.name);
+        const doc = projOpened(f.name, handle, f, added.filter(projCounted), desk && desk.path ? String(desk.path) : '');
+        doc.old = !zip && !!handle;
+        projKeep();
+        if (typeof HOME !== 'undefined') HOME.on = false;
+        S.cur = S.ds.length ? Math.max(0, S.ds.indexOf(added[0])) : -1; S.zoom = null; S.sort = { key: null, dir: 1 };
+        invAll();
+        if (lost.length) damagedTell(shown, lost); else toast(L('Read “{0}” again from its file', shown));
+      } catch (e) { toast(L('Cannot open: {~0}', e.message)); }
+    };
     // (it is open: shown first - P 5.1, the same file is not opened twice; reading it again or adding a copy are asked)
     const openOne = again ? S.ds.findIndex(d => incoming.some(x => x.id === d.id) || DOCS.some(doc => docSets(doc).includes(d) && ((handle && doc.handle && doc.name === shown) || (desk && desk.path && doc.path && typeof DESK !== 'undefined' && DESK.samePath(doc.path, desk.path))))) : -1;
-    const choice = await askBox(
+    const choice = again && reread ? 'reread' : await askBox(
       'Open project',
       again ? L('This project is already open (“{0}”). Show it, read the file again in place of what is open, or add its {1:dataset} once more alongside?', shown, incoming.length)
         : L('“{0}” contains {1:dataset}. Add them alongside your current datasets, or replace everything open?', shown, incoming.length),
@@ -21023,6 +21108,11 @@ async function openProjectFile(f, handle, desk) {
     );
     if (choice === 'show') { if (openOne >= 0) { if (typeof HOME !== 'undefined') HOME.on = false; S.cur = openOne; S.zoom = null; S.sort = { key: null, dir: 1 }; invAll(); } }
     else if (choice === 'add') goAdd();
+    else if (choice === 'reread' || (choice === 'replace' && again)) {
+      const fn = againDoc && S.ds.some(d => projCounted(d) && docOf(d) !== againDoc) ? goReread : goReplace;
+      if (!projClean()) projAskSave(fn, handle, desk);
+      else fn();
+    }
     else if (choice === 'replace') {
       if (!projClean()) projAskSave(goReplace, handle, desk);
       else goReplace();
@@ -21246,7 +21336,7 @@ function loadDemo(grouped) {
 /* Choices that belong to the browser rather than to a project, so they are kept out of S.view and of project files. */
 const UI = { theme: 'auto', contrast: false, tourDone: false, autosave: true, told: false, themeApplied: false, autoGroup: false, frameColor: FRAME_DEFAULT, frameWidth: 'medium', chartShape: 'wide', dsNames: 'file', settingsOpen: false, side: 'auto', skipEmpty: true, plateCrop: false,
   // (the settings center: P 4.3)
-  zoom: 1, density: 'standard', accent: 'system', motion: 'system', textFollow: true, keepPrev: true, autosaveEvery: 0, recentMax: 10, saveStart: '', decimals: 'auto', dateFmt: 'auto', startWith: 'last', recentPins: [], recentGone: [], newData: 'last', anaDef: null, exp: Object.assign({}, EXP_DEF), keys: {} };
+  zoom: 1, density: 'standard', accent: 'system', motion: 'system', textFollow: true, keepPrev: true, groupNums: true, autosaveEvery: 0, recentMax: 10, saveStart: '', decimals: 'auto', dateFmt: 'auto', startWith: 'last', recentPins: [], recentGone: [], newData: 'last', anaDef: null, exp: Object.assign({}, EXP_DEF), keys: {} };
 /** The preferences as the page comes (the "Default" of every setting kept here). */
 const UI_DEFAULTS = JSON.parse(JSON.stringify(UI));
 /** The settings center's preferences read from storage: the value to use, or undefined (the default stays). */
@@ -21256,6 +21346,7 @@ const UI_MORE = {
   accent: v => (v === '' || v === 'system' || (typeof v === 'string' && /^#[0-9a-f]{6}$/i.test(v)) ? v.toLowerCase() : undefined),
   textFollow: v => (typeof v === 'boolean' ? v : undefined),
   keepPrev: v => (typeof v === 'boolean' ? v : undefined),
+  groupNums: v => (typeof v === 'boolean' ? v : undefined),
   motion: v => (['system', 'reduce', 'full'].includes(v) ? v : undefined),
   autosaveEvery: v => ([0, 1, 2, 5, 10, 30].includes(v) ? v : undefined),
   recentMax: v => (Number.isInteger(v) && v >= 5 && v <= 50 ? v : undefined),
@@ -21677,6 +21768,12 @@ function setcOk(it, v) {
 const ACCENTS = [['', 'Teal (standard)', '#077682'], ['#0f6cbd', 'Blue', '#0f6cbd'], ['#107c41', 'Green', '#107c41'], ['#5b5fc7', 'Indigo', '#5b5fc7'], ['#8a3ffc', 'Purple', '#8a3ffc'], ['#c239b3', 'Magenta', '#c239b3'], ['#c4314b', 'Red', '#c4314b'], ['#ca5010', 'Orange', '#ca5010'], ['#5c6b73', 'Graphite', '#5c6b73']];
 const ZOOMS = [0.8, 0.9, 1, 1.1, 1.2, 1.3, 1.4, 1.5, 1.6, 1.7, 1.8, 1.9, 2];
 const PCT = v => Math.round(v * 100) + '%';
+/** The number of a group (its place in the list: the key that puts wells into it) on its swatch, in a colour that
+    can be read on it; '' when numbers are turned off or the swatch is a pattern. */
+function gNumHtml(ds, g, dark) {
+  const n = UI.groupNums === false ? 0 : ds.groups.indexOf(g) + 1, col = resolveColor(g.color, dark), mk = markOf(g.color);
+  return n > 0 && (!mk || mk === 'f') && /^#[0-9a-f]{6}$/i.test(col || '') ? `<b class="gnum" style="color:${inkOn(col)}">${n}</b>` : '';
+}
 /** The analysis defaults: the program's, with the ones chosen here over them. */
 const anaDefaults = () => Object.assign({}, C.DEFAULT_SETTINGS, UI.anaDef ? cleanSettings(UI.anaDef) : {});
 /** One analysis default (an item of "Analysis defaults"). */
@@ -21759,6 +21856,8 @@ function pageSections() {
         options: [['auto', 'Automatic'], [0, '0'], [1, '1'], [2, '2'], [3, '3'], [4, '4'], [5, '5'], [6, '6']], set: v => { UI.decimals = v; saveUi(); invAll(); }, words: 'decimals digits precision 小数 位数 精度' }),
       uiItem('display.dateFmt', 'dateFmt', 'Date and time', 'How dates and times are written on the page and in reports.', { type: 'select',
         options: [['auto', 'As the language'], ['iso', '2026-11-30 14:05'], ['dmy', '30.11.2026 14:05'], ['mdy', '11/30/2026 2:05 PM']], set: v => { UI.dateFmt = v; saveUi(); invAll(); }, words: 'date time format 日期 时间 格式' }),
+      uiItem('display.groupNums', 'groupNums', 'Group numbers on the plate', 'Each well of a group shows the group’s number (the number key that puts wells into it), so that groups differ by more than their colour.', { type: 'toggle',
+        set: v => { UI.groupNums = v; saveUi(); invAll(); }, words: 'group number colour blind 分组 编号 色盲 色弱' }),
       viewItem('display.palette', 'palette', 'Colours of groups and curves', 'The palette new groups take their colours from.', { type: 'select', options: palettes, words: 'palette colours 配色 颜色 调色板' }),
       viewItem('display.lineW', 'lineW', 'Line width of the curves', 'In the chart and in exported figures (0.5–6).', { type: 'number', min: 0.5, max: 6, step: 0.1, unit: 'px', words: 'line width thickness 曲线 粗细 线宽' }),
       viewItem('display.logY', 'logY', 'Signal axis', 'Linear, or logarithmic for signals that span several powers of ten.', { type: 'choice', options: [[false, 'Linear'], [true, 'Logarithmic']], words: 'log scale axis 对数 坐标 线性' }),
@@ -22473,6 +22572,7 @@ function keyCtl(el, id, it) {
 /** The keys that stay as they are, listed below the shortcuts (found by the search too). */
 const KEYS_FIXED = [
   ['G', 'Add a new preset group (assigns selected wells if any are selected)'],
+  ['F5', 'Read the project file of the dataset in front again (the browser reloads with Ctrl+F5)'],
   ['1 … 9', 'Put the selected wells into group 1–9 of the list'],
   ['0', 'Remove the selected wells from their group'],
   ['← ↑ → ↓', 'Move the cursor (click the plate first); hold Shift to extend the selection'],
@@ -22697,6 +22797,7 @@ function chartMenu(x, y) {
 const PRINT = { what: 'chart', land: null, scale: 'fit' };
 /** The page to print: a document of its own (no buttons of the page in it). */
 function printDoc(what, o) {
+  const cssQ = t => '"' + String(t).replace(/[\\"]/g, m => '\\' + m).replace(/[\r\n]+/g, ' ').replace(/</g, '\\3C ') + '"';   // (a CSS string)
   const ds = curDS();
   if (!ds) return '';
   const size = (UI.exp && UI.exp.page === 'letter' ? 'Letter' : 'A4') + (o.land ? ' landscape' : ' portrait');
@@ -22719,7 +22820,7 @@ function printDoc(what, o) {
   }
   const fit = o.scale === 'fit';
   return `<!DOCTYPE html><html lang="${C.locale() ? C.locale().lang : 'en'}"><head><meta charset="utf-8"><title>${esc(title)}</title><style>
-@page{size:${size};margin:12mm}
+@page{size:${size};margin:12mm;@bottom-left{content:${cssQ(title)};font:7pt ${EXPORT_FONT};color:#666}@bottom-right{content:counter(page) " / " counter(pages);font:7pt ${EXPORT_FONT};color:#666}}
 *{box-sizing:border-box;-webkit-print-color-adjust:exact !important;print-color-adjust:exact !important}
 html,body{margin:0;padding:0;background:#fff;color:#111;font-family:${EXPORT_FONT}}
 body{padding:2mm}
@@ -24304,6 +24405,7 @@ function init() {
     else if (is('closeDs') && !typing && curDS()) { e.preventDefault(); closeMany([curDS()]); }
     else if (is('newLayout') && !typing && !COLLAB.active) { e.preventDefault(); openNewLayout(); }
     else if (is('find') && curDS() && !homeOn()) { e.preventDefault(); openFind(); }
+    else if (e.key === 'F5' && !mod && !e.shiftKey && !e.altKey && !window.SAAShell && !$('.modal-back') && !setcIsOpen()) { e.preventDefault(); refreshKey(); }
     else if (mod && !e.shiftKey && !e.altKey && (k === 'c' || k === 'x') && !typing && curDS() && curDS().sel.size && !String(window.getSelection ? window.getSelection() : '').trim()) {
       e.preventDefault(); copyWells(k === 'x');
     }
