@@ -106,6 +106,11 @@ namespace SAAControl
         readonly ToolStripSeparator instrumentsEnd = new ToolStripSeparator();
         readonly List<ToolStripItem> instrumentLines = new List<ToolStripItem>();
         string shownStatus = "", shownLines = "";
+        readonly NotifyRules rules = new NotifyRules();   // quiet hours, once in 10 minutes
+        bool toasts;                                      // Windows' notifications can be used (else the balloons)
+        string balloonView;                               // what a click on the last balloon opens
+        readonly bool atSignIn;                           // started by the sign-in (the window may open with it)
+        bool signInDone;
 
         public Tray(string appName, int port, string dataDir, string exe)
         {
@@ -116,6 +121,9 @@ namespace SAAControl
             shown = InstallShared.DisplayName(appName);
             memory = TrayMemory.Load(dataDir, appName);
             startIdentity = FileIdentity(exe);
+            // Windows' notifications with a button need the sender and the program's address scheme in this user's registry
+            toasts = Toast.Register(appName, exe);
+            atSignIn = SignInStart();
             invoker.CreateControl();
 
             var open = new ToolStripMenuItem(Say("\u6253\u5f00\u7a97\u53e3", "Open window"), null, (s, e) => OpenWindow());
@@ -140,7 +148,7 @@ namespace SAAControl
             SetLines(new List<string> { Say("\u6b63\u5728\u8fde\u63a5\u540e\u53f0\u670d\u52a1\u2026", "Connecting to the background service\u2026") });
             icon = new NotifyIcon { Icon = plain, Text = Clip(shown, 63), ContextMenuStrip = menu, Visible = true };
             icon.MouseClick += (s, e) => { if (e.Button == MouseButtons.Left) OpenWindow(); };
-            icon.BalloonTipClicked += (s, e) => OpenWindow();
+            icon.BalloonTipClicked += (s, e) => OpenWindow(balloonView);
 
             timer.Tick += (s, e) => Tick();
             timer.Start();
@@ -282,11 +290,11 @@ namespace SAAControl
             if (state == null)
             {
                 // (never "restart the PC": that would end a run the instrument software is measuring)
-                // "\u5df2\u7ecf 3 \u5206\u949f\u6ca1\u6709\u56de\u5e94\uff0c\u73b0\u5728\u53ef\u80fd\u6ca1\u6709\u5728\u8bb0\u5f55\u3002\u8bf7\u6253\u5f00\u7a97\u53e3\u67e5\u770b\u3002\u4eea\u5668\u6b63\u5728\u6d4b\u91cf\u65f6\u8bf7\u4e0d\u8981\u91cd\u65b0\u542f\u52a8\u7535\u8111\u3002"
-                if (silence.Failed() && Wants("stuck"))
-                    Notify(shown + ": " + Say("\u540e\u53f0\u670d\u52a1\u6ca1\u6709\u56de\u5e94", "the service does not answer"),
-                           Say("\u5df2\u7ecf 3 \u5206\u949f\u6ca1\u6709\u56de\u5e94\uff0c\u73b0\u5728\u53ef\u80fd\u6ca1\u6709\u5728\u8bb0\u5f55\u3002\u8bf7\u6253\u5f00\u7a97\u53e3\u67e5\u770b\u3002\u4eea\u5668\u6b63\u5728\u6d4b\u91cf\u65f6\u8bf7\u4e0d\u8981\u91cd\u65b0\u542f\u52a8\u7535\u8111\u3002",
-                               "It has not answered for 3 minutes and may not be recording. Open the window to check. Do not restart the PC while an instrument is measuring."), true);
+                if (silence.Failed())
+                    Tell("error", "service-silent", shown + ": " + Say("\u540e\u53f0\u670d\u52a1\u6ca1\u6709\u56de\u5e94", "the service does not answer"),
+                         Say("\u5df2\u7ecf 3 \u5206\u949f\u6ca1\u6709\u56de\u5e94\uff0c\u73b0\u5728\u53ef\u80fd\u6ca1\u6709\u5728\u8bb0\u5f55\u3002\u8bf7\u6253\u5f00\u7a97\u53e3\u67e5\u770b\u3002\u4eea\u5668\u6b63\u5728\u6d4b\u91cf\u65f6\u8bf7\u4e0d\u8981\u91cd\u65b0\u542f\u52a8\u7535\u8111\u3002",
+                             "It has not answered for 3 minutes and may not be recording. Open the window to check. Do not restart the PC while an instrument is measuring."),
+                         true, null, null);
                 SetTip(Say("\u540e\u53f0\u670d\u52a1\u6ca1\u6709\u56de\u5e94", "The service does not answer"));
                 if (silence.Count >= silence.Limit)
                 {
@@ -296,6 +304,12 @@ namespace SAAControl
                 return;
             }
             silence.Answered();
+            // the window at sign-in, when the settings say so (once, and only for a start by the sign-in: not after an update)
+            if (!signInDone && settings != null)
+            {
+                signInDone = true;
+                if (atSignIn && SettingsStore.OpenWindowAtSignInOf(settings)) OpenWindow();
+            }
 
             var fresh = new List<Dictionary<string, object>>();
             if (state.TryGetValue("events", out object list) && list is List<object> events)
@@ -305,21 +319,25 @@ namespace SAAControl
                     if (memory.Contains(key)) continue;
                     memory.Add(key);
                     if (!IsRecent(Text(item, "at"))) continue;      // shown long ago, or before this user's last sign-in window
-                    if (Wants(Text(item, "kind"))) fresh.Add(item);
+                    if (NotifyRules.KindOfEvent(Text(item, "kind")) != null) fresh.Add(item);
                 }
             if (fresh.Count > 0) Show(fresh);
-            // a backup that failed (the problem "backup-failed"): told once each time it starts failing (its "since")
+            // the problems that are told (a backup that failed, an instrument that cannot be read, a disk almost full):
+            // each once each time it begins (its "since")
             bool told = false;
             if (state.TryGetValue("problems", out object problemList) && problemList is List<object> problems)
                 foreach (Dictionary<string, object> problem in problems.OfType<Dictionary<string, object>>())
                 {
-                    if (Text(problem, "code") != "backup-failed") continue;
-                    string key = "problem|backup-failed|" + Text(problem, "since");
+                    string code = Text(problem, "code"), kind = NotifyRules.KindOfProblem(code);
+                    if (kind == null) continue;
+                    string instrument = Text(problem, "instrument");
+                    string key = "problem|" + code + "|" + (instrument.Length > 0 ? instrument + "|" : "") + Text(problem, "since");
                     if (memory.Contains(key)) continue;
                     memory.Add(key);
                     told = true;
                     string text = chinese && Text(problem, "messageZh").Length > 0 ? Text(problem, "messageZh") : Text(problem, "message");
-                    Notify(shown + ": " + Say("\u81ea\u52a8\u5907\u4efd\u5931\u8d25", "the backup failed"), text, true);
+                    Tell(kind, code + "|" + instrument, (instrument.Length > 0 ? InstrumentName(instrument) : shown) + ": " + ProblemTitle(code), text,
+                         true, null, instrument.Length > 0 ? instrument : null);
                 }
             if (firstAnswer || fresh.Count > 0 || told) memory.Save();
             firstAnswer = false;
@@ -344,20 +362,6 @@ namespace SAAControl
         Dictionary<string, object> Notifying() =>
             settings != null && settings.TryGetValue("notify", out object n) ? n as Dictionary<string, object> : null;
 
-        /// <summary>Whether the settings want notifications of this kind (all kinds while they are not known).</summary>
-        bool Wants(string kind)
-        {
-            var notify = Notifying();
-            if (notify == null || !notify.TryGetValue("kinds", out object kinds) || !(kinds is List<object> wanted)) return true;
-            return wanted.Any(k => string.Equals(Convert.ToString(k, CultureInfo.InvariantCulture), kind, StringComparison.OrdinalIgnoreCase));
-        }
-
-        bool WantsSound()
-        {
-            var notify = Notifying();
-            return notify == null || !notify.TryGetValue("sound", out object sound) || !(sound is bool on) || on;
-        }
-
         string KindText(string kind)
         {
             switch (kind)
@@ -367,7 +371,22 @@ namespace SAAControl
                 case "interrupted": return Say("\u4e2d\u65ad", "interrupted");
                 case "stuck": return Say("\u957f\u65f6\u95f4\u6ca1\u6709\u65b0\u6570\u636e", "no new data");
                 case "save-failed": return Say("\u6ca1\u80fd\u4fdd\u5b58", "could not be saved");
+                case "started": return Say("\u5f00\u59cb\u6d4b\u91cf", "started");
                 default: return kind;
+            }
+        }
+
+        string ProblemTitle(string code)
+        {
+            switch (code)
+            {
+                case "unreadable": return Say("\u8bfb\u4e0d\u5230\u4eea\u5668\u7684\u6570\u636e", "the instrument cannot be read");
+                case "disk-low": return Say("\u78c1\u76d8\u5feb\u6ee1\u4e86", "the disk is almost full");
+                case "disk-critical": return Say("\u78c1\u76d8\u5df2\u6ee1", "the disk is full");
+                case "backup-failed": return Say("\u81ea\u52a8\u5907\u4efd\u5931\u8d25", "the backup failed");
+                case "storage-failed": return Say("\u5b9e\u9a8c\u6587\u4ef6\u6ca1\u80fd\u4fdd\u5b58", "the experiment files could not be saved");
+                case "recorder-stuck": return Say("\u8bb0\u5f55\u7a0b\u5e8f\u6ca1\u6709\u53cd\u5e94", "the recorder does not look at the instrument");
+                default: return code;
             }
         }
 
@@ -401,22 +420,95 @@ namespace SAAControl
             return message;
         }
 
+        /// <summary>New events of the runs: each as the settings say for its kind (a Windows notification, a sound; nothing
+        /// in the quiet hours; not again within 10 minutes). Several at once make one notification.</summary>
         void Show(List<Dictionary<string, object>> fresh)
         {
-            bool problem = fresh.Any(e => Text(e, "kind") != "completed");
-            if (fresh.Count == 1) Notify(Title(fresh[0]), Message(fresh[0]), problem);
-            else
-                Notify(shown + ": " + Say(fresh.Count + " \u6761\u65b0\u6d88\u606f", fresh.Count + " new notifications"),
-                       string.Join("\n", fresh.Select(e => Title(e) + (Text(e, "name").Length > 0 ? " - " + Text(e, "name") : ""))), problem);
+            var notified = new List<Dictionary<string, object>>();
+            bool sound = false, problem = false;
+            foreach (var item in fresh)
+            {
+                string kind = NotifyRules.KindOfEvent(Text(item, "kind"));
+                var decision = rules.Decide(kind, Text(item, "kind") + "|" + Text(item, "instrument") + "|" + Text(item, "runId"), settings, DateTime.Now);
+                Log.Detail("tray: the event " + Text(item, "kind") + " of " + Text(item, "instrument") + ": " +
+                           (decision.Quiet ? "kept (quiet hours)" : decision.Repeat ? "not again (told within 10 minutes)" : (decision.System ? "notified" : "not notified") + (decision.Sound ? ", with a sound" : "")));
+                if (decision.System) notified.Add(item);
+                sound |= decision.Sound;
+                problem |= kind == "error";
+            }
+            if (notified.Count == 1)
+                Notify(Title(notified[0]), Message(notified[0]), problem, Text(notified[0], "runId"), Text(notified[0], "instrument"));
+            else if (notified.Count > 1)
+                Notify(shown + ": " + Say(notified.Count + " \u6761\u65b0\u6d88\u606f", notified.Count + " new notifications"),
+                       string.Join("\n", notified.Select(e => Title(e) + (Text(e, "name").Length > 0 ? " - " + Text(e, "name") : ""))), problem, null, null);
+            if (sound) PlaySound(problem);
         }
 
-        void Notify(string title, string text, bool problem)
+        /// <summary>One thing of a kind, told as the settings say (Show for the events of the runs).</summary>
+        void Tell(string kind, string sameKey, string title, string text, bool problem, string runId, string instrument)
         {
+            var decision = rules.Decide(kind, sameKey, settings, DateTime.Now);
+            Log.Detail("tray: " + kind + " (" + sameKey + "): " + (decision.Quiet ? "kept (quiet hours)" : decision.Repeat ? "not again" : decision.System ? "notified" : "not notified"));
+            if (decision.System) Notify(title, text, problem, runId, instrument);
+            if (decision.Sound) PlaySound(problem);
+        }
+
+        /// <summary>A Windows notification with its button ("Open experiment" for a run, else "Open window"); the tray's
+        /// balloon where Windows' notifications cannot be used.</summary>
+        void Notify(string title, string text, bool problem, string runId, string instrument)
+        {
+            string address = Activation.Address(appName, runId, instrument);
+            string view = Activation.ViewOf(appName, address);
+            if (toasts)
+            {
+                string button = !string.IsNullOrEmpty(runId) ? Say("\u6253\u5f00\u5b9e\u9a8c", "Open experiment")
+                              : !string.IsNullOrEmpty(instrument) ? Say("\u67e5\u770b\u4eea\u5668", "Show instrument") : Say("\u6253\u5f00\u7a97\u53e3", "Open window");
+                if (Toast.Show(appName, ToastXml.Build(title, text, button, address))) return;
+                toasts = false;                         // (this Windows does not take them: the balloons from now on)
+            }
+            balloonView = view == "overview" ? null : view;
             if (!SilentBalloon(title, text, problem))
                 try { icon.ShowBalloonTip(15000, Clip(title, 63), Clip(text.Length > 0 ? text : " ", 255), problem ? ToolTipIcon.Warning : ToolTipIcon.Info); }
                 catch (Exception) { }
-            if (WantsSound())
-                try { (problem ? SystemSounds.Exclamation : SystemSounds.Asterisk).Play(); } catch (Exception) { }
+        }
+
+        /// <summary>Windows' notification sound at the settings' volume (Windows' own sound where the file cannot be scaled).</summary>
+        void PlaySound(bool problem)
+        {
+            int volume = SettingsStore.VolumeOf(settings);
+            if (volume <= 0) return;
+            try
+            {
+                string file = NotifySound.File(problem);
+                byte[] scaled = file != null ? NotifySound.Scaled(File.ReadAllBytes(file), volume) : null;
+                if (scaled != null)
+                {
+                    var player = new SoundPlayer(new MemoryStream(scaled));
+                    player.Play();                      // (played on its own thread; the stream stays with the player)
+                    return;
+                }
+            }
+            catch (Exception) { }
+            try { (problem ? SystemSounds.Exclamation : SystemSounds.Asterisk).Play(); } catch (Exception) { }
+        }
+
+        /// <summary>The tray was started by the user's sign-in: within 3 minutes of the start of Explorer in this session
+        /// (an update or a move starts it again later, and then no window opens by itself).</summary>
+        static bool SignInStart()
+        {
+            try
+            {
+                int session = Process.GetCurrentProcess().SessionId;
+                DateTime me = Process.GetCurrentProcess().StartTime;
+                foreach (Process explorer in Process.GetProcessesByName("explorer"))
+                    using (explorer)
+                    {
+                        try { if (explorer.SessionId == session && (me - explorer.StartTime).Duration() < TimeSpan.FromMinutes(3)) return true; }
+                        catch (Exception) { }
+                    }
+            }
+            catch (Exception) { }
+            return false;
         }
 
         string Summary(Dictionary<string, object> state)
@@ -477,7 +569,7 @@ namespace SAAControl
             try
             {
                 var start = new ProcessStartInfo(exe) { UseShellExecute = false, WorkingDirectory = Path.GetDirectoryName(exe) };
-                if (view != null) start.Arguments = "--view " + view;
+                if (view != null && Activation.IsView(view)) start.Arguments = "--view \"" + view + "\"";
                 using (Process.Start(start)) { }
             }
             catch (Exception) { }

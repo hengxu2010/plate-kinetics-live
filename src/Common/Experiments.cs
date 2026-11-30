@@ -503,7 +503,8 @@ namespace SAAControl
                 string stateBefore = Json.Serialize(state.ToJson());
                 info.ExperimentId = state.ExperimentId;
                 // the first .pkd of a run that is measuring: the plan for the instrument's next experiment (name, layout)
-                if (known == null && state.File == null && measuring) ApplyNextExperiment(info, state);
+                bool firstOfRun = known == null && state.File == null && measuring;
+                if (firstOfRun) ApplyNextExperiment(info, state);
                 if (string.IsNullOrEmpty(info.Operator)) info.Operator = state.Operator;
                 if (string.IsNullOrEmpty(info.Operator) && measuring)
                 {
@@ -595,6 +596,7 @@ namespace SAAControl
                     string before = state.Status;
                     state.Status = Status(info.Status);
                     if (before == "measuring" && ExperimentInfo.IsFinal(state.Status)) Ended(info, name, state.Status);
+                    else if (firstOfRun && state.Status == "measuring") Began(info, name);
                     state.File = Relative(pk);
                     state.Title = name;
                     state.StartedAt = info.StartedAt;
@@ -679,6 +681,16 @@ namespace SAAControl
             string where = instrument.Length > 0 ? " (" + instrument + ")" : "";
             Problems.Event(kind, info.Key, info.RunId, name, name + where + ": " + en,
                            name + (instrument.Length > 0 ? "\uff08" + instrument + "\uff09" : "") + "\uff1a" + zh);
+        }
+
+        /// <summary>A run began measuring (its first .pkd was written): the event "started" (the tray tells it when the
+        /// settings' notify.events.started say so; the window's list has it).</summary>
+        void Began(ExperimentInfo info, string name)
+        {
+            string instrument = (info.Key != null ? Settings.DisplayName(info.Key) : null) ?? ((info.Model ?? "") + " " + (info.Serial ?? "")).Trim();
+            string where = instrument.Length > 0 ? " (" + instrument + ")" : "";
+            Problems.Event("started", info.Key, info.RunId, name, name + where + ": started measuring",
+                           name + (instrument.Length > 0 ? "\uff08" + instrument + "\uff09" : "") + "\uff1a\u5f00\u59cb\u6d4b\u91cf");
         }
 
         /// <summary>The plan the user made for the next run of this instrument (Settings: nextExperiment): its name and

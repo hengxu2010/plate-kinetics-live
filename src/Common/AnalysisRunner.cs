@@ -94,6 +94,8 @@ namespace SAAControl
             Directory.CreateDirectory(userDir);
             Log.Open(Path.Combine(userDir, "analysis.log"));
             List<string> filesToOpen = IncomingPaths(argv);
+            // the jump list's "Open files...": the window's dialog (the running window's, when there is one)
+            bool pick = argv != null && argv.Any(a => a.Equals(PickOption, StringComparison.OrdinalIgnoreCase));
             // the installer started the program again after a silent update that failed (--update-failed=<its exit
             // code>): the window tells the page once it is there
             Updater.FailedUpdate = Updater.UpdateFailedCode(argv);
@@ -109,6 +111,7 @@ namespace SAAControl
                 if (!isFirst)
                 {
                     foreach (string f in filesToOpen) LeaveRequest(appName, f);
+                    if (pick) LeaveRequest(appName, PickRequest);
                     try
                     {
                         using (var ev = EventWaitHandle.OpenExisting(showEventName))
@@ -147,6 +150,8 @@ namespace SAAControl
 
                     var initial = new List<string>(filesToOpen);
                     initial.AddRange(TakeRequests(appName));
+                    if (initial.Remove(PickRequest) | pick) window.RequestPick();
+                    initial.RemoveAll(f => f == PickRequest);
                     if (initial.Count > 0) window.OpenLocalPaths(initial);
 
                     var stopSignal = new ManualResetEventSlim(false);
@@ -162,6 +167,7 @@ namespace SAAControl
                                     window.BeginInvoke(new Action(() =>
                                     {
                                         window.ShowToFront();
+                                        if (incoming.RemoveAll(f => f == PickRequest) > 0) window.RequestPick();
                                         if (incoming.Count > 0) window.OpenLocalPaths(incoming);
                                     }));
                             }
@@ -183,6 +189,9 @@ namespace SAAControl
                 return 0;
             }
         }
+
+        /// <summary>The jump list's "Open files..." (Taskbar.AnalysisTasks), and how it is handed to the running window.</summary>
+        public const string PickOption = "--pick", PickRequest = "::pick";
 
         static string RequestFolder(string appName) => Path.Combine(Path.GetTempPath(), appName + "-analysis-open");
 

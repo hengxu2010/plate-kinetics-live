@@ -230,6 +230,7 @@ namespace SAAControl
             {
                 var read = PkFile.ReadFile(file, true, true);
                 if (!ChecksumOk(file, read)) return;
+                Taskbar.AddRecent(file);
                 grants.GrantExperiment(file);
                 Post(new Dictionary<string, object>
                 {
@@ -550,6 +551,22 @@ namespace SAAControl
                     case "toggleFullscreen":
                         BeginInvoke(new Action(ToggleFullscreen));
                         break;
+                    case "taskbar":
+                    {
+                        // the button's progress bar (an export of the page): {progress: 0-100 | null, state}
+                        int? percent = message.TryGetValue("progress", out object pr) && pr != null ? (int?)Convert.ToInt32(Convert.ToDouble(pr)) : null;
+                        string state = Field("state") ?? Taskbar.Normal;
+                        BeginInvoke(new Action(() => Taskbar.Progress(Handle, percent, state)));
+                        break;
+                    }
+                    case "attention":
+                    {
+                        // the button's badge: {level: "none" | "warning" | "error", count}
+                        string level = Field("level") ?? "none";
+                        int count = message.TryGetValue("count", out object c) && c != null ? Convert.ToInt32(Convert.ToDouble(c)) : 0;
+                        BeginInvoke(new Action(() => Taskbar.Badge(Handle, level, count)));
+                        break;
+                    }
                     case "checkUpdate":
                     {
                         bool manual = message.TryGetValue("manual", out object mn) && mn is bool mb && mb;
@@ -935,12 +952,20 @@ namespace SAAControl
                         try
                         {
                             if (!IsDisposed && IsHandleCreated)
-                                BeginInvoke(new Action(() => Post(Updater.Info(update, false, true, auto, "downloading", percent))));
+                                BeginInvoke(new Action(() =>
+                                {
+                                    Post(Updater.Info(update, false, true, auto, "downloading", percent));
+                                    Taskbar.Progress(Handle, percent);
+                                }));
                         }
                         catch (Exception) { }
                     }, gone.Token);
                 }
-                finally { installingUpdate = false; }
+                finally
+                {
+                    installingUpdate = false;
+                    try { if (!IsDisposed) Taskbar.Progress(Handle, null); } catch (Exception) { }
+                }
                 if (IsDisposed || gone.IsCancellationRequested) return;
                 if (failed != null)
                 {
@@ -1182,6 +1207,7 @@ namespace SAAControl
             list.Insert(0, new Dictionary<string, object> { ["path"] = full, ["name"] = Path.GetFileName(full) });
             if (list.Count > 10) list = list.Take(10).ToList();
             SaveRecent(list);
+            Taskbar.AddRecent(full);
             Post(new Dictionary<string, object> { ["cmd"] = "recentFiles", ["items"] = list.Cast<object>().ToList() });
         }
 
@@ -1501,6 +1527,12 @@ namespace SAAControl
                     OpenExternally(e.Uri);
                 };
                 core.Navigate(url);
+                // the jump list (right-click on the taskbar button): the recent files and the common commands
+                if (!jumpListMade)
+                {
+                    jumpListMade = true;
+                    Taskbar.JumpList(Application.ExecutablePath, Standalone || AnalysisOnly ? Taskbar.AnalysisTasks() : Taskbar.LiveTasks());
+                }
             }
             catch (Exception error)
             {
@@ -1513,6 +1545,15 @@ namespace SAAControl
         [DllImport("user32.dll")]
         [return: MarshalAs(UnmanagedType.Bool)]
         static extern bool SetForegroundWindow(IntPtr window);
+
+        bool jumpListMade;
+
+        /// <summary>The jump list's "Open files..." (the desktop analysis program): the dialog, once the window is there.</summary>
+        public void RequestPick()
+        {
+            if (IsHandleCreated) BeginInvoke(new Action(PickDataFiles));
+            else Load += (s, e) => BeginInvoke(new Action(PickDataFiles));
+        }
 
         /// <summary>Bring the window to the front (a second start of the program asks for this) and tell the page.</summary>
         public void ShowToFront()

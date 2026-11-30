@@ -134,7 +134,7 @@ namespace SAAControl
             string exeName = Path.GetFileName(Application.ExecutablePath);
             if (CommandLine.Answer(argv, InstallShared.DisplayName(appName), Experiments.ProgramVersion(),
                                    () => CommandLine.LiveUsage(exeName, InstallShared.DisplayName(appName), Experiments.ProgramVersion(), defaultPort))) return 0;
-            var withValue = new HashSet<string>(programOptionsWithValue) { "--port", "--data-dir", "--open", "--view" };
+            var withValue = new HashSet<string>(programOptionsWithValue) { "--port", "--data-dir", "--open", "--view", Activation.Option };
             var args = new Args(argv, withValue);
             Runtime.AppName = appName;
             Runtime.ProgramName = InstallShared.DisplayName(appName);
@@ -152,6 +152,13 @@ namespace SAAControl
             // the installer started the program again after a silent update that failed (--update-failed=<its exit
             // code>; never a file to open): the window tells the page once it is there
             Updater.FailedUpdate = Updater.UpdateFailedCode(argv);
+            // a click on a Windows notification (its button, or the notification later in the notification centre): the
+            // window at that experiment or instrument. An address that is not one of the program's own does nothing.
+            if (args.Has(Activation.Option) && ViewRequest(args) == null)
+            {
+                Log.Detail("an address that is not the program's was not opened");
+                return 0;
+            }
             if (args.Has("--analysis-only") || AnalysisRunner.IsAnalysisOnlyInstall(Files.ProgramDir))
             {
                 if (args.Has("--tray")) return 0;      // (an analysis-only installation has no tray)
@@ -494,7 +501,7 @@ namespace SAAControl
             {
                 if (asService) stop.WaitOne();
                 else if (noWindow) Thread.Sleep(Timeout.Infinite);
-                else ShowWindow(appName, url, layout, service, open);
+                else ShowWindow(appName, url, layout, service, open, ViewRequest(args));
             }
             finally
             {
@@ -679,11 +686,11 @@ namespace SAAControl
             try { Process.Start(new ProcessStartInfo(url) { UseShellExecute = true }); } catch (Exception) { }
         }
 
-        static void ShowWindow(string appName, string url, DataLayout layout, Service service, string open)
+        static void ShowWindow(string appName, string url, DataLayout layout, Service service, string open, string view = null)
         {
             string userDir = UserFolder(layout, appName, out string moved);
             if (moved.Length > 0) Log.Info(moved.TrimStart(';', ' '));
-            var window = ShowWindowLoop(appName, url, layout, userDir, "webview", true, open, recordsHere: true);
+            var window = ShowWindowLoop(appName, url, layout, userDir, "webview", true, open, recordsHere: true, view: view);
             if (window.StartFailure != null)
             {
                 // no web control: the page in the default browser, and the program ends when the page has stopped asking
@@ -749,11 +756,14 @@ namespace SAAControl
 
         static string ShowEventName(string appName) => "Local\\" + appName + "-show-window";
 
-        /// <summary>--view settings|about|update: the part the window opens at, as a request ("view:settings"); null for none.</summary>
+        /// <summary>The part the window opens at, as a request ("view:settings"): --view settings|about|update|help|overview|
+        /// experiment:&lt;runId&gt;|instrument:&lt;key&gt;, or the address of a clicked notification (--activate); null for none.</summary>
         static string ViewRequest(Args args)
         {
-            string view = (args.Value("--view") ?? "").Trim().ToLowerInvariant();
-            return view == "settings" || view == "about" || view == "update" || view == "help" ? MainWindow.ViewPrefix + view : null;
+            string view = args.Has(Activation.Option) ? Activation.ViewOf(Runtime.AppName, args.Value(Activation.Option))
+                                                      : (args.Value("--view") ?? "").Trim().Trim('"');
+            if (view != null && view.IndexOf(':') < 0) view = view.ToLowerInvariant();
+            return Activation.IsView(view) ? MainWindow.ViewPrefix + view : null;
         }
 
         /// <summary>A second start of the whole program: an experiment file it was started with goes to the running program
@@ -770,6 +780,7 @@ namespace SAAControl
                     using (show)
                     {
                         Request(appName, open);
+                        Request(appName, ViewRequest(args));
                         AllowSetForegroundWindow(-1);
                         show.Set();
                     }

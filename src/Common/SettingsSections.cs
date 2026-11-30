@@ -528,39 +528,55 @@ namespace SAAControl
         }
 
         /// <summary>How a kind of event (NotifyEvents) is told; an unknown kind: not at all.</summary>
-        public NotifyChoice Notify(string kind)
+        public NotifyChoice Notify(string kind) { lock (gate) return NotifyOf(current, kind); }
+
+        /// <summary>How a kind of event is told by settings as GET /api/settings gives them (another process's copy: the
+        /// tray's). Settings without the events (null, or an earlier version's): as the defaults, or as notify.sound and
+        /// notify.kinds say.</summary>
+        public static NotifyChoice NotifyOf(Dictionary<string, object> settings, string kind)
         {
-            lock (gate)
+            var notify = Section(settings, "notify");
+            var events = notify != null && notify.TryGetValue("events", out object e) ? e as Dictionary<string, object> : null;
+            if (events == null)
             {
-                var notify = Section(current, "notify");
-                var events = notify != null && notify.TryGetValue("events", out object e) ? e as Dictionary<string, object> : null;
-                if (events == null || !events.TryGetValue(kind ?? "", out object k) || !(k is Dictionary<string, object> choice)) return new NotifyChoice();
-                bool F(string f) => choice.TryGetValue(f, out object v) && v is bool b && b;
-                return new NotifyChoice { InApp = F("inApp"), System = F("system"), Sound = F("sound") };
+                var carried = new Dictionary<string, object> { ["notify"] = notify != null ? Copy(notify) : new Dictionary<string, object>() };
+                Migrate(carried);
+                events = Section(carried, "notify")?["events"] as Dictionary<string, object> ?? EventDefaults();
             }
+            if (!events.TryGetValue(kind ?? "", out object k) || !(k is Dictionary<string, object> choice)) return new NotifyChoice();
+            bool F(string f) => choice.TryGetValue(f, out object v) && v is bool b && b;
+            return new NotifyChoice { InApp = F("inApp"), System = F("system"), Sound = F("sound") };
         }
 
         /// <summary>The volume of the notifications' sound, 0-100.</summary>
-        public int Volume => (int)Number("notify", "volume", 80);
+        public int Volume { get { lock (gate) return VolumeOf(current); } }
+
+        public static int VolumeOf(Dictionary<string, object> settings) =>
+            Section(settings, "notify") is Dictionary<string, object> n && n.TryGetValue("volume", out object v) && v is long l && l >= 0 && l <= 100 ? (int)l : 80;
 
         /// <summary>The quiet hours: whether they are on, from, to (to before from: over midnight), and whether errors are
         /// told all the same.</summary>
-        public (bool Enabled, TimeSpan From, TimeSpan To, bool ErrorsAnyway) Quiet
+        public (bool Enabled, TimeSpan From, TimeSpan To, bool ErrorsAnyway) Quiet { get { lock (gate) return QuietOf(current); } }
+
+        public static (bool Enabled, TimeSpan From, TimeSpan To, bool ErrorsAnyway) QuietOf(Dictionary<string, object> settings)
         {
-            get
-            {
-                lock (gate)
-                {
-                    var notify = Section(current, "notify");
-                    var quiet = notify != null && notify.TryGetValue("quiet", out object q) ? q as Dictionary<string, object> : null;
-                    if (quiet == null) return (false, TimeSpan.Zero, TimeSpan.Zero, true);
-                    return (quiet.TryGetValue("enabled", out object e) && e is bool on && on,
-                            ParseTime(quiet.TryGetValue("from", out object f) ? f as string : null) ?? TimeSpan.Zero,
-                            ParseTime(quiet.TryGetValue("to", out object t) ? t as string : null) ?? TimeSpan.Zero,
-                            !(quiet.TryGetValue("errorsAnyway", out object a) && a is bool any && !any));
-                }
-            }
+            var notify = Section(settings, "notify");
+            var quiet = notify != null && notify.TryGetValue("quiet", out object q) ? q as Dictionary<string, object> : null;
+            if (quiet == null) return (false, TimeSpan.Zero, TimeSpan.Zero, true);
+            return (quiet.TryGetValue("enabled", out object e) && e is bool on && on,
+                    ParseTime(quiet.TryGetValue("from", out object f) ? f as string : null) ?? TimeSpan.Zero,
+                    ParseTime(quiet.TryGetValue("to", out object t) ? t as string : null) ?? TimeSpan.Zero,
+                    !(quiet.TryGetValue("errorsAnyway", out object a) && a is bool any && !any));
         }
+
+        /// <summary>Whether the window opens at sign-in, as settings of GET /api/settings say.</summary>
+        public static bool OpenWindowAtSignInOf(Dictionary<string, object> settings) =>
+            Section(settings, "general") is Dictionary<string, object> g && g.TryGetValue("openWindowAtSignIn", out object v) && v is bool b && b;
+
+        /// <summary>The name an instrument is shown with, as settings of GET /api/settings say; null: none.</summary>
+        public static string DisplayNameOf(Dictionary<string, object> settings, string key) =>
+            Section(settings, "instruments") is Dictionary<string, object> map && key != null && map.TryGetValue(key, out object v)
+            && v is Dictionary<string, object> one && one.TryGetValue("displayName", out object n) ? n as string : null;
 
         /// <summary>Whether a time of day falls into the quiet hours [from, to) (over midnight when to is before from).</summary>
         public static bool InQuietHours(TimeSpan timeOfDay, TimeSpan from, TimeSpan to) =>

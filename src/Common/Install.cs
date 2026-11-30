@@ -39,6 +39,29 @@ namespace SAAControl
         // the elevated copy is told which process started it: that one waits for it and is not "another instance"
         const string ParentOption = "--uninstall-parent=";
 
+        /// <summary>The notifications' sender and the program's address scheme (Toast.Register) out of every user's registry
+        /// that is loaded (HKEY_USERS: the users signed in now, and this one). Returns for how many users anything was there.</summary>
+        public static int RemoveUserKeys(string appName)
+        {
+            int count = 0;
+            try
+            {
+                foreach (string sid in Microsoft.Win32.Registry.Users.GetSubKeyNames())
+                {
+                    if (sid.EndsWith("_Classes", StringComparison.OrdinalIgnoreCase)) continue;
+                    try
+                    {
+                        using (var user = Microsoft.Win32.Registry.Users.OpenSubKey(sid, true))
+                            if (user != null && InstallShared.RemoveUserKeys(user, appName)) count++;
+                    }
+                    catch (Exception) { }
+                }
+            }
+            catch (Exception) { }
+            try { if (InstallShared.RemoveUserKeys(Microsoft.Win32.Registry.CurrentUser, appName)) count++; } catch (Exception) { }
+            return count;
+        }
+
         /// <summary>Uninstalls the program this process runs from. Returns the exit code (Ok, Failed, Running,
         /// Cancelled, NotInstalled, ServiceInstalled).</summary>
         public static int Run(string appName)
@@ -183,6 +206,12 @@ namespace SAAControl
                 catch (Exception) { }
                 string modeMarker = Path.Combine(dir, "analysis-only.mode");
                 if (File.Exists(modeMarker)) InstallShared.TryDelete(modeMarker);
+                string fileIcon = Path.Combine(dir, FileIcon.FileName);
+                if (File.Exists(fileIcon) && !InstallShared.TryDelete(fileIcon)) later.Add(fileIcon);
+                // what the tray wrote for each user (the notifications' sender and the program's address scheme), in every
+                // user's registry that is loaded now (HKEY_USERS); the others' stay until... a reinstall writes them again
+                int users = RemoveUserKeys(appName);
+                if (users > 0) InstallShared.Log(appName, "uninstall: the notifications' keys removed for " + users + " user(s)");
 
                 // 4. once this process has ended: its exe, what could not be removed now, then the folders left empty;
                 //    the program's folder itself only when the installer made it (never the desktop or the like)
@@ -740,6 +769,40 @@ namespace SAAControl
         /// type, listed among the programs that open .pkd; .pkd itself goes to it unless another product has it (the two
         /// Plate Kinetics Live programs hand it to the one installed last). classes: HKLM\Software\Classes (tests give
         /// another key).</summary>
+        /// <summary>The icon of the program's file types: the file icon beside the program (written there when the
+        /// installation registers them for the machine), else the program's own.</summary>
+        static string FileTypeIcon(string exe, bool write)
+        {
+            string icon = write ? FileIcon.Write(exe) : File.Exists(FileIcon.PathFor(exe)) ? FileIcon.PathFor(exe) : null;
+            return icon != null ? "\"" + icon + "\",0" : "\"" + exe + "\",0";
+        }
+
+        // ---- what the tray writes for each user (HKCU): the sender of its Windows notifications, and the program's
+        //      address scheme that a notification's button opens ("<exe> --activate <scheme>:open?...")
+
+        /// <summary>The sender of the program's notifications ("hx_mao.PlateKineticsLive").</summary>
+        public static string NotifyAppId(string appName) => "hx_mao." + appName;
+
+        /// <summary>The program's own address scheme ("platekineticslive-cfx").</summary>
+        public static string AddressScheme(string appName) => (appName ?? "platekinetics").ToLowerInvariant().Replace('_', '-');
+
+        /// <summary>Removes both from a user's registry (root: a user's hive). True when anything was there.</summary>
+        public static bool RemoveUserKeys(RegistryKey root, string appName)
+        {
+            bool found = false;
+            foreach (string path in new[] { @"Software\Classes\AppUserModelId\" + NotifyAppId(appName), @"Software\Classes\" + AddressScheme(appName) })
+            {
+                try
+                {
+                    using (RegistryKey there = root.OpenSubKey(path)) if (there == null) continue;
+                    root.DeleteSubKeyTree(path, false);
+                    found = true;
+                }
+                catch (Exception) { }
+            }
+            return found;
+        }
+
         public static void RegisterPk(string name, string exe, RegistryKey classes = null)
         {
             using (RegistryKey machine = classes == null ? Machine() : null)
@@ -755,7 +818,7 @@ namespace SAAControl
                 {
                     type.SetValue("", typeName);
                     type.SetValue("FriendlyTypeName", typeName);
-                    using (RegistryKey icon = type.CreateSubKey("DefaultIcon")) icon.SetValue("", "\"" + exe + "\",0");
+                    using (RegistryKey icon = type.CreateSubKey("DefaultIcon")) icon.SetValue("", FileTypeIcon(exe, classes == null));
                     using (RegistryKey command = type.CreateSubKey(@"shell\open\command")) command.SetValue("", "\"" + exe + "\" --open \"%1\"");
                 }
                 using (RegistryKey extension = root.CreateSubKey(PkExtension))
@@ -913,7 +976,7 @@ namespace SAAControl
                 {
                     type.SetValue("", typeName);
                     type.SetValue("FriendlyTypeName", typeName);
-                    using (RegistryKey icon = type.CreateSubKey("DefaultIcon")) icon.SetValue("", "\"" + exe + "\",0");
+                    using (RegistryKey icon = type.CreateSubKey("DefaultIcon")) icon.SetValue("", FileTypeIcon(exe, classes == null));
                     using (RegistryKey command = type.CreateSubKey(@"shell\open\command")) command.SetValue("", "\"" + exe + "\" --open \"%1\"");
                 }
                 using (RegistryKey extension = root.CreateSubKey(PkProjExtension))
