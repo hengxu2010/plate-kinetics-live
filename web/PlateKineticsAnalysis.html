@@ -1266,6 +1266,54 @@ html.pk-wait:lang(zh)::after { content: "\6B63\5728\52A0\8F7D\2026"; }
 .chart-fig.side .lg { flex: none; max-width: 100%; }
 .legend.notes { min-height: 0; padding-top: 2px; }
 .legend.notes:empty { display: none; }
+/* ---------- the start page ---------- */
+.start { grid-column: 1 / -1; width: min(1080px, 100%); margin: 0 auto; padding: var(--sp-6) 0 var(--sp-6); display: flex; flex-direction: column; gap: var(--sp-4); color: var(--ink-2); }
+.start-card { background: var(--surface); border: 1px solid var(--hair); border-radius: var(--r-card); box-shadow: var(--elev-1); padding: var(--sp-4) var(--sp-5); }
+.start-card h3 { margin: 0 0 var(--sp-2); font-size: var(--fs-4); font-weight: var(--fw-strong); color: var(--ink); }
+.start-continue { display: flex; align-items: center; gap: var(--sp-4); border-color: var(--accent); background: var(--accent-wash); }
+.start-continue > div { flex: 1; min-width: 0; }
+.start-continue p { margin: 0; }
+.start-hero { display: flex; align-items: center; gap: var(--sp-6); background: var(--surface); border: 1px solid var(--hair); border-radius: var(--r-card); box-shadow: var(--elev-1); padding: var(--sp-5) var(--sp-6); }
+.start-hero .es-plate { flex: none; width: 120px; height: 80px; color: var(--ink); }
+.start-hero h2 { margin: 0 0 var(--sp-2); font-size: var(--fs-6); font-weight: var(--fw-strong); color: var(--ink); }
+.start-hero p { margin: 0 0 var(--sp-3); line-height: 1.6; }
+.start-act { display: flex; flex-wrap: wrap; gap: var(--sp-2); margin: var(--sp-4) 0 0 !important; }
+.start-act .btn { height: 36px; padding: 0 var(--sp-4); font-size: var(--fs-3); }
+.start-act .btn svg { width: var(--icon-s); height: var(--icon-s); }
+.start-cols { display: grid; grid-template-columns: minmax(0, 1.6fr) minmax(260px, 1fr); gap: var(--sp-4); align-items: start; }
+.start-side { display: flex; flex-direction: column; gap: var(--sp-4); }
+.rc-list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 2px; }
+.rc-item { display: flex; align-items: center; gap: var(--sp-1); border-radius: var(--r-ctl); }
+.rc-item:hover { background: var(--surface-2); }
+.rc-main { flex: 1; min-width: 0; display: flex; align-items: center; gap: var(--sp-3); min-height: 44px; padding: var(--sp-1) var(--sp-2); border: 0; border-radius: var(--r-ctl); background: transparent; color: var(--ink); font: inherit; text-align: left; cursor: pointer; }
+.rc-main > svg { flex: none; width: var(--icon-m); height: var(--icon-m); color: var(--accent-strong); }
+.rc-txt { flex: 1; min-width: 0; display: flex; flex-direction: column; }
+.rc-name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-weight: var(--fw-strong); }
+.rc-where { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: var(--fs-2); color: var(--muted); }
+.rc-when { flex: none; font-size: var(--fs-2); color: var(--muted); font-variant-numeric: tabular-nums; }
+.rc-pin svg, .rc-del svg { width: var(--icon-s); height: var(--icon-s); }
+.rc-item:not(.pinned) .rc-pin { opacity: 0.55; }
+.rc-item:not(.pinned):hover .rc-pin, .rc-pin:focus-visible { opacity: 1; }
+.rc-item.pinned .rc-pin { color: var(--accent-strong); }
+.rc-item.missing .rc-name, .rc-item.missing > .rc-main > svg { color: var(--muted); text-decoration: line-through; }
+.rc-item.missing .rc-where { color: var(--warn); }
+.start-none { margin: var(--sp-2) 0; }
+.start-links, .start-news { margin: 0; padding: 0; list-style: none; display: flex; flex-direction: column; gap: var(--sp-2); }
+.start-news { list-style: disc; padding-left: var(--sp-5); gap: var(--sp-1); margin-bottom: var(--sp-2); line-height: 1.5; }
+.lnk { border: 0; padding: 0; background: transparent; color: var(--accent-strong); font: inherit; cursor: pointer; text-align: left; }
+.lnk:hover { text-decoration: underline; }
+.start-foot { text-align: center; margin: 0; }
+.start-foot .btn { margin-left: var(--sp-2); }
+/* "Removed · Undo": a message with a button */
+.toast.undo { pointer-events: auto; display: flex; align-items: center; gap: var(--sp-3); padding: 6px 6px 6px 14px; }
+.toast-undo { border: 0; border-radius: var(--r-ctl); padding: 0 var(--sp-2); min-height: 24px; background: transparent; color: color-mix(in srgb, var(--surface) 70%, var(--accent)); font: inherit; font-weight: var(--fw-strong); cursor: pointer; }
+.toast-undo:hover, .toast-undo:focus-visible { background: color-mix(in srgb, var(--surface) 22%, transparent); }
+@media (max-width: 860px) {
+  .start-cols { grid-template-columns: minmax(0, 1fr); }
+  .start-hero { flex-direction: column; align-items: flex-start; gap: var(--sp-3); padding: var(--sp-4); }
+  .start { padding: var(--sp-3) 0; }
+}
+
 /* ---------- the settings center ---------- */
 /* An accent colour chosen in the settings: --accent-l (light) and --accent-d (dark) on the root, the rest worked out */
 :root[data-accent] { --accent: var(--accent-l); --accent-strong: color-mix(in oklab, var(--accent-l) 74%, #000); --accent-ink: var(--accent-ink-l, #fff); --accent-wash: color-mix(in srgb, var(--accent-l) 9%, transparent); --accent-wash-2: color-mix(in srgb, var(--accent-l) 16%, transparent); }
@@ -5190,7 +5238,31 @@ const LOCALES = {
       'Keyboard shortcuts…': '快捷键…',
       'Help…': '帮助…',
       'Save the chart as an image': '把曲线图存成图片',
-      'cmd|Save the chart as an image': '曲线图 图片 保存 导出 png svg'
+      'cmd|Save the chart as an image': '曲线图 图片 保存 导出 png svg',
+      // the start page
+      'Continue where you left off': '继续上次的工作',
+      '{0:dataset} open: {1}': '打开着 {0} 个数据集：{1}',
+      'Continue': '继续',
+      'Open…': '打开…',
+      'four steps, one minute': '四步，一分钟',
+      'The example with groups': '带分组的示例',
+      'What is new in {0}': '{0} 的新功能',
+      'All versions…': '全部版本…',
+      'The files you open or save appear here. Pin the ones you use often to keep them on top.': '打开或保存过的文件会列在这里。常用的可以固定在最上面。',
+      'Not found: moved, renamed or deleted': '找不到了：被移动、改名或删除',
+      'Unpin “{0}”': '取消固定“{0}”',
+      'Pin “{0}” to the top': '把“{0}”固定在最上面',
+      'Unpin': '取消固定',
+      'Pin to the top': '固定在最上面',
+      'Take “{0}” off the list': '把“{0}”从列表里去掉',
+      'Take off the list (the file is not touched)': '从列表里去掉（不会动文件本身）',
+      '“{0}” was taken off the list (the file is not touched)': '已把“{0}”从列表里去掉（文件本身没动）',
+      'today {0}': '今天 {0}',
+      'The browser did not allow the page to read “{0}”. Open it with “Open”.': '浏览器没有允许页面读取“{0}”。请用“打开”来打开它。',
+      '“{0}” is not there any more (moved, renamed or deleted). Take it off the list, or open it where it is now with “Open”.': '“{0}”已经不在原来的地方了（被移动、改名或删除）。可以把它从列表里去掉，或者用“打开”到新位置打开。',
+      'cmd|Start page': '开始页 主页 欢迎 最近文件',
+      'Recent files, new, open, the example data, first steps and what is new.': '最近文件、新建、打开、示例数据、入门和新功能。',
+      'Show the start page': '显示开始页'
     },
     patterns: [
       ['The instrument file lacks {0}', '仪器文件缺少 {0}'],
@@ -10970,7 +11042,7 @@ function flush() {
     if (d.has('tabs')) renderTabs();
     if (d.has('notice')) renderNotice();
     updateUndoButtons();
-    if (!ds) { renderEmpty(); savePrefs(); return; }
+    if (!ds || homeOn()) { renderEmpty(); savePrefs(); return; }
     $('#workspace').hidden = false;
     const es = $('#emptyState');
     if (es) es.hidden = true;
@@ -13010,6 +13082,7 @@ function fitTabs() {
   if (on) { const a = on.offsetLeft - box.offsetLeft, b = a + on.offsetWidth; if (a < box.scrollLeft) box.scrollLeft = a; else if (b > box.scrollLeft + box.clientWidth) box.scrollLeft = b - box.clientWidth; }
 }
 function switchDS(i) {
+  if (HOME.on && S.ds[i]) { HOME.on = false; S.cur = i; invAll(); return; }      // (a dataset picked on the start page: it is shown)
   if (i === S.cur || !S.ds[i]) return;
   S.cur = i; S.zoom = null; S.sort = { key: null, dir: 1 };
   invAll();
@@ -13164,6 +13237,102 @@ function renderNotice() {
   }
   el.hidden = true;
 }
+/* ---------- the start page (P 0.2, G 8.5) ----------
+   What the page shows with nothing open - or, when the settings say so (General → When the page opens), at its start
+   before the work of last time, which waits under "Continue": import, open, a new plate layout, the example data; the
+   recent files (pinned ones on top; one that is not there any more grey, with a way to take it off the list); the first
+   steps (the tour, the keys, the help); what is new in this version. Opened again from the gear's menu and the command
+   palette ("Start page"). Not in the instrument programs: their overview is their start. */
+const HOME = { on: false, ids: '' };
+const homeIds = () => S.ds.map(d => d.id).join('|');
+/** Whether the start page is shown over datasets that are open (it ends by itself when datasets come or go). */
+function homeOn() {
+  if (!HOME.on || !S.ds.length) return false;                    // (nothing open: the start page anyway)
+  if (HOME.ids !== homeIds() || sideShell()) { HOME.on = false; return false; }
+  return true;
+}
+/** The start page over what is open ("Continue" goes back to it). */
+function openHome() {
+  if (sideShell()) return;
+  closePop();
+  HOME.on = S.ds.length > 0;
+  HOME.ids = homeIds();
+  invAll();
+  setTimeout(() => { const f = $('#emptyState .start-hero .btn.primary'); if (f) f.focus({ preventScroll: true }); }, 0);
+}
+function leaveHome() { HOME.on = false; invAll(); }
+/** The recent files of the start page: [{ name, where, at, pinned, missing, open(), pin(on), remove() }], pinned first,
+    no more than the settings say. In the desktop program the window's list (pins and removals kept here); in a browser
+    the files this page opened or saved. */
+function recentRows() {
+  const max = UI.recentMax || 10;
+  let rows;
+  if (deskHost() && window.PKHost.standalone) {
+    const pins = new Set(UI.recentPins || []), gone = new Set(UI.recentGone || []);
+    rows = (DESK.recent || []).filter(it => it && typeof it.path === 'string' && !gone.has(it.path)).map((it, i) => ({
+      key: it.path, name: String(it.name || it.path.replace(/^.*[\\/]/, '')), where: it.path.replace(/[\\/][^\\/]*$/, ''), at: it.at || 0, order: i,
+      pinned: pins.has(it.path) || it.pinned === true, missing: it.exists === false,
+      open: () => DESK.post({ cmd: 'openRecent', path: it.path }),
+      pin: on => { UI.recentPins = on ? [...pins, it.path].slice(-50) : [...pins].filter(p => p !== it.path); saveUi(); DESK.post({ cmd: 'pinRecent', path: it.path, pinned: on }); },
+      remove: () => { UI.recentGone = [...gone, it.path].slice(-100); UI.recentPins = [...pins].filter(p => p !== it.path); saveUi(); DESK.post({ cmd: 'removeRecent', path: it.path }); },
+      back: () => { UI.recentGone = (UI.recentGone || []).filter(p => p !== it.path); saveUi(); }
+    }));
+  } else {
+    rows = RECENT.list.map((r, i) => ({
+      key: r, name: r.name, where: L('This browser'), at: r.at || 0, order: i, pinned: !!r.pinned, missing: !!r.missing,
+      open: () => recentOpen(r),
+      pin: on => { r.pinned = on; recentStore(); },
+      remove: () => { const at = RECENT.list.indexOf(r); if (at >= 0) RECENT.list.splice(at, 1); recentStore(); r.at0 = at; },
+      back: () => { if (!RECENT.list.includes(r)) RECENT.list.splice(Math.min(r.at0 || 0, RECENT.list.length), 0, r); recentStore(); }
+    }));
+  }
+  return rows.filter(r => r.pinned).concat(rows.filter(r => !r.pinned)).slice(0, Math.max(max, rows.filter(r => r.pinned).length));
+}
+/** A file of the browser's list: asked for its permission (a click), read and opened; gone: grey, and said so. */
+async function recentOpen(r) {
+  try {
+    const h = r.handle;
+    if (h.queryPermission && (await h.queryPermission({ mode: 'read' })) !== 'granted' && h.requestPermission && (await h.requestPermission({ mode: 'read' })) !== 'granted') {
+      toast(L('The browser did not allow the page to read “{0}”. Open it with “Open”.', r.name), 5000);
+      return;
+    }
+    const f = await h.getFile();
+    if (r.missing) { r.missing = false; recentStore(); }
+    await openProjectFile(f, h);
+  } catch (e) {
+    if (e && e.name === 'NotFoundError') {
+      r.missing = true; recentStore();
+      toastStay(L('“{0}” is not there any more (moved, renamed or deleted). Take it off the list, or open it where it is now with “Open”.', r.name));
+      renderEmpty();
+    } else toast(L('Cannot open: {~0}', fileProblem(e)), 6000);
+  }
+}
+/** A message with a button that takes back what was just done ("Removed · Undo"); gone after a few seconds. */
+function toastUndo(msg, undo, ms) {
+  const el = document.createElement('div');
+  el.className = 'toast undo';
+  el.setAttribute('role', 'status');
+  el.innerHTML = `<span translate="no"></span><button class="toast-undo" type="button" translate="no">${esc(L('Undo'))}</button>`;
+  el.firstChild.textContent = msg;
+  let done = false;
+  el.lastChild.addEventListener('click', () => { if (done) return; done = true; el.remove(); try { undo(); } catch (e) { console.error(e); } });
+  $('#toasts').appendChild(el);
+  setTimeout(() => el.remove(), ms || 6000);
+  return el;
+}
+const START_ICONS = {
+  file: '<svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linejoin="round" aria-hidden="true"><path d="M3.5 1.5h6l3 3v10h-9z"/><path d="M9.5 1.5v3h3"/></svg>',
+  pin: '<svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linejoin="round" aria-hidden="true"><path d="M9.6 1.8 14.2 6.4l-2 .6-2.6 2.6.3 3.1-1.2 1.2-2.6-2.6-3.3 3.3M5.8 10.6 3.2 8l1.2-1.2 3.1.3 2.6-2.6z"/></svg>',
+  open: '<svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linejoin="round" aria-hidden="true"><path d="M1.8 4.2c0-.7.5-1.2 1.2-1.2h3.1l1.5 1.6H13c.7 0 1.2.5 1.2 1.2v6.2c0 .7-.5 1.2-1.2 1.2H3c-.7 0-1.2-.5-1.2-1.2z"/></svg>',
+  layout: '<svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.4" aria-hidden="true"><rect x="2" y="3" width="12" height="10" rx="1.5"/><path d="M2 6.3h12M2 9.6h12M6 3v10M10 3v10"/></svg>',
+  demo: '<svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" aria-hidden="true"><path d="M2 13.5h12M3 11c2.2 0 2.6-7 5-7s2.8 4.5 5 4.5"/></svg>'
+};
+/** When a file was opened, in words ("today 14:05", "30.11.2026"). */
+function recentWhen(at) {
+  if (!at) return '';
+  const d = new Date(at), now = new Date();
+  return d.toDateString() === now.toDateString() ? L('today {0}', fmtWhen(d, { date: false, hour: '2-digit', minute: '2-digit' })) : fmtWhen(d, { time: false });
+}
 function renderEmpty() {
   $('#workspace').hidden = true;
   let e = $('#emptyState');
@@ -13171,16 +13340,56 @@ function renderEmpty() {
     e = document.createElement('main');
     e.id = 'emptyState';
     e.className = 'workspace';
-    e.innerHTML = `<div class="empty-state"><div class="es">
-      <svg class="es-plate" viewBox="0 0 120 80" aria-hidden="true">${Array.from({ length: 24 }, (_, i) => `<circle cx="${12 + (i % 6) * 19}" cy="${14 + Math.floor(i / 6) * 17.5}" r="6.2" fill="${[3, 8, 15, 20].includes(i) ? 'var(--accent)' : 'currentColor'}" fill-opacity="${[3, 8, 15, 20].includes(i) ? 0.8 : 0.13}"/>`).join('')}</svg>
-      <h2>Import plate-reader data to start</h2>
-      <p>Time-course data from 96- or 384-well plates (fluorescence, absorbance or luminescence). Reads native QPS / QPSX / PCRD / RUC files, Excel workbooks of every kind, CSV and TXT: drag files into the window or paste from Excel.</p>
-      <p class="es-act"><button class="btn primary" type="button" data-imp>Import data</button><button class="btn" type="button" data-newlay>New plate layout</button><button class="btn" type="button" data-demo>Try the example data</button></p>
-      <ul class="es-list"><li>Recognizes common export layouts: wells in rows, wells in columns, one plate per time point, long tables</li><li>Name, group and colour wells; build all groups from the replicate layout at once</li><li>Lag time, T50, max fluorescence, time to plateau, max slope and AUC, with group statistics and Excel export</li></ul>
-      <p class="hint">${COLLAB.active ? L('This is a shared room. Imported data is temporarily saved on the server and synchronized with participants.') : L('Ordinary analysis stays in your browser. Only the selected data is temporarily saved on the server when you create a shared room.')}</p>
-      <p class="es-get"><button class="btn sm ghost" type="button" data-about>${ICON.dl}${L('Download the app for offline use (one HTML file)')}</button></p></div></div>`;
     $('#workspace').after(e);
+    e.addEventListener('click', ev => {
+      const b = ev.target.closest('[data-st]');
+      if (!b) return;
+      const a = b.dataset.st, rows = recentRows(), r = rows[+b.dataset.i];
+      if (a === 'continue') leaveHome();
+      else if (a === 'open') { if (deskHost() && window.PKHost.standalone) DESK.post({ cmd: 'pickProjectFile' }); else openProjectPick(); }
+      else if (a === 'tour') openTour(0, true);
+      else if (a === 'keys') openKeys();
+      else if (a === 'help') openHelpKey();
+      else if (a === 'news') openAbout();
+      else if (a === 'settings') setcOpen();
+      else if (a === 'rc-open' && r) r.open();
+      else if (a === 'rc-pin' && r) { r.pin(!r.pinned); renderEmpty(); const n = $(`#emptyState [data-st="rc-pin"][data-i="${recentRows().findIndex(x => x.key === r.key)}"]`); if (n) n.focus(); }
+      else if (a === 'rc-del' && r) {
+        r.remove();
+        renderEmpty();
+        toastUndo(L('“{0}” was taken off the list (the file is not touched)', r.name), () => { r.back(); renderEmpty(); });
+      }
+    });
   }
+  const home = homeOn(), rows = recentRows(), H = HISTORY[0], prog = sideShell();
+  if (home) { const nt = $('#notice'); if (nt) nt.hidden = true; }             // (the note of the dataset in front waits with it)
+  const plate = `<svg class="es-plate" viewBox="0 0 120 80" aria-hidden="true">${Array.from({ length: 24 }, (_, i) => `<circle cx="${12 + (i % 6) * 19}" cy="${14 + Math.floor(i / 6) * 17.5}" r="6.2" fill="${[3, 8, 15, 20].includes(i) ? 'var(--accent)' : 'currentColor'}" fill-opacity="${[3, 8, 15, 20].includes(i) ? 0.8 : 0.13}"/>`).join('')}</svg>`;
+  const cont = home ? `<section class="start-card start-continue" aria-labelledby="stCont"><div><h3 id="stCont">${esc(L('Continue where you left off'))}</h3>
+      <p class="hint" translate="no">${esc(L('{0:dataset} open: {1}', S.ds.length, S.ds.slice(0, 4).map(d => d.name).join(', ') + (S.ds.length > 4 ? ' …' : '')))}</p></div>
+      <button class="btn primary" type="button" data-st="continue">${esc(L('Continue'))}</button></section>` : '';
+  const recent = rows.length ? `<ul class="rc-list" aria-labelledby="stRecent">${rows.map((r, i) => `<li class="rc-item${r.pinned ? ' pinned' : ''}${r.missing ? ' missing' : ''}">
+      <button class="rc-main" type="button" data-st="rc-open" data-i="${i}" title="${esc(r.missing ? L('Not found: moved, renamed or deleted') : r.where)}">${START_ICONS.file}<span class="rc-txt"><span class="rc-name" translate="no">${esc(r.name)}</span><span class="rc-where" translate="no">${esc(r.missing ? L('Not found: moved, renamed or deleted') : r.where)}</span></span><span class="rc-when" translate="no">${esc(recentWhen(r.at))}</span></button>
+      <button class="btn icon ghost sm rc-pin" type="button" data-st="rc-pin" data-i="${i}" aria-pressed="${r.pinned}" aria-label="${esc(L(r.pinned ? 'Unpin “{0}”' : 'Pin “{0}” to the top', r.name))}" title="${esc(L(r.pinned ? 'Unpin' : 'Pin to the top'))}">${START_ICONS.pin}</button>
+      <button class="btn icon ghost sm rc-del" type="button" data-st="rc-del" data-i="${i}" aria-label="${esc(L('Take “{0}” off the list', r.name))}" title="${esc(L('Take off the list (the file is not touched)'))}">${ICON.x}</button></li>`).join('')}</ul>`
+    : `<p class="hint start-none">${esc(L('The files you open or save appear here. Pin the ones you use often to keep them on top.'))}</p>`;
+  e.innerHTML = `<div class="start" translate="no">${cont}
+    <section class="start-hero" aria-labelledby="stHello">${plate}<div class="start-hero-txt">
+      <h2 id="stHello">${esc(L('Import plate-reader data to start'))}</h2>
+      <p>${esc(L('Time-course data from 96- or 384-well plates (fluorescence, absorbance or luminescence). Reads native QPS / QPSX / PCRD / RUC files, Excel workbooks of every kind, CSV and TXT: drag files into the window or paste from Excel.'))}</p>
+      <p class="start-act"><button class="btn primary" type="button" data-imp>${START_ICONS.file}${esc(L('Import data'))}</button><button class="btn" type="button" data-st="open">${START_ICONS.open}${esc(L('Open…'))}</button><button class="btn" type="button" data-newlay>${START_ICONS.layout}${esc(L('New plate layout'))}</button><button class="btn" type="button" data-demo>${START_ICONS.demo}${esc(L('Try the example data'))}</button></p></div></section>
+    <div class="start-cols">
+      <section class="start-card start-recent" aria-labelledby="stRecent"><h3 id="stRecent">${esc(L('Recent files'))}</h3>${recent}</section>
+      <div class="start-side">
+        <section class="start-card" aria-labelledby="stFirst"><h3 id="stFirst">${esc(L('Getting started'))}</h3><ul class="start-links">
+          <li><button class="lnk" type="button" data-st="tour">${esc(L('Show the tour again'))}</button> <span class="hint">${esc(L('four steps, one minute'))}</span></li>
+          <li><button class="lnk" type="button" data-demo-groups>${esc(L('The example with groups'))}</button></li>
+          <li><button class="lnk" type="button" data-st="keys">${esc(L('Keyboard shortcuts'))}</button> <kbd>${esc(keyText(keyFor('keys')))}</kbd></li>
+          <li><button class="lnk" type="button" data-st="help">${esc(L('Help'))}</button> <kbd>${esc(keyText(keyFor('help')))}</kbd></li>
+          <li><button class="lnk" type="button" data-st="settings">${esc(L('Settings'))}</button> <kbd>${esc(keyText(keyFor('settings')))}</kbd></li></ul></section>
+        ${H ? `<section class="start-card" aria-labelledby="stNew"><h3 id="stNew">${esc(L('What is new in {0}', 'v' + H.v))}</h3><ul class="start-news">${H.items.slice(0, 4).map(t => `<li>${esc(L(t))}</li>`).join('')}</ul>
+          <button class="lnk" type="button" data-st="news">${esc(L('All versions…'))}</button></section>` : ''}
+      </div></div>
+    <p class="hint start-foot">${COLLAB.active ? L('This is a shared room. Imported data is temporarily saved on the server and synchronized with participants.') : prog ? '' : L('Ordinary analysis stays in your browser. Only the selected data is temporarily saved on the server when you create a shared room.')}${deskHost() || prog ? '' : ` <button class="btn sm ghost" type="button" data-about>${ICON.dl}${esc(L('Download the app for offline use (one HTML file)'))}</button>`}</p></div>`;
   e.hidden = false;
 }
 
@@ -20468,7 +20677,7 @@ function loadDemo(grouped) {
 /* Choices that belong to the browser rather than to a project, so they are kept out of S.view and of project files. */
 const UI = { theme: 'auto', contrast: false, tourDone: false, autosave: true, told: false, themeApplied: false, autoGroup: false, frameColor: FRAME_DEFAULT, frameWidth: 'medium', chartShape: 'wide', dsNames: 'file', settingsOpen: false, side: 'auto', skipEmpty: true, plateCrop: false,
   // (the settings center: P 4.3)
-  zoom: 1, density: 'standard', accent: '', motion: 'system', autosaveEvery: 0, recentMax: 10, saveStart: '', decimals: 'auto', dateFmt: 'auto', startWith: 'last', newData: 'last', anaDef: null, exp: Object.assign({}, EXP_DEF), keys: {} };
+  zoom: 1, density: 'standard', accent: '', motion: 'system', autosaveEvery: 0, recentMax: 10, saveStart: '', decimals: 'auto', dateFmt: 'auto', startWith: 'last', recentPins: [], recentGone: [], newData: 'last', anaDef: null, exp: Object.assign({}, EXP_DEF), keys: {} };
 /** The preferences as the page comes (the "Default" of every setting kept here). */
 const UI_DEFAULTS = JSON.parse(JSON.stringify(UI));
 /** The settings center's preferences read from storage: the value to use, or undefined (the default stays). */
@@ -20483,6 +20692,8 @@ const UI_MORE = {
   decimals: v => (v === 'auto' || (Number.isInteger(v) && v >= 0 && v <= 6) ? v : undefined),
   dateFmt: v => (['auto', 'iso', 'dmy', 'mdy'].includes(v) ? v : undefined),
   startWith: v => (v === 'last' || v === 'start' ? v : undefined),
+  recentPins: v => (Array.isArray(v) ? v.filter(x => typeof x === 'string' && x.length <= 1000).slice(-50) : undefined),
+  recentGone: v => (Array.isArray(v) ? v.filter(x => typeof x === 'string' && x.length <= 1000).slice(-100) : undefined),
   newData: v => (v === 'last' || v === 'defaults' ? v : undefined),
   anaDef: v => (v === null ? null : v && typeof v === 'object' ? cleanSettings(v) : undefined),
   exp: v => (v && typeof v === 'object' ? cleanExp(v) : undefined),
@@ -20804,7 +21015,7 @@ const AUTOSAVE = (() => {
 /** The gear at the top right: the settings, the keyboard shortcuts, the help, About. */
 function openMenu(anchor) {
   const row = (a, label, keys) => `<button class="mi" type="button" data-g="${a}">${esc(L(label))}${keys ? `<span class="kb">${esc(keyText(keys))}</span>` : ''}</button>`;
-  const html = row('settings', 'Settings…', keyFor('settings')) + row('keys', 'Keyboard shortcuts…', keyFor('keys')) + '<div class="sep"></div>'
+  const html = (sideShell() ? '' : row('home', 'Start page', '')) + row('settings', 'Settings…', keyFor('settings')) + row('keys', 'Keyboard shortcuts…', keyFor('keys')) + '<div class="sep"></div>'
     + row('help', 'Help…', keyFor('help')) + row('tour', 'Show the tour again', '') + row('about', 'About and offline copy…', '');
   openPop(anchor, html, p => {
     p.classList.add('gear-menu');
@@ -20816,6 +21027,7 @@ function openMenu(anchor) {
       closePop();
       const a = b.dataset.g;
       if (a === 'settings') setcOpen();
+      else if (a === 'home') openHome();
       else if (a === 'keys') openKeys();
       else if (a === 'help') openHelpKey();
       else if (a === 'tour') openTour(0, true);
@@ -20901,6 +21113,9 @@ function pageSections() {
     { id: 'general', order: 10, title: 'General', icon: 'gear', items: [
       { id: 'general.language', type: 'choice', label: 'Language', desc: 'The language of the page and of everything it writes (tables, reports). Your own names are never translated.', scope: 'browser',
         options: lang, get: () => S.lang, def: 'en', set: v => setLang(v), words: 'language 语言 中文 english' },
+      uiItem('general.start', 'startWith', 'When the page opens', 'Show the work of last time, or the start page with the recent files (the work of last time is still there: “Continue”).',
+        { type: 'choice', options: [['last', 'Continue where I left off'], ['start', 'Start page']], when: () => !sideShell(), words: 'start page home welcome recent 开始页 欢迎 最近' }),
+      { id: 'general.home', type: 'action', label: 'Start page', desc: 'Recent files, new, open, the example data, first steps and what is new.', button: 'Show the start page', run: () => { setcClose(); openHome(); }, when: () => !sideShell(), words: 'home start 开始页' },
       { id: 'general.tour', type: 'action', label: 'First steps', desc: 'The short tour of the first start: import, select wells, see the results, save.', button: 'Show the tour again', run: () => { setcClose(); openTour(0, true); }, words: 'tour guide 引导 入门' }
     ] },
     { id: 'appearance', order: 20, title: 'Appearance', icon: 'brush', items: [
@@ -21678,6 +21893,8 @@ async function recentLoad() {
   } catch (e) { RECENT.list = []; }
   RECENT.loaded = true;
   recentTrim(true);
+  const st = typeof document !== 'undefined' && document.getElementById ? document.getElementById('emptyState') : null;
+  if (st && !st.hidden) renderEmpty();
   return RECENT.list;
 }
 function recentStore() {
@@ -21713,7 +21930,9 @@ async function recentAdd(name, handle) {
 function recentClear() {
   RECENT.list = RECENT.list.filter(r => r.pinned);
   recentStore();
-  if (deskHost()) DESK.post({ cmd: 'clearRecent' });
+  if (deskHost()) { DESK.post({ cmd: 'clearRecent' }); DESK.recent = (DESK.recent || []).filter(it => it && (UI.recentPins || []).includes(it.path)); UI.recentGone = []; saveUi(); }
+  const st = document.getElementById('emptyState');
+  if (st && !st.hidden) renderEmpty();
 }
 function openHelp() {
   if ($('.modal-back .help')) return;
@@ -21849,6 +22068,7 @@ function paletteCommands() {
     ['Language: Chinese', '', 'zh', S.lang !== 'zh' && C.LOCALES.zh && (() => setLang('zh'))],
     ['Language: English', '', 'en', S.lang !== 'en' && (() => setLang('en'))],
     ['Try the example data', '', 'demo example', !S.ds.some(d => d.isDemo) && (() => loadDemo())],
+    ['Start page', '', 'home start recent files welcome', !sideShell() && !homeOn() && (() => openHome())],
     ['Show the tour again', '', 'getting started first steps guide introduction', () => openTour(0, true)]
   ].filter(c => typeof c[3] === 'function').map(([label, keys, words, run]) => ({ label, keys, words, cmd: 'cmd|' + label, run }));
   let more = [];
@@ -23665,7 +23885,7 @@ const DESK = {
     window.chrome.webview.addEventListener('message', e => {
       const m = e && e.data;
       if (!m || typeof m !== 'object') return;
-      if (m.cmd === 'recentFiles' && Array.isArray(m.items)) DESK.recent = m.items.slice(0, UI.recentMax || 10);
+      if (m.cmd === 'recentFiles' && Array.isArray(m.items)) { DESK.recent = m.items.slice(0, 50); const st = $('#emptyState'); if (st && !st.hidden) renderEmpty(); }
       else if (m.cmd === 'zoomChanged' && typeof m.zoom === 'number' && isFinite(m.zoom)) { UI.zoom = Math.min(2, Math.max(0.8, Math.round(m.zoom * 100) / 100)); saveUi(); setcRefresh(); }
       // (files: once the page's own session is back, one after the other - see later)
       else if (m.cmd === 'openLocalFile') DESK.later(() => DESK.openIncomingFile(m));
@@ -23690,6 +23910,7 @@ const DESK = {
 
 function boot() {
   init();
+  if (UI.startWith === 'start' && !window.SAAShell) { HOME.on = true; HOME.ids = ''; }      // (the settings: the start page first)
   DESK.init();
   COLLAB.init();
   if (!AUTOSAVE.enabled()) { invAll(); AUTOSAVE.start(); }
@@ -23709,6 +23930,7 @@ function boot() {
       show();
       if (!r) AUTOSAVE.abandon();
       else {
+        if (HOME.on) HOME.ids = homeIds();               // (the start page asked for at the start: over the work restored)
         projResume(r.slots);
         const when = fmtWhen(r.saved, { month: 'numeric', day: 'numeric', hour: '2-digit', minute: '2-digit' });
         toast((r.tabs > 1 ? L('Restored the unsaved work of {0} tabs (autosaved {1})', r.tabs, when) : L('Restored your last session (autosaved {0})', when))
