@@ -470,7 +470,7 @@ Experiments\2026-11\2026-11-20 14-05-32 Plate 7 - FLUOstar Omega 415-0123.xlsx</
 <ol>
 <li>打开“设置 → 备份”。</li>
 <li>“备份文件夹”填另一块硬盘、U 盘或网络文件夹，例如 <code>E:\实验备份</code> 或 <code>\\服务器\共享\实验备份</code>（网络文件夹不要用盘符，要写成 <code>\\服务器\共享</code> 的形式；安装版可以点“选择…”）。</li>
-<li>勾选“自动备份”，点“保存设置”。几分钟内做第一次备份，之后<b>每天一次</b>，每个实验<b>结束后再一次</b>。也可以点“立即备份”。</li>
+<li>勾选“自动备份”，点“保存设置”。几分钟内做第一次备份，之后<b>每天一次</b>（可以改成每周），每个实验<b>结束后再一次</b>（可以关掉）。也可以点“立即备份”。</li>
 </ol>
 <ul>
 <li>只备份<b>完整</b>的实验文件（.pkd），还有布局库和设置。每一份复制以后都会读回来核对校验值，对上了才算成功。坏了的文件不备份，备份里原来那份好的保留不动。</li>
@@ -585,7 +585,7 @@ Experiments\2026-11\2026-11-20 14-05-32 Plate 7 - FLUOstar Omega 415-0123.xlsx</
 <h3 id="zh-settings-data">数据（Live）</h3>
 <p>数据文件夹的位置和剩余空间、“搬到别处…”（第 4 节）；磁盘空间提醒的两个界限（默认 5 GB 警告、1 GB 错误）；旧实验自动归档（默认关闭：打开后，结束超过一定天数的月份文件夹打包成 zip，核对后再删原件）。</p>
 <h3 id="zh-settings-backup">备份（Live）</h3>
-<p>自动备份（第 4 节“自动备份”）：备份文件夹、旧版本保留天数、立即备份、从备份恢复（先列出备份里的实验和布局，勾选要恢复的；电脑上已有的实验从不被替换，同名的布局可以选跳过、旁边留一份或替换）。</p>
+<p>自动备份（第 4 节“自动备份”）：备份文件夹、多久备份一次（每天或每周）、实验结束后要不要再备份一次、旧版本保留天数、立即备份、把实验、布局和设置打包成一个 zip（每一项都读回核对）、从备份恢复（先列出备份里的实验和布局，勾选要恢复的；电脑上已有的实验从不被替换，同名的布局可以选跳过、旁边留一份或替换）。</p>
 <h3 id="zh-settings-notifications">通知（Live）</h3>
 <p>每一类事件分别选窗口里提示 / Windows 通知 / 提示音（第 7 节），提示音的音量，勿扰时段和“出错也通知”。</p>
 <h3 id="zh-settings-files">文件和保存</h3>
@@ -1358,7 +1358,7 @@ Experiments\2026-11\2026-11-20 14-05-32 Plate 7 - FLUOstar Omega 415-0123.xlsx</
 <ol>
 <li>Open Settings &gt; Backup.</li>
 <li>As the backup folder, give another disk, a USB disk or a network folder, for example <code>E:\Backup</code> or <code>\\server\share\Backup</code> (a network folder by its network path, not by a drive letter; the installed edition has Choose…).</li>
-<li>Tick Back up automatically and click Save settings. The first backup comes within a few minutes, then <b>once a day</b>, and again <b>after every experiment</b>. Back up now starts one at once.</li>
+<li>Tick Back up automatically and click Save settings. The first backup comes within a few minutes, then <b>once a day</b> (or once a week), and again <b>after every experiment</b> (this can be turned off). Back up now starts one at once.</li>
 </ol>
 <ul>
 <li>Only <b>complete</b> experiment files (.pkd) are backed up, with the plate layouts and the settings. Every copy is read back and its checksum compared; only then it counts. A damaged file is not backed up: the good copy in the backup stays as it was.</li>
@@ -1473,7 +1473,7 @@ Experiments\2026-11\2026-11-20 14-05-32 Plate 7 - FLUOstar Omega 415-0123.xlsx</
 <h3 id="en-settings-data">Data (Live)</h3>
 <p>Where the data folder is and its free space, Move… (section 4); the two disk-space limits (by default 5 GB for a warning, 1 GB for an error); archiving old experiments (off by default: when on, month folders whose runs ended more than a number of days ago are packed into a zip, checked, then the originals removed).</p>
 <h3 id="en-settings-backup">Backup (Live)</h3>
-<p>The automatic backup (section 4, Automatic backup): backup folder, days to keep earlier copies, Back up now, Restore from the backup (it lists the experiments and layouts in the backup, you tick what to restore; an experiment that is on the PC already is never replaced, a layout of the same name can be skipped, kept beside it or replaced).</p>
+<p>The automatic backup (section 4, Automatic backup): backup folder, how often (every day or every week), whether to back up again after each run, days to keep earlier copies, Back up now, the experiments, layouts and settings packed into one zip (every entry read back and checked), Restore from the backup (it lists the experiments and layouts in the backup, you tick what to restore; an experiment that is on the PC already is never replaced, a layout of the same name can be skipped, kept beside it or replaced).</p>
 <h3 id="en-settings-notifications">Notifications (Live)</h3>
 <p>For each kind of event: in the window / Windows notification / sound (section 7); the volume of the sound; quiet hours and Errors anyway.</p>
 <h3 id="en-settings-files">Files and saving</h3>
