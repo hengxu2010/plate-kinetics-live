@@ -333,6 +333,8 @@ function mount(pkApp) {
   if (app && app.S) {
     app.S.openSettings = () => { if (mode === 'shell') go('settings'); };
     app.S.openHelp = () => openHelp();
+    // the shell's own commands in the page's command palette (Ctrl+K), after the page's
+    app.S.commands = () => shellCommands();
   }
   // the page's Save of an experiment, and its "Save all": the program saves the experiments (at once, not ~3 s later)
   if (app && app.S) app.S.saveInProgram = ds => { const x = expOf(ds); if (x) sync.saveNow(x, ds.id); };
@@ -373,6 +375,37 @@ function mount(pkApp) {
   eventsBox = h('div', { cls: 'saa-events', 'data-saa': true, 'aria-live': 'polite' });
   document.body.appendChild(eventsBox);
   if (app) setTimeout(start, 0); else start();          // from the hook: after the page's boot()
+}
+
+/** The shell's commands for the page's command palette (Ctrl+K): the views, each instrument, the data folder, the
+    support file, the backup, the check for updates, About. [{ label, words, run }]: label and words in English (fixed
+    labels: their Chinese is in live.js, so the palette finds them in either language). Only what can be done here now. */
+function shellCommands() {
+  if (mode !== 'shell') return [];
+  const may = name => !(online && !editor() && editorView(name));
+  const c = (label, words, run) => ({ label, words, run });
+  const list = [c(en('Show the overview of the instruments'), en('instruments status tiles overview'), () => go('overview')),
+    c(en('Show the analysis'), en('curves analysis page'), () => go('analysis')),
+    c(en('Show the experiments'), en('experiment files list recorded'), () => go('experiments'))];
+  if (X.PROGRAM === 'bmg' && omegaView) list.push(c(en('Show all BMG experiments'), en('omega database runs'), () => go('bmg')));
+  if (!online) list.push(c(en('Show the plate layouts'), en('plate layouts library next experiment'), () => go('layouts')));
+  for (const inst of readers()) list.push(c(say('Show {0}', title(inst)), en('instrument reader pcr'), () => openReader(inst.key)));
+  if (!online) {
+    list.push(c(en('Open data folder'), en('data folder explorer files'), () => openFolder('')),
+      c(en('Save a support file…'), en('support file logs help zip'), () => supportBundle()));
+    if (state && state.backup && state.backup.enabled)
+      list.push(c(en('Back up now'), en('backup copy disk'), () => backupNow()), c(en('Restore from backup…'), en('backup restore deleted experiment'), () => restoreFromBackup()));
+  }
+  if (updating()) list.push(c(en('Check for updates'), en('update new version github'), () => { go('about'); checkUpdates(); }));
+  list.push(c(en('About the program'), en('version licence about'), () => go('about')));
+  const views = { [en('Show the experiments')]: 'experiments', [en('Show all BMG experiments')]: 'bmg', [en('Show the plate layouts')]: 'layouts' };
+  return list.filter(x => !views[x.label] || may(views[x.label]));
+}
+/** The page's first-use tour again, over the analysis view it points at. */
+function showTourAgain() {
+  if (!(app && app.S && typeof app.S.showTour === 'function')) return;
+  go('analysis');
+  setTimeout(() => { try { app.S.showTour(); } catch (e) { console.error(e); } }, 60);
 }
 
 /** The analysis settings, set once per kind of assay, become a strip across the top of the analysis view, shown on
@@ -2223,6 +2256,7 @@ async function renderAbout(fetch) {
   about.body.replaceChildren(...[
     card(h('span', { translate: 'no' }, (health && health.program) || X.ME.name), versionsList(),
       host() && !online ? updateCheck() : null,
+      app && app.S && typeof app.S.showTour === 'function' ? h('div', { cls: 'saa-card-actions' }, button(en('Show the tour again'), () => showTourAgain(), 'sm')) : null,
       h('p', { cls: 'saa-notice', translate: 'no' }, h('b', null, X.chineseOf(research)), h('br'), h('span', null, research))),
     history.length ? card(en('What is new: the versions'), h('div', { cls: 'saa-history', translate: 'no' },
       history.slice(0, 10).map(v => [h('h3', null, String(v.v || ''), ' ', h('span', { cls: 'hint' }, String(v.date || ''))),
