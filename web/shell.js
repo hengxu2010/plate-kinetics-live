@@ -1298,6 +1298,8 @@ function drawPlate(t) {
     if (calls[i]) {
       if (g.roundRect) g.roundRect(x, y, size, size, radius); else g.rect(x, y, size, size);
       g.fillStyle = colours[calls[i]]; g.globalAlpha = calls[i] === 2 ? 1 : 0.5; g.fill();
+      // (positive: also a dot in the middle, so that it is not told by its colour alone)
+      if (calls[i] === 2 && size >= 7) { g.beginPath(); g.globalAlpha = 1; g.fillStyle = cssColor('--surface'); g.arc(x + size / 2, y + size / 2, Math.max(1, size / 6), 0, Math.PI * 2); g.fill(); }
     } else {
       g.globalAlpha = 1; g.lineWidth = 1; g.strokeStyle = colours[0];
       g.rect(Math.round(x) + 0.5, Math.round(y) + 0.5, Math.max(1, size - 1), Math.max(1, size - 1)); g.stroke();

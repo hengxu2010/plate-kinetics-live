@@ -321,7 +321,7 @@
 .saa-plate canvas { display: block; }
 .saa-legend { display: flex; gap: 10px; color: var(--text-3); font-size: var(--fs-1); white-space: nowrap; }
 .saa-legend span::before { content: ""; display: inline-block; width: 8px; height: 8px; margin-right: 4px; border-radius: 2px; background: var(--rule); opacity: .55; }
-.saa-legend .p::before { background: var(--pos); opacity: 1; }
+.saa-legend .p::before { background: radial-gradient(circle, var(--surface) 0 1.4px, var(--pos) 1.8px); opacity: 1; }      /* the dot of a positive well, as on the plate */
 .saa-legend .e::before { background: transparent; border: 1px solid var(--border-strong); opacity: 1; }
 .saa-samples { min-width: 0; display: flex; flex-direction: column; gap: 3px; }
 .saa-samples p { margin: 0; line-height: 1.55; }
