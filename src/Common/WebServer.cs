@@ -138,6 +138,8 @@ namespace SAAControl
             ["/api/pk-file"] = new[] { "GET" }, ["/api/open-help"] = new[] { "GET" },
             ["/api/backup"] = new[] { "GET" }, ["/api/backup/list"] = new[] { "GET" }, ["/api/backup/run"] = new[] { "POST" },
             ["/api/backup/restore"] = new[] { "POST" },
+            ["/api/settings/defaults"] = new[] { "GET" }, ["/api/settings/export"] = new[] { "GET" }, ["/api/settings/import"] = new[] { "POST" },
+            ["/api/service"] = new[] { "GET" }, ["/api/diagnostics"] = new[] { "GET" },
         };
         static readonly HashSet<string> NeedWatcher = new HashSet<string> { "/api/state", "/api/run", "/api/runs" };
 
@@ -208,6 +210,20 @@ namespace SAAControl
                 case "/api/experiments/recycle": return experiments.Recycle(First(query, "file"), InUserSession);
                 case "/api/experiments/restore": return experiments.Restore(First(query, "runId"));
                 case "/api/settings": return method == "GET" ? experiments.Settings.Get() : experiments.Settings.Update(Body(body));
+                case "/api/settings/defaults": return SettingsStore.Defaults(experiments.Settings.Kind);
+                case "/api/settings/export":
+                    return experiments.Settings.Export(First(query, "private") == "1", Runtime.ProgramName ?? AppName, Experiments.ProgramVersion());
+                case "/api/settings/import":
+                {
+                    var posted = Body(body);
+                    if (First(query, "preview") == "1") return experiments.Settings.ImportPreview(posted.TryGetValue("pkset", out object pk) ? pk : posted);
+                    if (!posted.TryGetValue("pkset", out object file)) throw new ApiError(400, "send {\"pkset\": <the file>, \"ids\": [<the ids to take over>]}");
+                    var ids = posted.TryGetValue("ids", out object i) && i is List<object> list ? list.OfType<string>() : null;
+                    if (ids == null) throw new ApiError(400, "\"ids\" must list the settings to take over");
+                    return experiments.Settings.Import(file, ids);
+                }
+                case "/api/service": return ServiceInfo != null ? ServiceInfo() : ServiceAnswer(AppName, null, MeasuringNow(watcher));
+                case "/api/diagnostics": return Diagnostics.Build(experiments, watcher != null ? MeasuringNow(watcher) : new List<string>());
                 case "/api/layouts":
                     if (method == "GET") return experiments.Layouts.List();
                     {
@@ -274,6 +290,28 @@ namespace SAAControl
                 default: return null;
             }
         }
+
+        /// <summary>GET /api/service of the process that records (the host sets it: the Windows service's state); null:
+        /// a plain answer from what this process knows.</summary>
+        public Func<Dictionary<string, object>> ServiceInfo { get; set; }
+
+        /// <summary>The instruments that measure now (their keys), as the watcher's state says.</summary>
+        public static List<string> MeasuringNow(IWatcher watcher)
+        {
+            try { return watcher == null ? new List<string>() : TrayStatus.MeasuringKeys(watcher.State() as Dictionary<string, object>); }
+            catch (Exception) { return new List<string>(); }
+        }
+
+        /// <summary>GET /api/service: {"name", "status", "since", "lastStart", "measuring", "canRestart"}. status: "running",
+        /// "stopped", "starting", "stopping", "none" (the program runs without its service: portable, or the service is
+        /// not there).</summary>
+        public static Dictionary<string, object> ServiceAnswer(string appName, string status, List<string> measuring, Dictionary<string, object> lastStart = null, bool canRestart = false) =>
+            new Dictionary<string, object>
+            {
+                ["name"] = appName ?? "", ["status"] = status ?? (Runtime.AsService ? "running" : "none"), ["since"] = Clock.Iso(Watchdog.StartedAt),
+                ["lastStart"] = lastStart ?? Watchdog.LastStart(), ["measuring"] = (measuring ?? new List<string>()).Select(k => (object)k).ToList(),
+                ["canRestart"] = canRestart, ["asService"] = Runtime.AsService,
+            };
 
         /// <summary>Who uses the program: the user logged on at the PC (the service), or the program's own user.</summary>
         string User() => InUserSession ? Session.ThisUser() : Session.ConsoleUser();

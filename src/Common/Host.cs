@@ -400,6 +400,9 @@ namespace SAAControl
             Runtime.Layout = layout;
             var experiments = new Experiments(layout, InstallShared.DisplayName(appName), Experiments.ProgramVersion());
             Runtime.Settings = experiments.Settings;
+            // what the settings change in this process (the disk-space warnings, the verbose log), now and at every change
+            experiments.Settings.ApplyToProgram();
+            experiments.Settings.Changed += changed => changed.ApplyToProgram();
             Log.Info(Runtime.ProgramName + " " + Experiments.ProgramVersion() + " (" + Runtime.Edition + (asService ? ", the Windows service" : "") +
                      ") starts; data folder " + layout.Root + (layout.Legacy ? " (as the former program uses it)" : "") + ", " +
                      FreeText(experiments.Storage.FreeBytes()) + "; Windows " + Environment.OSVersion.Version + ", code page " + Encoding.Default.CodePage);
@@ -474,6 +477,10 @@ namespace SAAControl
                 }
             }
             service.Watcher = watcher;                 // from now on the page gets answers
+            // turning off the recording of an instrument that measures needs the user's yes (the settings refuse it otherwise)
+            experiments.Settings.Measuring = () => Service.MeasuringNow(watcher);
+            if (asService)
+                service.ServiceInfo = () => Service.ServiceAnswer(appName, "running", Service.MeasuringNow(watcher), canRestart: true);
             // the recorder watches its own looks (as the service it ends itself when they stop, so that Windows starts
             // it again), and the PC is checked every 10 minutes (sleep, a pending restart, the instruments' disks)
             Watchdog.Start(asService);

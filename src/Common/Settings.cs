@@ -26,16 +26,32 @@ using System.Xml;
 
 namespace SAAControl
 {
-    public sealed class SettingsStore
+    public sealed partial class SettingsStore
     {
         readonly string file;
         readonly object gate = new object();
         Dictionary<string, object> current;
 
-        public SettingsStore(string file)
+        /// <param name="kind">Live (the recorder's settings, System\settings.json) or Analysis (the desktop analysis
+        /// program's, in the user's own folder: only its sections)</param>
+        public SettingsStore(string file, SettingsKind kind = SettingsKind.Live) : this(file, kind, false) { }
+
+        /// <summary>The settings as they are in the file, for a process that only reads them (the window, the tray: the
+        /// recorder's service owns the file). Nothing is repaired or written; Update is refused.</summary>
+        public static SettingsStore ReadOnly(string file, SettingsKind kind = SettingsKind.Live) => new SettingsStore(file, kind, true);
+
+        readonly bool readOnly;
+
+        SettingsStore(string file, SettingsKind kind, bool readOnly)
         {
             this.file = file;
-            current = Normalize(Load(file), null);
+            this.readOnly = readOnly;
+            Kind = kind;
+            var raw = LoadOrRepair(file, out bool fromFile);
+            // a file of an earlier version (no "version") is carried over into the sections of now (SettingsSections.cs)
+            if (fromFile) Migrate(raw);
+            current = Normalize(raw, null);
+            KeepUnknown(raw);
         }
 
         public string File => file;
@@ -47,65 +63,168 @@ namespace SAAControl
         /// null: not checked.</summary>
         public Func<string, (string En, string Zh)> BackupFolderProblem { get; set; }
 
-        static Dictionary<string, object> Load(string file)
+        /// <summary>The settings file as it is read: the file, else its backup (settings.json.bak, the content before the
+        /// last change), else nothing (the defaults). A file that cannot be read is never lost: it is copied aside as
+        /// settings.json.broken-&lt;time&gt; before anything is written over it, and the problem is said (LoadProblem;
+        /// /api/state "problems": "settings-restored" when the backup was used, "settings-reset" when the defaults were).
+        /// fromFile: something was read.</summary>
+        Dictionary<string, object> LoadOrRepair(string file, out bool fromFile)
         {
+            fromFile = false;
+            bool fileThere = global::System.IO.File.Exists(file), broken = false;
             foreach (string path in new[] { file, file + SafeFile.BackupSuffix })
             {
                 try
                 {
-                    if (global::System.IO.File.Exists(path) && Json.Parse(new UTF8Encoding(false, true).GetString(SafeFile.ReadAll(path))) is Dictionary<string, object> found)
+                    if (!global::System.IO.File.Exists(path)) continue;
+                    if (Json.Parse(new UTF8Encoding(false, true).GetString(SafeFile.ReadAll(path))) is Dictionary<string, object> found)
+                    {
+                        fromFile = true;
+                        if (path != file && fileThere && !readOnly)
+                        {
+                            // the file is damaged, its backup is good: that is used (the last change may be missing)
+                            KeepBroken(file);
+                            LoadProblem = "settings-restored";
+                            Log.Warning("the settings file " + file + " is damaged: the settings of before the last change (" + path + ") are used");
+                            Problems.Set("settings-restored", Problems.Warning,
+                                "The settings file was damaged. The settings as they were before the last change are used: please check the setting you changed last.",
+                                "\u8bbe\u7f6e\u6587\u4ef6\u574f\u4e86\uff0c\u5df2\u7ecf\u6539\u7528\u6700\u540e\u4e00\u6b21\u4fee\u6539\u4e4b\u524d\u7684\u8bbe\u7f6e\u3002\u8bf7\u68c0\u67e5\u4e00\u4e0b\u6700\u540e\u6539\u8fc7\u7684\u90a3\u4e00\u9879\u3002",
+                                dismissible: true);
+                        }
                         return found;
+                    }
+                    broken = true;
+                    Log.Warning("the settings " + path + " are not a JSON object");
                 }
-                catch (Exception error) { Log.Warning("the settings " + path + " cannot be read (" + error.Message + ")"); }
+                catch (Exception error)
+                {
+                    broken = true;
+                    Log.Warning("the settings " + path + " cannot be read (" + error.Message + ")");
+                }
+            }
+            if (broken && !readOnly)
+            {
+                // neither the file nor its backup: the defaults, and the damaged file stays for whoever wants to look
+                if (fileThere) KeepBroken(file);
+                LoadProblem = "settings-reset";
+                Log.Warning("the settings file " + file + " and its backup cannot be read: the defaults are used");
+                Problems.Set("settings-reset", Problems.Warning,
+                    "The settings file was damaged and could not be repaired. The defaults are used now: please look through the settings once. The damaged file was kept beside it.",
+                    "\u8bbe\u7f6e\u6587\u4ef6\u574f\u4e86\uff0c\u6ca1\u6cd5\u4fee\u590d\uff0c\u73b0\u5728\u7528\u7684\u662f\u9ed8\u8ba4\u8bbe\u7f6e\u3002\u8bf7\u628a\u8bbe\u7f6e\u4ece\u5934\u770b\u4e00\u904d\u3002\u574f\u6389\u7684\u6587\u4ef6\u4fdd\u7559\u5728\u65c1\u8fb9\u3002",
+                    dismissible: true);
             }
             return new Dictionary<string, object>();
         }
 
-        public static Dictionary<string, object> Defaults() => new Dictionary<string, object>
+        /// <summary>A damaged settings file copied aside (settings.json.broken-yyyyMMdd-HHmmss), so that the next save,
+        /// which keeps the file before it as the backup, does not write over the good backup with it.</summary>
+        static void KeepBroken(string file)
         {
-            ["instruments"] = new Dictionary<string, object>(),
-            ["notify"] = new Dictionary<string, object> { ["sound"] = true, ["kinds"] = Problems.EventKinds.Select(k => (object)k).ToList() },
-            ["keepAwake"] = true,
-            ["nextExperiment"] = new Dictionary<string, object>(),
-            ["operatorDefault"] = "",
-            ["backup"] = BackupSettings.Defaults(),
-        };
+            try
+            {
+                string aside = file + ".broken-" + DateTime.Now.ToString("yyyyMMdd'-'HHmmss", CultureInfo.InvariantCulture);
+                global::System.IO.File.Copy(file, aside, true);
+                global::System.IO.File.Delete(file);
+            }
+            catch (Exception error) { Log.Warning("the damaged settings file could not be kept aside (" + error.Message + ")"); }
+        }
+
+        /// <summary>What was wrong with the file at the start: null (nothing), "settings-restored" (the backup was used),
+        /// "settings-reset" (the defaults were).</summary>
+        public string LoadProblem { get; private set; }
+
+        /// <summary>The defaults of the recorder (Live).</summary>
+        public static Dictionary<string, object> Defaults() => Defaults(SettingsKind.Live);
+
+        public static Dictionary<string, object> Defaults(SettingsKind kind)
+        {
+            var result = new Dictionary<string, object> { ["version"] = (long)FormatVersion };
+            if (kind == SettingsKind.Live)
+            {
+                result["instruments"] = new Dictionary<string, object>();
+                result["notify"] = new Dictionary<string, object> { ["sound"] = true, ["kinds"] = Problems.EventKinds.Select(k => (object)k).ToList() };
+                result["keepAwake"] = true;
+                result["nextExperiment"] = new Dictionary<string, object>();
+                result["operatorDefault"] = "";
+                result["backup"] = BackupSettings.Defaults();
+            }
+            foreach (var section in SectionDefaults(kind)) result[section.Key] = section.Value;
+            return result;
+        }
 
         /// <summary>The settings as GET /api/settings gives them (a copy).</summary>
         public Dictionary<string, object> Get()
         {
-            lock (gate) return (Dictionary<string, object>)Copy(current);
+            lock (gate)
+            {
+                ExpireVerbose();
+                return (Dictionary<string, object>)Copy(current);
+            }
         }
 
-        /// <summary>POST /api/settings: the items given replace those kept (each top-level item as a whole; "notify" and
-        /// "backup" item by item); unknown items are ignored. Throws ApiError(400) for a value that is not allowed. Returns the settings
-        /// as saved.</summary>
+        /// <summary>The settings changed (after a POST, an import, a verbose log that ended): the parts of the program that
+        /// follow them take the new ones. Called outside the lock; an error of a listener is logged.</summary>
+        public event Action<SettingsStore> Changed;
+
+        /// <summary>The instruments that measure now (the recorder sets it: turning off the recording of one is refused
+        /// until the user agreed); null: not checked.</summary>
+        public Func<IEnumerable<string>> Measuring { get; set; }
+
+        /// <summary>POST /api/settings: the items given replace those kept - "notify", "backup", "general", "update",
+        /// "network", "log", "data" item by item (notify.events kind by kind and field by field, notify.quiet field by
+        /// field), "instruments" as SettingsSections.cs says, the others as a whole; unknown items are ignored. Throws
+        /// ApiError(400) for a value that is not allowed (with "field"), ApiError(409) when the recording of an instrument
+        /// that measures would stop without "confirmStopRecording". Returns the settings as saved.</summary>
         public Dictionary<string, object> Update(Dictionary<string, object> posted)
         {
             if (posted == null) throw new ApiError(400, "the settings must be a JSON object");
+            if (readOnly) throw new ApiError(500, "these settings are only read here: the program's service changes them");
+            Dictionary<string, object> saved;
             lock (gate)
             {
                 var next = (Dictionary<string, object>)Copy(current);
                 foreach (var item in posted)
                 {
-                    // ("notify" and "backup" item by item: what is not given stays as it is)
-                    if ((item.Key == "notify" || item.Key == "backup") && item.Value is Dictionary<string, object> parts && next[item.Key] is Dictionary<string, object> kept)
-                        foreach (var part in parts) kept[part.Key] = part.Value;
+                    if (item.Key == "version" || item.Key == ConfirmStop) continue;
+                    if (item.Key == "instruments") { MergeInstruments(next, item.Value); continue; }
+                    // (sections item by item: what is not given stays as it is)
+                    if (ItemByItem.Contains(item.Key) && item.Value is Dictionary<string, object> parts && next.TryGetValue(item.Key, out object k) && k is Dictionary<string, object> kept)
+                    {
+                        foreach (var part in parts)
+                        {
+                            if (item.Key == "notify" && (part.Key == "events" || part.Key == "quiet") && part.Value is Dictionary<string, object> inner
+                                && kept.TryGetValue(part.Key, out object ki) && ki is Dictionary<string, object> keptInner)
+                                MergeDeep(keptInner, inner);
+                            else kept[part.Key] = part.Value;
+                        }
+                    }
                     else if (next.ContainsKey(item.Key)) next[item.Key] = item.Value;
                 }
                 next = Normalize(next, posted);
+                RefuseStopWhileMeasuring(next, posted);
+                Stamp(next, posted);
                 Save(next);
                 current = next;
-                return (Dictionary<string, object>)Copy(current);
+                saved = (Dictionary<string, object>)Copy(current);
             }
+            Log.Info("the settings were changed: " + string.Join(", ", posted.Keys.Where(k => k != ConfirmStop).OrderBy(k => k, StringComparer.Ordinal)));
+            RaiseChanged();
+            return saved;
+        }
+
+        void RaiseChanged()
+        {
+            try { Changed?.Invoke(this); }
+            catch (Exception error) { Log.Warning("a part of the program could not take the new settings (" + error.Message + ")"); }
         }
 
         void Save(Dictionary<string, object> settings)
         {
-            try { SafeFile.WriteJson(file, settings); }
+            try { SafeFile.WriteJson(file, WithUnknown(settings)); }
             catch (Exception error) when (error is IOException || error is UnauthorizedAccessException)
             {
-                throw new ApiError(500, "the settings could not be saved (" + error.Message + ")");
+                throw new ApiError(500, "the settings could not be saved (" + error.Message + ")",
+                                   "\u8bbe\u7f6e\u6ca1\u80fd\u4fdd\u5b58\uff08" + error.Message + "\uff09");
             }
         }
 
@@ -114,8 +233,13 @@ namespace SAAControl
         Dictionary<string, object> Normalize(Dictionary<string, object> raw, Dictionary<string, object> posted)
         {
             bool strict = posted != null;
-            var result = Defaults();
+            var result = Defaults(Kind);
             void Refuse(string message) { if (strict) throw new ApiError(400, message); }
+            if (Kind != SettingsKind.Live)
+            {
+                NormalizeSections(raw, posted, result);
+                return result;
+            }
 
             if (raw.TryGetValue("instruments", out object instruments))
             {
@@ -128,7 +252,11 @@ namespace SAAControl
                         if (entry.Value is Dictionary<string, object> dd && dd.TryGetValue("displayName", out object nn) && nn != null && !(nn is string))
                             Refuse("displayName must be text");
                         shown = Plain(shown, 60);
-                        if (shown.Length > 0) names[entry.Key] = new Dictionary<string, object> { ["displayName"] = shown };
+                        var one = new Dictionary<string, object>();
+                        if (shown.Length > 0) one["displayName"] = shown;
+                        // whether it is recorded, how often it is looked at (kept only when not the default)
+                        if (entry.Value is Dictionary<string, object> fields) InstrumentFields(entry.Key, fields, one, strict);
+                        if (one.Count > 0) names[entry.Key] = one;
                     }
                 else if (instruments != null) Refuse("instruments must be an object");
             }
@@ -232,6 +360,9 @@ namespace SAAControl
                 }
                 else if (backupValue != null) Refuse("backup must be an object");
             }
+            // the sections of now (general, notify's volume, events and quiet hours, update, network, log, data); the
+            // old notify.sound and notify.kinds are made to agree with notify.events
+            NormalizeSections(raw, posted, result);
             return result;
         }
 
@@ -317,7 +448,7 @@ namespace SAAControl
                 ((Dictionary<string, object>)after["nextExperiment"]).Remove(key);
                 try
                 {
-                    SafeFile.WriteJson(file, after);
+                    if (!readOnly) SafeFile.WriteJson(file, WithUnknown(after));
                     current = after;
                 }
                 catch (Exception error)

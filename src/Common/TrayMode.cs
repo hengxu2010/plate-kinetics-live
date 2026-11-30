@@ -648,6 +648,16 @@ namespace SAAControl
         static string Text(Dictionary<string, object> d, string key) =>
             d != null && d.TryGetValue(key, out object v) && v != null ? Convert.ToString(v, CultureInfo.InvariantCulture) : "";
 
+        /// <summary>The keys of the instruments that measure now, as /api/state says.</summary>
+        public static List<string> MeasuringKeys(Dictionary<string, object> state)
+        {
+            var keys = new List<string>();
+            if (state != null && state.TryGetValue("instruments", out object i) && i is List<object> instruments)
+                foreach (var x in instruments.OfType<Dictionary<string, object>>())
+                    if (Text(x, "state") == "measuring" && Text(x, "key").Length > 0) keys.Add(Text(x, "key"));
+            return keys;
+        }
+
         public static string Of(Dictionary<string, object> state)
         {
             if (state == null) return Error;

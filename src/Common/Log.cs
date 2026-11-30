@@ -54,6 +54,18 @@ namespace SAAControl
             }
         }
 
+        /// <summary>Until when (UTC) the verbose log is on (the settings' log.level "verbose", 24 hours); MinValue: off.</summary>
+        public static DateTime VerboseUntilUtc = DateTime.MinValue;
+
+        /// <summary>Whether the verbose log is on now.</summary>
+        public static bool Verbose => DateTime.UtcNow < VerboseUntilUtc;
+
+        /// <summary>A line only the verbose log has (DEBUG): what helps to find a problem, too much for every day.</summary>
+        public static void Detail(string message)
+        {
+            if (Verbose) Write("DEBUG", message, null);
+        }
+
         public static void Info(string message) => Write("INFO", message, null);
         public static void Warning(string message) => Write("WARNING", message, null);
         public static void Error(string message, Exception error = null) => Write("ERROR", message, error);

@@ -650,7 +650,7 @@ namespace SAAControl.Bmg
             int failures = 0;
             while (true)
             {
-                double pause = failures > 0 ? Math.Min(30.0, interval * (1 << Math.Min(failures, 4))) : Busy() ? Runs.Fast : interval;
+                double pause = failures > 0 ? Math.Min(30.0, interval * (1 << Math.Min(failures, 4))) : Busy() ? Runs.Fast : LookEvery();
                 if (stopEvent.WaitOne(TimeSpan.FromSeconds(pause))) return;
                 try
                 {
@@ -665,6 +665,16 @@ namespace SAAControl.Bmg
                         Log.Error("looking at the instruments failed" + (failures > 1 ? " (" + failures + " times in a row)" : ""), error);
                 }
             }
+        }
+
+        /// <summary>The pause between looks: the shortest interval the settings give an instrument that is recorded (none
+        /// longer than the watcher's own).</summary>
+        double LookEvery()
+        {
+            double every = interval;
+            foreach (Instrument i in Instruments)
+                if (SAAControl.Recording.On(i.Install.Key)) every = Math.Min(every, SAAControl.Recording.Every(i.Install.Key, interval));
+            return every;
         }
 
         bool Busy()
@@ -698,8 +708,11 @@ namespace SAAControl.Bmg
             HashSet<string> running = programs;     // null: no list could be had since the start
             foreach (Instrument instrument in Instruments)
             {
+                // an instrument the settings do not record is not looked at (what it measures meanwhile is caught up
+                // from Omega's files once it is recorded again)
+                if (!SAAControl.Recording.Check(instrument.Install.Key)) continue;
                 if (!everything && instrument.Test == null && instrument.Pending == null && now < instrument.NextLook) continue;
-                instrument.NextLook = now + interval;
+                instrument.NextLook = now + SAAControl.Recording.Every(instrument.Install.Key, interval);
                 bool changed;
                 try { changed = PollOne(instrument, running); }
                 catch (Exception error)          // one unreadable installation must not stop the others
@@ -1500,6 +1513,7 @@ namespace SAAControl.Bmg
                     };
                     if (!string.IsNullOrEmpty(i.MessageZh)) entry["messageZh"] = i.MessageZh;
                     entry["versionVerified"] = OmegaVersions.IsVerified(i.Install.Version);
+                    SAAControl.Recording.Mark(entry, i.Install.Key, interval);
                     instruments.Add(entry);
                 }
                 result["instruments"] = instruments;
