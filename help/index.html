@@ -574,11 +574,11 @@ Experiments\2026-11\2026-11-20 14-05-32 Plate 7 - FLUOstar Omega 415-0123.xlsx</
 <li>大多数设置改了马上生效；“仪器”和“下一个实验”要点“保存设置”，保存后从下一个实验开始用，不影响正在测的实验。</li>
 </ul>
 <h3 id="zh-settings-general">常规</h3>
-<p>语言（跟随系统 / 中文 / English）；打开时先看什么（总览，或上次看的地方）。</p>
+<p><b>语言</b>：页面和它导出的东西（表格、报告）用的语言，你自己起的名字不会被翻译。<b>打开时显示</b>：上次的工作，或者先显示开始页（上次的工作还在，点“继续”就回来）。<b>开始页</b>、<b>入门引导</b>：随时再打开。</p>
 <h3 id="zh-settings-window">窗口和启动（Live）</h3>
 <p>点窗口的 × 时：每次问 / 关到托盘 / 关掉窗口。<b>不管选哪个，后台服务都照常记录</b>；第一次会问，并可以勾“记住我的选择”。还有登录 Windows 时是否自动打开窗口。</p>
 <h3 id="zh-settings-appearance">外观</h3>
-<p>主题（跟随系统 / 浅色 / 深色）、缩放（80%–200%）、紧凑 / 标准 / 宽松、强调色、减少动画、高对比度。</p>
+<p><b>主题</b>（浅色、深色、跟随系统）、<b>缩放</b>（桌面程序里也可以按 <kbd>Ctrl</kbd>+加号 / 减号）、<b>紧凑程度</b>（紧凑时一屏能放更多）、<b>强调色</b>（按钮、选中和标记的颜色；分组和曲线的颜色不变）、<b>动画</b>（“减少”时页面基本不动）、<b>高对比度</b>（文字更深、线条更粗；系统要求高对比度时自动打开）。</p>
 <h3 id="zh-settings-instruments">仪器（Live）</h3>
 <p>每台仪器在屏幕上的名字（只用于显示，不写进文件名）、是否记录这台仪器、多久读一次仪器软件的文件；保持唤醒（有实验在测时不让电脑睡眠，默认打开；程序不改电源计划）；默认操作人（不填就是登录电脑的 Windows 用户）。关掉一台<b>正在测量</b>的仪器的记录时，程序会先问清楚。</p>
 <h3 id="zh-settings-next">下一个实验（Live）</h3>
@@ -590,23 +590,25 @@ Experiments\2026-11\2026-11-20 14-05-32 Plate 7 - FLUOstar Omega 415-0123.xlsx</
 <h3 id="zh-settings-notifications">通知（Live）</h3>
 <p>每一类事件分别选窗口里提示 / Windows 通知 / 提示音（第 7 节），提示音的音量，勿扰时段和“出错也通知”。</p>
 <h3 id="zh-settings-files">文件和保存</h3>
-<p>另存为时从哪个文件夹开始、自动保存（开关；关掉时本机存的副本会删除，先问）、最近打开的文件留几个、清除最近打开的文件、打开时数据集用文件名还是文件里的名称。</p>
+<p><b>“另存为”从哪个文件夹开始</b>；<b>自动保存</b>（在这台电脑上留一份工作副本，防崩溃、防误关窗口，下次打开会找回来，不会动你的文件；关掉时会先问，并删掉这份副本）和<b>自动保存的间隔</b>；<b>最近打开的文件</b>最多记几个（5–50）、<b>清除最近文件</b>（文件本身不受影响）；<b>打开文件时数据集的名称</b>：用文件名，还是用文件里保存的名称。</p>
 <h3 id="zh-settings-display">显示和图表</h3>
-<p>时间单位、小数位数、日期和时间的写法、默认配色、曲线粗细、纵轴线性或对数、跳过空孔、只显示有数据的范围。</p>
+<p><b>时间单位</b>（小时或分钟）、<b>小数位数</b>（“自动”时小的数多留几位）、<b>日期和时间</b>的写法、<b>分组和曲线的配色</b>、<b>曲线粗细</b>（0.5–6）、<b>信号坐标轴</b>（线性或对数）、<b>跳过空孔</b>、<b>孔板只显示有数据的范围</b>（只影响屏幕，数据和导出仍是整块孔板）。</p>
 <h3 id="zh-settings-analysis">分析默认值</h3>
-<p>新数据集用的默认算法和参数、阈值、新数据集是否自动分组。已经打开的数据集用它自己的“分析设置”（分析页面第 6 节）。</p>
+<p>分析设置里“恢复默认”恢复成什么，以及新数据从什么开始：<b>新数据用什么分析设置</b>（上次的，或这里的默认值）、起峰时间的算法、阈值和 k（× SD）、基线点数、平滑和平滑窗口、持续点数、分组阳性的比例、只报告阳性孔的时间；<b>现在用的分析设置</b>一键设为默认值；<b>新数据按名称自动分组</b>。已经打开的数据集用它自己的“分析设置”（分析页面第 6 节）。</p>
 <h3 id="zh-settings-export">导出</h3>
-<p>导出的 Excel 包含哪些表、图片格式和分辨率（96–600 dpi）、PDF 纸张大小和方向、字体、文件名的样子（例如“{实验名}_{日期}”）。</p>
+<p>“导出”窗口和导出图片时的初始选择（每次导出仍可以在窗口里改）：文件格式、Excel 里包含哪些表、曲线在 Excel 里怎么排、用原始读数还是曲线图里的数值、每组旁边放不放均值、SD、SEM 和 n；图片格式、图片分辨率（96–600 dpi，印刷用 300）、图片字体；PDF 纸张大小（A4 或 Letter）和方向；文件名（由 {name}、{date}、{time} 拼成）。</p>
 <h3 id="zh-settings-shortcuts">快捷键</h3>
-<p>全部快捷键的一览（参考里的“快捷键一览”），可以改键：按下新的组合键，和已有的冲突时会提示；可以恢复默认。</p>
+<p>全部快捷键（参考里的“快捷键一览”）。点一个快捷键，再按新的键；和已有的冲突时会提示；按 Backspace 去掉，按 Esc 不改；可以恢复默认。快捷键保存在这个浏览器（这台电脑的这个用户）里。</p>
 <h3 id="zh-settings-privacy">隐私</h3>
-<p>清除最近打开的文件、缓存和自动保存的副本。程序联网的情况见参考里的“隐私”。</p>
+<p>除非你自己共享，数据不会离开这台电脑。这里清除页面在这台电脑上留下的东西：<b>最近打开的文件</b>、<b>自动保存的草稿</b>（所有标签页的防崩溃副本）、<b>缓存</b>（已关闭标签页里打开过的文件、只显示一次的提示）。程序联网的情况见参考里的“隐私”。</p>
 <h3 id="zh-settings-updates">更新</h3>
-<p>自动检查更新（Live 默认关闭，桌面分析程序默认打开）、多久检查一次（每次启动 / 每天 / 每周）、渠道（正式版 / 测试版）、跳过的版本（可以清除）。更新怎么做见第 10 节。</p>
+<p>只有检查更新会联网，只是去 GitHub 读一下版本号。<b>自动检查更新</b>（Live 默认关闭，桌面分析程序默认打开；有新版本就告诉你，不经你同意不会安装）、<b>多久检查一次</b>（每次启动 / 每天 / 每周）、<b>通道</b>（只要正式版，还是也要测试版）、<b>有新版本时提示</b>、<b>跳过的版本</b>（可以清除）、<b>现在检查</b>。更新怎么做见第 10 节。</p>
 <h3 id="zh-settings-network">网络</h3>
-<p>代理（跟随系统 / 不用 / 手动填地址和端口）；<b>离线模式</b>：打开后程序不发任何网络请求，连检查更新也不做。</p>
+<p><b>离线</b>：程序完全不联网，也不检查更新。<b>代理</b>：跟随系统 / 不用 / 手动填代理服务器和端口（1–65535）。</p>
 <h3 id="zh-settings-advanced">高级</h3>
-<p>打开设置文件（给熟悉的人直接改）、全部恢复默认。</p>
+<p><b>设置文件</b>：全部设置的文字版（JSON），可以直接看、直接改，改的内容会先列出来再采用。<b>全部恢复默认</b>：列出所有和默认值不同的设置，你选哪些恢复。</p>
+<h3 id="zh-settings-program">程序（桌面分析程序）</h3>
+<p><b>日志</b>（普通 / 详细；详细 24 小时后自动恢复为普通）、<b>日志文件夹</b>、<b>程序的设置文件</b>（settings.json，给清楚自己在改什么的人用）、<b>给支持人员的报告</b>：在桌面上生成一个 zip，里面有日志、崩溃报告、设置和版本，不含实验数据，用户名和电脑名会被替换，由你自己交给别人。Live 的这些在“后台服务和日志”和“这台电脑和支持”里。</p>
 <h3 id="zh-settings-service">后台服务和日志（Live）</h3>
 <p>后台服务现在的状态（运行中 / 已停止）、从什么时候开始运行、上次是怎么启动的（正常、出错后自动重启、更新）；“重启服务”需要管理员确认，有仪器在测时会先说明记录会停约 10 秒、不丢数据。日志级别（普通 / 详细；详细 24 小时后自动回到普通）、打开日志文件夹。</p>
 <h3 id="zh-settings-support">这台电脑和支持（Live）</h3>
@@ -715,6 +717,9 @@ Experiments\2026-11\2026-11-20 14-05-32 Plate 7 - FLUOstar Omega 415-0123.xlsx</
 </table></div>
 <p>页面从左到右：<b>数据集列表</b>（打开的每组数据一行）→ <b>孔板</b>和<b>分组</b> → <b>动力学曲线</b> → <b>分析结果</b>；<b>分析设置</b>在曲线上方展开。第一次打开时有 4 步<b>入门引导</b>（导入、选孔、看结果、保存），以后在“快捷键与操作说明”里点“再看一遍入门引导”。按 <kbd>F1</kbd> 打开这份说明书里当前部分的章节，<kbd>Ctrl</kbd>+<kbd>K</kbd> 打开命令面板：输入几个字（中文、英文都行）就能找到任何命令。</p>
 
+<h3 id="zh-analysis-start">开始页</h3>
+<p>网站和桌面分析程序里没有打开数据时显示开始页：导入、打开、新建孔板布局、打开示例数据（不用真实实验就能练习）、最近打开的文件（可以固定、删除；不在了的灰显）、入门引导、这个版本的新功能。在“设置 → 常规 → 打开时显示”里可以让它每次先出来，上次的工作在“继续”下面。Live 里不显示开始页：总览就是开始。</p>
+
 <h2 id="zh-analysis-import">1. 导入数据和数据集</h2>
 <ul>
 <li><b>导入数据</b>：点“导入数据”，或把文件拖进窗口。能读：QPS、QPSX、PCRD、RUC 仪器原始文件；XLSX、XLSM、XLSB、XLS、ODS；CSV / TXT（逗号、分号、制表符、空格分隔，小数点或小数逗号都行）；也可以直接粘贴一张表。</li>
@@ -733,7 +738,9 @@ Experiments\2026-11\2026-11-20 14-05-32 Plate 7 - FLUOstar Omega 415-0123.xlsx</
 <li>先点一下孔板，就能用方向键移动，<kbd>Shift</kbd>+方向键扩大选区，空格选中或取消当前孔，<kbd>Esc</kbd> 清除选择。</li>
 <li>选中的孔可以命名（样品名称）、放进分组、改显示颜色、<b>排除</b>（不参加分析，数据还在）、清除名称和分组。</li>
 <li>“跳过空孔”：选一片孔时只取有数据的孔。“只显示有数据的范围”：孔板只画从第一个到最后一个有数据的行和列。</li>
-<li>右键孔板可以加<b>框线</b>：把选中的孔用粗线围起来，选颜色和粗细；可以删除一个或全部框线。</li>
+<li><b>查找</b>（<kbd>Ctrl</kbd>+<kbd>F</kbd>）：孔板上方出现一个小框，输入孔位（A1、B12）、样品名称或分组名称；回车选中找到的全部孔，点一个只选它，<kbd>Esc</kbd> 关闭。</li>
+<li><b>右键菜单</b>：孔板、曲线、数据集列表都有右键菜单，菜单项旁写着快捷键；用键盘时按菜单键或 <kbd>Shift</kbd>+<kbd>F10</kbd> 打开焦点所在处的菜单。右键孔板也可以加<b>框线</b>：把选中的孔用粗线围起来，选颜色和粗细；可以删除一个或全部框线。</li>
+<li>“清除标注”（选中孔的名称、分组、颜色）直接做，提示里有“撤销”。</li>
 <li>曲线跟着选中的孔变；什么都没选时显示全部。</li>
 </ul>
 
@@ -788,7 +795,8 @@ Experiments\2026-11\2026-11-20 14-05-32 Plate 7 - FLUOstar Omega 415-0123.xlsx</
 <li><b>分析报告 .html</b>：图和表放在一个网页里，用浏览器也能打印成 PDF。</li>
 <li><b>导出孔板布局</b>：图片（SVG、PNG）、PDF、带框线分组的 Excel 或 CSV。</li>
 <li><b>复制图片</b>：曲线图进剪贴板。</li>
-<li><b>打印</b>（<kbd>Ctrl</kbd>+<kbd>P</kbd>）：打印当前看到的内容。</li>
+<li><b>打印</b>（<kbd>Ctrl</kbd>+<kbd>P</kbd>）：选打印曲线图、孔板、结果表或整份报告，先看预览，可以选纸张方向和缩放，再交给系统的打印窗口（可以打印到打印机，也可以存成 PDF）。纸张大小按“设置 → 导出”。</li>
+<li>导出时间长的，1 秒后显示进度（桌面程序的任务栏按钮上也有），5 秒后可以取消，取消后不留半成品。</li>
 <li>导出的每个表、图和报告都写着数据来自哪个实验或文件，以及分析页面的版本。图片格式、分辨率、PDF 纸张和方向、文件名的样子在设置中心的“导出”里改。</li>
 </ul>
 
@@ -995,13 +1003,15 @@ sc start PlateKineticsLive</pre>
 <h1>参考</h1>
 
 <h2 id="zh-shortcuts">快捷键一览</h2>
-<p>Mac 上把 <kbd>Ctrl</kbd> 换成 <kbd>⌘</kbd>。分析页面里点“快捷键与操作说明”（或按 <kbd>?</kbd>）也能看到这张表。</p>
+<p>Mac 上把 <kbd>Ctrl</kbd> 换成 <kbd>⌘</kbd>。按 <kbd>Ctrl</kbd>+<kbd>/</kbd>（或在分析页面里点“快捷键与操作说明”）也能看到这张表。下面是默认的键：在“设置 → 快捷键”里可以改，改过的以设置里的为准。</p>
 <h3>全软件</h3>
 <div class="tw"><table>
 <tr><th>按键</th><th>做什么</th></tr>
 <tr><td><kbd>Ctrl</kbd>+<kbd>K</kbd></td><td class="wrap-ok">命令面板：输入几个字（中文、英文都行）找到任何命令，回车执行</td></tr>
 <tr><td><kbd>F1</kbd></td><td class="wrap-ok">打开这份说明书里当前部分的章节</td></tr>
 <tr><td><kbd>Ctrl</kbd>+<kbd>,</kbd></td><td class="wrap-ok">打开设置</td></tr>
+<tr><td><kbd>Ctrl</kbd>+<kbd>/</kbd></td><td class="wrap-ok">快捷键一览</td></tr>
+<tr><td>菜单键 / <kbd>Shift</kbd>+<kbd>F10</kbd></td><td class="wrap-ok">打开焦点所在处的右键菜单</td></tr>
 <tr><td><kbd>Ctrl</kbd>+<kbd>Tab</kbd> / <kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>Tab</kbd></td><td class="wrap-ok">下一个 / 上一个数据集（桌面版和 Live 里；浏览器把这两个键留给自己的标签页）</td></tr>
 <tr><td><kbd>Ctrl</kbd>+<kbd>+</kbd> / <kbd>Ctrl</kbd>+<kbd>-</kbd> / <kbd>Ctrl</kbd>+<kbd>0</kbd></td><td class="wrap-ok">放大 / 缩小 / 还原（窗口记住缩放）</td></tr>
 <tr><td><kbd>F11</kbd></td><td class="wrap-ok">全屏</td></tr>
@@ -1010,11 +1020,15 @@ sc start PlateKineticsLive</pre>
 <h3>文件和编辑</h3>
 <div class="tw"><table>
 <tr><th>按键</th><th>做什么</th></tr>
+<tr><td><kbd>Ctrl</kbd>+<kbd>N</kbd></td><td class="wrap-ok">新建孔板布局</td></tr>
 <tr><td><kbd>Ctrl</kbd>+<kbd>O</kbd></td><td class="wrap-ok">打开项目或实验文件</td></tr>
 <tr><td><kbd>Ctrl</kbd>+<kbd>S</kbd></td><td class="wrap-ok">保存当前数据集所在的文件</td></tr>
 <tr><td><kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>S</kbd></td><td class="wrap-ok">另存为…</td></tr>
 <tr><td><kbd>Ctrl</kbd>+<kbd>Alt</kbd>+<kbd>S</kbd></td><td class="wrap-ok">全部保存</td></tr>
 <tr><td><kbd>Ctrl</kbd>+<kbd>E</kbd></td><td class="wrap-ok">导出数据…</td></tr>
+<tr><td><kbd>Ctrl</kbd>+<kbd>P</kbd></td><td class="wrap-ok">打印…</td></tr>
+<tr><td><kbd>Ctrl</kbd>+<kbd>W</kbd></td><td class="wrap-ok">关闭当前数据集（有没存的改动时先问）</td></tr>
+<tr><td><kbd>Ctrl</kbd>+<kbd>F</kbd></td><td class="wrap-ok">查找孔和分组</td></tr>
 <tr><td><kbd>Ctrl</kbd>+<kbd>Z</kbd></td><td class="wrap-ok">撤销（最多 100 步）</td></tr>
 <tr><td><kbd>Ctrl</kbd>+<kbd>Y</kbd> / <kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>Z</kbd></td><td class="wrap-ok">重做</td></tr>
 </table></div>
@@ -1465,11 +1479,11 @@ Experiments\2026-11\2026-11-20 14-05-32 Plate 7 - FLUOstar Omega 415-0123.xlsx</
 <li>Most settings take effect at once; Instruments and Next experiment take effect with Save settings, from the next run on, never in the middle of a run.</li>
 </ul>
 <h3 id="en-settings-general">General</h3>
-<p>Language (as Windows / <span lang="zh-CN">中文</span> / English); what to show first (the overview, or where you were last time).</p>
+<p><b>Language</b>: of the page and of everything it writes (tables, reports); your own names are never translated. <b>When the page opens</b>: the work of last time, or the start page first (the work of last time is still there: Continue brings it back). <b>Start page</b> and <b>First steps</b>: open them again at any time.</p>
 <h3 id="en-settings-window">Window and start-up (Live)</h3>
 <p>When the window's × is clicked: ask every time / close to the tray / close the window. <b>Whatever you choose, the service keeps recording</b>; the first time it asks, with Remember my choice. Also whether the window opens when you sign in to Windows.</p>
 <h3 id="en-settings-appearance">Appearance</h3>
-<p>Theme (as Windows / light / dark), zoom (80%–200%), compact / standard / comfortable, accent colour, reduce motion, high contrast.</p>
+<p><b>Theme</b> (light, dark, as the system), <b>Zoom</b> (also <kbd>Ctrl</kbd>+plus / minus in the desktop program), <b>Density</b> (compact fits more on the screen), <b>Accent colour</b> (of buttons, selections and marks; the colours of your groups and curves stay), <b>Animations</b> (Reduce keeps the page still), <b>High contrast</b> (darker text, stronger lines; on by itself when the system asks for it).</p>
 <h3 id="en-settings-instruments">Instruments (Live)</h3>
 <p>Each instrument's name on screen (shown only, never in file names), whether it is recorded, how often the instrument software's files are read; keep awake (the PC does not sleep while a run measures; on by default; the power plan is not changed); the default operator (empty: the Windows user signed in at the PC). Turning recording off for an instrument that is <b>measuring</b> is asked about first.</p>
 <h3 id="en-settings-next">Next experiment (Live)</h3>
@@ -1481,23 +1495,25 @@ Experiments\2026-11\2026-11-20 14-05-32 Plate 7 - FLUOstar Omega 415-0123.xlsx</
 <h3 id="en-settings-notifications">Notifications (Live)</h3>
 <p>For each kind of event: in the window / Windows notification / sound (section 7); the volume of the sound; quiet hours and Errors anyway.</p>
 <h3 id="en-settings-files">Files and saving</h3>
-<p>The folder Save as… starts in; autosave (on or off; turning it off deletes the copy kept on this computer, after asking); how many recent files to keep; Clear recent files; whether a dataset is named after its file or after the name inside it.</p>
+<p><b>Save as… starts in</b>; <b>Autosave</b> (a copy of your work on this computer for a crash or a closed window, back at the next start, never touching your files; turning it off asks first and deletes that copy) and <b>Autosave how often</b>; how many <b>Recent files</b> to keep (5–50), <b>Clear the recent files</b> (the files themselves are not touched); <b>Dataset name when opening a file</b>: the file's name or the name saved in it.</p>
 <h3 id="en-settings-display">Display and charts</h3>
-<p>Time unit, decimals, how dates and times are written, default colours, line width, linear or log y-axis, Skip empty wells, Data range only.</p>
+<p><b>Time unit</b> (hours or minutes), <b>Decimal places</b> (Automatic gives small numbers more), <b>Date and time</b>, <b>Colours of groups and curves</b>, <b>Line width of the curves</b> (0.5–6), <b>Signal axis</b> (linear or logarithmic), <b>Skip empty wells</b>, <b>Plate: data range only</b> (the screen only; the data and the exports keep the whole plate).</p>
 <h3 id="en-settings-analysis">Analysis defaults</h3>
-<p>The method and parameters, threshold and automatic grouping that new datasets get. A dataset that is open keeps its own analysis settings (analysis page, section 6).</p>
+<p>What Reset to defaults of the analysis settings goes back to, and what new data starts with: <b>New data starts with</b> (the settings used last, or these defaults), the lag time method, the threshold and k (× SD), baseline points, smoothing and its window, sustained points, the share that makes a group positive, times of positive wells only; <b>The analysis settings in use</b> made the defaults in one click; <b>Group new data by name</b>. A dataset that is open keeps its own analysis settings (analysis page, section 6).</p>
 <h3 id="en-settings-export">Export</h3>
-<p>Which sheets an exported workbook has, image format and resolution (96–600 dpi), PDF paper size and orientation, font, how file names are made (say “{experiment}_{date}”).</p>
+<p>What the Export window and the figure exports start with (each export can still be changed in its window): the file format, the sheets of an Excel file, how the curves are laid out in Excel, the readings as measured or as the chart shows them, mean, SD, SEM and n beside each group; image format, image resolution (96–600 dpi, 300 for print), the font of figures; PDF paper size (A4 or Letter) and orientation; file names (put together from {name}, {date}, {time}).</p>
 <h3 id="en-settings-shortcuts">Keyboard shortcuts</h3>
-<p>All keyboard shortcuts (Reference, Keyboard shortcuts); change one by pressing the new keys; a clash with another is shown; back to the defaults at any time.</p>
+<p>All keyboard shortcuts (Reference, Keyboard shortcuts). Click a shortcut and press the new keys; a clash with another is shown; Backspace removes it, Esc keeps it as it was; back to the defaults at any time. The shortcuts are kept in this browser (this user on this computer).</p>
 <h3 id="en-settings-privacy">Privacy</h3>
-<p>Clear the recent files, the cache and the autosave copy. What goes online: Reference, Privacy.</p>
+<p>Nothing of your data leaves this computer unless you share it. These clear what the page keeps on this computer: <b>Recent files</b>, <b>Autosaved drafts</b> (the copies of every tab kept for a crash), <b>Cache</b> (files opened in tabs that are closed, hints shown once). What goes online: Reference, Privacy.</p>
 <h3 id="en-settings-updates">Updates</h3>
-<p>Check for updates automatically (off by default in Live, on in the desktop analysis program), how often (at each start / daily / weekly), channel (stable / beta), skipped versions (can be cleared). How updating works: section 10.</p>
+<p>Only the check for updates goes online, and it only reads the version number on GitHub. <b>Check for updates by itself</b> (off by default in Live, on in the desktop analysis program; it tells you about a new version and installs nothing without you), <b>How often</b> (at each start / daily / weekly), <b>Channel</b> (stable only, or the test versions too), <b>Say when a new version is available</b>, <b>Skipped versions</b> (can be cleared), <b>Check now</b>. How updating works: section 10.</p>
 <h3 id="en-settings-network">Network</h3>
-<p>Proxy (as Windows / none / by hand, with address and port); <b>offline mode</b>: the program sends no network request at all, not even a check for updates.</p>
+<p><b>Offline</b>: the program sends no network request at all, not even a check for updates. <b>Proxy</b>: as Windows / none / by hand, with the proxy server and its port (1–65535).</p>
 <h3 id="en-settings-advanced">Advanced</h3>
-<p>Open the settings file (for people who know it), Reset all.</p>
+<p><b>Settings file</b>: all settings as text (JSON) to read or change by hand; what you change is listed before it is taken. <b>Reset all settings</b>: lists every setting that differs from its default, and you choose which go back.</p>
+<h3 id="en-settings-program">Program (desktop analysis program)</h3>
+<p><b>Log</b> (normal / detailed; detailed goes back to normal after 24 hours), <b>Log folder</b>, <b>The program's settings file</b> (settings.json, for those who know what they change), <b>Report for support</b>: one zip on the desktop with the logs, crash reports, settings and versions, no experiment data, the user's and the PC's names replaced; you pass it on yourself. In Live these are under Service and logs and This PC and support.</p>
 <h3 id="en-settings-service">Service and logs (Live)</h3>
 <p>Whether the service runs, since when, and how it last started (normal, restarted after an error, update); Restart the service needs an administrator, and with a run measuring it says first that recording pauses for about 10 seconds and nothing is lost. Log level (normal / detailed; detailed goes back to normal after 24 hours), Open the log folder.</p>
 <h3 id="en-settings-support">This PC and support (Live)</h3>
@@ -1606,6 +1622,9 @@ Experiments\2026-11\2026-11-20 14-05-32 Plate 7 - FLUOstar Omega 415-0123.xlsx</
 </table></div>
 <p>From left to right: the <b>list of datasets</b> (one row per set of data that is open) → the <b>plate</b> and the <b>groups</b> → the <b>kinetic curves</b> → the <b>results</b>; the <b>analysis settings</b> open above the curves. The first time, a 4-step <b>tour</b> shows the way (import, select wells, the results, save); see it again under Shortcuts and tips, Show the tour again. <kbd>F1</kbd> opens the chapter of this manual for the part you are in; <kbd>Ctrl</kbd>+<kbd>K</kbd> opens the command palette: type a few letters (English or Chinese) to find any command.</p>
 
+<h3 id="en-analysis-start">Start page</h3>
+<p>In the website and the desktop analysis program, the start page shows while no data is open: import, open, a new plate layout, the example data (to practise without a real run), the recent files (pin or remove them; one that is gone is greyed), first steps, and what is new in this version. Settings &gt; General &gt; When the page opens can show it first every time; the work of last time is under Continue. Live has no start page: the overview is its start.</p>
+
 <h2 id="en-analysis-import">1. Importing data, datasets</h2>
 <ul>
 <li><b>Import data</b>: click Import data, or drop files on the window. It reads QPS, QPSX, PCRD and RUC native files; XLSX, XLSM, XLSB, XLS and ODS; CSV / TXT (commas, semicolons, tabs, spaces; decimal points or decimal commas); a table can also be pasted.</li>
@@ -1624,7 +1643,9 @@ Experiments\2026-11\2026-11-20 14-05-32 Plate 7 - FLUOstar Omega 415-0123.xlsx</
 <li>Click the plate once, then the arrow keys move the cursor, <kbd>Shift</kbd>+arrows extend the selection, Space toggles the current well and <kbd>Esc</kbd> clears the selection.</li>
 <li>Selected wells can be named (sample name), put into a group, given a display colour, <b>excluded</b> (left out of the analysis, the data stay), or have their names and groups cleared.</li>
 <li>Skip empty wells: a block selection takes only the wells with data. Data range only: the plate shows only the rows and columns from the first to the last with data.</li>
-<li>Right-click the plate for <b>frames</b>: a thick line around the selected wells, with its colour and thickness; delete one or all.</li>
+<li><b>Find</b> (<kbd>Ctrl</kbd>+<kbd>F</kbd>): a small box over the plate; type a well (A1, B12), a sample name or a group's name; Enter selects every well found, a click on one selects it alone, <kbd>Esc</kbd> closes it.</li>
+<li><b>Right-click menus</b>: the plate, the curves and the list of datasets have them, with the keys beside each item; from the keyboard, the menu key or <kbd>Shift</kbd>+<kbd>F10</kbd> opens the menu of what has the focus. Right-click the plate for <b>frames</b> too: a thick line around the selected wells, with its colour and thickness; delete one or all.</li>
+<li>Clear labels (the names, groups and colours of the selected wells) is done at once; the message has Undo.</li>
 <li>The curves follow the selected wells; with nothing selected all are shown.</li>
 </ul>
 
@@ -1679,7 +1700,8 @@ Experiments\2026-11\2026-11-20 14-05-32 Plate 7 - FLUOstar Omega 415-0123.xlsx</
 <li><b>Report .html</b>: the figures and tables in one web page, which a browser can print to PDF as well.</li>
 <li><b>Export plate layout</b>: as an image (SVG, PNG), PDF, Excel with the frames and groups, or CSV.</li>
 <li><b>Copy image</b>: the chart onto the clipboard.</li>
-<li><b>Print</b> (<kbd>Ctrl</kbd>+<kbd>P</kbd>): prints what is in view.</li>
+<li><b>Print</b> (<kbd>Ctrl</kbd>+<kbd>P</kbd>): choose the chart, the plate, the table of results or the whole report, see the preview, choose the orientation and the scale, then the system's print window (to a printer, or saved as a PDF). The paper size is that of Settings &gt; Export.</li>
+<li>A long export shows its progress after a second (on the desktop program's taskbar button too) and can be cancelled after five; a cancelled one leaves nothing half done.</li>
 <li>Every exported table, figure and report says which experiment or file the data came from and the version of the analysis page. Image format and resolution, PDF paper and orientation and the file names are set in the settings, Export.</li>
 </ul>
 
@@ -1886,13 +1908,15 @@ sc start PlateKineticsLive</pre>
 <h1>Reference</h1>
 
 <h2 id="en-shortcuts">Keyboard shortcuts</h2>
-<p>On a Mac, use <kbd>⌘</kbd> for <kbd>Ctrl</kbd>. In the analysis page, Shortcuts and tips (or <kbd>?</kbd>) shows this list too.</p>
+<p>On a Mac, use <kbd>⌘</kbd> for <kbd>Ctrl</kbd>. <kbd>Ctrl</kbd>+<kbd>/</kbd> (or Shortcuts and tips in the analysis page) shows this list too. These are the default keys: they can be changed under Settings &gt; Keyboard shortcuts, and then the settings have the last word.</p>
 <h3>Everywhere</h3>
 <div class="tw"><table>
 <tr><th>Keys</th><th>What they do</th></tr>
 <tr><td><kbd>Ctrl</kbd>+<kbd>K</kbd></td><td class="wrap-ok">Command palette: find any command by a few letters (English or Chinese), Enter runs it</td></tr>
 <tr><td><kbd>F1</kbd></td><td class="wrap-ok">This manual, at the chapter of the part you are in</td></tr>
 <tr><td><kbd>Ctrl</kbd>+<kbd>,</kbd></td><td class="wrap-ok">Settings</td></tr>
+<tr><td><kbd>Ctrl</kbd>+<kbd>/</kbd></td><td class="wrap-ok">The list of keyboard shortcuts</td></tr>
+<tr><td>Menu key / <kbd>Shift</kbd>+<kbd>F10</kbd></td><td class="wrap-ok">The right-click menu of what has the focus</td></tr>
 <tr><td><kbd>Ctrl</kbd>+<kbd>Tab</kbd> / <kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>Tab</kbd></td><td class="wrap-ok">Next / previous dataset (desktop program and Live; a browser keeps these keys for its own tabs)</td></tr>
 <tr><td><kbd>Ctrl</kbd>+<kbd>+</kbd> / <kbd>Ctrl</kbd>+<kbd>-</kbd> / <kbd>Ctrl</kbd>+<kbd>0</kbd></td><td class="wrap-ok">Zoom in / out / back to 100% (the window remembers it)</td></tr>
 <tr><td><kbd>F11</kbd></td><td class="wrap-ok">Full screen</td></tr>
@@ -1901,11 +1925,15 @@ sc start PlateKineticsLive</pre>
 <h3>Files and editing</h3>
 <div class="tw"><table>
 <tr><th>Keys</th><th>What they do</th></tr>
+<tr><td><kbd>Ctrl</kbd>+<kbd>N</kbd></td><td class="wrap-ok">New plate layout</td></tr>
 <tr><td><kbd>Ctrl</kbd>+<kbd>O</kbd></td><td class="wrap-ok">Open a project or experiment file</td></tr>
 <tr><td><kbd>Ctrl</kbd>+<kbd>S</kbd></td><td class="wrap-ok">Save the file of the dataset in view</td></tr>
 <tr><td><kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>S</kbd></td><td class="wrap-ok">Save as…</td></tr>
 <tr><td><kbd>Ctrl</kbd>+<kbd>Alt</kbd>+<kbd>S</kbd></td><td class="wrap-ok">Save all</td></tr>
 <tr><td><kbd>Ctrl</kbd>+<kbd>E</kbd></td><td class="wrap-ok">Export data…</td></tr>
+<tr><td><kbd>Ctrl</kbd>+<kbd>P</kbd></td><td class="wrap-ok">Print…</td></tr>
+<tr><td><kbd>Ctrl</kbd>+<kbd>W</kbd></td><td class="wrap-ok">Close the dataset in view (asks first when there are unsaved changes)</td></tr>
+<tr><td><kbd>Ctrl</kbd>+<kbd>F</kbd></td><td class="wrap-ok">Find wells and groups</td></tr>
 <tr><td><kbd>Ctrl</kbd>+<kbd>Z</kbd></td><td class="wrap-ok">Undo (up to 100 steps)</td></tr>
 <tr><td><kbd>Ctrl</kbd>+<kbd>Y</kbd> / <kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>Z</kbd></td><td class="wrap-ok">Redo</td></tr>
 </table></div>
