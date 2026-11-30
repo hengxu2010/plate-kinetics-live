@@ -12,6 +12,73 @@ namespace SAAControl
     /// <summary>The crash reports (crash-yyyyMMdd-HHmmss.txt) of a folder.</summary>
     public static class CrashReports
     {
+        /// <summary>How many lines of the log a crash report ends with.</summary>
+        public const int LogLines = 200;
+        public const int Kept = 30;
+        const string RunningMark = "running.mark";
+
+        /// <summary>A crash report in a folder: crash-yyyyMMdd-HHmmss.txt with the time, the program and its version,
+        /// Windows, what happened and the last 200 lines of the log (the newest 30 reports are kept). Returns its path,
+        /// or null. Never throws.</summary>
+        public static string Write(string folder, string kind, string details)
+        {
+            try
+            {
+                if (string.IsNullOrEmpty(folder)) return null;
+                System.IO.Directory.CreateDirectory(folder);
+                DateTime now = DateTime.Now;
+                string stamp = now.ToString("yyyyMMdd'-'HHmmss", System.Globalization.CultureInfo.InvariantCulture);
+                string path = System.IO.Path.Combine(folder, "crash-" + stamp + ".txt");
+                for (int n = 2; System.IO.File.Exists(path) && n < 100; n++) path = System.IO.Path.Combine(folder, "crash-" + stamp + "-" + n + ".txt");
+                var text = new System.Text.StringBuilder();
+                text.Append(kind).Append("\r\n");
+                text.Append("time: ").Append(Clock.Iso(now)).Append("\r\n");
+                text.Append("program: ").Append(Runtime.ProgramName).Append(' ').Append(Experiments.ProgramVersion()).Append(" (").Append(Runtime.Edition).Append(")\r\n");
+                text.Append("Windows: ").Append(Environment.OSVersion.VersionString).Append("\r\n\r\n");
+                text.Append((details ?? "(no details)").Replace("\r\n", "\n").Replace("\n", "\r\n")).Append("\r\n");
+                text.Append("\r\nthe last lines of the log:\r\n").Append(Log.Tail(LogLines)).Append("\r\n");
+                System.IO.File.WriteAllText(path, text.ToString(), new System.Text.UTF8Encoding(false));
+                foreach (var old in System.IO.Directory.GetFiles(folder, "crash-*.txt").Select(p => new System.IO.FileInfo(p)).OrderByDescending(f => f.LastWriteTimeUtc).Skip(Kept))
+                    try { old.Delete(); } catch (Exception) { }
+                return path;
+            }
+            catch (Exception) { return null; }
+        }
+
+        /// <summary>A window's process begins: true when the one before it did not end cleanly (its mark is still there).</summary>
+        public static bool BeginRun(string userDir)
+        {
+            try
+            {
+                string mark = System.IO.Path.Combine(userDir, RunningMark);
+                bool unclean = System.IO.File.Exists(mark);
+                System.IO.File.WriteAllText(mark, Clock.Now());
+                return unclean;
+            }
+            catch (Exception) { return false; }
+        }
+
+        /// <summary>The window's process ends cleanly.</summary>
+        public static void EndRun(string userDir)
+        {
+            try { System.IO.File.Delete(System.IO.Path.Combine(userDir, RunningMark)); } catch (Exception) { }
+        }
+
+        /// <summary>A window's process writes a crash report for an error nothing caught (and logs it).</summary>
+        public static void Watch(string userDir)
+        {
+            string folder = FolderIn(userDir);
+            AppDomain.CurrentDomain.UnhandledException += (s, e) =>
+            {
+                Log.Error("an unexpected error " + (e.IsTerminating ? "ends the program" : "was not caught"), e.ExceptionObject as Exception);
+                Write(folder, e.IsTerminating ? "unexpected error" : "unexpected error (the program went on)", e.ExceptionObject?.ToString());
+            };
+            System.Windows.Forms.Application.ThreadException += (s, e) =>
+            {
+                Log.Error("an unexpected error in the window", e.Exception);
+                Write(folder, "unexpected error in the window (the program went on)", e.Exception?.ToString());
+            };
+        }
         /// <summary>The analysis program's folder of crash reports (in its user folder).</summary>
         public static string FolderIn(string userDir) => System.IO.Path.Combine(userDir ?? "", "crash");
 
@@ -32,6 +99,64 @@ namespace SAAControl
                 };
             }
             catch (Exception) { return null; }
+        }
+    }
+
+    /// <summary>"Pack a report" (desktop-app-standard 12): one zip on the desktop for whoever helps - the window's logs and
+    /// crash reports, the settings, the versions - with every file path cut to its file type and the user's and the PC's
+    /// names replaced, so that no experiment's name and no person's name is in it. Nothing is sent anywhere.</summary>
+    public static class ReportPack
+    {
+        static readonly System.Text.RegularExpressions.Regex FilePath = new System.Text.RegularExpressions.Regex(
+            @"(?:[A-Za-z]:\\|\\\\)[^\r\n""<>|*?]*?\.([A-Za-z0-9]{1,6})(?=[\s""')\],;]|$)", System.Text.RegularExpressions.RegexOptions.CultureInvariant);
+
+        /// <summary>A text with its file paths as "&lt;file&gt;.ext" and the user's and the PC's names as marks.</summary>
+        public static string Clean(string text)
+        {
+            if (string.IsNullOrEmpty(text)) return text ?? "";
+            string cleaned = FilePath.Replace(text, m => "<file>." + m.Groups[1].Value);
+            foreach (string name in new[] { Environment.UserName, Environment.MachineName })
+                if (!string.IsNullOrEmpty(name) && name.Length >= 3)
+                    cleaned = System.Text.RegularExpressions.Regex.Replace(cleaned, System.Text.RegularExpressions.Regex.Escape(name), "<name>", System.Text.RegularExpressions.RegexOptions.IgnoreCase);
+            return cleaned;
+        }
+
+        /// <summary>Writes the zip into folder; returns its path. files: (the name in the zip, the file); texts: (the name,
+        /// its text). Logs and reports are cleaned (Clean); a file that cannot be read is named in the README.</summary>
+        public static string Write(string folder, string program, IEnumerable<(string Name, string Path)> files, IEnumerable<(string Name, string Text)> texts)
+        {
+            System.IO.Directory.CreateDirectory(folder);
+            string stamp = DateTime.Now.ToString("yyyyMMdd-HHmm", System.Globalization.CultureInfo.InvariantCulture);
+            string path = System.IO.Path.Combine(folder, program + " report " + stamp + ".zip");
+            for (int n = 2; System.IO.File.Exists(path) && n < 100; n++) path = System.IO.Path.Combine(folder, program + " report " + stamp + " (" + n + ").zip");
+            var missing = new List<string>();
+            using (var zip = System.IO.Compression.ZipFile.Open(path, System.IO.Compression.ZipArchiveMode.Create))
+            {
+                void Add(string name, string text)
+                {
+                    var entry = zip.CreateEntry(name, System.IO.Compression.CompressionLevel.Optimal);
+                    using (var writer = new System.IO.StreamWriter(entry.Open(), new System.Text.UTF8Encoding(false))) writer.Write(text);
+                }
+                foreach (var (name, text) in texts ?? Enumerable.Empty<(string, string)>()) Add(name, Clean(text));
+                foreach (var (name, file) in files ?? Enumerable.Empty<(string, string)>())
+                {
+                    try
+                    {
+                        using (var stream = new System.IO.FileStream(file, System.IO.FileMode.Open, System.IO.FileAccess.Read, System.IO.FileShare.ReadWrite | System.IO.FileShare.Delete))
+                        using (var reader = new System.IO.StreamReader(stream, System.Text.Encoding.UTF8))
+                            Add(name, Clean(reader.ReadToEnd()));
+                    }
+                    catch (Exception error) { missing.Add(name + " (" + error.Message + ")"); }
+                }
+                Add("README.txt",
+                    "A report of " + program + " for whoever helps (made " + Clock.Now() + ").\r\n" +
+                    "It holds the program's logs and crash reports, its settings and the versions; file paths are cut to their type and\r\n" +
+                    "the names of the user and the PC are replaced. No experiment and no measured data are in it.\r\n" +
+                    "\u8fd9\u662f\u7ed9\u6280\u672f\u652f\u6301\u7684\u95ee\u9898\u62a5\u544a\uff1a\u7a0b\u5e8f\u7684\u65e5\u5fd7\u3001\u5d29\u6e83\u8bb0\u5f55\u3001\u8bbe\u7f6e\u548c\u7248\u672c\u3002\u6587\u4ef6\u8def\u5f84\u548c\u7528\u6237\u540d\u3001\u7535\u8111\u540d\u90fd\u5df2\u53bb\u6389\uff0c\u91cc\u9762\u6ca1\u6709\u4efb\u4f55\u5b9e\u9a8c\u548c\u6d4b\u91cf\u6570\u636e\u3002\r\n" +
+                    (missing.Count > 0 ? "\r\nnot readable: " + string.Join(", ", missing) + "\r\n" : ""));
+            }
+            Log.Info("a report was packed: " + path);
+            return path;
         }
     }
 

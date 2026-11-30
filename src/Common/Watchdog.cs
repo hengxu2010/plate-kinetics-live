@@ -353,6 +353,7 @@ namespace SAAControl
                 text.Append("Windows: ").Append(Environment.OSVersion.VersionString).Append(", ").Append(Environment.Is64BitProcess ? "64-bit" : "32-bit").Append("\r\n");
                 text.Append("started: ").Append(Clock.Iso(startedAt)).Append(", last look at the instruments: ").Append(Clock.Iso(LastLookAt)).Append("\r\n\r\n");
                 text.Append((details ?? "").Replace("\r\n", "\n").Replace("\n", "\r\n")).Append("\r\n");
+                text.Append("\r\nthe last lines of the log:\r\n").Append(Log.Tail(CrashReports.LogLines)).Append("\r\n");
                 File.WriteAllText(path, text.ToString(), new UTF8Encoding(false));
                 foreach (var old in Directory.GetFiles(folder, "crash-*.txt").Select(p => new FileInfo(p)).OrderByDescending(f => f.LastWriteTimeUtc).Skip(KeptCrashFiles))
                 {

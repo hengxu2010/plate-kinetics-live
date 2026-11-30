@@ -127,6 +127,9 @@ namespace SAAControl
         /// {cmd: "api"}); null in the recording program.</summary>
         public SettingsStore ProgramSettings { get; set; }
 
+        /// <summary>The window's process before this one did not end cleanly: the page is told once it is there.</summary>
+        public bool LastRunUnclean { get; set; }
+
         bool restoreFullscreen;                // the window was full screen last time
         bool closeChoiceAsked;                 // the user chose what closing does just now (no second note)
         StartupPanel startupPanel;             // why the page is not there, instead of a blank window
@@ -534,6 +537,9 @@ namespace SAAControl
                         BeginInvoke(new Action(() => PickFolder(purpose, start)));
                         break;
                     }
+                    case "packReport":
+                        BeginInvoke(new Action(PackReport));
+                        break;
                     case "restartService":
                         BeginInvoke(new Action(RestartService));
                         break;
@@ -932,6 +938,59 @@ namespace SAAControl
             });
         }
 
+        /// <summary>"Pack a report": one zip on the desktop (ReportPack) with this window's logs and crash reports, the
+        /// settings, the versions - and, for the recording program, the service's logs and crash reports. Explorer shows it.</summary>
+        void PackReport()
+        {
+            try
+            {
+                var files = new List<(string, string)>();
+                void AddFrom(string folder, string pattern, string into, int most)
+                {
+                    try
+                    {
+                        if (string.IsNullOrEmpty(folder) || !Directory.Exists(folder)) return;
+                        foreach (var file in Directory.GetFiles(folder, pattern).Select(f => new FileInfo(f)).OrderByDescending(f => f.LastWriteTimeUtc).Take(most))
+                            files.Add((into + file.Name, file.FullName));
+                    }
+                    catch (Exception) { }
+                }
+                AddFrom(userDir, "*.log*", "window/", 6);
+                AddFrom(CrashReports.FolderIn(userDir), "crash-*.txt", "window/crash/", 10);
+                if (!Standalone && !AnalysisOnly)
+                {
+                    AddFrom(LogFolder, "*.log", "service/", 4);
+                    AddFrom(LogFolder, "crash-*.txt", "service/crash/", 10);
+                }
+                string webView = "?";
+                try { webView = CoreWebView2Environment.GetAvailableBrowserVersionString(); } catch (Exception) { }
+                var texts = new List<(string, string)>
+                {
+                    ("versions.txt", InstallShared.DisplayName(appName) + " " + (CurrentVersion ?? AnalysisRunner.ProgramVersion()) + " (" + Runtime.Edition + ")\r\n" +
+                                     "Windows " + Environment.OSVersion.VersionString + ", " + (Environment.Is64BitOperatingSystem ? "64-bit" : "32-bit") + "\r\n" +
+                                     "WebView2 " + webView + "\r\n.NET " + Environment.Version + "\r\n" +
+                                     "language " + System.Globalization.CultureInfo.CurrentUICulture.Name + ", screen scale " + DeviceDpi * 100 / 96 + " %\r\n"),
+                };
+                if (ProgramSettings != null) texts.Add(("settings.json", Json.Serialize(ProgramSettings.Get(), ensureAscii: false)));
+                else if (ServiceCall("GET", "api/diagnostics", null, 3000) is Dictionary<string, object> diagnostics) texts.Add(("diagnostics.json", Json.Serialize(diagnostics, ensureAscii: false)));
+                string desktop = Environment.GetFolderPath(Environment.SpecialFolder.DesktopDirectory);
+                string path = ReportPack.Write(Directory.Exists(desktop) ? desktop : userDir, InstallShared.DisplayName(appName), files, texts);
+                Post(new Dictionary<string, object> { ["cmd"] = "reportPacked", ["ok"] = true, ["path"] = path, ["name"] = Path.GetFileName(path) });
+                try
+                {
+                    string explorer = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.Windows), "explorer.exe");
+                    using (Process.Start(new ProcessStartInfo(explorer, "/select,\"" + path + "\"") { UseShellExecute = false })) { }
+                }
+                catch (Exception) { }
+            }
+            catch (Exception error)
+            {
+                Log.Warning("the report could not be packed (" + error.Message + ")");
+                Post(new Dictionary<string, object> { ["cmd"] = "reportPacked", ["ok"] = false, ["error"] = error.Message,
+                                                      ["errorZh"] = "\u95ee\u9898\u62a5\u544a\u6ca1\u80fd\u6253\u5305\uff08" + error.Message + "\uff09" });
+            }
+        }
+
         /// <summary>{cmd: "api"} of the desktop analysis program's page: the settings routes and the diagnostics, with the
         /// same bodies and answers as the recording program's local server ({cmd: "apiResult", id, status, body}).</summary>
         void AnswerApi(Dictionary<string, object> message)
@@ -1220,6 +1279,15 @@ namespace SAAControl
                 catch (Exception) { }
             }
             if (toOpenLocal.Count > 0) opening.Start();
+            // the last run of the window ended unexpectedly: the page says so (once), with "Pack a report"
+            if (LastRunUnclean)
+            {
+                LastRunUnclean = false;
+                Post(new Dictionary<string, object>
+                {
+                    ["cmd"] = "lastRunEnded", ["unclean"] = true, ["crash"] = CrashReports.Newest(CrashReports.FolderIn(userDir)),
+                });
+            }
             // the installer started the program again after a silent update that failed: the page says so, once (and
             // this start does not check by itself: the answer would take the place of that notice)
             int? failedCode = Updater.FailedUpdate;

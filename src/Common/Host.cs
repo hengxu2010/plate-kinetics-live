@@ -220,6 +220,7 @@ namespace SAAControl
         static extern bool AllowSetForegroundWindow(int processId);
 
         static string movedMissing;            // data-location.txt names a folder that is not there now
+        static bool windowUnclean;             // the window's process before this one did not end cleanly
 
         static string DataDir(string appName, Args args, out string note)
         {
@@ -667,6 +668,8 @@ namespace SAAControl
             // a log of its own: the service's log is the service's, and two processes appending to one file overwrite
             // each other's lines
             Log.Open(Path.Combine(userDir, "window.log"));
+            CrashReports.Watch(userDir);
+            windowUnclean = CrashReports.BeginRun(userDir);
             Log.Info("the window started" + (started.Length > 0 ? "; " + started : "") +
                      (answers ? "" : "; the service does not answer on port " + port + " yet") + moved);
             try
@@ -680,6 +683,7 @@ namespace SAAControl
                 OpenInBrowser(url);
             }
             Log.Info("the window closed");
+            CrashReports.EndRun(userDir);
             Log.Close();
             return 0;
         }
@@ -757,6 +761,7 @@ namespace SAAControl
             {
                 ExperimentsFolder = layout.Experiments, RecordsHere = recordsHere, CurrentVersion = AnalysisRunner.ProgramVersion(),
                 LogFolder = layout.Logs, SettingsFilePath = layout.Settings, DataFolder = layout.Root, TokenFile = layout.Token,
+                LastRunUnclean = windowUnclean && !recordsHere,
             };
             EventWaitHandle show = null;
             try { show = new EventWaitHandle(false, EventResetMode.AutoReset, ShowEventName(appName)); }

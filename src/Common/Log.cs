@@ -6,10 +6,12 @@
 // cannot rename the data folder from under a running instance. A failure to write is ignored: the log must never
 // stop the program.
 //
-// Its size is limited: beyond 10 MB the file becomes <name>.1 (the earlier .1 becomes .2, and so on up to .4; the
-// oldest is dropped), and a new file is begun.
+// Its size is limited (desktop-app-standard 13): beyond 5 MB the file becomes <name>.1 (the earlier .1 becomes .2, and so
+// on up to .9: ten files at most; the oldest is dropped), and a new file is begun; earlier parts older than 30 days are
+// removed (at the start and at every new file).
 using System;
 using System.IO;
+using System.Linq;
 using System.Text;
 
 namespace SAAControl
@@ -23,8 +25,9 @@ namespace SAAControl
         static long nextCheck;                 // (after a rotation that failed: tried again a megabyte later)
 
         /// <summary>A log file is begun again beyond this size; this many earlier ones are kept.</summary>
-        public static long MaxBytes = 10L << 20;
-        public static int Kept = 4;
+        public static long MaxBytes = 5L << 20;
+        public static int Kept = 9;
+        public static TimeSpan MaxAge = TimeSpan.FromDays(30);
 
         public static void Open(string path)
         {
@@ -35,6 +38,7 @@ namespace SAAControl
                     Directory.CreateDirectory(Path.GetDirectoryName(path));
                     file = path;
                     if (File.Exists(path) && new FileInfo(path).Length > MaxBytes) Rotate();
+                    Prune();
                     stream = new FileStream(path, FileMode.Append, FileAccess.Write, FileShare.ReadWrite);
                     nextCheck = 0;
                 }
@@ -114,9 +118,50 @@ namespace SAAControl
                 for (int i = Kept - 1; i >= 1; i--)
                     if (File.Exists(file + "." + i)) File.Move(file + "." + i, file + "." + (i + 1));
                 File.Move(file, file + ".1");
+                Prune();
                 return true;
             }
             catch (Exception) { return false; }
+        }
+
+        /// <summary>The earlier parts (file.1 ... file.N, and any beyond Kept) older than MaxAge go.</summary>
+        static void Prune()
+        {
+            try
+            {
+                string dir = Path.GetDirectoryName(file), name = Path.GetFileName(file);
+                foreach (string part in Directory.GetFiles(dir, name + ".*"))
+                {
+                    string suffix = part.Substring(file.Length + 1);
+                    if (!int.TryParse(suffix, out int n) || n < 1) continue;
+                    if (n > Kept || DateTime.Now - File.GetLastWriteTime(part) > MaxAge)
+                        try { File.Delete(part); } catch (Exception) { }
+                }
+            }
+            catch (Exception) { }
+        }
+
+        /// <summary>The last lines of the log (for a crash report); "" when there is none.</summary>
+        public static string Tail(int lines)
+        {
+            string path = file;
+            if (path == null) return "";
+            try
+            {
+                lock (Gate) { try { stream?.Flush(); } catch (Exception) { } }
+                byte[] bytes;
+                using (var read = new FileStream(path, FileMode.Open, FileAccess.Read, FileShare.ReadWrite | FileShare.Delete))
+                {
+                    long take = Math.Min(read.Length, 256L << 10);
+                    read.Seek(-take, SeekOrigin.End);
+                    bytes = new byte[take];
+                    int got = 0;
+                    while (got < take) { int n = read.Read(bytes, got, (int)take - got); if (n <= 0) break; got += n; }
+                }
+                var all = Utf8.GetString(bytes).Replace("\r\n", "\n").Split('\n');
+                return string.Join("\r\n", all.Skip(Math.Max(0, all.Length - lines - 1)).Where(l => l.Length > 0));
+            }
+            catch (Exception) { return ""; }
         }
     }
 }

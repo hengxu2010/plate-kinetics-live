@@ -143,6 +143,12 @@ namespace SAAControl
 
                 Application.EnableVisualStyles();
                 Application.SetCompatibleTextRenderingDefault(false);
+                // an error nothing caught: a crash report (with the last lines of the log) in the user folder's crash folder;
+                // the next start says that the program ended unexpectedly
+                Application.SetUnhandledExceptionMode(UnhandledExceptionMode.CatchException);
+                CrashReports.Watch(userDir);
+                bool unclean = CrashReports.BeginRun(userDir);
+                if (unclean) Log.Warning("the program did not end cleanly the last time");
 
                 string virtualHost = "app.platekinetics.local";
                 string pageUrl = "https://" + virtualHost + "/PlateKineticsAnalysis.html";
@@ -155,6 +161,7 @@ namespace SAAControl
                     window.VirtualHostFolder = webDir;
                     window.CurrentVersion = ProgramVersion();
                     window.ProgramSettings = Settings;
+                    window.LastRunUnclean = unclean;
                     window.LogFolder = userDir;
                     window.SettingsFilePath = Settings.File;
 
@@ -194,6 +201,7 @@ namespace SAAControl
                     {
                         stopSignal.Set();
                         listener.Join(1000);
+                        CrashReports.EndRun(userDir);
                     }
                 }
                 return 0;
