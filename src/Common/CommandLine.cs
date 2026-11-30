@@ -34,6 +34,8 @@ namespace SAAControl
             "  " + exe + " --port <n>               another local port (default " + port + ")\r\n" +
             "  " + exe + " --data-dir <folder>      another data folder (default: PlateKineticsLive-data beside the program)\r\n" +
             "  " + exe + " --tray                   the tray icon (started at every sign-in)\r\n" +
+            "  " + exe + " --export <f.pkd>... --to xlsx [--out <folder>] [--overwrite]\r\n" +
+            "                                 experiment files as Excel workbooks, no window\r\n" +
             "  " + exe + " --uninstall [/S]         removes the program; the data folder stays\r\n" +
             "  " + exe + " --version                the version\r\n" +
             "  " + exe + " --help                   this text\r\n";
@@ -42,6 +44,8 @@ namespace SAAControl
         public static string AnalysisUsage(string exe, string shown, string version) =>
             shown + " " + ShortVersion(version) + "\r\n\r\n" +
             "  " + exe + " [<file> ...]   opens files: .pkd, .pkproj, .json, .xlsx, .csv, .txt, .qps, .ruc\r\n" +
+            "  " + exe + " --export <f.pkd>... --to xlsx [--out <folder>] [--overwrite]\r\n" +
+            "                 experiment files as Excel workbooks, no window (* and ? may stand in a name)\r\n" +
             "  " + exe + " --uninstall    removes the program\r\n" +
             "  " + exe + " --version      the version\r\n" +
             "  " + exe + " --help         this text\r\n";
@@ -53,6 +57,16 @@ namespace SAAControl
             if (text == null) return false;
             Tell(text, shown);
             return true;
+        }
+
+        /// <summary>--export: the export without a window; what it did on the console it was started from (else in a message
+        /// box). Returns the exit code (CliExport).</summary>
+        public static int Export(string[] argv, string shown)
+        {
+            var output = new System.IO.StringWriter();
+            int code = CliExport.Run(argv, shown, output);
+            Tell(output.ToString(), shown);
+            return code;
         }
 
         /// <summary>A text on the console the program was started from (or the file its output goes to), else in a message box.</summary>

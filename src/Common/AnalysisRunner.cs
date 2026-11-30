@@ -89,6 +89,8 @@ namespace SAAControl
             Runtime.AppName = appName;
             Runtime.ProgramName = InstallShared.DisplayName(appName);
             Runtime.Edition = File.Exists(InstallShared.ManifestPath(Files.ProgramDir, appName)) ? "installed" : "portable";
+            // --export: experiment files as workbooks, without a window
+            if (CliExport.Asks(argv)) return CommandLine.Export(argv, InstallShared.DisplayName(appName));
 
             if (argv != null && argv.Any(a => a.Equals("--uninstall", StringComparison.OrdinalIgnoreCase)))
                 return Uninstaller.Run(appName);

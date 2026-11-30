@@ -139,6 +139,8 @@ namespace SAAControl
             Runtime.AppName = appName;
             Runtime.ProgramName = InstallShared.DisplayName(appName);
             if (args.Has("--uninstall")) return Uninstaller.Run(appName);
+            // --export: experiment files as workbooks, without a window (nothing of the recording is touched)
+            if (CliExport.Asks(argv)) return CommandLine.Export(argv, InstallShared.DisplayName(appName));
             // the service's own starts come before everything else: a registered service is always the recorder, also
             // in a folder that (by a stray marker file) looks like an analysis-only installation
             if (args.Has("--install-service")) return ServiceMode.Install(appName, serviceDescription);
