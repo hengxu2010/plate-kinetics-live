@@ -427,6 +427,9 @@ const ZH = {
     'Restored: {0}': '已恢复：{0}',
     'The experiment could not be restored: {0}': '实验没能恢复：{0}',
     'Showing the first {0} of {1}.': '只显示前 {0} 个，共 {1} 个。',
+    // readings the instrument left out (the CFX program: by the numbers of its reads)
+    'Readings missing: {0}. The instrument\'s files of these reads could not be read; the other readings are complete.':
+      '缺第 {0} 轮读数：仪器的这几次读数文件读不出来，其他读数是完整的。',
     'Checks of this PC': '电脑检查',
     'The checks could not be read.': '检查结果没能读取。',
     'Check again': '重新检查',
@@ -2190,6 +2193,14 @@ function backupLine(status, zh) {
   const good = status.lastOkAt ? ' ' + say('Last good backup: {0}.', whenText(status.lastOkAt)) : '';
   return say('The last backup failed ({0}): {1}', whenText(status.lastAt), msg) + good + next;
 }
+/** The readings the instrument left out of a run (its "missingReads": the numbers of the reads), in a line; '' for none.
+    zh: the numbers joined the Chinese way. */
+function missingLine(run, zh) {
+  const list = isObj(run) && Array.isArray(run.missingReads) ? run.missingReads.filter(n => fin(n) && n > 0) : [];
+  if (!list.length) return '';
+  const shown = list.slice(0, 20).join(zh ? '\u3001' : ', ') + (list.length > 20 ? ' …' : '');
+  return say('Readings missing: {0}. The instrument\'s files of these reads could not be read; the other readings are complete.', shown);
+}
 /** The next experiment of an instrument in words: "Batch 12 · layout RT-QuIC 24 x 4" ('' for none). */
 function nextText(next, layouts) {
   if (!isObj(next) || (!next.name && !next.layoutId)) return '';
@@ -2316,7 +2327,7 @@ const logic = { ZH, PROGRAM, PROGRAMS, ME, say: (fmt, ...args) => say(fmt, ...ar
   problemLines, instrumentProblems, eventKey, newEvents, eventTitle, eventText, wanted, runOfDataset, isRunId, stableJson, analysisSig, analysisSigV1, SIG_VERSION, analysisView, hasSettings, analysisToSave,
   layoutNames, namesAnalysis, xlsxText, SYNC, textHash, revKey, versionOf, baseRevOf, conflictOf, KEEPALIVE_BYTES, keepaliveFits, sameAnnotation, createSync, syncTexts,
   FOLD_MS, runStartMs, datasetEndMs, foldable,
-  wellId, wellPos, plateWells, wellRange, newLayout, editLayout, layoutTaken, layoutGroups, layoutMeta, settingsOf, settingsChanges, nextText, backupOf, sameDisk, backupLine, checkLines, editionText, fileNameOf,
+  wellId, wellPos, plateWells, wellRange, newLayout, editLayout, layoutTaken, layoutGroups, layoutMeta, settingsOf, settingsChanges, nextText, backupOf, sameDisk, backupLine, missingLine, checkLines, editionText, fileNameOf,
   updateTaken, UPDATE_ACTIONS, updateBanner, updateLine, shortVersion, protocolView };
 if (typeof module === 'object' && module.exports) module.exports = logic;      // loaded by the tests
 else window.SAALogic = logic;                                                 // in the page: for web/shell.js

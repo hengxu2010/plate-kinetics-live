@@ -76,6 +76,24 @@ namespace SAAControl
 
         public static readonly string[] States = { "measuring", "completed", "stopped", "interrupted", "unknown" };
 
+        /// <summary>The instrument's readings that are missing in the run's data ("missingReads": the instrument's numbers
+        /// of the reads it left out, the CFX program's), smallest first; empty when none.</summary>
+        public List<long> MissingReads => MissingOf(Run);
+
+        public static List<long> MissingOf(Dictionary<string, object> run) =>
+            run != null && run.TryGetValue("missingReads", out object m) && m is List<object> list
+                ? list.Select(Number).Where(n => n > 0).Distinct().OrderBy(n => n).ToList() : new List<long>();
+
+        /// <summary>The missing readings in words: "readings missing: 12, 37" / "\u7f3a\u7b2c 12\u300137 \u8f6e\u8bfb\u6570"; nulls when none.</summary>
+        public static (string En, string Zh) MissingText(IList<long> missing)
+        {
+            if (missing == null || missing.Count == 0) return (null, null);
+            var shown = missing.Take(20).Select(n => n.ToString(CultureInfo.InvariantCulture)).ToList();
+            string more = missing.Count > 20 ? " \u2026" : "";
+            return ("readings missing: " + string.Join(", ", shown) + more,
+                    "\u7f3a\u7b2c " + string.Join("\u3001", shown) + more + " \u8f6e\u8bfb\u6570");
+        }
+
         public ExperimentInfo Clone() => (ExperimentInfo)MemberwiseClone();
         public static readonly string[] FinalStates = { "completed", "stopped", "interrupted", "unknown" };
         public static bool IsFinal(object status) => status is string s && Array.IndexOf(FinalStates, s) >= 0;
@@ -130,7 +148,14 @@ namespace SAAControl
 
         /// <summary>The status in words: "Stopped early at cycle 98 of 300" / "\u63d0\u524d\u505c\u6b62\uff08\u7b2c 98/300 \u8f6e\uff09".</summary>
         public static (string En, string Zh) StatusText(string status, long done, long planned, Dictionary<string, object> interruption = null,
-                                                         string startedAt = null)
+                                                         string startedAt = null, IList<long> missing = null)
+        {
+            var (en, zh) = StatusWords(status, done, planned, interruption, startedAt);
+            var (gapEn, gapZh) = MissingText(missing);
+            return gapEn == null ? (en, zh) : (en + "; " + gapEn, zh + "\uff1b" + gapZh);
+        }
+
+        static (string En, string Zh) StatusWords(string status, long done, long planned, Dictionary<string, object> interruption, string startedAt)
         {
             string of = planned > 0 ? done + " of " + planned : done.ToString(CultureInfo.InvariantCulture);
             string ofZh = planned > 0 ? done + "/" + planned : done.ToString(CultureInfo.InvariantCulture);
@@ -611,7 +636,7 @@ namespace SAAControl
         Dictionary<string, object> InfoJson(ExperimentInfo info, string name, string sealedAt, Dictionary<string, object> analysis)
         {
             string status = Status(info.Status);
-            var (en, zh) = ExperimentInfo.StatusText(status, info.Done, info.Planned, info.Interruption, info.StartedAt);
+            var (en, zh) = ExperimentInfo.StatusText(status, info.Done, info.Planned, info.Interruption, info.StartedAt, info.MissingReads);
             // the software's name and version; a description that has them only together ("Omega 6.40.101.9") is split
             string software = info.SoftwareName ?? "", softwareVersion = info.SoftwareVersion ?? "";
             string both = (info.Software ?? "").Trim();
@@ -622,7 +647,7 @@ namespace SAAControl
             }
             if (softwareVersion.Length == 0 && software.Length > 0 && both.StartsWith(software + " ", StringComparison.OrdinalIgnoreCase))
                 softwareVersion = both.Substring(software.Length + 1).Trim();
-            return new Dictionary<string, object>
+            var json = new Dictionary<string, object>
             {
                 ["format"] = PkFile.Format, ["program"] = programName, ["version"] = version,
                 ["experimentId"] = info.ExperimentId, ["runId"] = info.RunId, ["name"] = name,
@@ -638,6 +663,10 @@ namespace SAAControl
                 ["runSha256"] = info.RunSha256, ["sealedAt"] = sealedAt,
                 ["analysisSavedAt"] = analysis != null && analysis.TryGetValue("savedAt", out object at) ? at as string : null,
             };
+            // the instrument's readings that are missing (the CFX program): only where there are any
+            List<long> missing = info.MissingReads;
+            if (missing.Count > 0) json["missingReads"] = missing.Cast<object>().ToList();
+            return json;
         }
 
         /// <summary>A run that was measuring has ended (its .pkd got its end): the event "completed", "stopped" or
@@ -645,7 +674,7 @@ namespace SAAControl
         void Ended(ExperimentInfo info, string name, string status)
         {
             string kind = status == "completed" || status == "stopped" ? status : "interrupted";
-            var (en, zh) = ExperimentInfo.StatusText(status, info.Done, info.Planned, info.Interruption, info.StartedAt);
+            var (en, zh) = ExperimentInfo.StatusText(status, info.Done, info.Planned, info.Interruption, info.StartedAt, info.MissingReads);
             string instrument = (info.Key != null ? Settings.DisplayName(info.Key) : null) ?? ((info.Model ?? "") + " " + (info.Serial ?? "")).Trim();
             string where = instrument.Length > 0 ? " (" + instrument + ")" : "";
             Problems.Event(kind, info.Key, info.RunId, name, name + where + ": " + en,

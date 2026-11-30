@@ -186,8 +186,10 @@ namespace SAAControl
             Item("Start", Shown(info.StartedAt));
             Item("End", Shown(info.EndedAt));
             Item("Time zone", TimeZoneText(info.StartedAt));
-            var (statusEn, statusZh) = ExperimentInfo.StatusText(info.Status, info.Done, info.Planned, info.Interruption, info.StartedAt);
+            var (statusEn, statusZh) = ExperimentInfo.StatusText(info.Status, info.Done, info.Planned, info.Interruption, info.StartedAt, info.MissingReads);
             Item("Status", statusEn, statusZh);
+            var (missingEn, missingZh) = ExperimentInfo.MissingText(info.MissingReads);
+            if (missingEn != null) Item("Missing readings", missingEn, missingZh);
             if (info.Interruption != null)
             {
                 var (whyEn, whyZh) = Interruptions.Text(info.Interruption, info.StartedAt);
