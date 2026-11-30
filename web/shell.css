@@ -536,6 +536,9 @@ button.saa-inbox-item:hover, button.saa-inbox-item:focus-visible { background: v
 .saa-list-foot { margin: 0; padding: 4px 18px 12px; }
 .saa-path { padding: 8px 10px; border: 1px solid var(--border); border-radius: var(--r-ctl); background: var(--surface-2); font: var(--fs-2)/1.5 var(--font-mono); overflow-wrap: anywhere; user-select: all; }
 .saa-removed { border-top: 1px solid var(--border); }
+.saa-archived > summary { color: var(--text-2); }
+.saa-recent-log > pre { max-height: 220px; overflow: auto; margin: var(--sp-2) 0 0; white-space: pre-wrap; font-size: var(--fs-1); }
+.saa-recent-log > summary { cursor: pointer; color: var(--text-2); }
 .saa-removed > summary { padding: 11px 18px; color: var(--text-2); font-size: var(--fs-3); cursor: pointer; }
 .saa-removed > summary:hover { color: var(--text); }
 .saa-removed[open] > summary { border-bottom: 1px solid var(--border); }

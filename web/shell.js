@@ -175,6 +175,8 @@ async function api(path, opt) {
     error.status = res.status;
     error.signIn = signIn;
     error.data = data;               // (a save refused as made on another version says the version saved now: 409)
+    // (a fault of the program names its line in the log, for whoever helps)
+    if (data && data.requestId != null && res.status >= 500) error.message += ' [' + say('request {0}', String(data.requestId)) + ']';
     throw error;
   }
   return data;
@@ -1759,7 +1761,7 @@ function tellCurrent() {
 const LIMIT = 300;                 // rows drawn at most: a search finds the others
 const EXCEL = 'Excel';             // the tag of an experiment whose .xlsx is there: the same word in every language
 const PK = '.pkd';                  // (a file type: the same in every language too)
-const files = { list: null, removed: [], error: '', query: '', at: 0, loading: false, sig: '', body: null, foot: null, removedBox: null, filters: null };
+const files = { list: null, removed: [], archived: [], error: '', query: '', at: 0, loading: false, sig: '', body: null, foot: null, removedBox: null, filters: null };
 const omega = { list: null, error: '', query: '', loading: false, sig: '', body: null, foot: null, saved: new Map() };   // saved: key -> file
 let filesView = null, omegaView = null, layoutsView = null, settingsView = null, aboutView = null;
 
@@ -1791,10 +1793,11 @@ function buildLists() {
       ['interrupted', en('Interrupted')], ['unknown', en('End not seen')], ['problem', en('Files with a problem')]]),
     select('sort', en('Order'), [['', en('Newest first')], ['oldest', en('Oldest first')], ['name', en('By name')], ['instrument', en('By instrument')], ['operator', en('By operator')]]));
   files.removedBox = h('details', { cls: 'saa-removed', hidden: true });
+  files.archivedBox = h('details', { cls: 'saa-removed saa-archived', hidden: true });
   // (online: read-only - no folder, no deleted experiments to restore)
   filesView = listView(en('Experiments'), files, renderFiles, online ? null : button(en('Open data folder'), () => openFolder('')), files.filters,
     en('Search by name, sample, operator, instrument or date'));
-  filesView.querySelector('.saa-list-card').appendChild(files.removedBox);
+  filesView.querySelector('.saa-list-card').append(files.removedBox, files.archivedBox);
   if (X.PROGRAM === 'bmg') omegaView = listView(en('All BMG experiments'), omega, renderOmega, button(en('Refresh'), () => loadOmega(true)),
     h('p', { cls: 'hint saa-compat' }, en('Verified with Omega 6.20 and 6.40, plate-mode kinetics, 96 and 384 wells. Runs of other versions or modes are listed too, but they may not open correctly.')),
     en('Search by name, date or instrument'));
@@ -1840,6 +1843,7 @@ function renderFiles() {
     : emptyState(online ? say('No experiment file has been saved yet') : say('No experiment file has been saved yet. Every run an instrument measures is saved here by itself; a file from elsewhere can be opened in the analysis.'),
       online ? [] : [[say('Show the overview'), () => go('overview')]]);
   renderList(files, found, fileRow, empty, JSON.stringify(filter), () => { files.error = ''; files.sig = ''; renderFiles(); loadFiles(); });
+  renderArchived();
   // the experiments whose files were deleted: they can be made again from the program's own record (not online)
   const removed = online ? [] : X.removedRows(files.removed, files.query), rsig = JSON.stringify(removed) + document.documentElement.lang + filtered;
   if (files.removedBox.dataset.sig !== rsig) {
@@ -1869,7 +1873,7 @@ async function loadFiles() {
   if (files.loading || (online && !editor())) return;
   files.loading = true;
   files.at = Date.now();
-  try { const got = X.experimentList(await api('/api/experiments', { seconds: 60 })); files.list = got.items; files.removed = got.removed; files.error = ''; noteFiles(); }
+  try { const got = X.experimentList(await api('/api/experiments', { seconds: 60 })); files.list = got.items; files.removed = got.removed; files.archived = got.archived; files.error = ''; noteFiles(); }
   catch (e) { files.error = quietOnline(e) ? '' : e.message; }
   files.loading = false;
   renderFiles();
@@ -2021,6 +2025,29 @@ async function recycle(e) {
   }
   toast(say('Moved to the Recycle Bin: {0}', e.name || e.file));
   loadFiles();
+}
+/** The archived experiments (packed by month in Experiments\\Archive): each month with its experiments, and "Bring back". */
+function renderArchived() {
+  if (!files.archivedBox) return;
+  const months = online ? [] : X.archivedMonths(files.archived, files.query), sig = JSON.stringify(months) + document.documentElement.lang;
+  if (files.archivedBox.dataset.sig === sig) return;
+  files.archivedBox.dataset.sig = sig;
+  const count = months.reduce((n, m) => n + m.rows.length, 0);
+  show(files.archivedBox, count > 0);
+  files.archivedBox.replaceChildren(h('summary', { translate: 'no' }, say('{0:archived experiment} - packed by month in the Archive folder', count)),
+    h('div', { cls: 'saa-runs' }, months.map(m => {
+      const back = dataButton(say('Bring back'), () => unarchive(m.month, back), 'sm');
+      return h('div', { cls: 'saa-runrow' }, h('div', { cls: 'saa-file', translate: 'no' }, h('b', null, m.month + ' · ' + say('{0:experiment}', m.rows.length)),
+        h('span', { cls: 'hint' }, m.rows.slice(0, 8).map(e => e.name || e.runId).join(', ') + (m.rows.length > 8 ? ' …' : ''))), back);
+    })));
+}
+async function unarchive(month, b) {
+  if (b) b.disabled = true;
+  try {
+    const got = await api('/api/experiments/unarchive?month=' + enc(month), { method: 'POST', body: {}, seconds: 300 });
+    toast(say('Brought back: {0:experiment} of {1}.', Array.isArray(got && got.files) ? got.files.length : 0, month), 5000);
+    loadFiles();
+  } catch (e) { if (b) b.disabled = false; failNote(say('The month could not be brought back: {0}', e.message), e); }
 }
 function removedRow(r) {
   const again = button(en('Restore'), async () => {
@@ -2382,7 +2409,13 @@ function openSettingsView() {
   loadLayouts();
   loadService();
   loadMove();
+  loadArchive();
+  api('/api/diagnostics', { seconds: 30 }).then(d => { ps.diag = d; settingsChanged(); }).catch(() => { ps.diag = null; });
   if (!ps.center) fbRender();
+}
+async function loadArchive() {
+  try { ps.archive = await api('/api/archive', { seconds: 30 }); } catch (e) { ps.archive = null; }
+  settingsChanged();
 }
 async function loadMove() {
   try { ps.move = await api('/api/data/move', { seconds: 15 }); ps.moveKnown = true; }
@@ -2599,6 +2632,16 @@ function renderDataFolder(box) {
     h('div', { cls: 'saa-card-actions' }, dataButton(say('Open data folder'), () => openFolder('')),
       ps.moveKnown === false ? null : dataButton(say('Move the data folder…'), () => moveWizard(), 'sm'))));
   if (ps.moveKnown === false) box.append(h('p', { cls: 'hint', translate: 'no' }, say('Moving the data folder needs a newer version of the program.')));
+  // the archive: the months packed, the months that wait and why
+  const ar = ps.archive;
+  if (ar && (ar.enabled || (Array.isArray(ar.months) && ar.months.length))) {
+    const held = Array.isArray(ar.held) ? ar.held : [], months = Array.isArray(ar.months) ? ar.months : [], last = X.stampMs(ar.lastAt);
+    box.append(findable(h('div', { cls: 'saa-set-block', translate: 'no' }, h('h3', null, say('Archived months')),
+      h('p', { cls: 'hint' }, [say('{0:month} packed, {1:experiment}.', months.length, months.reduce((n, m) => n + (Number(m.count) || 0), 0)), fin(last) ? say('Last looked {0}.', X.clockText(last, Date.now())) : ''].filter(Boolean).join(' ')),
+      held.length ? h('ul', { cls: 'saa-plain' }, held.slice(0, 12).map(x => h('li', null, String(x.month || '') + ': ' + String((inChinese() ? x.reasonZh || x.reason : x.reason || x.reasonZh) || '')))) : null,
+      h('div', { cls: 'saa-card-actions' }, dataButton(say('Show the archived experiments'), () => go('experiments'), 'sm ghost'))),
+    'program.archive', ['Archive', 'Archive old experiments']));
+  }
   // the folder of before, kept after a move until the user deletes it
   if (mv && mv.oldFolder) {
     box.append(h('div', { cls: 'saa-set-block saa-note', translate: 'no' },
@@ -2752,6 +2795,8 @@ function renderSupport(box) {
       : h('p', { cls: 'hint', translate: 'no' }, say('The checks could not be read.')),
     h('div', { cls: 'saa-card-actions' }, dataButton(say('Check again'), async () => { await loadHealth(); settingsChanged(); }, 'sm'))), 'program.checks', ['Checks of this PC', 'disk space data folder']),
   findable(h('div', { cls: 'saa-set-block', translate: 'no' }, h('h3', null, say('Program versions')), versionsList()), 'program.versions', ['Program versions', 'version']),
+  ...(ps.diag && Array.isArray(ps.diag.recentProblems) && ps.diag.recentProblems.length ? [findable(h('details', { cls: 'saa-set-block saa-recent-log', translate: 'no' }, h('summary', null, say('The last warnings and errors of the log ({0})', ps.diag.recentProblems.length)),
+    h('pre', { cls: 'saa-path' }, ps.diag.recentProblems.slice(-20).map(l => typeof l === 'string' ? l : JSON.stringify(l)).join(LF))), 'program.log.recent', ['log warnings errors'])] : []),
   findable(h('div', { cls: 'saa-set-block', translate: 'no' }, h('h3', null, say('Support')),
     h('p', { cls: 'hint' }, say('A file for whoever helps you: the program\'s logs, versions, settings and checks. Unless you tick the box it holds no experiment data. Nothing is sent anywhere: you pass the file on yourself.')),
     h('label', { cls: 'chk saa-check' }, ps.withData = h('input', { type: 'checkbox' }), h('span', null, say('Include the experiment files (larger; holds your data)'))),
@@ -3321,11 +3366,12 @@ function renderTitleBar() {
 
 /* ---------- after an update: the first start says what is new (P 10-4), once; About lists every version ---------- */
 let newNote = null;
-function whatsNew() {
-  if (mode !== 'shell' || online || !app || !app.S || typeof app.S.history !== 'function' || !bannerBox) return;
-  const now = X.shortVersion(((document.querySelector('meta[name="application-version"]') || {}).content || '').replace(/^v/i, ''));
+function whatsNew(from, to) {
+  if (mode !== 'shell' || online || !app || !app.S || typeof app.S.history !== 'function' || !bannerBox || (newNote && newNote.isConnected)) return;
+  const now = X.shortVersion(String(to || (document.querySelector('meta[name="application-version"]') || {}).content || '').replace(/^v/i, ''));
   if (!now) return;
-  const seen = prefs.seenVersion;
+  // (the window says which version it came from at the first start of a newer one; else this browser's own note)
+  const seen = from ? X.shortVersion(String(from).replace(/^v/i, '')) : prefs.seenVersion;
   if (seen !== now) { prefs.seenVersion = now; savePrefs(); }
   // (the first start of the program on this PC has nothing to compare with: nothing is said)
   if (!seen || X.compareVersions(seen, now) >= 0) return;
@@ -3354,9 +3400,17 @@ function lastRunEnded(m) {
   const at = m.crash && X.stampMs(m.crash.at);
   if (!crashNote) crashNote = h('div', { cls: 'saa-banner', 'data-sev': 'warning', role: 'status', translate: 'no' });
   crashNote.replaceChildren(icon('alert'), h('span', null, say('The program ended unexpectedly last time{0}. If it happens again, pack a problem report and pass it on.', fin(at) ? ' (' + X.clockText(at, Date.now()) + ')' : '')),
-    h('span', { cls: 'saa-banner-acts' }, dataButton(say('Pack a problem report'), () => { tellHost({ cmd: 'packReport' }); }, 'sm primary')),
+    h('span', { cls: 'saa-banner-acts' }, dataButton(say('Pack a problem report'), () => { tellHost({ cmd: 'packReport', preview: true }); }, 'sm primary')),
     h('button', { cls: 'saa-banner-x', type: 'button', title: say('Close this message'), 'aria-label': say('Close this message'), onclick: () => { crashNote.remove(); } }, icon('close')));
   if (!crashNote.isConnected) bannerBox.prepend(crashNote);
+}
+/** What the problem report will hold ({ cmd: 'reportPreview', files, note }): shown first, packed on the user's word. */
+function reportPreview(m) {
+  const list = Array.isArray(m && m.files) ? m.files : [];
+  dialog(say('Pack a problem report'), [h('p', { cls: 'hint', translate: 'no' }, String((m && (inChinese() ? m.noteZh || m.note : m.note || m.noteZh)) || say('A zip file on the Desktop: the logs, the crash reports, the settings and the versions, without paths or names.'))),
+    h('ul', { cls: 'saa-plain', translate: 'no' }, list.slice(0, 30).map(f => h('li', null, typeof f === 'string' ? f : String(f.name || f.path || '')))),
+    list.length > 30 ? h('p', { cls: 'hint', translate: 'no' }, say('{0} more.', list.length - 30)) : null],
+  close => [button(en('Cancel'), close), dataButton(say('Pack the report'), () => { close(); tellHost({ cmd: 'packReport' }); }, 'primary')]);
 }
 function reportPacked(m) {
   if (m && m.ok) { if (crashNote) crashNote.remove(); note(say('The problem report was saved on the Desktop: {0}', String(m.name || m.path || '')), { sticky: true }); }
@@ -3395,6 +3449,8 @@ function windowMessage(e) {
   if (msg.cmd === 'serviceRestarted') { serviceRestarted(msg); return; }
   if (msg.cmd === 'lastRunEnded') { lastRunEnded(msg); return; }
   if (msg.cmd === 'titleBarInfo') { titleBarInfo(msg); return; }
+  if (msg.cmd === 'updatedTo') { whatsNew(msg.from, msg.to); return; }
+  if (msg.cmd === 'reportPreview') { reportPreview(msg); return; }
   if (msg.cmd === 'zoomChanged') { bar.zoom = Number(msg.zoom) || 1; titleBarInfo(bar.info); return; }
   if (msg.cmd === 'reportPacked') { reportPacked(msg); return; }
   // the tray's "Settings", "About", "Check for updates": a part of the shell to show

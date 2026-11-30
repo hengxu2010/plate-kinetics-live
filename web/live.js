@@ -791,7 +791,28 @@ const ZH = {
     'Title bar': '标题栏',
     'The program\'s own has the search for commands, settings and experiments and how the instruments stand. It changes when the window opens next.': '程序自己的标题栏带搜索（命令、设置、实验）和仪器状态。下次打开窗口时生效。',
     'Windows\' own': 'Windows 自带的',
-    'The program\'s own': '程序自己的'
+    'The program\'s own': '程序自己的',
+    // the archive of old experiments, the problem report's preview
+    'request {0}': '请求 {0}',
+    '{0:archived experiment} - packed by month in the Archive folder': '{0} 个已归档的实验——按月打包在 Archive 文件夹里',
+    'Bring back': '取回',
+    'Brought back: {0:experiment} of {1}.': '已取回：{1} 的 {0} 个实验。',
+    'The month could not be brought back: {0}': '这个月没能取回：{0}',
+    'Archived months': '已归档的月份',
+    '{0:month} packed, {1:experiment}.': '已打包 {0} 个月，共 {1} 个实验。',
+    'Last looked {0}.': '上次检查：{0}。',
+    'Show the archived experiments': '查看已归档的实验',
+    'The last warnings and errors of the log ({0})': '日志里最近的警告和错误（{0} 条）',
+    'A zip file on the Desktop: the logs, the crash reports, the settings and the versions, without paths or names.': '桌面上的一个 zip 文件：日志、崩溃报告、设置和版本，不含路径和名字。',
+    '{0} more.': '还有 {0} 个。',
+    'Pack the report': '打包报告',
+    'Archive old experiments': '自动归档旧实验',
+    'Months whose experiments all ended this long ago are packed into one zip file each in the Archive folder of Experiments - only while the automatic backup is on and its last good backup is newer than them. They stay in the list of experiments and can be brought back.': '某个月的实验全部结束超过这么久后，打包成一个 zip 放进 Experiments 的 Archive 文件夹——只在自动备份打开、最近一次备份比这些实验新时才归档。它们仍在实验列表里，可以取回。',
+    'Never archive': '不归档',
+    'After 90 days': '90 天后',
+    'After 180 days': '180 天后',
+    'After 1 year': '1 年后',
+    'After 2 years': '2 年后'
   },
   // messages of the backends with variable parts: {0} any text, {#0} a number, {~0} a message that is translated too
   patterns: [
@@ -1488,7 +1509,8 @@ function statusText(status) {
 function experimentList(answer) {
   const items = Array.isArray(answer) ? answer : isObj(answer) && Array.isArray(answer.items) ? answer.items : [];
   const removed = isObj(answer) && Array.isArray(answer.removed) ? answer.removed : [];
-  return { items: items.filter(isObj), removed: removed.filter(isObj) };
+  const archived = isObj(answer) && Array.isArray(answer.archived) ? answer.archived : [];
+  return { items: items.filter(isObj), removed: removed.filter(isObj), archived: archived.filter(isObj) };
 }
 // what is wrong with an experiment file ("problem" of /api/experiments)
 const PROBLEMS = { damaged: en('The file is damaged: it cannot be read'), changed: en('The raw data in this file were changed after the run'),
@@ -1536,6 +1558,17 @@ function instrumentsOf(list) {
 /** The operators of the experiments (for the filter), in order. */
 function operatorsOf(list) {
   return [...new Set((Array.isArray(list) ? list : []).map(e => (isObj(e) ? String(e.operator || '').trim() : '')).filter(Boolean))].sort((a, b) => a.localeCompare(b));
+}
+/** The archived experiments that a search finds, by month (newest month first): [{ month, rows }]. */
+function archivedMonths(list, query) {
+  const words = searchWords(query), months = new Map();
+  for (const e of (Array.isArray(list) ? list : []).filter(isObj)) {
+    if (!found(words, [e.name, e.month, whenText(e.startedAt), instrumentText(e.instrument), e.runId])) continue;
+    const m = String(e.month || String(e.startedAt || '').slice(0, 7));
+    if (!months.has(m)) months.set(m, []);
+    months.get(m).push(e);
+  }
+  return [...months.entries()].sort((a, b) => b[0].localeCompare(a[0])).map(([month, rows]) => ({ month, rows: rows.sort(newestFirst) }));
 }
 /** The experiments whose files were deleted (restorable) that a search finds, newest first. */
 function removedRows(list, query) {
@@ -2730,7 +2763,9 @@ const PROGRAM_SECTIONS = [
     ITEM('program.next.clear', '', 'action', en('Clear all plans'), en('The next experiments of all instruments get no name and no layout.'), { button: en('Clear all…'), export: false })] },
   { id: 'data', title: en('Data'), order: 24, icon: 'folder', note: en('Where the experiments are kept, and what happens when the disk fills up.'), items: [
     ITEM('program.diskWarnGB', 'data.diskWarnGB', 'number', en('Warn when the free disk space is below'), en('A banner and a notification say that the disk is nearly full.'), { min: 1, max: 500, unit: 'GB', needs: 'data' }),
-    ITEM('program.diskCriticalGB', 'data.diskCriticalGB', 'number', en('Urgent when the free disk space is below'), en('Below this the recording may stop: the banner turns red. Less than the warning.'), { min: 1, max: 499, unit: 'GB', needs: 'data' })] },
+    ITEM('program.diskCriticalGB', 'data.diskCriticalGB', 'number', en('Urgent when the free disk space is below'), en('Below this the recording may stop: the banner turns red. Less than the warning.'), { min: 1, max: 499, unit: 'GB', needs: 'data' }),
+    ITEM('program.archiveAfterDays', 'data.archiveAfterDays', 'select', en('Archive old experiments'), en('Months whose experiments all ended this long ago are packed into one zip file each in the Archive folder of Experiments - only while the automatic backup is on and its last good backup is newer than them. They stay in the list of experiments and can be brought back.'),
+      { options: [[0, en('Never archive')], [90, en('After 90 days')], [180, en('After 180 days')], [365, en('After 1 year')], [730, en('After 2 years')]], needs: 'data' })] },
   { id: 'backup', title: en('Backup'), order: 25, icon: 'backup', note: en('A copy of the experiments on another disk: if this PC fails, the data are not lost.'), items: [
     ITEM('program.backup.enabled', 'backup.enabled', 'toggle', en('Back up automatically'), en('Copies the experiment files to another disk, a USB disk or a network folder. Only complete files are copied, and every copy is read back and checked. Nothing is sent to the internet.'), { needs: 'backup' }),
     ITEM('program.backup.folder', 'backup.folder', 'custom', en('Backup folder'), en('Another disk, a USB disk or a network folder (\\\\server\\share\\folder). The background service writes it as this PC\'s system account: a network folder must let this PC write to it.'), { export: false, needs: 'backup' }),
@@ -2899,7 +2934,7 @@ const logic = { ZH, PROGRAM, PROGRAMS, ME, say: (fmt, ...args) => say(fmt, ...ar
   temperatureText, timesText, timeParts, recordCycles,
   runSeconds, stampMs, wallMs, localStamp, clockText, spanText, runTiming, quietSeconds, runSummary, newlyPositive, timeText,
   miniCurves, axisSteps, shortNumber, lookBackAt, lookBackPlace, lookBackStep, interruptionText, interruptionLine,
-  searchWords, instrumentText, statusText, experimentList, experimentRows, experimentMeta, experimentStatus, experimentProblem, instrumentsOf, operatorsOf, removedRows,
+  searchWords, instrumentText, statusText, experimentList, experimentRows, experimentMeta, experimentStatus, experimentProblem, instrumentsOf, operatorsOf, removedRows, archivedMonths,
   omegaRows, omegaTitle, omegaMeta, omegaName, runOf, safeId, bytesText, storageProblem, placeOf, inFolder,
   problemLines, instrumentProblems, eventKey, newEvents, PROBLEM_KINDS, problemEvents, eventTitle, eventText, wanted, runOfDataset, isRunId, stableJson, analysisSig, analysisSigV1, SIG_VERSION, analysisView, hasSettings, analysisToSave,
   layoutNames, namesAnalysis, xlsxText, SYNC, textHash, revKey, versionOf, baseRevOf, conflictOf, KEEPALIVE_BYTES, keepaliveFits, sameAnnotation, createSync, syncTexts,
