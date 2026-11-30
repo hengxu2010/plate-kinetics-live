@@ -70,7 +70,8 @@ namespace SAAControl
             string folder = FolderIn(userDir);
             AppDomain.CurrentDomain.UnhandledException += (s, e) =>
             {
-                Log.Error("an unexpected error " + (e.IsTerminating ? "ends the program" : "was not caught"), e.ExceptionObject as Exception);
+                if (e.IsTerminating) Log.Critical("an unexpected error ends the program", e.ExceptionObject as Exception);
+                else Log.Error("an unexpected error was not caught", e.ExceptionObject as Exception);
                 Write(folder, e.IsTerminating ? "unexpected error" : "unexpected error (the program went on)", e.ExceptionObject?.ToString());
             };
             System.Windows.Forms.Application.ThreadException += (s, e) =>
@@ -160,6 +161,44 @@ namespace SAAControl
         }
     }
 
+    /// <summary>The settings as each version left them (desktop-app-standard 1.2): when a new version starts, the settings
+    /// file is copied to settings.json.bak-&lt;the version before&gt; first; the newest 3 such copies are kept.</summary>
+    public static class SettingsVersions
+    {
+        public const int Kept = 3;
+
+        /// <summary>Returns the version before when a copy was made; null when nothing was to do.</summary>
+        public static string Keep(string settingsFile, string version)
+        {
+            try
+            {
+                string mark = settingsFile + ".version";
+                string now = CommandLine.ShortVersion(version ?? "");
+                string before = System.IO.File.Exists(mark) ? System.IO.File.ReadAllText(mark).Trim() : null;
+                if (before == now) return null;
+                string copied = null;
+                if (before != null && System.Text.RegularExpressions.Regex.IsMatch(before, @"^[0-9][0-9A-Za-z.\-]{0,30}$") && System.IO.File.Exists(settingsFile))
+                {
+                    string copy = settingsFile + ".bak-" + before;
+                    System.IO.File.Copy(settingsFile, copy, true);
+                    System.IO.File.SetLastWriteTimeUtc(copy, DateTime.UtcNow);    // (a copy keeps the file's own time: "newest" is when it was kept)
+                    copied = before;
+                    var all = System.IO.Directory.GetFiles(System.IO.Path.GetDirectoryName(settingsFile), System.IO.Path.GetFileName(settingsFile) + ".bak-*")
+                                       .Select(f => new System.IO.FileInfo(f)).OrderByDescending(f => f.LastWriteTimeUtc).ToList();
+                    foreach (var old in all.Skip(Kept)) try { old.Delete(); } catch (Exception) { }
+                    Log.Info("the settings of version " + before + " were kept as " + System.IO.Path.GetFileName(copy));
+                }
+                System.IO.File.WriteAllText(mark, now);
+                return copied;
+            }
+            catch (Exception error)
+            {
+                Log.Warning("the settings of the version before could not be kept (" + error.Message + ")");
+                return null;
+            }
+        }
+    }
+
     public static class Diagnostics
     {
         public static Dictionary<string, object> Build(Experiments experiments, List<string> measuring)
@@ -175,6 +214,8 @@ namespace SAAControl
                 ["lastCrash"] = Watchdog.LastCrash(),
                 ["measuring"] = (measuring ?? new List<string>()).Select(k => (object)k).ToList(),
                 ["logVerbose"] = Log.Verbose,
+                // the last warnings and errors of the program's log (the checks of the PC show them)
+                ["recentProblems"] = Log.RecentProblems(20).Select(l => (object)l).ToList(),
             };
         }
     }

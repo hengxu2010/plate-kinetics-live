@@ -417,6 +417,8 @@ namespace SAAControl
             Runtime.Edition = Installed(appName) ? "installed" : "portable";
             Runtime.AsService = asService;
             Runtime.Layout = layout;
+            // the settings as the version before left them (a new version may change them: kept, the newest 3)
+            SettingsVersions.Keep(layout.Settings, Experiments.ProgramVersion());
             var experiments = new Experiments(layout, InstallShared.DisplayName(appName), Experiments.ProgramVersion());
             Runtime.Settings = experiments.Settings;
             // what the settings change in this process (the disk-space warnings, the verbose log), now and at every change

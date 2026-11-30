@@ -10,6 +10,7 @@
 // on up to .9: ten files at most; the oldest is dropped), and a new file is begun; earlier parts older than 30 days are
 // removed (at the start and at every new file).
 using System;
+using System.Collections.Generic;
 using System.IO;
 using System.Linq;
 using System.Text;
@@ -71,6 +72,19 @@ namespace SAAControl
         }
 
         public static void Info(string message) => Write("INFO", message, null);
+
+        /// <summary>An error that ends the program (CRITICAL): the levels are DEBUG (verbose only), INFO, WARNING, ERROR, CRITICAL.</summary>
+        public static void Critical(string message, Exception error = null) => Write("CRITICAL", message, error);
+
+        /// <summary>The last warnings and errors of the log (newest last), for the checks of the PC: at most count lines.</summary>
+        public static List<string> RecentProblems(int count)
+        {
+            var found = new List<string>();
+            foreach (string line in Tail(1000).Split(new[] { "\r\n" }, StringSplitOptions.RemoveEmptyEntries))
+                if (line.Length > 30 && (line.Contains(" WARNING ") || line.Contains(" ERROR ") || line.Contains(" CRITICAL ")) && char.IsDigit(line[0]))
+                    found.Add(line.Length > 400 ? line.Substring(0, 400) : line);
+            return found.Skip(Math.Max(0, found.Count - count)).ToList();
+        }
         public static void Warning(string message) => Write("WARNING", message, null);
         public static void Error(string message, Exception error = null) => Write("ERROR", message, error);
 

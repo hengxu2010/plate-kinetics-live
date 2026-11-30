@@ -131,12 +131,6 @@ namespace SAAControl
         /// null: none (or the window has told the page). Set at the program's start from its arguments.</summary>
         public static int? FailedUpdate;
 
-        static Updater()
-        {
-            try { ServicePointManager.SecurityProtocol |= SecurityProtocolType.Tls12; }
-            catch (Exception) { }
-        }
-
         /// <summary>A failure the updater words itself: in English (Message) and in Chinese.</summary>
         sealed class UpdaterException : Exception
         {
@@ -150,6 +144,14 @@ namespace SAAControl
         {
             UpdateProblem reach = Unreachable(error);
             return reach ?? new UpdateProblem(error.Message, (error as UpdaterException)?.Zh);
+        }
+
+        static Updater()
+        {
+            // GitHub over TLS 1.2 or 1.3 only (the .NET Framework of an older Windows may still offer TLS 1.0); the
+            // certificates are checked as Windows checks them (no callback that would accept others)
+            try { ServicePointManager.SecurityProtocol = SecurityProtocolType.Tls12 | (SecurityProtocolType)12288; }
+            catch (NotSupportedException) { ServicePointManager.SecurityProtocol = SecurityProtocolType.Tls12; }
         }
 
         /// <summary>The user's choices (the window sets them before a check or a download); null: the program's defaults.</summary>

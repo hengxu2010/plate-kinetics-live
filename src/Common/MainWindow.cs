@@ -252,12 +252,26 @@ namespace SAAControl
             catch (Exception error) { Log.Warning("a message to the page could not be sent (" + error.Message + ")"); }
         }
 
-        /// <summary>The run of an experiment file to the page: {cmd: "openRun", name: the file's name, run, path, analysis, info}.</summary>
+        /// <summary>The run of an experiment file to the page: {cmd: "openRun", name: the file's name, run, path, analysis, info}.
+        /// The file is read on a thread of the pool (a large run must not hold the window), then shown on the window's.</summary>
         void ShowRun(string file)
+        {
+            Task.Run(() =>
+            {
+                PkFile.Contents read = null;
+                Exception failed = null;
+                try { read = PkFile.ReadFile(file, true, true); }
+                catch (Exception error) { failed = error; }
+                try { BeginInvoke(new Action(() => ShowRead(file, read, failed))); }
+                catch (Exception) { }                  // (the window went meanwhile)
+            });
+        }
+
+        void ShowRead(string file, PkFile.Contents read, Exception failed)
         {
             try
             {
-                var read = PkFile.ReadFile(file, true, true);
+                if (failed != null) throw failed;
                 if (!ChecksumOk(file, read)) return;
                 Taskbar.AddRecent(file);
                 grants.GrantExperiment(file);
@@ -591,9 +605,26 @@ namespace SAAControl
                         }));
                         break;
                     }
-                    case "packReport":
-                        BeginInvoke(new Action(PackReport));
+                    case "clearCache":
+                    {
+                        // the web control's caches (privacy; the page's own saved settings and autosave stay)
+                        var core = view.CoreWebView2;
+                        if (core != null)
+                        {
+                            var kinds = CoreWebView2BrowsingDataKinds.DiskCache | CoreWebView2BrowsingDataKinds.CacheStorage | CoreWebView2BrowsingDataKinds.ServiceWorkers;
+                            var cleared = core.Profile.ClearBrowsingDataAsync(kinds);
+                            cleared.ContinueWith(t => BeginInvoke(new Action(() => Post(new Dictionary<string, object> { ["cmd"] = "cacheCleared", ["ok"] = !t.IsFaulted }))));
+                            Log.Info("the web control's caches were cleared (asked by the page)");
+                        }
                         break;
+                    }
+                    case "packReport":
+                    {
+                        // {preview: true}: what would go in, listed first ({cmd: "reportPreview"}); nothing is written
+                        bool preview = message.TryGetValue("preview", out object pr) && pr is bool p && p;
+                        BeginInvoke(new Action(() => PackReport(preview)));
+                        break;
+                    }
                     case "restartService":
                         BeginInvoke(new Action(RestartService));
                         break;
@@ -641,6 +672,8 @@ namespace SAAControl
                     case "saveProjectFile":
                     {
                         string startIn = Field("startIn");
+                        // (keepPrevious false: the version before is not kept beside the file - the page's setting)
+                        keepPrevious = !(message.TryGetValue("keepPrevious", out object kp) && kp is bool keep && !keep);
                         BeginInvoke(new Action(() => SaveProjectFile(Field("path"), Field("suggestedName"), Field("text"), Field("base64"), startIn)));
                     }
                         break;
@@ -1008,7 +1041,7 @@ namespace SAAControl
 
         /// <summary>"Pack a report": one zip on the desktop (ReportPack) with this window's logs and crash reports, the
         /// settings, the versions - and, for the recording program, the service's logs and crash reports. Explorer shows it.</summary>
-        void PackReport()
+        void PackReport(bool preview = false)
         {
             try
             {
@@ -1041,6 +1074,16 @@ namespace SAAControl
                 };
                 if (ProgramSettings != null) texts.Add(("settings.json", Json.Serialize(ProgramSettings.Get(), ensureAscii: false)));
                 else if (ServiceCall("GET", "api/diagnostics", null, 3000) is Dictionary<string, object> diagnostics) texts.Add(("diagnostics.json", Json.Serialize(diagnostics, ensureAscii: false)));
+                if (preview)
+                {
+                    Post(new Dictionary<string, object>
+                    {
+                        ["cmd"] = "reportPreview", ["files"] = files.Select(f => (object)f.Item1).Concat(texts.Select(t => (object)t.Item1)).ToList(),
+                        ["note"] = "file paths are cut to their type, the user's and the PC's names replaced; no experiment in it",
+                        ["noteZh"] = "\u6587\u4ef6\u8def\u5f84\u3001\u7528\u6237\u540d\u548c\u7535\u8111\u540d\u90fd\u4f1a\u53bb\u6389\uff0c\u91cc\u9762\u6ca1\u6709\u5b9e\u9a8c\u6570\u636e",
+                    });
+                    return;
+                }
                 string desktop = Environment.GetFolderPath(Environment.SpecialFolder.DesktopDirectory);
                 string path = ReportPack.Write(Directory.Exists(desktop) ? desktop : userDir, InstallShared.DisplayName(appName), files, texts);
                 Post(new Dictionary<string, object> { ["cmd"] = "reportPacked", ["ok"] = true, ["path"] = path, ["name"] = Path.GetFileName(path) });
@@ -1348,6 +1391,7 @@ namespace SAAControl
             }
             if (toOpenLocal.Count > 0) opening.Start();
             TellTitleBar();
+            TellNewVersion();
             // the last run of the window ended unexpectedly: the page says so (once), with "Pack a report"
             if (LastRunUnclean)
             {
@@ -1545,7 +1589,7 @@ namespace SAAControl
         {
             ["window"] = true, ["desktop"] = true, ["standalone"] = Standalone, ["analysisOnly"] = AnalysisOnly,
             ["nativePdf"] = true, ["updater"] = true, ["autoUpdate"] = AutoUpdate, ["appName"] = appName, ["zoomTo"] = true, ["zoom"] = savedZoom,
-            ["recentPins"] = true, ["pdfPageSize"] = true, ["saveStartIn"] = true, ["helpTopics"] = true, ["titleBar"] = customFrame || TitleBarMode == "custom" ? "custom" : "system",
+            ["recentPins"] = true, ["pdfPageSize"] = true, ["saveStartIn"] = true, ["helpTopics"] = true, ["system"] = SystemLook.Read(), ["clearCache"] = true, ["titleBar"] = customFrame || TitleBarMode == "custom" ? "custom" : "system",
             ["version"] = !string.IsNullOrWhiteSpace(CurrentVersion) ? CurrentVersion : AnalysisRunner.ProgramVersion(),
             ["user"] = Session.ThisUser(), ["pc"] = Session.Machine(), ["edition"] = Runtime.Edition, ["recordsHere"] = RecordsHere,
         };
@@ -2016,7 +2060,10 @@ namespace SAAControl
                 }
                 // power-safe: written to the disk and read back before it takes the place of the file, whose version
                 // before stays beside it (hidden .bak)
-                SafeFile.Write(full, bytes, null, keepBackup: true, hideBackup: true);
+                SafeFile.Write(full, bytes, null, keepBackup: keepPrevious, hideBackup: true);
+                if (!keepPrevious)
+                    try { if (File.Exists(full + SafeFile.BackupSuffix)) { File.SetAttributes(full + SafeFile.BackupSuffix, FileAttributes.Normal); File.Delete(full + SafeFile.BackupSuffix); } }
+                    catch (Exception) { }
                 grants.GrantProject(full);       // the user chose it (or it was handed out as a project): the next "Save" writes there
                 lastExportFolder = Path.GetDirectoryName(full);
                 RememberRecent(full);
@@ -2102,6 +2149,21 @@ namespace SAAControl
                 // the page's dialogs are this window's own (see OnScriptDialog): "Stay" must keep the window open
                 core.Settings.AreDefaultScriptDialogsEnabled = false;
                 core.ScriptDialogOpening += OnScriptDialog;
+                // no script from the internet in the program's window (the page is self-contained): G16.0-8
+                try
+                {
+                    core.AddWebResourceRequestedFilter("*", CoreWebView2WebResourceContext.Script);
+                    core.WebResourceRequested += (s, e) =>
+                    {
+                        try
+                        {
+                            var at = new Uri(e.Request.Uri);
+                            if (!HostGrants.LocalScript(at, url)) e.Response = core.Environment.CreateWebResourceResponse(null, 403, "Forbidden", "");
+                        }
+                        catch (Exception) { }
+                    };
+                }
+                catch (Exception error) { Log.Warning("remote scripts could not be kept out (" + error.Message + ")"); }
                 core.WebMessageReceived += OnWebMessage;
                 core.DownloadStarting += OnDownload;
                 core.ProcessFailed += OnProcessFailed;
@@ -2175,6 +2237,32 @@ namespace SAAControl
 
         bool jumpListMade;
         double toldZoom = -1;
+        bool keepPrevious = true;              // a project file's version before stays beside it (hidden .bak)
+
+        /// <summary>Windows' look changed (accent, text size, contrast, theme): the page is told.</summary>
+        void TellSystemLook()
+        {
+            if (!pageReady) return;
+            var look = SystemLook.Read();
+            look["cmd"] = "systemLook";
+            Post(look);
+        }
+
+        /// <summary>The first start of this version for this user: the page shows what changed ({cmd: "updatedTo"}).</summary>
+        void TellNewVersion()
+        {
+            try
+            {
+                string mark = Path.Combine(userDir, "seen-version.txt");
+                string now = CommandLine.ShortVersion(CurrentVersion ?? AnalysisRunner.ProgramVersion());
+                string before = File.Exists(mark) ? File.ReadAllText(mark).Trim() : null;
+                if (before == now) return;
+                File.WriteAllText(mark, now);
+                if (before != null && Updater.IsNewer(now, before))
+                    Post(new Dictionary<string, object> { ["cmd"] = "updatedTo", ["from"] = before, ["to"] = now });
+            }
+            catch (Exception) { }
+        }
 
         // ---- the page's title bar (TitleBar.cs)
 
@@ -2252,6 +2340,10 @@ namespace SAAControl
 
         protected override void WndProc(ref Message m)
         {
+            // Windows' look changed (WM_SETTINGCHANGE, WM_DWMCOLORIZATIONCOLORCHANGED, WM_THEMECHANGED, WM_SYSCOLORCHANGE)
+            if ((m.Msg == 0x1A || m.Msg == 0x320 || m.Msg == 0x31A || m.Msg == 0x15) && pageReady) BeginInvoke(new Action(TellSystemLook));
+            // Windows ends the session (shut down, restart, sign out): the place and the last autosave are written first
+            if (m.Msg == 0x11) { SavePlacement(); autosave.Complete(TimeSpan.FromSeconds(2)); }      // WM_QUERYENDSESSION
             if (customFrame && m.Msg == CustomFrame.WM_NCCALCSIZE && m.WParam != IntPtr.Zero)
             {
                 int top = CustomFrame.ReadTop(m.LParam);

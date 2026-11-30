@@ -21,6 +21,16 @@ namespace SAAControl
     /// taken only when the window itself gave it out before (full paths compared, in any case of the letters).</summary>
     public sealed class HostGrants
     {
+        /// <summary>A script the program's window may run: the page's own (the local server, the program's own host) or one
+        /// the page makes itself (data:, blob:); never one from the internet.</summary>
+        public static bool LocalScript(Uri script, string pageUrl)
+        {
+            if (script == null) return false;
+            if (script.Scheme == "data" || script.Scheme == "blob" || script.Scheme == "about") return true;
+            if (!Uri.TryCreate(pageUrl ?? "", UriKind.Absolute, out Uri page)) return false;
+            return string.Equals(script.Scheme, page.Scheme, StringComparison.OrdinalIgnoreCase) && string.Equals(script.Authority, page.Authority, StringComparison.OrdinalIgnoreCase);
+        }
+
         // what "Save" writes: a project file
         static readonly string[] ProjectExtensions = { ".pkproj", ".pka", ".json" };
 

@@ -99,6 +99,7 @@ namespace SAAControl
             Directory.CreateDirectory(userDir);
             Log.Open(Path.Combine(userDir, "analysis.log"));
             // its settings (update, network, log: the page's settings view reaches them through the window)
+            SettingsVersions.Keep(Path.Combine(userDir, "settings.json"), ProgramVersion());
             Settings = new SettingsStore(Path.Combine(userDir, "settings.json"), SettingsKind.Analysis);
             Settings.ApplyToProgram();
             Settings.Changed += changed => changed.ApplyToProgram();

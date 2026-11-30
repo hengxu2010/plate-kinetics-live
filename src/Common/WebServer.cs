@@ -709,8 +709,16 @@ namespace SAAControl
         /// <summary>A request that failed, to the log: the same failure once in ten minutes (the page asks every two seconds).</summary>
         static void LogFailure(string method, string path, Exception error)
         {
-            if (Rarely(method + " " + path + " " + error.GetType().Name)) Log.Error(method + " " + path + " failed", error);
+            long id = Interlocked.Increment(ref failures);
+            LastFailureId = id;
+            if (Rarely(method + " " + path + " " + error.GetType().Name)) Log.Error("[request " + id + "] " + method + " " + path + " failed", error);
+            else Log.Detail("[request " + id + "] " + method + " " + path + " failed again (" + error.Message + ")");
         }
+
+        static long failures;
+
+        /// <summary>The number of the last request that failed (its answer carries it as "requestId": the log line has it).</summary>
+        public static long LastFailureId;
 
         sealed class Request
         {
@@ -921,7 +929,7 @@ namespace SAAControl
             {
                 LogFailure(req.Method, req.Path, error);
                 if (begun) return false;          // half an answer is out: nothing sensible can follow on this connection
-                try { SendJson(stream, new Dictionary<string, object> { ["error"] = "internal error" }, 500); return true; }
+                try { SendJson(stream, new Dictionary<string, object> { ["error"] = "internal error", ["requestId"] = LastFailureId }, 500); return true; }
                 catch (Exception) { return false; }
             }
         }

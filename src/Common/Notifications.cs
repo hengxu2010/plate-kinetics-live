@@ -37,6 +37,10 @@ namespace SAAControl
     public sealed class NotifyRules
     {
         public static TimeSpan RepeatAfter = TimeSpan.FromMinutes(10);
+
+        /// <summary>Windows asks for quiet now (Do not disturb / Focus, a presentation): no sound, but for errors. Tests
+        /// replace it.</summary>
+        public static Func<bool> SystemQuiet = SystemLook.Quiet;
         readonly Dictionary<string, DateTime> told = new Dictionary<string, DateTime>(StringComparer.Ordinal);
 
         /// <summary>The kind of notification of an event of the runs (Problems.Event's kind); null: none.</summary>
@@ -80,6 +84,10 @@ namespace SAAControl
                 decision.System = decision.Sound = false;
                 return decision;
             }
+            // Windows' own quiet (Do not disturb): Windows keeps the notification in its centre silently; no sound of ours
+            bool windowsQuiet = false;
+            try { windowsQuiet = SystemQuiet?.Invoke() == true; } catch (Exception) { }
+            if (windowsQuiet && kind != "error") decision.Sound = false;
             string key = kind + "|" + (sameKey ?? "");
             lock (told)
             {

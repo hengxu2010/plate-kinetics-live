@@ -329,7 +329,8 @@ namespace SAAControl
         /// <summary>An error no part of the program caught: the log and a crash file.</summary>
         public static void Crash(Exception error, bool terminating)
         {
-            Log.Error("an unexpected error " + (terminating ? "ends the program" : "was not caught"), error);
+            if (terminating) Log.Critical("an unexpected error ends the program", error);
+            else Log.Error("an unexpected error was not caught", error);
             WriteCrash(terminating ? "unexpected error" : "unexpected error (the program went on)", error?.ToString() ?? "(no details)");
         }
 
