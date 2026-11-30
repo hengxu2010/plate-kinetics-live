@@ -48,7 +48,7 @@ try { var pkUi = JSON.parse(localStorage.getItem('pk.ui.v1') || 'null'); if (pkU
 })();
 </script>
 <meta name="application-version" content="v3.22.0">
-<meta name="application-build" content="pk-v3-22-0-a095fe205aa6">
+<meta name="application-build" content="pk-v3-22-0-99def0d33531">
 <style>
 :root {
   /* Layout idea: inputs on the left (plate, groups, settings), outputs on the right (curves, results).
@@ -970,6 +970,12 @@ table.data td .sw + .sw, table.data td .hint { font-family: var(--font-sans); }
 .axgrid input { width: 100%; }
 #toasts { position: fixed; left: 50%; bottom: 18px; transform: translateX(-50%); z-index: 200; display: flex; flex-direction: column; gap: 8px; align-items: center; pointer-events: none; }
 .toast { background: var(--ink); color: var(--surface); padding: 8px 14px; border-radius: 8px; font-size: 12.5px; box-shadow: var(--shadow); max-width: 80vw; }
+/* a failure that stays until it is closed (toastStay) */
+.toast.stay { pointer-events: auto; display: flex; align-items: flex-start; gap: 10px; padding: 6px 6px 6px 14px; box-shadow: inset 4px 0 0 var(--warn), var(--shadow); }
+.toast.stay > span { padding: 2px 0; }
+.toast-x { flex: none; width: 24px; height: 24px; display: grid; place-items: center; padding: 0; border: 0; border-radius: 6px; background: transparent; color: inherit; cursor: pointer; }
+.toast-x:hover, .toast-x:focus-visible { background: color-mix(in srgb, var(--surface) 22%, transparent); }
+.toast-x svg { width: 14px; height: 14px; }
 
 /* ---------- modal ---------- */
 .modal-back { position: fixed; inset: 0; z-index: 100; background: rgba(8, 12, 13, 0.42); display: flex; align-items: center; justify-content: center; padding: 16px; }
@@ -4642,6 +4648,12 @@ const LOCALES = {
       'Add to current workspace (keep existing)': '添加到当前工作区（保留已有数据）',
       'Replace all current datasets': '替换当前全部数据集',
       'Added {0:dataset} from “{1}” (existing datasets kept)': '已从“{1}”添加 {0} 个数据集（原有数据已保留）',
+      // a stray click: layouts imported all or none, autosave turned off only when asked, failures that stay
+      'No layout was imported: one could not be saved ({~0}). The layouts are as they were.': '没有导入任何布局：有一个布局没能保存（{~0}）。布局还和原来一样。',
+      'The import stopped: a layout could not be saved ({~0}), and {1:layout} imported before it could not be taken back. Check the saved layouts.': '导入中断了：有一个布局没能保存（{~0}），之前导入的 {1} 个布局没能退回。请检查已保存的布局。',
+      'Turn off autosave': '关闭自动保存',
+      'The copy of your work that this browser keeps for a crash is removed now, and nothing is kept from now on. Your files are not touched.': '浏览器为防崩溃保存的工作副本会马上删除，以后也不再保存。已经存成文件的不受影响。',
+      'Turn off': '关闭',
       '“{0}” contains {1:dataset}. Add them alongside your current datasets, or replace everything open?': '“{0}”包含 {1} 个数据集。要添加到当前工作区保留原有数据，还是替换当前打开的全部数据？'
     },
     patterns: [
@@ -10467,6 +10479,21 @@ function toast(msg, ms) {
   $('#toasts').appendChild(el);
   setTimeout(() => el.remove(), ms || 2600);
 }
+/** A message of a failure (something was not saved): it stays until it is closed - one who was away still reads it.
+    The same message again is not stacked; the last one is in front. */
+function toastStay(msg) {
+  const box = $('#toasts');
+  for (const t of $$('.toast.stay', box)) if (t.dataset.msg === msg) t.remove();
+  const el = document.createElement('div');
+  el.className = 'toast stay';
+  el.setAttribute('role', 'alert');
+  el.dataset.msg = msg;
+  el.innerHTML = `<span translate="no"></span><button class="toast-x" type="button" aria-label="Close" title="Close">${ICON.x}</button>`;
+  el.firstChild.textContent = msg;
+  el.lastChild.addEventListener('click', () => el.remove());
+  box.appendChild(el);
+  return el;
+}
 const tipEl = () => $('#tip');
 function showTip(html, x, y) {
   const tip = tipEl();
@@ -10571,7 +10598,8 @@ function openModal(o) {
     confirmBox('Close the dialog', esc(L('What you added or typed here will be lost.')), 'Close', close, true);
   }
   back.addEventListener('mousedown', e => { if (e.target === back && !o.keep) close(); });
-  $('[data-x]', back).addEventListener('click', close);
+  // (the × asks as Escape does: a stray click on it never drops what was typed)
+  $('[data-x]', back).addEventListener('click', leave);
   // (o.focus: what has the focus first - Cancel, in a question whose answer deletes or overwrites)
   setTimeout(() => { const f = $(o.focus || '.modal-body input:not([type=hidden]), .modal-body textarea, .modal-foot .primary', back); if (f) try { f.focus({ preventScroll: true }); } catch (e) { /* ignore */ } }, 30);
   return { el: back, body, foot, close };
@@ -17276,14 +17304,14 @@ async function saveLayoutBack(ds) {
   try {
     let id;
     if (ds.libId) { l.id = ds.libId; id = await layoutKeep(l); }
-    else id = await layoutSaveAs(ds, name, async old => (await askBox(L('A layout of this name exists'), L('Replace the layout “{0}”?', old.name), [['replace', L('Replace'), true], ['cancel', L('Cancel')]])) === 'replace');
+    else id = await layoutSaveAs(ds, name, async old => (await askBox(L('A layout of this name exists'), L('Replace the layout “{0}”?', old.name), [['replace', L('Replace'), true], ['cancel', L('Cancel')]], 'cancel')) === 'replace');
     if (id === null) return null;
     ds.libId = id;
     ds.libFp = layoutFp(l.analysis);
     inv('tabs');
     toast(L('Layout “{0}” saved', name) + ' · ' + layoutWhere(), 5000);
     return id;
-  } catch (e) { toast(L('The layout could not be saved: {~0}', e.message), 8000); return null; }
+  } catch (e) { toastStay(L('The layout could not be saved: {~0}', e.message)); return null; }
 }
 /* ---------- the name of a dataset that came alone in its own project file ----------
    It is named after the file (the user named the file); the name saved in the file is kept beside it (ds.names: { file,
@@ -17383,7 +17411,7 @@ function readLocalLayouts() {
 function writeLocalLayouts(list) {
   if (!LAY.mem) {
     try { localStorage.setItem(LAYOUT_KEY, JSON.stringify({ v: 1, layouts: list })); return; }
-    catch (e) { toast(L('This browser cannot keep layouts: they last until the page is closed. Export them to a file to keep them.'), 8000); }
+    catch (e) { toastStay(L('This browser cannot keep layouts: they last until the page is closed. Export them to a file to keep them.')); }
   }
   LAY.mem = list;
 }
@@ -17485,6 +17513,24 @@ async function layoutDrop(id) {
   const h = layoutHost();
   if (h && typeof h.remove === 'function') { await h.remove(id); return; }
   writeLocalLayouts(readLocalLayouts().filter(x => x.id !== id));
+}
+/** Keeps several layouts as one step: all of them, or none - when one cannot be kept, those kept before it are taken
+    back (a new one removed, one that replaced a layout put back as it was: olds, id -> the layout it replaced; in this
+    browser the list as it was). Resolves to the number kept; rejects with the error of the one that failed, its
+    `undone` true when all was taken back, else `kept`: how many could not be taken back. */
+async function layoutKeepAll(list, olds) {
+  const h = layoutHost(), host = !!(h && typeof h.save === 'function'), before = host ? null : readLocalLayouts().slice(), done = [];
+  try {
+    for (const l of list) { const was = (l.id && olds && olds.get(l.id)) || null; done.push({ id: await layoutKeep(l), was }); }
+    return done.length;
+  } catch (e) {
+    let left = 0;
+    if (!host) writeLocalLayouts(before);
+    else for (const d of done.reverse()) { try { if (d.was) await layoutKeep(d.was); else await layoutDrop(d.id); } catch (x) { left++; } }
+    const err = e instanceof Error ? e : new Error(String(e));
+    err.undone = left === 0; err.kept = left;
+    throw err;
+  }
 }
 /** Keeps the layout of ds under `name`. A layout of that name is replaced when replace(old) resolves to true; else
     nothing is kept and the result is null. Resolves to the id. */
@@ -17619,12 +17665,12 @@ function openSaveLayout(ds) {
     if (!name) { toast(L('Give the layout a name')); inp.focus(); return; }
     ok.disabled = true;
     try {
-      const id = await layoutSaveAs(ds, name, async old => (await askBox(L('A layout of this name exists'), L('Replace the layout “{0}”?', old.name), [['replace', L('Replace'), true], ['cancel', L('Cancel')]])) === 'replace');
+      const id = await layoutSaveAs(ds, name, async old => (await askBox(L('A layout of this name exists'), L('Replace the layout “{0}”?', old.name), [['replace', L('Replace'), true], ['cancel', L('Cancel')]], 'cancel')) === 'replace');
       if (id === null) { ok.disabled = false; inp.focus(); return; }
       if (ds.layout) { ds.libId = id; try { ds.libFp = layoutFp(layoutAnalysisOf(ds)); } catch (e) { ds.libFp = ''; } inv('tabs'); }          // (a plate layout: its Save writes this one from now on)
       m.close();
       toast(L('Layout “{0}” saved', name) + ' · ' + layoutWhere(), 5000);
-    } catch (e) { ok.disabled = false; toast(L('The layout could not be saved: {~0}', e.message), 8000); }
+    } catch (e) { ok.disabled = false; toastStay(L('The layout could not be saved: {~0}', e.message)); }
   };
   ok.onclick = go;
   inp.addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); go(); } });
@@ -17704,18 +17750,27 @@ function importLayoutsFile(after) {
     let got, have;
     try { got = layoutsFromFile(JSON.parse(await f.text())); } catch (e) { toast(L('Could not read the file: {~0}', e.message)); return; }
     if (!got.length) { toast(L('No layout was found in the file')); return; }
-    try { have = await layoutsList(); } catch (e) { have = []; }
+    // (the layouts that are there are needed to know which have the same name: without them nothing is imported)
+    try { have = await layoutsList(); } catch (e) { toastStay(L('The layouts could not be loaded: {~0}', e.message)); return; }
     const byName = new Map(have.map(l => [l.name, l])), same = got.filter(l => byName.has(l.name));
     let replace = false;
     if (same.length) {
+      // "Keep both" is the answer of Enter (and the one in front): a stray key never overwrites a layout
       const a = await askBox(L('Layouts of the same name'), same.length === 1 ? L('A layout called “{0}” is there already. Replace it with the one in the file, or keep both?', same[0].name)
-        : L('{0} layouts in the file have the names of layouts that are there already. Replace those, or keep both?', same.length), [['replace', L('Replace'), true], ['both', L('Keep both')], ['cancel', L('Cancel')]]);
+        : L('{0} layouts in the file have the names of layouts that are there already. Replace those, or keep both?', same.length), [['cancel', L('Cancel')], ['replace', L('Replace')], ['both', L('Keep both'), true]], 'both');
       if (a !== 'replace' && a !== 'both') return;
       replace = a === 'replace';
     }
+    const olds = new Map();
+    for (const l of got) if (replace && byName.has(l.name)) { const old = byName.get(l.name); l.id = old.id; olds.set(old.id, old); }
     let n = 0;
-    try { for (const l of got) { if (replace && byName.has(l.name)) l.id = byName.get(l.name).id; await layoutKeep(l); n++; } }
-    catch (e) { toast(L('The layout could not be saved: {~0}', e.message), 8000); }
+    try { n = await layoutKeepAll(got, olds); }
+    catch (e) {
+      toastStay(e.undone ? L('No layout was imported: one could not be saved ({~0}). The layouts are as they were.', e.message)
+        : L('The import stopped: a layout could not be saved ({~0}), and {1:layout} imported before it could not be taken back. Check the saved layouts.', e.message, e.kept));
+      if (!e.undone && typeof after === 'function') await after();
+      return;
+    }
     if (n) toast(L('Imported {0:layout}', n) + ' · ' + layoutWhere(), 5000);
     if (n && typeof after === 'function') await after();
   };
@@ -17760,7 +17815,7 @@ function openManageLayouts() {
     const name = inp.value.replace(/[\u0000-\u001f\u007f]/g, ' ').trim().slice(0, 200);
     if (!name) { toast(L('Give the layout a name')); inp.focus(); return; }
     try { if (name !== l.name) await layoutKeep(Object.assign({}, l, { name })); editing = -1; await reload(); }
-    catch (e) { toast(L('The layout could not be saved: {~0}', e.message), 8000); }
+    catch (e) { toastStay(L('The layout could not be saved: {~0}', e.message)); }
   };
   const importFile = () => importLayoutsFile(reload);
   m.el.addEventListener('click', async e => {
@@ -19079,13 +19134,15 @@ function fileProblem(e) {
     : n === 'NoModificationAllowedError' || n === 'InvalidStateError' ? L('the file is in use or cannot be changed')
     : (e && e.message) || String(e);
 }
-/** A question with buttons ([key, label, primary]): resolves to the key of the one clicked, '' when it was closed. */
-function askBox(title, msg, buttons) {
+/** A question with buttons ([key, label, primary]): resolves to the key of the one clicked, '' when it was closed.
+    focus: the key of the button that has the focus first (else the primary one) - the safe answer, in a question whose
+    primary answer overwrites something, so that Enter or a stray key does not do it. */
+function askBox(title, msg, buttons, focus) {
   return new Promise(res => {
     let answer = '';
     const m = openModal({ title, body: `<p style="margin:0;color:var(--ink-2)" translate="no">${esc(msg)}</p>`,
       foot: buttons.map(([k, label, main]) => `<button class="btn${main ? ' primary' : ''}" type="button" data-k="${k}">${esc(label)}</button>`).join(''),
-      onClose: () => res(answer) });
+      focus: focus ? `[data-k="${focus}"]` : null, onClose: () => res(answer) });
     for (const [k] of buttons) $(`[data-k="${k}"]`, m.el).onclick = () => { answer = k; m.close(); };
   });
 }
@@ -19158,7 +19215,7 @@ async function saveDocFile(doc, list, as, o) {
     if (!list.length) { toast('Nothing to save'); return false; }
     const json = withDs(list, () => JSON.stringify(projectObj()));
     // a file the page could not open again is not made: said before anything is asked
-    if (json.length > PROJ_MAX_TEXT) { toast(L('Not saved: the datasets are too large for one file ({0} MB). Save them in several files.', Math.round(json.length / 1048576)), 10000); return false; }
+    if (json.length > PROJ_MAX_TEXT) { toastStay(L('Not saved: the datasets are too large for one file ({0} MB). Save them in several files.', Math.round(json.length / 1048576))); return false; }
     const fp = fpOf(list), data = await projectPk(json, list.length), suggested = projSuggest(list, doc);
     const done = (d, how) => {
       if (o.room) return how;
@@ -19174,7 +19231,7 @@ async function saveDocFile(doc, list, as, o) {
       // the desktop program: its window writes the file (the one it knows for this file, else it asks where; it never
       // writes a project over an experiment file)
       const r = await DESK.saveNative(as === true || !doc || doc.old ? '' : doc.path, data, suggested);
-      if (!r || !r.ok) { if (r && r.error && !r.cancelled) toast(L('Not saved: {~0}', r.error), 6000); return false; }
+      if (!r || !r.ok) { if (r && r.error && !r.cancelled) toastStay(L('Not saved: {~0}', r.error)); return false; }
       const d = o.room ? null : doc || newDoc();
       if (d) {
         d.path = String(r.path || ''); d.handle = null; d.stamp = ''; d.dl = ''; d.old = false;
@@ -19190,7 +19247,7 @@ async function saveDocFile(doc, list, as, o) {
       let now = '';
       try { await writable(h); now = await fileStamp(h); }
       catch (e) {
-        if (!(e && e.name === 'NotFoundError')) { if (!(e && e.name === 'AbortError')) toast(L('Not saved: {~0}. “Save as…” can save it somewhere else.', fileProblem(e)), 8000); return false; }
+        if (!(e && e.name === 'NotFoundError')) { if (!(e && e.name === 'AbortError')) toastStay(L('Not saved: {~0}. “Save as…” can save it somewhere else.', fileProblem(e))); return false; }
         toast(L('“{0}” is no longer there (moved or deleted): choose where to save it', h.name), 6000);
         doc.handle = null; doc.stamp = ''; h = null;
       }
@@ -19209,7 +19266,7 @@ async function saveDocFile(doc, list, as, o) {
     if (h) {
       try { await writeHandle(h, data); }
       catch (e) {
-        if (!(e && e.name === 'AbortError')) toast(L('Not saved: {~0}. “Save as…” can save it somewhere else.', fileProblem(e)), 8000);
+        if (!(e && e.name === 'AbortError')) toastStay(L('Not saved: {~0}. “Save as…” can save it somewhere else.', fileProblem(e)));
         return false;
       }
       const d = o.room ? null : doc || newDoc();          // (Save as…: the new file is the file of these datasets from now on)
@@ -19276,7 +19333,7 @@ async function saveDatasetFile(which) {
     if (await writesOver(h, null)) return false;
     try { await writeHandle(h, text); }
     catch (e) {
-      if (!(e && e.name === 'AbortError')) toast(L('Not saved: {~0}', fileProblem(e)), 8000);
+      if (!(e && e.name === 'AbortError')) toastStay(L('Not saved: {~0}', fileProblem(e)));
       return false;
     }
     toast(L('Saved “{0}” to {1}', ds.name, h.name));
@@ -19828,7 +19885,7 @@ const AUTOSAVE = (() => {
       // without a word, and a window that stays open for days then kept nothing.
       if (++a.fails >= 3 && a.ok) {
         a.ok = false;
-        if (!a.told) { a.told = true; toast(L('This browser does not let the page store data (private mode, or no space left), so autosave is unavailable. Use “Save project”.'), 8000); }
+        if (!a.told) { a.told = true; toastStay(L('This browser does not let the page store data (private mode, or no space left), so autosave is unavailable. Use “Save project”.')); }
         if (a.db) { try { a.db.close(); } catch (x) { /* gone already */ } }
         a.db = null; opening = null;
         setTimeout(() => { a.ok = true; a.fails = 0; a.written.clear(); touch(); }, 60000);
@@ -19942,13 +19999,21 @@ function openMenu(anchor) {
     });
     p.addEventListener('change', e => {
       if (!e.target.matches('[data-autosave]')) return;
-      UI.autosave = e.target.checked;
-      saveUi();
       closePop();
-      if (UI.autosave) { AUTOSAVE.touch(); toast(L('Autosave is on')); }
-      else AUTOSAVE.clear().then(() => toast(L('Autosave is off and the data stored in this browser was removed'), 4000));
+      if (e.target.checked) { UI.autosave = true; saveUi(); AUTOSAVE.touch(); toast(L('Autosave is on')); return; }
+      // off removes the copy kept for a crash (on purpose: a shared computer keeps nothing) - asked first, Cancel in front
+      e.target.checked = true;
+      autosaveOff();
     });
   });
+}
+/** "Autosave" switched off: asked first (the copy kept in this browser for a crash is removed), then off. */
+function autosaveOff() {
+  confirmBox(L('Turn off autosave'), esc(L('The copy of your work that this browser keeps for a crash is removed now, and nothing is kept from now on. Your files are not touched.')), L('Turn off'), () => {
+    UI.autosave = false;
+    saveUi();
+    AUTOSAVE.clear().then(() => toast(L('Autosave is off and the data stored in this browser was removed'), 4000));
+  }, true);
 }
 function openHelp() {
   if ($('.modal-back .help')) return;
@@ -20257,7 +20322,7 @@ const PKCollabCore = (() => {
 })();
 
 const COLLAB = (() => {
-  const K = PKCollabCore, BUILD = 'pk-v3-22-0-a095fe205aa6', API = '/api/collab/rooms';
+  const K = PKCollabCore, BUILD = 'pk-v3-22-0-99def0d33531', API = '/api/collab/rooms';
   const route = /^\/share\/([A-Za-z0-9_-]{20,128})\/?$/.exec(typeof location === 'undefined' ? '' : location.pathname);
   const c = { active: !!route, roomId: route ? route[1] : null, state: null, connected: false, closed: false,
     intents: [], conflicts: [], inFlight: null, undoStack: [], redoStack: [], seen: new Set(), deferred: [],
@@ -21285,21 +21350,21 @@ async function saveExperiment(exp, as) {
     // the desktop program: its window writes the file (raw data byte for byte, the file it had before kept hidden)
     if (!as && exp.path && !pkManaged(exp.path)) {
       const r = await DESK.saveAnalysis(exp.path, a);
-      if (!r || !r.ok) { toast(L('Not saved: {~0}', (r && r.error) || L('the program did not answer')), 8000); return false; }
+      if (!r || !r.ok) { toastStay(L('Not saved: {~0}', (r && r.error) || L('the program did not answer'))); return false; }
       done(exp.name);
       toast(L('Saved to {0}', exp.name));
       return true;
     }
     if (!as && pkManaged(exp.path)) toast(L('This experiment file is in the data folder of an instrument program, which writes it: save the analysis as a new file'), 7000);
     const r = await DESK.saveExperimentAs(exp.path, a, exp.name);
-    if (!r || !r.ok) { if (r && r.error && !r.cancelled) toast(L('Not saved: {~0}', r.error), 8000); return false; }
+    if (!r || !r.ok) { if (r && r.error && !r.cancelled) toastStay(L('Not saved: {~0}', r.error)); return false; }
     exp.path = String(r.path || exp.path);
     exp.name = String(r.name || exp.name);
     done(exp.name);
     toast(L('Saved to {0}', exp.name));
     return true;
   }
-  if (!exp.entries) { toast(L('Not saved: {~0}', L('the experiment file is not at hand')), 6000); return false; }
+  if (!exp.entries) { toastStay(L('Not saved: {~0}', L('the experiment file is not at hand'))); return false; }
   const data = await pkWithAnalysis(exp, a);
   let h = as === true ? null : exp.handle;
   if (h) {
@@ -21307,7 +21372,7 @@ async function saveExperiment(exp, as) {
     let now = '';
     try { await writable(h); now = await fileStamp(h); }
     catch (e) {
-      if (!(e && e.name === 'NotFoundError')) { if (!(e && e.name === 'AbortError')) toast(L('Not saved: {~0}. “Save as…” can save it somewhere else.', fileProblem(e)), 8000); return false; }
+      if (!(e && e.name === 'NotFoundError')) { if (!(e && e.name === 'AbortError')) toastStay(L('Not saved: {~0}. “Save as…” can save it somewhere else.', fileProblem(e))); return false; }
       toast(L('“{0}” is no longer there (moved or deleted): choose where to save it', h.name), 6000);
       h = null;
     }
@@ -21325,7 +21390,7 @@ async function saveExperiment(exp, as) {
   if (h) {
     try { await writeHandle(h, data); }
     catch (e) {
-      if (!(e && e.name === 'AbortError')) toast(L('Not saved: {~0}. “Save as…” can save it somewhere else.', fileProblem(e)), 8000);
+      if (!(e && e.name === 'AbortError')) toastStay(L('Not saved: {~0}. “Save as…” can save it somewhere else.', fileProblem(e)));
       return false;
     }
     exp.handle = h;
