@@ -52,7 +52,7 @@ try { if (pkUi && (pkUi.density === 'compact' || pkUi.density === 'comfortable')
 })();
 </script>
 <meta name="application-version" content="v3.22.0">
-<meta name="application-build" content="pk-v3-22-0-cd75cb660f40">
+<meta name="application-build" content="pk-v3-22-0-aba03bd7b5ee">
 <style>
 :root {
   /* Layout idea: inputs on the left (plate, groups, settings), outputs on the right (curves, results).
@@ -5383,7 +5383,8 @@ const LOCALES = {
       // languages and access
       '{0} with data': '{0} 个有数据',
       'Settings, keyboard shortcuts, help': '设置、快捷键、帮助',
-      'Version {0}': '版本 {0}'
+      'Version {0}': '版本 {0}',
+      'The program ended unexpectedly the last time. Your work up to its last autosave is back. If it happens again, pack a report for whoever helps you (no experiment data is in it).': '程序上次意外退出了。到最后一次自动保存为止的工作已经找回来。如果再发生，请打包一份报告交给帮你的人（报告里没有实验数据）。'
     },
     patterns: [
       ['The instrument file lacks {0}', '仪器文件缺少 {0}'],
@@ -22940,7 +22941,7 @@ const PKCollabCore = (() => {
 })();
 
 const COLLAB = (() => {
-  const K = PKCollabCore, BUILD = 'pk-v3-22-0-cd75cb660f40', API = '/api/collab/rooms';
+  const K = PKCollabCore, BUILD = 'pk-v3-22-0-aba03bd7b5ee', API = '/api/collab/rooms';
   const route = /^\/share\/([A-Za-z0-9_-]{20,128})\/?$/.exec(typeof location === 'undefined' ? '' : location.pathname);
   const c = { active: !!route, roomId: route ? route[1] : null, state: null, connected: false, closed: false,
     intents: [], conflicts: [], inFlight: null, undoStack: [], redoStack: [], seen: new Set(), deferred: [],
@@ -24176,6 +24177,15 @@ const DESK = {
       else if (a === 'later') { bar.hidden = true; if (!failed) DESK.post({ cmd: 'dismissUpdate', version: info.version }); }
     };
   },
+  /** The desktop program ended unexpectedly the last time (its window says so once): what it means, that autosave kept
+      the work, and "Pack a report" for whoever helps. (In an instrument program its shell says it.) */
+  lastRunEnded(m) {
+    const el = toastStay(L('The program ended unexpectedly the last time. Your work up to its last autosave is back. If it happens again, pack a report for whoever helps you (no experiment data is in it).'));
+    const b = document.createElement('button');
+    b.type = 'button'; b.className = 'toast-undo'; b.textContent = L('Pack a report');
+    b.addEventListener('click', () => { DESK.post({ cmd: 'packReport' }); el.remove(); toast(L('Packing the report…'), 2500); });
+    el.insertBefore(b, el.lastChild);
+  },
   /** "Update now": the window closes when the installer starts, so changes that are in no file are asked about first. */
   async installUpdate(version) {
     if (S.ds.length && !projClean()) {
@@ -24385,6 +24395,7 @@ const DESK = {
       }
       else if (m.cmd === 'updateInfo') DESK.onUpdateInfo(m);
       else if (m.cmd === 'apiResult') { const f = DESKSET.wait.get(m.id); if (f) { DESKSET.wait.delete(m.id); f(m); } }
+      else if (m.cmd === 'lastRunEnded' && m.unclean && !window.SAAShell) DESK.lastRunEnded(m);
       else if (m.cmd === 'autosaveRestored' && typeof m.json === 'string') DESK.later(() => DESK.restoreMirror(m.json));
     });
     // the window's copy of the session is written once more when the page goes, when it is behind
