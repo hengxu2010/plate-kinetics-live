@@ -6,12 +6,24 @@ bin/
 out/
 redist/
 
-# program data and run records: never commit real experiment data
+# program data and run records: never commit real experiment data (the pre-commit check refuses these too)
 PlateKineticsLive-data/
+SAAControl-data/
+*.pkd
 *.pk
+*.pkproj
+*.pka
 *.xlsx
+*.xls
+*.csv
 *.abs
 *.DB
+*.qps
+*.qpsx
+*.qpt
+*.pcrd
+*.zpcr
+*.Plateread
 *.log
 
 # editors and OS
