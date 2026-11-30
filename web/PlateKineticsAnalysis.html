@@ -33,6 +33,8 @@
 try { var pkUi = JSON.parse(localStorage.getItem('pk.ui.v1') || 'null'); if (pkUi && (pkUi.theme === 'light' || pkUi.theme === 'dark')) document.documentElement.setAttribute('data-theme', pkUi.theme); } catch (e) { /* storage unavailable */ }
 /* (and high contrast, chosen here or asked for by the system) */
 try { if ((pkUi && pkUi.contrast === true) || (window.matchMedia && matchMedia('(prefers-contrast: more)').matches)) document.documentElement.setAttribute('data-contrast', 'more'); } catch (e) { /* no matchMedia */ }
+/* (the density, fewer animations and the accent colour chosen in the settings) */
+try { if (pkUi && (pkUi.density === 'compact' || pkUi.density === 'comfortable')) document.documentElement.setAttribute('data-density', pkUi.density); if ((pkUi && pkUi.motion === 'reduce') || ((!pkUi || pkUi.motion !== 'full') && window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches)) document.documentElement.setAttribute('data-motion', 'reduce'); } catch (e) { /* no matchMedia */ }
 /* English is the language of the page; another one that was chosen in this browser is put in by the script at the
    end, and a saved session is read back a moment later still. Until the page has been drawn for the first time it
    stays hidden, so that neither text in the wrong language nor an empty shell flashes by. The timer is only a safety
@@ -80,8 +82,12 @@ try { if ((pkUi && pkUi.contrast === true) || (window.matchMedia && matchMedia('
   --axis: #b9bfbd;
   --font-sans: "IBM Plex Sans", system-ui, -apple-system, "Segoe UI", "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", "Noto Sans CJK SC", sans-serif;
   --font-mono: "IBM Plex Mono", ui-monospace, "SFMono-Regular", Menlo, Consolas, "PingFang SC", "Microsoft YaHei", monospace;
+  /* the density (the settings: compact, standard, comfortable): the height of buttons and fields, the size of the text */
+  --ctl-h: 30px; --ctl-h-sm: 26px; --fld-h: 28px; --fs-base: 13px;
   color-scheme: light;
 }
+:root[data-density="compact"] { --ctl-h: 26px; --ctl-h-sm: 24px; --fld-h: 25px; --fs-base: 12.5px; }
+:root[data-density="comfortable"] { --ctl-h: 34px; --ctl-h-sm: 30px; --fld-h: 32px; --fs-base: 14px; }
 @media (prefers-color-scheme: dark) {
   :root:not([data-theme="light"]) {
     --card-shadow: 0 1px 2px rgba(0, 0, 0, .3), 0 8px 24px rgba(0, 0, 0, .28);
@@ -142,7 +148,7 @@ html, body { margin: 0; height: 100%; }
 body {
   background: var(--plane);
   color: var(--ink);
-  font: 13px/1.45 var(--font-sans);
+  font: var(--fs-base)/1.45 var(--font-sans);
   -webkit-font-smoothing: antialiased;
 }
 button, input, select, textarea { font: inherit; color: inherit; }
@@ -399,7 +405,7 @@ h1, h2, h3 { text-wrap: balance; }
 .gcar:hover { color: var(--ink); background: var(--surface); }
 .gcar svg { width: 12px; height: 12px; transform: rotate(-90deg); transition: transform 0.12s; }
 .gseg.open .gcar svg { transform: none; }
-@media (prefers-reduced-motion: reduce) { .gcar svg { transition: none; } }
+:root[data-motion="reduce"] .gcar svg { transition: none; }
 .gsub { display: none; padding-bottom: 5px; }
 .gseg.open .gsub { display: block; }
 .grow.gsr { min-height: 27px; padding-top: 1px; padding-bottom: 1px; }
@@ -604,7 +610,7 @@ html.saa-mode-shell body > .topbar { margin-left: 0 !important; }
 /* ---------- controls ---------- */
 .btn {
   display: inline-flex; align-items: center; justify-content: center; gap: 6px;
-  height: 30px; padding: 0 11px; border: 1px solid var(--hair-2); border-radius: 7px;
+  height: var(--ctl-h); padding: 0 11px; border: 1px solid var(--hair-2); border-radius: 7px;
   background: var(--surface); color: var(--ink); font-size: 12.5px; cursor: pointer; white-space: nowrap;
 }
 .btn:hover { background: var(--surface-2); border-color: var(--rule); }
@@ -612,14 +618,14 @@ html.saa-mode-shell body > .topbar { margin-left: 0 !important; }
 .btn.primary:hover { background: var(--accent-strong); border-color: var(--accent-strong); }
 .btn.ghost { border-color: transparent; background: transparent; color: var(--ink-2); }
 .btn.ghost:hover { background: var(--surface-2); color: var(--ink); }
-.btn.sm { height: 26px; padding: 0 9px; font-size: 12px; }
-.btn.icon { width: 30px; padding: 0; }
-.btn.sm.icon { width: 26px; }
+.btn.sm { height: var(--ctl-h-sm); padding: 0 9px; font-size: 12px; }
+.btn.icon { width: var(--ctl-h); padding: 0; }
+.btn.sm.icon { width: var(--ctl-h-sm); }
 .btn:disabled { opacity: 0.42; cursor: not-allowed; }
 .btn svg { width: 15px; height: 15px; }
 :focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
 input[type="text"], input[type="number"], select, textarea {
-  height: 28px; padding: 0 8px; border: 1px solid var(--hair-2); border-radius: 6px;
+  height: var(--fld-h); padding: 0 8px; border: 1px solid var(--hair-2); border-radius: 6px;
   background: var(--surface); color: var(--ink); font-size: 12.5px; min-width: 0;
 }
 textarea { height: auto; padding: 8px; font: 12px/1.45 var(--font-mono); resize: vertical; width: 100%; }
@@ -631,7 +637,7 @@ input[type="checkbox"], input[type="radio"] { accent-color: var(--accent); margi
 .chk:hover { color: var(--ink); }
 .lbl { display: inline-flex; align-items: center; gap: 6px; color: var(--ink-2); white-space: nowrap; }
 .seg { display: inline-flex; border: 1px solid var(--hair-2); border-radius: 7px; overflow: hidden; background: var(--surface); flex: none; }
-.seg button { border: 0; background: transparent; height: 28px; padding: 0 10px; font-size: 12px; color: var(--ink-2); cursor: pointer; }
+.seg button { border: 0; background: transparent; height: var(--fld-h); padding: 0 10px; font-size: 12px; color: var(--ink-2); cursor: pointer; }
 .seg button + button { border-left: 1px solid var(--hair); }
 .seg button:hover { color: var(--ink); background: var(--surface-2); }
 .seg button.on { background: var(--accent-wash-2); color: var(--accent-strong); font-weight: 600; }
@@ -727,7 +733,7 @@ input[type="checkbox"], input[type="radio"] { accent-color: var(--accent); margi
 .newg .hint { margin-right: 3px; }
 .newsw { width: 24px; height: 24px; border-radius: 6px; border: 0; padding: 0; background: var(--c); font: 600 15px/1 var(--font-sans); cursor: pointer; display: grid; place-items: center; }
 .newsw:hover:not(:disabled) { transform: scale(1.12); }
-@media (prefers-reduced-motion: reduce) { .newsw:hover:not(:disabled) { transform: none; } }
+:root[data-motion="reduce"] .newsw:hover:not(:disabled) { transform: none; }
 .gmore { height: 26px; max-width: 150px; }
 .swi { width: 12px; height: 12px; border-radius: 3px; background: var(--c, transparent); border: 1px solid rgba(0, 0, 0, 0.18); display: inline-block; }
 
@@ -802,7 +808,7 @@ svg.chart .elab.hl circle { r: 4.5px; }
 svg.chart .mk text { font: 11px var(--font-mono); fill: var(--ink-2); }
 svg.chart .zb { fill: var(--accent-wash); stroke: var(--accent); stroke-width: 1; }
 svg.chart .hit { fill: transparent; cursor: crosshair; }
-@media (prefers-reduced-motion: reduce) { svg.chart .curve { transition: none; } }
+:root[data-motion="reduce"] svg.chart .curve { transition: none; }
 /* the threshold and cut-off lines on the chart: handles on the lines and over the axes, value tags, a readout, a hint */
 #chartCard { position: relative; }
 .tb-layer { position: absolute; left: 0; top: 0; width: 0; height: 0; z-index: 3; }
@@ -1131,7 +1137,7 @@ html.pk-wait:lang(zh)::after { content: "\6B63\5728\52A0\8F7D\2026"; }
 .grow.on:hover { background: var(--accent-wash-2); }
 .grow.gflash { animation: gflash 0.55s ease-in-out 3; }
 @keyframes gflash { 50% { background: var(--accent-wash-2); box-shadow: inset 3px 0 0 var(--accent); } }
-@media (prefers-reduced-motion: reduce) { .grow.gflash { animation: none; background: var(--accent-wash-2); } }
+:root[data-motion="reduce"] .grow.gflash { animation: none; background: var(--accent-wash-2); }
 .grow.empty { opacity: 0.72; }
 .grow.empty:hover, .grow.empty:focus-within { opacity: 1; }
 .grow.empty .gact .btn { opacity: 0.32; }
@@ -1228,6 +1234,120 @@ html.pk-wait:lang(zh)::after { content: "\6B63\5728\52A0\8F7D\2026"; }
 .chart-fig.side .lg { flex: none; max-width: 100%; }
 .legend.notes { min-height: 0; padding-top: 2px; }
 .legend.notes:empty { display: none; }
+/* ---------- the settings center ---------- */
+/* An accent colour chosen in the settings: --accent-l (light) and --accent-d (dark) on the root, the rest worked out */
+:root[data-accent] { --accent: var(--accent-l); --accent-strong: color-mix(in oklab, var(--accent-l) 74%, #000); --accent-ink: var(--accent-ink-l, #fff); --accent-wash: color-mix(in srgb, var(--accent-l) 9%, transparent); --accent-wash-2: color-mix(in srgb, var(--accent-l) 16%, transparent); }
+@media (prefers-color-scheme: dark) {
+  :root[data-accent]:not([data-theme="light"]) { --accent: var(--accent-d); --accent-strong: color-mix(in oklab, var(--accent-d) 62%, #fff); --accent-ink: var(--accent-ink-d, #051314); --accent-wash: color-mix(in srgb, var(--accent-d) 12%, transparent); --accent-wash-2: color-mix(in srgb, var(--accent-d) 22%, transparent); }
+}
+:root[data-accent][data-theme="dark"] { --accent: var(--accent-d); --accent-strong: color-mix(in oklab, var(--accent-d) 62%, #fff); --accent-ink: var(--accent-ink-d, #051314); --accent-wash: color-mix(in srgb, var(--accent-d) 12%, transparent); --accent-wash-2: color-mix(in srgb, var(--accent-d) 22%, transparent); }
+/* fewer animations: chosen in the settings, or asked for by the system (data-motion="reduce" on the root) */
+:root[data-motion="reduce"] *, :root[data-motion="reduce"] *::before, :root[data-motion="reduce"] *::after { animation-duration: 1ms !important; animation-iteration-count: 1 !important; transition-duration: 1ms !important; transition-delay: 0s !important; scroll-behavior: auto !important; }
+.sr-only { position: absolute !important; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; border: 0; }
+
+.setc { position: fixed; inset: 0; z-index: 95; display: flex; flex-direction: column; background: var(--plane); color: var(--ink); }
+.setc.in-host { position: static; inset: auto; z-index: auto; min-height: 0; height: 100%; background: transparent; }
+html.setc-on, html.setc-on body { overflow: hidden; }
+.setc-head { display: flex; align-items: center; gap: 14px; padding: 10px 16px; border-bottom: 1px solid var(--hair); background: var(--surface); flex-wrap: wrap; }
+.setc.in-host .setc-head { border: 1px solid var(--hair); border-radius: 10px 10px 0 0; }
+.setc-head h2 { margin: 0; font-size: 18px; font-weight: 600; }
+.setc-search { position: relative; flex: 0 1 420px; min-width: 200px; }
+.setc-search svg { position: absolute; left: 9px; top: 50%; width: 15px; height: 15px; transform: translateY(-50%); color: var(--muted); pointer-events: none; }
+.setc-search input { width: 100%; height: 32px; padding-left: 31px; font-size: 13px; border: 1px solid var(--hair-2); border-radius: 7px; background: var(--surface); color: var(--ink); }
+.setc-restart { display: flex; align-items: center; gap: 8px; padding: 4px 6px 4px 10px; border-radius: 8px; background: var(--warn-wash); border: 1px solid var(--warn); font-size: 12.5px; }
+.setc-main { flex: 1; min-height: 0; display: grid; grid-template-columns: minmax(180px, 230px) minmax(0, 1fr); }
+.setc.in-host .setc-main { border: 1px solid var(--hair); border-top: 0; background: var(--plane); }
+.setc-nav { display: flex; flex-direction: column; gap: 2px; padding: 12px 8px; overflow-y: auto; border-right: 1px solid var(--hair); background: var(--surface); }
+.setc-cat { display: flex; align-items: center; gap: 10px; width: 100%; min-height: 36px; padding: 6px 10px; border: 0; border-radius: 7px; background: transparent; color: var(--ink-2); font: inherit; font-size: 13px; text-align: left; cursor: pointer; position: relative; }
+.setc-cat svg { width: 17px; height: 17px; flex: none; }
+.setc-cat:hover { background: var(--surface-2); color: var(--ink); }
+.setc-cat.on { background: var(--accent-wash-2); color: var(--ink); font-weight: 600; }
+.setc-cat.on::before { content: ""; position: absolute; left: 0; top: 9px; bottom: 9px; width: 3px; border-radius: 3px; background: var(--accent); }
+.setc-cat.dim { opacity: 0.55; }
+.setc-catn { flex: 1; min-width: 0; }
+.setc-count { flex: none; min-width: 20px; padding: 0 6px; border-radius: 999px; background: var(--surface-2); border: 1px solid var(--hair-2); font: 11px/18px var(--font-mono); text-align: center; color: var(--ink-2); }
+.setc-unsaved { color: var(--warn); font-size: 10px; }
+.setc-body { overflow-y: auto; padding: 18px 24px 40px; min-width: 0; }
+.setc-body:focus { outline: none; }
+.setc-sec { max-width: 920px; margin: 0 auto 26px; }
+.setc-sec h3 { margin: 0 0 4px; font-size: 20px; font-weight: 600; }
+.setc-note { margin: 0 0 12px; }
+.setc-items { display: flex; flex-direction: column; gap: 4px; margin-top: 10px; }
+.setc-item { display: grid; grid-template-columns: minmax(0, 1fr) auto 74px; align-items: center; gap: 8px 16px; padding: 12px 14px; border: 1px solid var(--hair); border-radius: 8px; background: var(--surface); }
+.setc-item.off .setc-name, .setc-item.off .setc-desc:not(.setc-why) { color: var(--muted); }
+.setc-item.flash { box-shadow: 0 0 0 2px var(--accent); transition: box-shadow .25s ease; }
+.setc-item.bad { border-color: var(--pos); }
+.setc-name { display: flex; align-items: center; flex-wrap: wrap; gap: 4px 8px; font-size: 13.5px; font-weight: 600; color: var(--ink); }
+.setc-dot { width: 7px; height: 7px; border-radius: 50%; background: transparent; flex: none; margin-left: -12px; }
+.setc-item.changed .setc-dot { background: var(--accent); }
+.setc-desc { margin-top: 2px; font-size: 12.5px; color: var(--ink-2); line-height: 1.45; }
+.setc-why { color: var(--warn); }
+.setc-err { margin-top: 4px; font-size: 12px; color: var(--pos); font-weight: 600; }
+.setc-tag { font: 500 10.5px/16px var(--font-sans); padding: 0 6px; border-radius: 999px; border: 1px solid var(--hair-2); color: var(--muted); font-weight: 400; }
+.setc-tag.warn { border-color: var(--warn); color: var(--warn); }
+.setc mark { background: color-mix(in srgb, var(--warn) 30%, transparent); color: inherit; border-radius: 2px; padding: 0 1px; }
+.setc-ctl { display: flex; align-items: center; justify-content: flex-end; min-width: 0; }
+.setc-ctl select { max-width: 320px; }
+.setc-ctl input[type="text"] { width: 240px; }
+.setc-defc { display: flex; justify-content: flex-end; }
+.setc-num { display: inline-flex; align-items: center; gap: 6px; }
+.setc-seg { flex-wrap: wrap; }
+.setc-seg button { min-height: 28px; height: auto; }
+/* a switch as Windows draws one: On / Off beside it */
+.setc-sw { display: inline-flex; align-items: center; gap: 8px; padding: 2px 0; border: 0; background: transparent; color: var(--ink-2); font: inherit; font-size: 12.5px; cursor: pointer; min-height: 24px; }
+.setc-knob { position: relative; width: 40px; height: 20px; border-radius: 10px; border: 1px solid var(--rule); background: var(--surface); transition: background .15s ease, border-color .15s ease; }
+.setc-knob::after { content: ""; position: absolute; top: 3px; left: 3px; width: 12px; height: 12px; border-radius: 50%; background: var(--ink-2); transition: transform .15s ease, background .15s ease; }
+.setc-sw[aria-checked="true"] .setc-knob { background: var(--accent); border-color: var(--accent); }
+.setc-sw[aria-checked="true"] .setc-knob::after { transform: translateX(20px); background: var(--accent-ink); }
+.setc-sw:disabled { opacity: 0.45; cursor: not-allowed; }
+.setc-swt { min-width: 26px; text-align: left; }
+.setc-sws { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; max-width: 330px; justify-content: flex-end; }
+.setc-swatch { width: 26px; height: 26px; border-radius: 50%; border: 2px solid var(--surface); box-shadow: 0 0 0 1px var(--hair-2); background: var(--c); cursor: pointer; padding: 0; }
+.setc-swatch[aria-checked="true"] { box-shadow: 0 0 0 2px var(--ink); }
+.setc-own input[type="color"] { width: 30px; height: 26px; border-radius: 7px; }
+.setc-checks { display: flex; flex-wrap: wrap; gap: 6px 14px; justify-content: flex-end; max-width: 420px; }
+.setc-key { display: inline-flex; align-items: center; gap: 2px; min-width: 120px; min-height: 30px; padding: 2px 8px; justify-content: center; border: 1px dashed var(--hair-2); border-radius: 7px; background: var(--surface); color: var(--ink); font: inherit; cursor: pointer; }
+.setc-key:hover { border-color: var(--rule); background: var(--surface-2); }
+.setc-key.grab { border-style: solid; border-color: var(--accent); box-shadow: 0 0 0 2px var(--accent-wash-2); }
+.setc-key-bad { color: var(--pos); font-size: 12px; }
+.kplus { color: var(--muted); padding: 0 1px; font-size: 11px; }
+.setc-sub { margin: 18px 0 8px; font: 600 10.5px var(--font-mono); letter-spacing: 0.08em; text-transform: uppercase; color: var(--muted); }
+.setc-fixed { display: flex; flex-direction: column; gap: 2px; }
+.setc-fixrow { display: grid; grid-template-columns: 220px minmax(0, 1fr); gap: 12px; align-items: center; padding: 6px 14px; font-size: 12.5px; color: var(--ink-2); }
+.setc-savebar { display: flex; align-items: center; gap: 8px; margin-top: 12px; padding: 8px 10px 8px 14px; border: 1px solid var(--warn); border-radius: 8px; background: var(--warn-wash); font-size: 12.5px; position: sticky; bottom: 0; }
+.setc-none { max-width: 920px; margin: 40px auto; text-align: center; color: var(--ink-2); }
+.setc-foot { display: flex; align-items: center; gap: 8px; padding: 10px 16px; border-top: 1px solid var(--hair); background: var(--surface); flex-wrap: wrap; }
+.setc.in-host .setc-foot { border: 1px solid var(--hair); border-top: 0; border-radius: 0 0 10px 10px; }
+.setc-kept { font-size: 12px; }
+.setc-json { width: 100%; min-height: 46vh; font: 12px/1.5 var(--font-mono); }
+.setc-chlist { max-height: 46vh; }
+.setc-ch { align-items: flex-start; white-space: normal; line-height: 1.45; }
+.setc-ch input { margin-top: 3px; }
+.keys-sheet h4 { margin: 12px 0 7px; font: 600 10.5px var(--font-mono); letter-spacing: 0.08em; text-transform: uppercase; color: var(--muted); }
+.keys-sheet h4:first-child { margin-top: 0; }
+.keys .na { opacity: 0.5; }
+/* the gear's menu: Settings, Keyboard shortcuts, Help, About */
+.pop.gear-menu { width: 260px; padding: 5px; }
+.pop.gear-menu .mi { display: flex; align-items: baseline; gap: 12px; width: 100%; padding: 7px 10px; border: 0; border-radius: 6px; background: transparent; color: var(--ink); font: inherit; font-size: 13px; text-align: left; cursor: pointer; }
+.pop.gear-menu .mi:hover, .pop.gear-menu .mi:focus-visible { background: var(--surface-2); }
+.pop.gear-menu .kb { margin-left: auto; font: 11px var(--font-mono); color: var(--muted); }
+.pop.gear-menu .sep { height: 1px; margin: 4px 6px; background: var(--hair); }
+@media (max-width: 760px) {
+  .setc-main { grid-template-columns: minmax(0, 1fr); grid-template-rows: auto minmax(0, 1fr); }
+  .setc-nav { flex-direction: row; overflow-x: auto; border-right: 0; border-bottom: 1px solid var(--hair); padding: 6px; }
+  .setc-cat { width: auto; white-space: nowrap; }
+  .setc-cat.on::before { display: none; }
+  .setc-item { grid-template-columns: minmax(0, 1fr) 74px; }
+  .setc-ctl { grid-column: 1 / -1; justify-content: flex-start; grid-row: 2; }
+  .setc-body { padding: 14px 12px 30px; }
+  .setc-fixrow { grid-template-columns: minmax(0, 1fr); gap: 2px; }
+}
+@media (forced-colors: active) {
+  .setc-item.changed .setc-dot { background: Highlight; forced-color-adjust: none; }
+  .setc-knob { border-color: ButtonText; }
+  .setc-sw[aria-checked="true"] .setc-knob { background: Highlight; }
+  .setc-cat.on { outline: 2px solid Highlight; }
+}
 </style>
 </head>
 <body>
@@ -1256,7 +1376,7 @@ html.pk-wait:lang(zh)::after { content: "\6B63\5728\52A0\8F7D\2026"; }
     <button class="btn primary" id="btnExport" type="button">Export data…</button>
     <button class="btn fold" id="btnOffline" type="button" title="Download the whole app (one HTML file) for offline use" aria-label="Download app" aria-haspopup="dialog"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round" aria-hidden="true"><path d="M2.5 9.5v-6h11v6M1.5 12.5h13M8 5v4.6m0 0L6.2 7.8M8 9.6l1.8-1.8"/></svg><span class="l-wide">Download app</span></button>
     <button class="btn set-toggle" id="btnSettings" type="button" aria-pressed="false" aria-controls="settingsCard" title="Threshold, lag time, plateau and the other settings of the analysis">Analysis settings</button>
-    <button class="btn icon" id="btnMenu" type="button" title="Appearance, autosave, shortcuts" aria-label="Settings and help" aria-haspopup="true"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" aria-hidden="true"><path d="M2 5h5.4M11.6 5H14M2 11h2.4M8.6 11H14"/><circle cx="9.5" cy="5" r="1.9"/><circle cx="6.5" cy="11" r="1.9"/></svg></button>
+    <button class="btn icon" id="btnMenu" type="button" title="Settings, keyboard shortcuts, help" aria-label="Settings and help" aria-haspopup="menu"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" aria-hidden="true"><path d="M2 5h5.4M11.6 5H14M2 11h2.4M8.6 11H14"/><circle cx="9.5" cy="5" r="1.9"/><circle cx="6.5" cy="11" r="1.9"/></svg></button>
     <div class="seg sm lang" id="langSeg" role="group" aria-label="Language" translate="no"></div>
   </div>
   <input type="file" id="fileInput" multiple hidden accept=".qps,.qpsx,.pcrd,.ruc,.abs,.xlsx,.xlsm,.xlsb,.xls,.xltx,.xltm,.xlt,.ods,.fods,.xml,.csv,.tsv,.txt,.dat,.asc,.htm,.html">
@@ -4801,7 +4921,244 @@ const LOCALES = {
       'The curves and the table of results (lag time, rate and more, for every well and group) are made as you go. “Analysis settings” sets the threshold and the rest.': '曲线和结果表（每个孔、每个分组的起峰时间、速率等）会随时算好。阈值等在“分析设置”里调。',
       'Ctrl+S saves the dataset in front into its file: names, groups, settings and notes. “●” marks a dataset that is not in a file yet. F1 opens the help.': 'Ctrl+S 把当前数据集存进它的文件：命名、分组、设置和备注都在里面。前面有“●”的数据集还有内容没存成文件。按 F1 打开帮助。',
       'The experiments of the instruments are saved by the program on its own. A table you import is saved with Ctrl+S into its file; “●” marks a dataset that is not in a file yet.': '仪器测的实验由程序自动保存。自己导入的表格用 Ctrl+S 存进它的文件；前面有“●”的数据集还有内容没存成文件。',
-      '“{0}” contains {1:dataset}. Add them alongside your current datasets, or replace everything open?': '“{0}”包含 {1} 个数据集。要添加到当前工作区保留原有数据，还是替换当前打开的全部数据？'
+      '“{0}” contains {1:dataset}. Add them alongside your current datasets, or replace everything open?': '“{0}”包含 {1} 个数据集。要添加到当前工作区保留原有数据，还是替换当前打开的全部数据？',
+      // the settings center
+      'Search the settings (English or 中文)': '搜索设置（中文或英文）',
+      'Search the settings': '搜索设置',
+      'Close the settings': '关闭设置',
+      'Close (Esc)': '关闭（Esc）',
+      'Categories': '分类',
+      'Export settings…': '导出设置…',
+      'Import settings…': '导入设置…',
+      'Reset all…': '全部恢复默认…',
+      'Some changes take effect after a restart.': '有的改动要重启后才生效。',
+      'Restart': '重启',
+      'Close the program and start it again.': '请关掉程序再重新打开。',
+      'After a restart': '重启后生效',
+      'Changed from the default': '和默认值不同',
+      'changed': '已改',
+      'Put this setting back to its default': '把这一项恢复成默认值',
+      'Default': '恢复默认',
+      'Found': '找到',
+      'Not saved': '没有保存',
+      'No setting matches “{0}”.': '没有找到和“{0}”相符的设置。',
+      'Try another word, in English or Chinese.': '换个词试试，中文、英文都可以。',
+      'The settings have unsaved changes': '设置有没保存的改动',
+      'Discard changes': '放弃改动',
+      'Save settings': '保存设置',
+      'The settings of “{0}” have changes that are not saved.': '“{0}”里的设置有改动还没保存。',
+      'The settings could not be saved: {~0}': '设置没能保存：{~0}',
+      'The setting could not be changed: {~0}': '这项设置没能修改：{~0}',
+      'Settings of the room are shared with everyone in it.': '共享房间的设置对房间里的每个人都一样。',
+      'Changes take effect at once and are kept on this computer.': '改了马上生效，保存在这台电脑上。',
+      'Changes take effect at once and are kept in this browser.': '改了马上生效，保存在这个浏览器里。',
+      'This browser': '这个浏览器',
+      'This computer': '这台电脑',
+      'Also saved in the project': '也存进项目文件',
+      'This user': '这个用户',
+      'On': '开',
+      'Off': '关',
+      'Enter a number': '请输入数字',
+      'Allowed: {0} to {1}': '允许的范围：{0} 到 {1}',
+      'This value is not allowed here.': '这里不能用这个值。',
+      'Another colour': '其他颜色',
+      'Untick all': '全部不勾',
+      'Take over': '采用',
+      'Reset': '恢复默认',
+      'Check': '检查',
+      'Copied': '已复制',
+      'Import settings': '导入设置',
+      'Reset all settings': '全部恢复默认',
+      'Settings file': '设置文件',
+      'Tick what to take over from the file:': '勾选要从文件里采用的设置：',
+      'These settings go back to their defaults:': '下面这些设置会恢复成默认值：',
+      'The file holds the same settings as these.': '文件里的设置和现在的一样。',
+      '{0:setting} of another program or version left out.': '有 {0} 项是别的程序或版本的设置，已略过。',
+      '{0:setting} with a value that is not allowed left out.': '有 {0} 项的值不允许，已略过。',
+      '{0:setting} taken over.': '已采用 {0} 项设置。',
+      '{0:setting} back to the default.': '已把 {0} 项设置恢复成默认值。',
+      'Every setting is at its default.': '所有设置都是默认值。',
+      'Save the settings of the program to keep its own.': '程序自己的设置还要点“保存设置”才会保留。',
+      'The settings were exported. Paths and plans of the instruments are not in the file.': '设置已导出。文件里不含路径和仪器的实验计划。',
+      'The settings file could not be read: {~0}': '设置文件读不出来：{~0}',
+      'too large': '文件太大',
+      'The file holds no settings.': '文件里没有设置。',
+      'This is not a settings file of Plate Kinetics (.pkset).': '这不是 Plate Kinetics 的设置文件（.pkset）。',
+      'This is not valid JSON: {~0}': '这不是有效的 JSON：{~0}',
+      'Change the values and click “Check”: what would change is listed first. Paths and plans of the instruments are not in it.': '改好值以后点“检查”：会先列出要改的项。这里不含路径和仪器的实验计划。',
+      'General': '常规',
+      'Files and saving': '文件和保存',
+      'Display and charts': '显示和图表',
+      'Analysis defaults': '分析默认值',
+      'Keyboard shortcuts': '快捷键',
+      'Privacy': '隐私',
+      'Advanced': '高级',
+      'The language of the page and of everything it writes (tables, reports). Your own names are never translated.': '页面和它导出的东西（表格、报告）用的语言。你自己起的名字不会被翻译。',
+      'When the page opens': '打开时显示',
+      'Show the work of last time, or the start page with the recent files (the work of last time is still there: “Continue”).': '显示上次的工作，或者显示带最近文件的开始页（上次的工作还在，点“继续”就回来）。',
+      'Continue where I left off': '继续上次的工作',
+      'Start page': '开始页',
+      'First steps': '入门引导',
+      'The short tour of the first start: import, select wells, see the results, save.': '第一次打开时的简短引导：导入、选孔、看结果、保存。',
+      'Theme': '主题',
+      'Light, dark, or as the system is set.': '浅色、深色，或跟随系统。',
+      'Zoom': '缩放',
+      'Makes everything on the page larger or smaller (Ctrl + plus / minus in the desktop programs).': '把页面上的一切放大或缩小（桌面程序里也可以按 Ctrl + 加号 / 减号）。',
+      'In a browser, use its own zoom: Ctrl + plus or minus (it is remembered for this site).': '在浏览器里请用浏览器自己的缩放：Ctrl + 加号 / 减号（浏览器会记住这个网站的缩放）。',
+      'Density': '紧凑程度',
+      'How much room the buttons, rows and lists take: compact fits more on the screen.': '按钮、行和列表占多大地方：紧凑时一屏能放更多。',
+      'Compact': '紧凑',
+      'Standard': '标准',
+      'Comfortable': '宽松',
+      'Accent colour': '强调色',
+      'The colour of buttons, selections and marks. The colours of your groups and curves do not change.': '按钮、选中和标记用的颜色。分组和曲线的颜色不会变。',
+      'Teal (standard)': '青色（默认）',
+      'Indigo': '靛蓝',
+      'Magenta': '品红',
+      'Graphite': '石墨灰',
+      'Animations': '动画',
+      'Fades and moves of panels and messages. “Reduce” keeps the page still.': '面板和提示的淡入、移动。“减少”时页面基本不动。',
+      'As the system': '跟随系统',
+      'Reduce': '减少',
+      'Darker text, stronger lines and borders. On by itself when the system asks for it.': '文字更深，线条和边框更粗。系统要求高对比度时会自动打开。',
+      'Save as… starts in': '“另存为”从哪个文件夹开始',
+      'The folder the “Save as” window opens in the first time.': '“另存为”窗口第一次打开时所在的文件夹。',
+      'The folder used last': '上次用的文件夹',
+      'Documents': '文档',
+      'Desktop': '桌面',
+      'Downloads': '下载',
+      'This browser saves into its download folder.': '这个浏览器只能存到它的下载文件夹。',
+      'Keeps a copy of your work in this browser for a crash or a closed window; it comes back the next time. Your files are not touched.': '在这个浏览器里留一份工作副本，防崩溃、防误关窗口，下次打开会找回来。不会动你的文件。',
+      'Autosave how often': '自动保存的间隔',
+      'How soon after a change the copy is written. Closing the window always writes what is pending.': '改动后多久写一次副本。关窗口时总会把还没写的写进去。',
+      'Right after each change': '每次改动后马上',
+      'Every minute': '每分钟',
+      'Every 2 minutes': '每 2 分钟',
+      'Every 5 minutes': '每 5 分钟',
+      'Every 10 minutes': '每 10 分钟',
+      'Every 30 minutes': '每 30 分钟',
+      'How many files the list of recent files keeps (5–50).': '最近文件列表最多记几个文件（5–50）。',
+      'files': '个文件',
+      'Clear the recent files': '清除最近文件',
+      'Empties the list. The files themselves are not touched.': '清空列表，文件本身不受影响。',
+      'Clear…': '清除…',
+      'Dataset name when opening a file': '打开文件时数据集的名称',
+      'A dataset that comes alone in its own file: named after the file, or as the file names it inside.': '单独存成一个文件的数据集：用文件名命名，还是用文件里保存的名称。',
+      'Hours or minutes, in the charts, the tables and the exports.': '曲线图、表格和导出里用小时还是分钟。',
+      'Decimal places': '小数位数',
+      'In the tables of results. “Automatic” gives more places to small numbers and fewer to large ones.': '结果表里的小数位数。“自动”时小的数多留几位、大的数少留几位。',
+      'Automatic': '自动',
+      'Date and time': '日期和时间',
+      'How dates and times are written on the page and in reports.': '页面和报告里日期、时间的写法。',
+      'As the language': '跟随语言',
+      'Colours of groups and curves': '分组和曲线的配色',
+      'The palette new groups take their colours from.': '新分组从这套配色里取颜色。',
+      'Line width of the curves': '曲线粗细',
+      'In the chart and in exported figures (0.5–6).': '曲线图和导出图片里的线宽（0.5–6）。',
+      'Signal axis': '信号坐标轴',
+      'Linear, or logarithmic for signals that span several powers of ten.': '线性；信号跨好几个数量级时用对数。',
+      'Linear': '线性',
+      'Logarithmic': '对数',
+      'Dragging, a whole row or column, Shift and “Select all” take only the wells with data.': '拖动、整行整列、Shift 和“全选”只选有数据的孔。',
+      'Plate: data range only': '孔板只显示有数据的范围',
+      'Shows only the rows and columns that have data, with bigger wells. The screen only: the data and exports keep the whole plate.': '只显示有数据的行和列，孔画得更大。只影响屏幕显示，数据和导出仍是整块孔板。',
+      'What “Reset to defaults” of the analysis settings goes back to, and what new data starts with when you choose so.': '分析设置里“恢复默认”恢复成什么；也可以让新数据从这些默认值开始。',
+      'New data starts with': '新数据用什么分析设置',
+      'When data is imported into an empty page: the analysis settings used last, or the defaults below.': '在空页面里导入数据时：用上次的分析设置，还是用下面的默认值。',
+      'The settings used last': '上次用的设置',
+      'These defaults': '这里的默认值',
+      'Lag time method': '起峰时间的算法',
+      'How the lag time of a curve is found.': '怎样从曲线求出起峰时间。',
+      'The threshold a curve has to cross to be positive.': '曲线越过多高才算阳性。',
+      'k (× SD)': 'k（× SD）',
+      'For the thresholds with k × SD.': '用于带 k × SD 的阈值。',
+      'F0 = mean of the first N readings.': 'F0 = 前 N 个读数的平均值。',
+      'Of the curves before they are measured.': '计算参数之前先把曲线平滑。',
+      'Smoothing window': '平滑窗口',
+      'Points (odd).': '点数（奇数）。',
+      'Consecutive readings above the threshold.': '连续多少个读数高于阈值。',
+      '% of replicates positive makes the group positive.': '复孔里阳性的比例达到多少，整组算阳性。',
+      'Times of positive wells only': '只报告阳性孔的时间',
+      'Do not report lag time, time to plateau and T50 for negative wells.': '阴性孔不报告起峰时间、达到平台期时间和 T50。',
+      'The analysis settings in use': '现在用的分析设置',
+      'Make the settings of the analysis in front the defaults.': '把当前分析用的设置设为默认值。',
+      'Use as defaults': '设为默认值',
+      'These analysis settings are the defaults now': '这套分析设置现在是默认值了',
+      'Group new data by name': '新数据按名称自动分组',
+      'The import puts wells with the same name into one group (the box in the import window starts ticked).': '导入时把同名的孔放进同一组（导入窗口里的这个勾默认勾上）。',
+      'What the Export window and the figure exports start with. Each export can still be changed in its window.': '“导出”窗口和导出图片时的初始选择。每次导出时仍可以在窗口里改。',
+      'The format the Export window starts with.': '“导出”窗口默认选中的格式。',
+      'PDF report': 'PDF 报告',
+      'Report .html': '报告 .html',
+      'What an Excel file holds': 'Excel 里包含哪些表',
+      'The sheets ticked when the Export window opens.': '“导出”窗口打开时默认勾选的工作表。',
+      'How the curves are laid out in Excel.': '曲线在 Excel 里怎么排。',
+      'One sheet per group': '每组一个工作表',
+      'All in one sheet': '全部放在一个工作表',
+      'The readings as measured, or as the chart shows them.': '用原始读数，还是用曲线图里画的数值。',
+      'As plotted': '按图中显示',
+      'Mean, SD, SEM and n columns': '均值、SD、SEM 和 n 列',
+      'Beside the curves of each group.': '放在每组曲线旁边。',
+      'Image format': '图片格式',
+      'Of the figures saved as a file (“Save image”).': '把图存成文件（“保存图片”）时用的格式。',
+      'SVG (vector)': 'SVG（矢量图）',
+      'Image resolution': '图片分辨率',
+      'Of PNG images, also those copied (96–600 dpi; 300 for print).': 'PNG 图片的分辨率，复制的图片也一样（96–600 dpi；印刷用 300）。',
+      'Font of figures': '图片字体',
+      'In exported charts, plates and reports.': '导出的曲线图、孔板图和报告里用的字体。',
+      'Microsoft YaHei': '微软雅黑',
+      'SimSun': '宋体',
+      'PDF paper size': 'PDF 纸张大小',
+      'Of the PDF report.': 'PDF 报告用的。',
+      'PDF orientation': 'PDF 纸张方向',
+      'Portrait': '纵向',
+      'Landscape': '横向',
+      'File names': '文件名',
+      'Put together from {name} (the dataset), {date} (20261130) and {time} (1405).': '由 {name}（数据集名称）、{date}（20261130）和 {time}（1405）拼成。',
+      'For example: {0}': '例如：{0}',
+      'Plate 1': '孔板 1',
+      'Click a shortcut and press the new keys; Backspace removes it, Esc keeps it as it was.': '点一个快捷键，再按新的键；按 Backspace 去掉，按 Esc 不改。',
+      'Nothing of your data leaves this computer unless you share it. These clear what the page keeps in this browser.': '除非你自己共享，数据不会离开这台电脑。下面这些清除页面在浏览器里留下的东西。',
+      'The list of files opened recently.': '最近打开过的文件列表。',
+      'Autosaved drafts': '自动保存的草稿',
+      'The copies autosave keeps for a crash, of every tab. What is open now is kept again at its next change.': '自动保存为防崩溃留下的副本（所有标签页的）。现在打开的内容下次改动时会重新保存。',
+      'Delete…': '删除…',
+      'Cache': '缓存',
+      'What the page remembers of files opened in tabs that are closed, and the hints it showed once.': '页面记住的、已关闭标签页里打开过的文件，以及只显示一次的提示。',
+      'All settings as text (JSON), to read or change by hand; what you change is listed before it is taken over.': '全部设置的文字版（JSON），可以直接看、直接改；改的内容会先列出来再采用。',
+      'Edit…': '编辑…',
+      'Lists every setting that differs from its default; you choose which go back.': '列出所有和默认值不同的设置，你选哪些恢复。',
+      'Clear': '清除',
+      'The list of recent files is empty.': '最近文件列表是空的。',
+      'The list of recent files is empty now.': '最近文件列表已清空。',
+      'The list of {0:file} opened recently is emptied (pinned files stay). The files themselves are not touched.': '最近打开的 {0} 个文件的列表会被清空（固定的文件保留）。文件本身不受影响。',
+      'Delete the autosaved drafts': '删除自动保存的草稿',
+      'The copies that autosave keeps in this browser for a crash are deleted, of every tab. Your files are not touched; what is open now is kept again at its next change.': '自动保存在这个浏览器里为防崩溃留下的副本（所有标签页的）都会删除。不会动你的文件；现在打开的内容下次改动时会重新保存。',
+      'The autosaved drafts were deleted.': '自动保存的草稿已删除。',
+      'Clear the cache': '清除缓存',
+      'The page forgets the files opened in tabs that are closed (Save then asks where for them) and shows its hints again. Your settings, layouts, drafts and files are kept.': '页面会忘掉已关闭标签页里打开过的文件（以后保存它们时会先问存到哪里），只显示一次的提示也会重新显示。设置、布局、草稿和文件都保留。',
+      'The cache was cleared ({0:entry}).': '缓存已清除（{0} 项）。',
+      // keyboard shortcuts
+      'Find a command': '查找命令',
+      'Close the dataset': '关闭数据集',
+      'Shortcut of “{0}”: {1}. Click to change it.': '“{0}”的快捷键：{1}。点一下可以修改。',
+      'Press the new keys…': '请按新的键…',
+      '{0} stays as it is': '{0} 不能改',
+      'Use Ctrl or Alt with a key, or F1–F12': '请用 Ctrl 或 Alt 加一个键，或者 F1–F12',
+      '{0} is the shortcut of “{1}”. Give it to “{2}”? “{1}” then has no shortcut.': '{0} 是“{1}”的快捷键。改给“{2}”吗？“{1}”就没有快捷键了。',
+      'Give it to “{0}”': '改给“{0}”',
+      'Keys that stay as they are': '固定的按键',
+      'Copy and paste (tables, a layout from Excel)': '复制和粘贴（表格、从 Excel 粘贴布局）',
+      'Zoom in, out, back to 100% (the desktop programs; in a browser its own zoom)': '放大、缩小、恢复 100%（桌面程序；浏览器里是浏览器自己的缩放）',
+      'Full screen (the desktop programs)': '全屏（桌面程序）',
+      'not now': '现在不能用',
+      'Change shortcuts…': '修改快捷键…',
+      'cmd|Keyboard shortcuts': '快捷键 按键 键盘 改键',
+      'Settings…': '设置…',
+      'Keyboard shortcuts…': '快捷键…',
+      'Help…': '帮助…',
+      'Save the chart as an image': '把曲线图存成图片',
+      'cmd|Save the chart as an image': '曲线图 图片 保存 导出 png svg'
     },
     patterns: [
       ['The instrument file lacks {0}', '仪器文件缺少 {0}'],
@@ -8153,6 +8510,8 @@ function fmt(v, dec) {
   return v.toFixed(dec);
 }
 function decFor(maxAbs, kind) {
+  // (a number of places chosen in the settings: for every value of the tables)
+  if (typeof UI !== 'undefined' && Number.isInteger(UI.decimals)) return UI.decimals;
   if (kind === 'T') return S.view.timeUnit === 'min' ? 1 : 2;
   if (!isFinite(maxAbs)) return 2;
   if (maxAbs >= 1000) return 0;
@@ -8304,6 +8663,23 @@ const curDS = () => S.ds[S.cur] || null;
 /** Pick the string for the current UI language (used where text becomes data, e.g. default names). */
 const { T: L, Tc: Lc, tr } = C;                       // texts in the language in use: see "languages" in the core
 const dateLocale = () => (C.locale() ? C.locale().lang : 'en-GB');
+/** A date (and time) for the page and reports: as the language writes it, or as chosen in the settings (UI.dateFmt).
+    o: the parts toLocaleString would be given (none: date and time); o.date false leaves the date out. */
+function fmtWhen(when, o) {
+  const d = when instanceof Date ? when : new Date(when);
+  if (!isFinite(d)) return '';
+  const f = typeof UI !== 'undefined' ? UI.dateFmt : 'auto', p2 = n => String(n).padStart(2, '0');
+  const onlyTime = o && o.date === false, noTime = o && o.time === false;
+  if (f !== 'iso' && f !== 'dmy' && f !== 'mdy') {
+    const opt = Object.assign({ hour12: false }, o || {});
+    delete opt.date; delete opt.time;
+    return onlyTime ? d.toLocaleTimeString(dateLocale(), opt) : noTime ? d.toLocaleDateString(dateLocale()) : d.toLocaleString(dateLocale(), opt);
+  }
+  const Y = d.getFullYear(), M = d.getMonth() + 1, D = d.getDate(), h = d.getHours(), mi = p2(d.getMinutes());
+  const day = f === 'iso' ? `${Y}-${p2(M)}-${p2(D)}` : f === 'dmy' ? `${p2(D)}.${p2(M)}.${Y}` : `${p2(M)}/${p2(D)}/${Y}`;
+  const time = f === 'mdy' ? `${(h % 12) || 12}:${mi} ${h < 12 ? 'AM' : 'PM'}` : `${p2(h)}:${mi}`;
+  return onlyTime ? time : noTime ? day : day + ' ' + time;
+}
 /** A cell holding user data (names): exported as is, never translated. */
 const ud = v => ({ v, nt: 1 });
 const gById = (ds, id) => (id ? ds.groups.find(g => g.id === id) || null : null);
@@ -10850,7 +11226,7 @@ function provenance(ds) {
 /** The same as one line of text, in the language in use. */
 function provenanceText(ds) {
   const p = provenance(ds);
-  return L('Source: {0} · {1} · exported {2}', p.source, p.program, p.when.toLocaleString(dateLocale(), { hour12: false }));
+  return L('Source: {0} · {1} · exported {2}', p.source, p.program, fmtWhen(p.when));
 }
 /** An exported figure (SVG) with its source as description and metadata. */
 /** A text that XML 1.0 can hold: without the control characters it forbids and without halves of surrogate pairs.
@@ -10861,10 +11237,16 @@ function svgWithSource(svg, ds) {
   return xmlSafe(svg.replace(/^<svg\b[^>]*>/, head => `${head}<desc>${text}</desc><metadata>${text}</metadata>`));
 }
 /** A PNG with text entries (iTXt, UTF-8; keywords as the PNG specification names them) put in after its header. */
-async function pngWithText(blob, entries) {
+async function pngWithText(blob, entries, dpi) {
   const u8 = new Uint8Array(await blob.arrayBuffer());
   if (u8.length < 33 || String.fromCharCode(...u8.subarray(12, 16)) !== 'IHDR') return blob;
   const enc = new TextEncoder(), parts = [u8.subarray(0, 33)];
+  if (dpi > 0) {                                           // pHYs: pixels per metre, so the image keeps its size in a document
+    const chunk = new Uint8Array(21), dv = new DataView(chunk.buffer), ppm = Math.round(dpi / 0.0254);
+    dv.setUint32(0, 9); chunk.set(enc.encode('pHYs'), 4); dv.setUint32(8, ppm); dv.setUint32(12, ppm); chunk[16] = 1;
+    dv.setUint32(17, C.crc32(chunk.subarray(4, 17)));
+    parts.push(chunk);
+  }
   for (const [key, text] of entries) {
     const k = enc.encode(key), t = enc.encode(text), data = new Uint8Array(k.length + 5 + t.length);
     data.set(k, 0); data.set(t, k.length + 5);              // keyword, then 0, no compression, method 0, no language, no translated keyword
@@ -10881,7 +11263,7 @@ async function pngWithText(blob, entries) {
 /** An exported figure as PNG, with its source in it. */
 async function figurePng(fig, ds) {
   const p = provenance(ds);
-  return pngWithText(await svgToPngBlob(fig.svg, fig.W, fig.H, 2), [['Source', p.source], ['Software', p.program], ['Creation Time', p.when.toISOString()], ['Description', provenanceText(ds)]]);
+  return pngWithText(await svgToPngBlob(fig.svg, fig.W, fig.H, pngScale()), [['Source', p.source], ['Software', p.program], ['Creation Time', p.when.toISOString()], ['Description', provenanceText(ds)]], pngScale() * 96);
 }
 /** The source of this page, put together from what the browser was given. Scripts, styles and comments are written
     back as they are; the markup is the one taken at the start, so nothing of the session (data, language, theme)
@@ -12437,7 +12819,7 @@ function setupSettings() {
     confirmBox('Analysis settings', esc(ask), 'Reset to defaults', () => {
       const d = curDS();
       if (d) tbChartStep(d, Object.keys(Object.assign({}, C.DEFAULT_SETTINGS, S.set)), 'Reset to defaults');
-      S.set = Object.assign({}, C.DEFAULT_SETTINGS);
+      S.set = anaDefaults();
       S.setVer++;
       tbQuiet();
       if (S.each && d) d.set = S.set;          // each dataset its own: the reset is this dataset's
@@ -12772,7 +13154,45 @@ function renderEmpty() {
 
 /* ===================== kinetic chart (Prism-style axes, end-of-curve labels) ===================== */
 const CH = { geo: null, data: null, drag: null, hl: null, svg: null };
-const EXPORT_FONT = 'Arial, Helvetica, "Microsoft YaHei", "PingFang SC", "Noto Sans CJK SC", sans-serif';
+/* What the Export window and the figure exports start with (the settings center, "Export"): the parts, the image
+   format, its resolution, the font of figures, the PDF's paper, the template of file names. */
+const EXP_DEF = { fmt: 'xlsx', curves: true, well: true, group: true, stat: true, layout: true, info: true, split: 'group', values: 'raw', stats: true, ung: true, img: 'png', dpi: 192, font: 'arial', page: 'a4', land: false, name: '{name}_{date}' };
+const EXP_DPI = [96, 150, 192, 300, 450, 600];
+const EXP_FONTS = {
+  arial: 'Arial, Helvetica, "Microsoft YaHei", "PingFang SC", "Noto Sans CJK SC", sans-serif',
+  helvetica: 'Helvetica, Arial, "PingFang SC", "Microsoft YaHei", "Noto Sans CJK SC", sans-serif',
+  times: '"Times New Roman", Times, SimSun, "Songti SC", "Noto Serif CJK SC", serif',
+  calibri: 'Calibri, Carlito, Arial, "Microsoft YaHei", "PingFang SC", sans-serif',
+  yahei: '"Microsoft YaHei", "PingFang SC", "Noto Sans CJK SC", Arial, sans-serif',
+  simsun: 'SimSun, "Songti SC", "Noto Serif CJK SC", "Times New Roman", serif'
+};
+const EXP_FONT_NAMES = { arial: 'Arial', helvetica: 'Helvetica', times: 'Times New Roman', calibri: 'Calibri', yahei: 'Microsoft YaHei', simsun: 'SimSun' };
+let EXPORT_FONT = EXP_FONTS.arial;
+/** The font of figures: the one chosen in the settings. */
+function exportFontApply() { EXPORT_FONT = EXP_FONTS[typeof UI !== 'undefined' && UI.exp && UI.exp.font] || EXP_FONTS.arial; }
+/** The export's defaults read from storage: known keys only, each with the right type. */
+function cleanExp(o) {
+  const out = Object.assign({}, EXP_DEF);
+  if (!o || typeof o !== 'object') return out;
+  for (const k of ['curves', 'well', 'group', 'stat', 'layout', 'info', 'stats', 'ung', 'land']) if (typeof o[k] === 'boolean') out[k] = o[k];
+  if (['xlsx', 'pdf', 'html', 'zip', 'csv'].includes(o.fmt)) out.fmt = o.fmt;
+  if (o.split === 'group' || o.split === 'one') out.split = o.split;
+  if (o.values === 'raw' || o.values === 'proc') out.values = o.values;
+  if (o.img === 'png' || o.img === 'svg') out.img = o.img;
+  if (EXP_DPI.includes(o.dpi)) out.dpi = o.dpi;
+  if (Object.prototype.hasOwnProperty.call(EXP_FONTS, o.font)) out.font = o.font;
+  if (o.page === 'a4' || o.page === 'letter') out.page = o.page;
+  if (typeof o.name === 'string' && o.name.trim() && o.name.length <= 80) out.name = o.name.trim();
+  return out;
+}
+/** A file name (without its extension) from the template of the settings: {name}, {date} (20261130), {time} (1405). */
+function fileStem(name) {
+  const tpl = (typeof UI !== 'undefined' && UI.exp && UI.exp.name) || EXP_DEF.name, d = new Date();
+  const time = String(d.getHours()).padStart(2, '0') + String(d.getMinutes()).padStart(2, '0');
+  return safeName(tpl.replace(/\{name\}/gi, () => String(name || '')).replace(/\{date\}/gi, () => dateTag()).replace(/\{time\}/gi, time));
+}
+/** The resolution of PNG images (the settings, "Export"): as a scale of the figure's own size (96 dpi). */
+const pngScale = () => ((typeof UI !== 'undefined' && UI.exp && EXP_DPI.includes(UI.exp.dpi) ? UI.exp.dpi : 192) / 96);
 
 function chartColors(forExport) {
   if (forExport) return { ink: '#000000', text: '#111111', muted: '#555555', grid: '#e4e4e4', surface: '#ffffff', wash: 'rgba(0,0,0,0.045)', dark: false };
@@ -14291,7 +14711,7 @@ function notesAnalysisSummary(ds) {
   const ex = dw.filter(w => w.excluded).length;
   const gList = groupStatsList(ds, null, false, null).filter(g => g.gid);
   const lines = [
-    `[${L('Analysis summary')} · ${new Date().toLocaleString(dateLocale(), { hour12: false })}]`,
+    `[${L('Analysis summary')} · ${fmtWhen(new Date())}]`,
     `${L('Plate')}: ${L('{0:well}', ds.plate.rows * ds.plate.cols)}, ${valid.length} ${L('valid')}` + (ex ? `, ${ex} ${L('excluded')}` : '') + `, ${L('{0}/{1} positive', pos, valid.length)} (${valid.length ? (pos / valid.length * 100).toFixed(1) : '0.0'}%)`,
     `${L('Time range')}: ${+(ds.t[0] * tf).toFixed(2)} – ${+(ds.t[ds.t.length - 1] * tf).toFixed(2)} ${tu} (${ds.t.length} ${L('time points')})`
   ];
@@ -14716,7 +15136,8 @@ async function exportChart(fmtType) {
   const o = exportChartSvgString();
   if (!o) { toast('No curves to export'); return; }
   if (fmtType === 'copy') return copyFigure(o);
-  const base = safeName(ds.name + L('_curves'));
+  if (fmtType === 'img') fmtType = UI.exp.img === 'svg' ? 'svg' : 'png';
+  const base = fileStem(ds.name + L('_curves'));
   if (fmtType === 'svg') return saveFile(base + '.svg', new Blob([svgWithSource(o.svg, ds)], { type: 'image/svg+xml' }));
   try { await saveFile(base + '.png', await figurePng(o, ds)); }
   catch (e) { toast(L('PNG export failed: {~0}', e.message)); }
@@ -14726,7 +15147,7 @@ async function copyFigure(fig) {
   const fallback = L('use the PNG export instead');
   if (!navigator.clipboard || !navigator.clipboard.write || typeof ClipboardItem === 'undefined') { toast(L('Copying images is not available in this browser or page; ') + fallback, 4500); return false; }
   try {
-    const png = svgToPngBlob(fig.svg, fig.W, fig.H, 2);
+    const png = svgToPngBlob(fig.svg, fig.W, fig.H, pngScale());
     let item;
     try { item = new ClipboardItem({ 'image/png': png }); }          // handing over the promise keeps the click's permission (Safari needs it)
     catch (e) { item = new ClipboardItem({ 'image/png': await png }); }
@@ -15949,6 +16370,7 @@ function doImport(st, prev) {
   // imported into a plate layout with its layout applied: the data take the layout's place
   const into = st.applyLayout && prev && prev.layout && created.some(ds => ds.plate.rows === prev.plate.rows && ds.plate.cols === prev.plate.cols) ? prev : null;
   S.ds = S.ds.filter(d => !(d.isDemo && !dsEdited(d) && !d.notes));      // (an example with notes is kept)
+  if (!S.ds.length && UI.newData === 'defaults') { S.set = anaDefaults(); S.setVer++; }   // (an empty page: the analysis defaults of the settings)
   const at = into ? S.ds.indexOf(into) : -1;
   if (at >= 0) S.ds.splice(at, 1, ...created); else S.ds.push(...created);
   S.cur = S.ds.indexOf(created[0]);
@@ -16787,7 +17209,7 @@ function printHtmlDoc(htmlStr, fallbackFilename, opt) {
   opt = opt || {};
   if (typeof DESK !== 'undefined' && DESK.active() && window.PKHost && window.PKHost.nativePdf) {
     const pdfName = String(fallbackFilename || 'report.pdf').replace(/\.html?$/i, '') + '.pdf';
-    DESK.post({ cmd: 'exportPdf', html: htmlStr, filename: pdfName, landscape: !!opt.landscape });
+    DESK.post({ cmd: 'exportPdf', html: htmlStr, filename: pdfName, landscape: !!opt.landscape, pageSize: opt.pageSize || 'A4' });
     return true;
   }
   try {
@@ -16932,7 +17354,7 @@ function infoRows(ds, scope, noNotes) {       // noNotes: the report gives the n
   const lag = { threshold: 'Threshold: time of the sustained threshold crossing (linear interpolation)', pct: L('Amplitude %: first time F0 + {0}%·ΔF is reached', s.lagPct), tangent: 'Tangent: max-slope tangent intersecting F = F0', fit: 'Boltzmann sigmoid fit (Levenberg–Marquardt), lag time = t½ − 2τ, k = 1/τ' }[s.lagMethod];
   const rows = [
     [{ v: 'Plate Kinetics Analysis · export notes', bold: true }],
-    ['Exported', new Date().toLocaleString(dateLocale())],
+    ['Exported', fmtWhen(new Date())],
     ['Program', ud(provenance(ds).program)],
     ['Dataset', ud(ds.name)],
     ...(ds.notes && !noNotes ? (ds.notes.length <= 30000 ? [[L('Experiment notes'), ud(ds.notes)]] : Array.from({ length: Math.ceil(ds.notes.length / 30000) }, (_, k) => [L('Experiment notes (part {0})', k + 1), ud(ds.notes.slice(k * 30000, (k + 1) * 30000))])) : []),
@@ -17089,11 +17511,12 @@ function openExport() {
   const nSel = dataWells(ds).filter(w => ds.sel.has(w.id) && !w.excluded).length;      // (excluded wells are not exported)
   const yl = Lc('ymode', YMODE_LABEL[S.view.yMode]) + (S.view.smooth && S.set.smooth !== 'none' ? L(', smoothed') : '') + (ds.roles.blank ? L(', blank-subtracted') : '');
   const testing = S.view.stat.mode !== 'none', many = S.ds.length > 1;
+  const E = cleanExp(UI.exp);                  // (what the settings say the window starts with)
   const m = openModal({
     title: 'Export data', wide: false,
     body: `<div class="formgrid">
       <span class="lab">File format</span><div class="opts">
-        <label class="chk"><input type="radio" name="exFmt" value="xlsx" checked> Excel workbook .xlsx</label>
+        <label class="chk"><input type="radio" name="exFmt" value="xlsx"> Excel workbook .xlsx</label>
         <label class="chk" title="Print or save a formatted A4 PDF report directly (layout, curves, group statistics, cross table and per-well results)"><input type="radio" name="exFmt" value="pdf"> PDF report (direct print / save as PDF)</label>
         <label class="chk" title="One web page with the curve charts, comparison plots and tables; open it in a browser to print it or save it as a PDF"><input type="radio" name="exFmt" value="html"> Report .html (figures and tables, printable to PDF)</label>
         <label class="chk"><input type="radio" name="exFmt" value="zip"> CSV files in a .zip</label>
@@ -17102,32 +17525,33 @@ function openExport() {
         <label class="chk"><input type="radio" name="exWhich" value="cur" checked> Current dataset</label>
         <label class="chk" title="One export per dataset, each with its own active grouping layer, packed together"><input type="radio" name="exWhich" value="all"> ${L('All {0} datasets (in one .zip)', S.ds.length)}</label></div>` : ''}
       <span class="lab">Contents</span><div class="opts" id="exParts">
-        <label class="chk"><input type="checkbox" id="exCurves" checked> <span id="exCurvesLab">Curves</span></label>
-        <label class="chk"><input type="checkbox" id="exWell" checked> Per-well parameters</label>
-        <label class="chk"><input type="checkbox" id="exGroup" checked> <span id="exGroupLab">Group statistics</span></label>
-        ${testing ? '<label class="chk" title="Uses the test settings of the comparison plot, for every parameter column shown in the tables"><input type="checkbox" id="exStat" checked> Significance tests</label>' : ''}
-        <label class="chk"><input type="checkbox" id="exLayout" checked> Plate layout (with colours)</label>
-        <label class="chk" data-i18n="export"><input type="checkbox" id="exInfo" checked> Analysis settings</label></div>
+        <label class="chk"><input type="checkbox" id="exCurves"${E.curves ? ' checked' : ''}> <span id="exCurvesLab">Curves</span></label>
+        <label class="chk"><input type="checkbox" id="exWell"${E.well ? ' checked' : ''}> Per-well parameters</label>
+        <label class="chk"><input type="checkbox" id="exGroup"${E.group ? ' checked' : ''}> <span id="exGroupLab">Group statistics</span></label>
+        ${testing ? `<label class="chk" title="Uses the test settings of the comparison plot, for every parameter column shown in the tables"><input type="checkbox" id="exStat"${E.stat ? ' checked' : ''}> Significance tests</label>` : ''}
+        <label class="chk"><input type="checkbox" id="exLayout"${E.layout ? ' checked' : ''}> Plate layout (with colours)</label>
+        <label class="chk" data-i18n="export"><input type="checkbox" id="exInfo"${E.info ? ' checked' : ''}> Analysis settings</label></div>
       <span class="lab">Wells to export</span><div class="opts">
         <label class="chk"><input type="radio" name="exScope" value="all" checked> All wells with data</label>
         <label class="chk"><input type="radio" name="exScope" value="sel"${nSel ? '' : ' disabled'}> ${L('Selected wells ({0})', nSel)}</label>
         <label class="chk"><input type="radio" name="exScope" value="visible"${ds.groups.length ? '' : ' disabled'}> Groups shown in the chart</label></div>
       ${ds.sets.length > 1 ? `<span class="lab" data-i18n="export">Grouping layer</span><select id="exSet" style="width:auto">${ds.sets.map((s, i) => `<option value="${i}"${i === ds.gs ? ' selected' : ''} translate="no">${esc(s.name)}</option>`).join('')}</select>` : ''}
       <span class="lab">Curve layout</span><div class="opts">
-        <label class="chk"><input type="radio" name="exSplit" value="group" checked> One sheet per group (one file per group in the CSV zip)</label>
-        <label class="chk"><input type="radio" name="exSplit" value="one"> All in one sheet, ordered by group</label></div>
+        <label class="chk"><input type="radio" name="exSplit" value="group"${E.split === 'group' ? ' checked' : ''}> One sheet per group (one file per group in the CSV zip)</label>
+        <label class="chk"><input type="radio" name="exSplit" value="one"${E.split === 'one' ? ' checked' : ''}> All in one sheet, ordered by group</label></div>
       <span class="lab">Curve values</span><div class="opts">
-        <label class="chk"><input type="radio" name="exVal" value="raw" checked> Raw readings</label>
-        <label class="chk"><input type="radio" name="exVal" value="proc"> ${L('As plotted ({~0})', esc(yl))}</label></div>
+        <label class="chk"><input type="radio" name="exVal" value="raw"${E.values === 'raw' ? ' checked' : ''}> Raw readings</label>
+        <label class="chk"><input type="radio" name="exVal" value="proc"${E.values === 'proc' ? ' checked' : ''}> ${L('As plotted ({~0})', esc(yl))}</label></div>
       <span class="lab">Extras</span><div class="opts">
-        <label class="chk"><input type="checkbox" id="exStats" checked> Add mean, SD, SEM and n columns for each group</label>
+        <label class="chk"><input type="checkbox" id="exStats"${E.stats ? ' checked' : ''}> Add mean, SD, SEM and n columns for each group</label>
         <label class="chk"><input type="checkbox" id="exUng" checked> Include ungrouped wells</label></div>
-      <span class="lab">File name</span><input type="text" id="exName" value="${esc(safeName(ds.name + '_' + dateTag()))}">
+      <span class="lab">File name</span><input type="text" id="exName" value="${esc(fileStem(ds.name))}">
       </div><p class="hint" style="margin:0">${L('Excluded wells are not exported (the “Info” sheet lists them). Time unit: {0} (change it under “Analysis settings”).', TU())}</p>`,
     foot: `<button class="btn" type="button" data-cancel>Cancel</button><button class="btn primary" type="button" data-ok>${ICON.dl}Export</button>`,
     keep: () => false                  // (a click beside it keeps the choices made; Escape closes it)
   });
   const q = s => $(s, m.el);
+  { const f = q(`input[name="exFmt"][value="${E.fmt}"]`) || q('input[name="exFmt"][value="xlsx"]'); f.checked = true; }
   const val = n => { const r = q(`input[name="${n}"]:checked`); return r ? r.value : null; };
   let named = false;                 // the file name follows the choices until it is edited by hand
   q('#exName').addEventListener('input', () => { named = true; });
@@ -17159,7 +17583,7 @@ function openExport() {
     if (sel.disabled && sel.checked) q('input[name="exScope"][value="all"]').checked = true;
     q('#exCurvesLab').textContent = rep ? 'Kinetic curve charts' : 'Curves';
     q('#exGroupLab').textContent = rep ? 'Group statistics and comparison plots' : 'Group statistics';
-    if (!named) q('#exName').value = safeName((all ? L('all datasets') : ds.name) + (rep ? L('_report') : '') + '_' + dateTag());
+    if (!named) q('#exName').value = fileStem((all ? L('all datasets') : ds.name) + (rep ? L('_report') : ''));
   };
   m.el.addEventListener('change', sync);
   q('[data-cancel]').onclick = m.close;
@@ -17208,7 +17632,7 @@ function openExport() {
     try {
       if (!all) {
         const out = await make(jobs[0]);
-        if (o.format === 'pdf') { printHtmlDoc(out, base + '.html'); return; }
+        if (o.format === 'pdf') { printHtmlDoc(out, base + '.html', { landscape: !!UI.exp.land, pageSize: UI.exp.page === 'letter' ? 'Letter' : 'A4' }); return; }
         if (o.format === 'xlsx') await saveFile(base + '.xlsx', new Blob([out], { type: MIME.xlsx }));
         else if (o.format === 'zip') await saveFile(base + '.zip', new Blob([await C.zipDeflate(out)], { type: MIME.zip }));
         else await saveFile(base + '.' + o.format, out);
@@ -17319,7 +17743,7 @@ function buildReport(ds, o) {
   const section = (title, html) => `<section><h2>${esc(title)}</h2>${html}</section>`;
   const fact = (k, v) => (v === '' || v == null ? '' : `<div><dt>${esc(k)}</dt><dd translate="no">${esc(v)}</dd></div>`);
   const out = [];
-  out.push(`<header><div><h1 translate="no">${esc(ds.name)}</h1><p class="sub">${esc(L('Plate kinetics analysis report'))} · <span translate="no">${esc(new Date().toLocaleString(dateLocale(), { hour12: false }))}</span></p></div>` +
+  out.push(`<header><div><h1 translate="no">${esc(ds.name)}</h1><p class="sub">${esc(L('Plate kinetics analysis report'))} · <span translate="no">${esc(fmtWhen(new Date()))}</span></p></div>` +
     `<button class="noprint" type="button" onclick="window.print()">${esc(L('Print / save as PDF'))}</button></header>` +
     '<dl class="facts">' +
     fact(L('Source file'), ds.file + (ds.sheet ? ' / ' + ds.sheet : '')) +
@@ -19335,6 +19759,7 @@ function askBox(title, msg, buttons, focus) {
 /** Asks where to save: a file handle, null when the user cancelled, false when the API cannot be used here. */
 async function pickSave(name, startIn) {
   if (!fsPicker('showSaveFilePicker')) return false;
+  if (!startIn && UI.saveStart) startIn = UI.saveStart;        // (the folder the settings say, when no file of its own is known)
   try { return await window.showSaveFilePicker(Object.assign({ suggestedName: name, types: PROJ_TYPES() }, startIn ? { startIn } : {})); }
   catch (e) {
     if (e && e.name === 'AbortError') return null;
@@ -19475,6 +19900,7 @@ async function saveDocFile(doc, list, as, o) {
         try { d.stamp = await fileStamp(h); } catch (e) { d.stamp = ''; }
       }
       toast(L('Saved to {0}', h.name));
+      recentAdd(h.name, h);
       return d ? done(d, true) : true;
     }
     if (!(await saveFile(suggested, data))) return false;
@@ -19573,6 +19999,7 @@ function projOpened(name, handle, f, list, path) {
   const doc = newDoc({ name: String(name || '').replace(/^.*[\\/]/, '').replace(/\.(?:pkd|json|pkproj|pka)$/i, ''), handle: handle || null, path: path || '',
     stamp: handle && f && f.lastModified != null ? f.lastModified + '/' + f.size : '' });
   attachDoc(list || S.ds.filter(projCounted), doc);
+  if (handle) recentAdd(handle.name || name, handle);
   doc.base = fpOf(docSets(doc));
   PROJ.dirty = false;
   if (projClean()) S.dirty = false;
@@ -20007,7 +20434,28 @@ function loadDemo(grouped) {
 
 /* ===================== this browser: theme, autosave, help ===================== */
 /* Choices that belong to the browser rather than to a project, so they are kept out of S.view and of project files. */
-const UI = { theme: 'auto', contrast: false, tourDone: false, autosave: true, told: false, themeApplied: false, autoGroup: false, frameColor: FRAME_DEFAULT, frameWidth: 'medium', chartShape: 'wide', dsNames: 'file', settingsOpen: false, side: 'auto', skipEmpty: true, plateCrop: false };
+const UI = { theme: 'auto', contrast: false, tourDone: false, autosave: true, told: false, themeApplied: false, autoGroup: false, frameColor: FRAME_DEFAULT, frameWidth: 'medium', chartShape: 'wide', dsNames: 'file', settingsOpen: false, side: 'auto', skipEmpty: true, plateCrop: false,
+  // (the settings center: P 4.3)
+  zoom: 1, density: 'standard', accent: '', motion: 'system', autosaveEvery: 0, recentMax: 10, saveStart: '', decimals: 'auto', dateFmt: 'auto', startWith: 'last', newData: 'last', anaDef: null, exp: Object.assign({}, EXP_DEF), keys: {} };
+/** The preferences as the page comes (the "Default" of every setting kept here). */
+const UI_DEFAULTS = JSON.parse(JSON.stringify(UI));
+/** The settings center's preferences read from storage: the value to use, or undefined (the default stays). */
+const UI_MORE = {
+  zoom: v => (typeof v === 'number' && v >= 0.8 && v <= 2 ? Math.round(v * 100) / 100 : undefined),
+  density: v => (['compact', 'standard', 'comfortable'].includes(v) ? v : undefined),
+  accent: v => (v === '' || (typeof v === 'string' && /^#[0-9a-f]{6}$/i.test(v)) ? v.toLowerCase() : undefined),
+  motion: v => (['system', 'reduce', 'full'].includes(v) ? v : undefined),
+  autosaveEvery: v => ([0, 1, 2, 5, 10, 30].includes(v) ? v : undefined),
+  recentMax: v => (Number.isInteger(v) && v >= 5 && v <= 50 ? v : undefined),
+  saveStart: v => (['', 'documents', 'desktop', 'downloads'].includes(v) ? v : undefined),
+  decimals: v => (v === 'auto' || (Number.isInteger(v) && v >= 0 && v <= 6) ? v : undefined),
+  dateFmt: v => (['auto', 'iso', 'dmy', 'mdy'].includes(v) ? v : undefined),
+  startWith: v => (v === 'last' || v === 'start' ? v : undefined),
+  newData: v => (v === 'last' || v === 'defaults' ? v : undefined),
+  anaDef: v => (v === null ? null : v && typeof v === 'object' ? cleanSettings(v) : undefined),
+  exp: v => (v && typeof v === 'object' ? cleanExp(v) : undefined),
+  keys: v => (v && typeof v === 'object' ? cleanKeys(v) : undefined)
+};
 function loadUi() {
   try {
     const o = JSON.parse(localStorage.getItem('pk.ui.v1') || 'null');
@@ -20026,10 +20474,13 @@ function loadUi() {
     if (typeof o.skipEmpty === 'boolean') UI.skipEmpty = o.skipEmpty;
     if (typeof o.plateCrop === 'boolean') UI.plateCrop = o.plateCrop;
     UI.told = !!o.told;
+    for (const k of Object.keys(UI_MORE)) if (Object.prototype.hasOwnProperty.call(o, k)) { const v = UI_MORE[k](o[k]); if (v !== undefined) UI[k] = v; }
   } catch (e) { /* storage unavailable */ }
 }
 function saveUi() {
-  try { localStorage.setItem('pk.ui.v1', JSON.stringify({ theme: UI.theme, contrast: UI.contrast, tourDone: UI.tourDone, autosave: UI.autosave, told: UI.told, autoGroup: UI.autoGroup, frameColor: UI.frameColor, frameWidth: UI.frameWidth, chartShape: UI.chartShape, dsNames: UI.dsNames, settingsOpen: UI.settingsOpen, side: UI.side, skipEmpty: UI.skipEmpty, plateCrop: UI.plateCrop })); } catch (e) { /* storage unavailable */ }
+  const o = { theme: UI.theme, contrast: UI.contrast, tourDone: UI.tourDone, autosave: UI.autosave, told: UI.told, autoGroup: UI.autoGroup, frameColor: UI.frameColor, frameWidth: UI.frameWidth, chartShape: UI.chartShape, dsNames: UI.dsNames, settingsOpen: UI.settingsOpen, side: UI.side, skipEmpty: UI.skipEmpty, plateCrop: UI.plateCrop };
+  for (const k of Object.keys(UI_MORE)) o[k] = UI[k];
+  try { localStorage.setItem('pk.ui.v1', JSON.stringify(o)); } catch (e) { /* storage unavailable */ }
 }
 /** 'auto' follows the system (and leaves alone a data-theme set by a host page); 'light' / 'dark' pin it. High contrast
     (data-contrast="more"): chosen here, or asked for by the system (prefers-contrast: more). */
@@ -20038,6 +20489,10 @@ function applyTheme() {
   if (UI.theme === 'auto') { if (UI.themeApplied) root.removeAttribute('data-theme'); UI.themeApplied = false; }
   else { if (root.getAttribute('data-theme') !== UI.theme) root.setAttribute('data-theme', UI.theme); UI.themeApplied = true; }
   if (UI.contrast || systemContrast()) root.setAttribute('data-contrast', 'more'); else root.removeAttribute('data-contrast');
+  // (the density, fewer animations - chosen, or asked for by the system - and the accent colour)
+  if (UI.density === 'compact' || UI.density === 'comfortable') root.setAttribute('data-density', UI.density); else root.removeAttribute('data-density');
+  if (UI.motion === 'reduce' || (UI.motion !== 'full' && systemMotion())) root.setAttribute('data-motion', 'reduce'); else root.removeAttribute('data-motion');
+  applyAccent(root);
 }
 /** Whether the system asks for more contrast. */
 function systemContrast() {
@@ -20175,7 +20630,8 @@ const AUTOSAVE = (() => {
   const nothingToDo = () => !a.started || !enabled() || (!S.ds.length && !a.live);
   function touch() {
     if (a.timer || nothingToDo()) return;
-    a.timer = setTimeout(() => { a.timer = 0; save(); }, 500);
+    // half a second after a change, or as often as the settings say (closing the page writes what is pending: flushNow)
+    a.timer = setTimeout(() => { a.timer = 0; save(); }, UI.autosaveEvery > 0 ? UI.autosaveEvery * 60000 : 500);
   }
   async function save() {
     if (nothingToDo()) return;
@@ -20313,48 +20769,910 @@ const AUTOSAVE = (() => {
   return { touch, save, restore, clear, start, enabled, safe, slot: () => a.slot, abandon: () => { a.abandoned = true; }, status: () => ({ ok: a.ok, saved: a.saved, count: a.count }) };
 })();
 
+/** The gear at the top right: the settings, the keyboard shortcuts, the help, About. */
 function openMenu(anchor) {
-  const st = AUTOSAVE.status(), usable = st.ok && !COLLAB.active;
-  const when = st.saved ? new Date(st.saved).toLocaleTimeString(dateLocale(), { hour12: false }) : '';
-  const info = COLLAB.active ? L('Room data is kept on the server, so autosave in this browser is not used here.')
-    : !st.ok ? L('This browser does not let the page store data (private mode, or no space left), so autosave is unavailable. Use “Save project”.')
-    : !UI.autosave ? L('Off: work that is not saved as a project file is lost when the page is closed or reloaded.')
-    : st.saved ? L('Last saved {0} · {1:dataset}. Kept in this browser only, never uploaded.', when, st.count)
-    : L('Saved automatically after each change. Kept in this browser only, never uploaded.');
-  const themes = [['auto', L('System')], ['light', L('Light')], ['dark', L('Dark')]];
-  const html = `<h4>${L('Appearance')}</h4>
-    <div class="seg sm" data-themes role="group" aria-label="${L('Appearance')}">${themes.map(([v, t]) => `<button type="button" data-v="${v}"${UI.theme === v ? ' class="on"' : ''}${UI.theme === v ? ' aria-pressed="true"' : ' aria-pressed="false"'}>${t}</button>`).join('')}</div>
-    <label class="chk" style="margin-top:8px;white-space:normal"><input type="checkbox" data-contrast${UI.contrast ? ' checked' : ''}> ${L('High contrast')}${systemContrast() && !UI.contrast ? ` <span class="hint">${L('(the system asks for it: on)')}</span>` : ''}</label>
-    <h4 style="margin-top:14px">${L('Autosave')}</h4>
-    <label class="chk" style="white-space:normal"><input type="checkbox" data-autosave${UI.autosave && usable ? ' checked' : ''}${usable ? '' : ' disabled'}> ${L('Keep my work in this browser and restore it next time')}</label>
-    <p class="hint" style="margin:6px 0 0">${esc(info)}</p>
-    <h4 style="margin-top:14px">${L('Help')}</h4>
-    <div class="row"><button class="btn sm" type="button" data-help>${L('Shortcuts and tips…')}</button><button class="btn sm" type="button" data-about>${L('About and offline copy…')}</button></div>`;
+  const row = (a, label, keys) => `<button class="mi" type="button" data-g="${a}">${esc(L(label))}${keys ? `<span class="kb">${esc(keyText(keys))}</span>` : ''}</button>`;
+  const html = row('settings', 'Settings…', keyFor('settings')) + row('keys', 'Keyboard shortcuts…', keyFor('keys')) + '<div class="sep"></div>'
+    + row('help', 'Help…', keyFor('help')) + row('tour', 'Show the tour again', '') + row('about', 'About and offline copy…', '');
   openPop(anchor, html, p => {
-    p.classList.add('wide');
+    p.classList.add('gear-menu');
+    p.setAttribute('role', 'menu');
+    $$('.mi', p).forEach(b => b.setAttribute('role', 'menuitem'));
     p.addEventListener('click', e => {
-      const b = e.target.closest('[data-themes] button');
-      if (b) { UI.theme = b.dataset.v; saveUi(); applyTheme(); $$('[data-themes] button', p).forEach(x => { x.classList.toggle('on', x === b); x.setAttribute('aria-pressed', String(x === b)); }); return; }
-      if (e.target.closest('[data-help]')) { closePop(); openHelp(); }
-    });
-    p.addEventListener('change', e => {
-      if (e.target.matches('[data-contrast]')) { UI.contrast = e.target.checked; saveUi(); applyTheme(); return; }
-      if (!e.target.matches('[data-autosave]')) return;
+      const b = e.target.closest('[data-g]');
+      if (!b) return;
       closePop();
-      if (e.target.checked) { UI.autosave = true; saveUi(); AUTOSAVE.touch(); toast(L('Autosave is on')); return; }
-      // off removes the copy kept for a crash (on purpose: a shared computer keeps nothing) - asked first, Cancel in front
-      e.target.checked = true;
-      autosaveOff();
+      const a = b.dataset.g;
+      if (a === 'settings') setcOpen();
+      else if (a === 'keys') openKeys();
+      else if (a === 'help') openHelpKey();
+      else if (a === 'tour') openTour(0, true);
+      else if (a === 'about') openAbout();
     });
+    setTimeout(() => { const f = $('.mi', p); if (f) f.focus(); }, 0);
   });
 }
 /** "Autosave" switched off: asked first (the copy kept in this browser for a crash is removed), then off. */
-function autosaveOff() {
+function autosaveOff(after) {
   confirmBox(L('Turn off autosave'), esc(L('The copy of your work that this browser keeps for a crash is removed now, and nothing is kept from now on. Your files are not touched.')), L('Turn off'), () => {
     UI.autosave = false;
     saveUi();
     AUTOSAVE.clear().then(() => toast(L('Autosave is off and the data stored in this browser was removed'), 4000));
+    if (typeof after === 'function') after();
   }, true);
+}
+/* ===================== the settings center ===================== */
+/* Every setting in one place (P 4, G 9), the same in the website, the desktop program and the instrument programs:
+   categories on the left, the settings of one on the right, a search at the top that finds a setting by its name, its
+   line of explanation or more words, in English or Chinese, and marks what it found. Each setting: its name, a line that
+   says what it does, its control, a dot while it differs from its default and "Default" that puts it back; a tag where
+   it lives (this browser, the project) and "After a restart" where that is so. At the foot: Export settings… (a .pkset
+   file), Import settings… (what would change, each with a tick) and Reset all… (what changes, asked first). A change
+   takes effect at once and is kept (pk.ui.v1, pk.prefs.v1, the project for what belongs to it).
+   A program the page is in adds its own categories (S.settings.addSection, with its items or a part it draws itself,
+   and its own Save where its changes are drafts) and may draw the center in a view of its own (S.settings.mount).
+   Its interface is written down in the notes of the sessions (page.md). */
+const SETC = { secs: [], built: null, el: null, host: null, show: null, open: false, at: 'general', q: '', flash: '', last: null, listeners: [], restart: new Set(), keyGrab: null };
+const SET_ID = /^[a-z][a-z0-9-]*(\.[A-Za-z0-9_-]+)*$/;
+/** The value as a JSON text (compares objects and arrays by what they hold). */
+const setcJson = v => { try { return JSON.stringify(v === undefined ? null : v); } catch (e) { return String(v); } };
+const setcSame = (a, b) => setcJson(a) === setcJson(b);
+const setcDef = it => (typeof it.def === 'function' ? it.def() : it.def);
+function setcGet(it) { try { return it.get(); } catch (e) { return undefined; } }
+const setcShown = it => { try { return typeof it.when !== 'function' || !!it.when(); } catch (e) { return false; } };
+const setcValued = it => typeof it.get === 'function' && typeof it.set === 'function' && it.type !== 'action';
+/** Whether a setting differs from its default. */
+const setcChanged = it => setcValued(it) && it.def !== undefined && !setcSame(setcGet(it), setcDef(it));
+/** Whether v is a value a setting may take (for Import and the settings file): its own check, else by its control. */
+function setcOk(it, v) {
+  if (typeof it.ok === 'function') { try { return !!it.ok(v); } catch (e) { return false; } }
+  switch (it.type) {
+    case 'toggle': return typeof v === 'boolean';
+    case 'choice': case 'select': return Array.isArray(it.options) && it.options.some(o => setcSame(o[0], v));
+    case 'number': return typeof v === 'number' && isFinite(v) && (it.min == null || v >= it.min) && (it.max == null || v <= it.max);
+    case 'text': return typeof v === 'string' && v.length <= (it.maxLength || 500);
+    case 'color': return typeof v === 'string' && (v === '' || /^#[0-9a-f]{6}$/i.test(v));
+    default: return v !== undefined;
+  }
+}
+
+/* ---------- the page's own settings ---------- */
+const ACCENTS = [['', 'Teal (standard)', '#077682'], ['#0f6cbd', 'Blue', '#0f6cbd'], ['#107c41', 'Green', '#107c41'], ['#5b5fc7', 'Indigo', '#5b5fc7'], ['#8a3ffc', 'Purple', '#8a3ffc'], ['#c239b3', 'Magenta', '#c239b3'], ['#c4314b', 'Red', '#c4314b'], ['#ca5010', 'Orange', '#ca5010'], ['#5c6b73', 'Graphite', '#5c6b73']];
+const ZOOMS = [0.8, 0.9, 1, 1.1, 1.2, 1.3, 1.4, 1.5, 1.6, 1.7, 1.8, 1.9, 2];
+const PCT = v => Math.round(v * 100) + '%';
+/** The analysis defaults: the program's, with the ones chosen here over them. */
+const anaDefaults = () => Object.assign({}, C.DEFAULT_SETTINGS, UI.anaDef ? cleanSettings(UI.anaDef) : {});
+/** One analysis default (an item of "Analysis defaults"). */
+function anaItem(k, label, desc, more) {
+  return Object.assign({ id: 'analysis.' + k, label, desc, scope: 'browser', get: () => anaDefaults()[k], def: () => C.DEFAULT_SETTINGS[k],
+    set: v => { const d = Object.assign(anaDefaults(), { [k]: v }); UI.anaDef = setcSame(d, C.DEFAULT_SETTINGS) ? null : d; saveUi(); } }, more);
+}
+/** An item of "Export": what the Export dialog starts with. */
+function expItem(k, label, desc, more) {
+  return Object.assign({ id: 'export.' + k, label, desc, scope: 'browser', get: () => UI.exp[k], def: () => EXP_DEF[k],
+    set: v => { UI.exp = cleanExp(Object.assign({}, UI.exp, { [k]: v })); saveUi(); exportFontApply(); } }, more);
+}
+/** A setting kept in UI (this browser). */
+function uiItem(id, key, label, desc, more) {
+  return Object.assign({ id, label, desc, scope: 'browser', get: () => UI[key], def: () => UI_DEFAULTS[key], set: v => { UI[key] = v; saveUi(); } }, more);
+}
+/** A setting of the view (S.view): kept in this browser and saved with a project. */
+function viewItem(id, key, label, desc, more) {
+  return Object.assign({ id, label, desc, scope: 'project', get: () => S.view[key], def: () => DEFAULT_VIEW[key], set: v => { S.view[key] = v; S.zoom = null; invAll(); } }, more);
+}
+const deskHost = () => typeof DESK !== 'undefined' && DESK.active() && !!window.PKHost;
+function pageSections() {
+  const lang = [['en', 'English']].concat(Object.entries(C.LOCALES).map(([k, p]) => [k, p.name]));
+  const palettes = Object.entries(PALETTES).map(([k, p]) => [k, p.name]);
+  const minutes = [[0, 'Right after each change'], [1, 'Every minute'], [2, 'Every 2 minutes'], [5, 'Every 5 minutes'], [10, 'Every 10 minutes'], [30, 'Every 30 minutes']];
+  return [
+    { id: 'general', order: 10, title: 'General', icon: 'gear', items: [
+      { id: 'general.language', type: 'choice', label: 'Language', desc: 'The language of the page and of everything it writes (tables, reports). Your own names are never translated.', scope: 'browser',
+        options: lang, get: () => S.lang, def: 'en', set: v => setLang(v), words: 'language 语言 中文 english' },
+      { id: 'general.tour', type: 'action', label: 'First steps', desc: 'The short tour of the first start: import, select wells, see the results, save.', button: 'Show the tour again', run: () => { setcClose(); openTour(0, true); }, words: 'tour guide 引导 入门' }
+    ] },
+    { id: 'appearance', order: 20, title: 'Appearance', icon: 'brush', items: [
+      uiItem('appearance.theme', 'theme', 'Theme', 'Light, dark, or as the system is set.', { type: 'choice', options: [['auto', 'System'], ['light', 'Light'], ['dark', 'Dark']],
+        set: v => { UI.theme = v; saveUi(); applyTheme(); }, words: 'dark mode night 深色 浅色 夜间 主题' }),
+      uiItem('appearance.zoom', 'zoom', 'Zoom', 'Makes everything on the page larger or smaller (Ctrl + plus / minus in the desktop programs).', { type: 'select', options: ZOOMS.map(z => [z, PCT(z)]),
+        get: () => (ZOOMS.includes(UI.zoom) ? UI.zoom : 1), set: v => { UI.zoom = v; saveUi(); applyZoom(); },
+        disabled: () => (deskHost() ? '' : L('In a browser, use its own zoom: Ctrl + plus or minus (it is remembered for this site).')), words: 'zoom scale size bigger smaller 缩放 放大 缩小 字太小' }),
+      uiItem('appearance.density', 'density', 'Density', 'How much room the buttons, rows and lists take: compact fits more on the screen.', { type: 'choice', options: [['compact', 'Compact'], ['standard', 'Standard'], ['comfortable', 'Comfortable']],
+        set: v => { UI.density = v; saveUi(); applyTheme(); invAll(); }, words: 'density compact spacing 紧凑 宽松 密度 间距' }),
+      uiItem('appearance.accent', 'accent', 'Accent colour', 'The colour of buttons, selections and marks. The colours of your groups and curves do not change.', { type: 'color', options: ACCENTS,
+        set: v => { UI.accent = v; saveUi(); applyTheme(); }, words: 'accent colour color 强调色 主题色 颜色' }),
+      uiItem('appearance.motion', 'motion', 'Animations', 'Fades and moves of panels and messages. “Reduce” keeps the page still.', { type: 'choice', options: [['system', 'As the system'], ['reduce', 'Reduce'], ['full', 'Show']],
+        set: v => { UI.motion = v; saveUi(); applyTheme(); }, words: 'animation motion reduce 动画 减少动画 动效' }),
+      uiItem('appearance.contrast', 'contrast', 'High contrast', 'Darker text, stronger lines and borders. On by itself when the system asks for it.', { type: 'toggle',
+        set: v => { UI.contrast = v; saveUi(); applyTheme(); }, note: () => (systemContrast() && !UI.contrast ? L('(the system asks for it: on)') : ''), words: 'contrast accessibility 对比度 看不清 无障碍' })
+    ] },
+    { id: 'files', order: 30, title: 'Files and saving', icon: 'save', items: [
+      uiItem('files.saveStart', 'saveStart', 'Save as… starts in', 'The folder the “Save as” window opens in the first time.', { type: 'select',
+        options: [['', 'The folder used last'], ['documents', 'Documents'], ['desktop', 'Desktop'], ['downloads', 'Downloads']],
+        disabled: () => (deskHost() || fsPicker('showSaveFilePicker') ? '' : L('This browser saves into its download folder.')), words: 'folder location save as 保存位置 文件夹 另存为' }),
+      uiItem('files.autosave', 'autosave', 'Autosave', 'Keeps a copy of your work in this browser for a crash or a closed window; it comes back the next time. Your files are not touched.', { type: 'toggle',
+        set: v => { if (v) { UI.autosave = true; saveUi(); AUTOSAVE.touch(); toast(L('Autosave is on')); } else autosaveOff(() => setcRefresh()); },
+        note: () => { const st = AUTOSAVE.status(); return !UI.autosave || !st.ok || COLLAB.active ? '' : st.saved ? L('Last saved {0} · {1:dataset}. Kept in this browser only, never uploaded.', fmtWhen(st.saved, { date: false }), st.count) : L('Saved automatically after each change. Kept in this browser only, never uploaded.'); },
+        disabled: () => (COLLAB.active ? L('Room data is kept on the server, so autosave in this browser is not used here.') : !AUTOSAVE.status().ok ? L('This browser does not let the page store data (private mode, or no space left), so autosave is unavailable. Use “Save project”.') : ''),
+        words: 'autosave recover crash draft 自动保存 恢复 崩溃 草稿' }),
+      uiItem('files.autosaveEvery', 'autosaveEvery', 'Autosave how often', 'How soon after a change the copy is written. Closing the window always writes what is pending.', { type: 'select', options: minutes,
+        when: () => UI.autosave, set: v => { UI.autosaveEvery = v; saveUi(); AUTOSAVE.touch(); }, words: 'interval minutes 间隔 分钟 多久' }),
+      uiItem('files.recentMax', 'recentMax', 'Recent files', 'How many files the list of recent files keeps (5–50).', { type: 'number', min: 5, max: 50, step: 1, unit: 'files',
+        set: v => { UI.recentMax = v; saveUi(); recentTrim(); }, words: 'recent history 最近 文件 历史' }),
+      { id: 'files.recentClear', type: 'action', label: 'Clear the recent files', desc: 'Empties the list. The files themselves are not touched.', button: 'Clear…', run: () => recentClearAsk(), words: 'recent clear 清除 最近' },
+      uiItem('files.dsNames', 'dsNames', 'Dataset name when opening a file', 'A dataset that comes alone in its own file: named after the file, or as the file names it inside.', { type: 'choice',
+        options: [['file', 'File name'], ['inner', 'Name in the file']], set: v => dsNamesShow(v), words: 'dataset name 数据集 名称 文件名' })
+    ] },
+    { id: 'display', order: 40, title: 'Display and charts', icon: 'chart', items: [
+      viewItem('display.timeUnit', 'timeUnit', 'Time unit', 'Hours or minutes, in the charts, the tables and the exports.', { type: 'choice', options: [['h', 'hours (h)'], ['min', 'minutes (min)']], words: 'unit hours minutes 单位 小时 分钟' }),
+      uiItem('display.decimals', 'decimals', 'Decimal places', 'In the tables of results. “Automatic” gives more places to small numbers and fewer to large ones.', { type: 'select',
+        options: [['auto', 'Automatic'], [0, '0'], [1, '1'], [2, '2'], [3, '3'], [4, '4'], [5, '5'], [6, '6']], set: v => { UI.decimals = v; saveUi(); invAll(); }, words: 'decimals digits precision 小数 位数 精度' }),
+      uiItem('display.dateFmt', 'dateFmt', 'Date and time', 'How dates and times are written on the page and in reports.', { type: 'select',
+        options: [['auto', 'As the language'], ['iso', '2026-11-30 14:05'], ['dmy', '30.11.2026 14:05'], ['mdy', '11/30/2026 2:05 PM']], set: v => { UI.dateFmt = v; saveUi(); invAll(); }, words: 'date time format 日期 时间 格式' }),
+      viewItem('display.palette', 'palette', 'Colours of groups and curves', 'The palette new groups take their colours from.', { type: 'select', options: palettes, words: 'palette colours 配色 颜色 调色板' }),
+      viewItem('display.lineW', 'lineW', 'Line width of the curves', 'In the chart and in exported figures (0.5–6).', { type: 'number', min: 0.5, max: 6, step: 0.1, unit: 'px', words: 'line width thickness 曲线 粗细 线宽' }),
+      viewItem('display.logY', 'logY', 'Signal axis', 'Linear, or logarithmic for signals that span several powers of ten.', { type: 'choice', options: [[false, 'Linear'], [true, 'Logarithmic']], words: 'log scale axis 对数 坐标 线性' }),
+      uiItem('display.skipEmpty', 'skipEmpty', 'Skip empty wells', 'Dragging, a whole row or column, Shift and “Select all” take only the wells with data.', { type: 'toggle', set: v => { UI.skipEmpty = v; saveUi(); inv('plate'); }, words: 'empty wells 空孔' }),
+      uiItem('display.plateCrop', 'plateCrop', 'Plate: data range only', 'Shows only the rows and columns that have data, with bigger wells. The screen only: the data and exports keep the whole plate.', { type: 'toggle', set: v => { UI.plateCrop = v; saveUi(); inv('plate', 'sel'); }, words: 'crop range plate 范围 孔板' })
+    ] },
+    { id: 'analysis', order: 50, title: 'Analysis defaults', icon: 'flask', note: 'What “Reset to defaults” of the analysis settings goes back to, and what new data starts with when you choose so.', items: [
+      uiItem('analysis.newData', 'newData', 'New data starts with', 'When data is imported into an empty page: the analysis settings used last, or the defaults below.', { type: 'choice', options: [['last', 'The settings used last'], ['defaults', 'These defaults']], words: 'new data import 新数据 导入' }),
+      anaItem('lagMethod', 'Lag time method', 'How the lag time of a curve is found.', { type: 'select', options: [['threshold', 'Threshold crossing (recommended)'], ['pct', 'Amplitude: F0 + p%·ΔF'], ['tangent', 'Max-slope tangent to baseline'], ['fit', 'Boltzmann fit: t½ − 2τ']], words: 'lag algorithm 起峰 算法' }),
+      anaItem('thrMode', 'Threshold', 'The threshold a curve has to cross to be positive.', { type: 'select', options: [['sd', 'Baseline + k × SD (recommended)'], ['neg', 'Neg. control mean + k × SD'], ['add', 'Baseline + fixed increment'], ['fold', 'Baseline × factor'], ['pct', 'Baseline + % of max amplitude'], ['fixed', 'Fixed value']], words: 'threshold 阈值' }),
+      anaItem('thrK', 'k (× SD)', 'For the thresholds with k × SD.', { type: 'number', min: 0, max: 1000, step: 0.5, words: 'sd k 阈值' }),
+      anaItem('baselineN', 'Baseline points', 'F0 = mean of the first N readings.', { type: 'number', min: 1, max: 100, step: 1, words: 'baseline f0 基线' }),
+      anaItem('smooth', 'Smoothing', 'Of the curves before they are measured.', { type: 'select', options: [['none', 'None'], ['ma', 'Moving average (recommended)'], ['sg', 'Savitzky–Golay (local quadratic)']], words: 'smoothing 平滑' }),
+      anaItem('smoothW', 'Smoothing window', 'Points (odd).', { type: 'number', min: 3, max: 51, step: 2, words: 'window 窗口' }),
+      anaItem('sustain', 'Sustained points', 'Consecutive readings above the threshold.', { type: 'number', min: 1, max: 50, step: 1, words: 'sustained 连续' }),
+      anaItem('grpPosPct', 'Group positive', '% of replicates positive makes the group positive.', { type: 'number', min: 1, max: 100, step: 1, unit: '%', words: 'group positive 分组 阳性' }),
+      anaItem('onlyPositive', 'Times of positive wells only', 'Do not report lag time, time to plateau and T50 for negative wells.', { type: 'toggle', words: 'negative 阴性' }),
+      { id: 'analysis.useNow', type: 'action', label: 'The analysis settings in use', desc: 'Make the settings of the analysis in front the defaults.', button: 'Use as defaults', run: () => { const d = cleanSettings(setOf(curDS())); UI.anaDef = setcSame(d, C.DEFAULT_SETTINGS) ? null : d; saveUi(); setcRefresh(); toast(L('These analysis settings are the defaults now')); }, disabled: () => (curDS() ? '' : L('Import data first')), words: 'current use 当前 默认' },
+      uiItem('analysis.autoGroup', 'autoGroup', 'Group new data by name', 'The import puts wells with the same name into one group (the box in the import window starts ticked).', { type: 'toggle', words: 'auto group 自动分组 按名称' })
+    ] },
+    { id: 'export', order: 60, title: 'Export', icon: 'export', note: 'What the Export window and the figure exports start with. Each export can still be changed in its window.', items: [
+      expItem('fmt', 'File format', 'The format the Export window starts with.', { type: 'select', options: [['xlsx', 'Excel workbook .xlsx'], ['pdf', 'PDF report'], ['html', 'Report .html'], ['zip', 'CSV files in a .zip'], ['csv', 'Single CSV (curves only)']], words: 'format excel pdf 格式' }),
+      { id: 'export.parts', type: 'custom', label: 'What an Excel file holds', desc: 'The sheets ticked when the Export window opens.', scope: 'browser',
+        get: () => ['curves', 'well', 'group', 'stat', 'layout', 'info'].filter(k => UI.exp[k]), def: () => ['curves', 'well', 'group', 'stat', 'layout', 'info'],
+        ok: v => Array.isArray(v) && v.every(k => ['curves', 'well', 'group', 'stat', 'layout', 'info'].includes(k)),
+        set: v => { const o = Object.assign({}, UI.exp); for (const k of ['curves', 'well', 'group', 'stat', 'layout', 'info']) o[k] = v.includes(k); UI.exp = cleanExp(o); saveUi(); },
+        render: (el, it) => setcChecks(el, it, [['curves', 'Curves'], ['well', 'Per-well parameters'], ['group', 'Group statistics'], ['stat', 'Significance tests'], ['layout', 'Plate layout (with colours)'], ['info', 'Analysis settings']]), words: 'sheets tables excel 工作表 表格' },
+      expItem('split', 'Curve layout', 'How the curves are laid out in Excel.', { type: 'choice', options: [['group', 'One sheet per group'], ['one', 'All in one sheet']], words: 'sheet 工作表' }),
+      expItem('values', 'Curve values', 'The readings as measured, or as the chart shows them.', { type: 'choice', options: [['raw', 'Raw readings'], ['proc', 'As plotted']], words: 'raw values 原始 读数' }),
+      expItem('stats', 'Mean, SD, SEM and n columns', 'Beside the curves of each group.', { type: 'toggle', words: 'mean sd 均值' }),
+      expItem('img', 'Image format', 'Of the figures saved as a file (“Save image”).', { type: 'choice', options: [['png', 'PNG'], ['svg', 'SVG (vector)']], words: 'image png svg 图片 格式' }),
+      expItem('dpi', 'Image resolution', 'Of PNG images, also those copied (96–600 dpi; 300 for print).', { type: 'select', options: EXP_DPI.map(d => [d, d + ' dpi']), words: 'resolution dpi 分辨率' }),
+      expItem('font', 'Font of figures', 'In exported charts, plates and reports.', { type: 'select', options: Object.keys(EXP_FONTS).map(k => [k, EXP_FONT_NAMES[k]]), words: 'font typeface 字体' }),
+      expItem('page', 'PDF paper size', 'Of the PDF report.', { type: 'choice', options: [['a4', 'A4'], ['letter', 'Letter']], words: 'paper pdf a4 纸张' }),
+      expItem('land', 'PDF orientation', 'Of the PDF report.', { type: 'choice', options: [[false, 'Portrait'], [true, 'Landscape']], words: 'orientation landscape 横向 纵向 方向' }),
+      expItem('name', 'File names', 'Put together from {name} (the dataset), {date} (20261130) and {time} (1405).', { type: 'text', maxLength: 80, placeholder: '{name}_{date}',
+        ok: v => typeof v === 'string' && v.trim().length > 0 && v.length <= 80, note: () => L('For example: {0}', fileStem(L('Plate 1'))), words: 'file name template 文件名 模板' })
+    ] },
+    { id: 'shortcuts', order: 70, title: 'Keyboard shortcuts', icon: 'keys', note: 'Click a shortcut and press the new keys; Backspace removes it, Esc keeps it as it was.', items: KEYMAP.map(k => keyItem(k)), render: (box, ctx) => keysFixedList(box, ctx) },
+    { id: 'privacy', order: 80, title: 'Privacy', icon: 'lock', note: 'Nothing of your data leaves this computer unless you share it. These clear what the page keeps in this browser.', items: [
+      { id: 'privacy.recent', type: 'action', label: 'Recent files', desc: 'The list of files opened recently.', button: 'Clear…', run: () => recentClearAsk(), words: 'recent history 最近 记录' },
+      { id: 'privacy.drafts', type: 'action', label: 'Autosaved drafts', desc: 'The copies autosave keeps for a crash, of every tab. What is open now is kept again at its next change.', button: 'Delete…', run: () => draftsClearAsk(), words: 'drafts autosave 草稿 自动保存' },
+      { id: 'privacy.cache', type: 'action', label: 'Cache', desc: 'What the page remembers of files opened in tabs that are closed, and the hints it showed once.', button: 'Clear…', run: () => cacheClearAsk(), words: 'cache 缓存' }
+    ] },
+    { id: 'advanced', order: 90, title: 'Advanced', icon: 'tool', items: [
+      { id: 'advanced.file', type: 'action', label: 'Settings file', desc: 'All settings as text (JSON), to read or change by hand; what you change is listed before it is taken over.', button: 'Edit…', run: () => setcFileEdit(), words: 'json file settings 设置文件' },
+      { id: 'advanced.reset', type: 'action', label: 'Reset all settings', desc: 'Lists every setting that differs from its default; you choose which go back.', button: 'Reset all…', run: () => setcResetAll(), words: 'reset default 恢复默认 重置' }
+    ] }
+  ];
+}
+/** Several ticks in one setting (an array of the keys ticked). */
+function setcChecks(el, it, opts) {
+  const v = setcGet(it) || [];
+  el.innerHTML = `<div class="setc-checks">${opts.map(([k, t]) => `<label class="chk"><input type="checkbox" data-k="${esc(k)}"${v.includes(k) ? ' checked' : ''}> ${esc(L(t))}</label>`).join('')}</div>`;
+  el.addEventListener('change', () => setcPut(it, opts.map(o => o[0]).filter(k => $(`[data-k="${k}"]`, el).checked)));
+}
+
+/* ---------- the sections ---------- */
+/** All sections: the page's and those a program added, in their order. */
+function setcSections() {
+  if (!SETC.built) SETC.built = pageSections();
+  return SETC.built.concat(SETC.secs).slice().sort((a, b) => (a.order || 0) - (b.order || 0));
+}
+/** Every setting: [{ it, sec }]. */
+const setcAll = () => setcSections().flatMap(sec => (sec.items || []).map(it => ({ it, sec })));
+const setcFind = id => setcAll().find(x => x.it.id === id) || null;
+function setcAddSection(sec) {
+  if (!isObj(sec) || typeof sec.id !== 'string' || !/^[a-z][a-z0-9-]*$/.test(sec.id)) throw new Error('A section needs an id of small letters (a-z, 0-9, -)');
+  setcRemoveSection(sec.id);
+  const own = new Set(setcAll().map(x => x.it.id));
+  const items = (Array.isArray(sec.items) ? sec.items : []).filter(it => isObj(it) && typeof it.id === 'string' && SET_ID.test(it.id) && !own.has(it.id));
+  SETC.secs.push(Object.assign({}, sec, { items, program: true }));
+  setcRender();
+}
+function setcRemoveSection(id) {
+  const n = SETC.secs.length;
+  SETC.secs = SETC.secs.filter(s => s.id !== id);
+  if (SETC.secs.length !== n) setcRender();
+}
+
+/* ---------- search ---------- */
+/** The Chinese of a text of the program (its pack), '' where it has none. */
+const zhOf = s => { const t = C.LOCALES.zh && C.LOCALES.zh.text; return t && typeof s === 'string' && Object.prototype.hasOwnProperty.call(t, s) ? String(t[s]) : ''; };
+/** The words a setting is found by: its name, its line, its own words and its section's title, in English, in the
+    language in use and in Chinese, and its id. */
+function setcWords(it, sec) {
+  const both = s => (typeof s === 'string' && s ? [s, L(s), zhOf(s)] : []);
+  const opts = Array.isArray(it.options) ? it.options.flatMap(o => both(String(o[1]))) : [];
+  return [].concat(both(it.label), both(it.desc), both(sec && sec.title), opts, [it.words || '', sec && sec.words || '', it.id]).join(' ').toLowerCase();
+}
+/** The words typed: each of them must be found (in either language). */
+const setcTerms = q => String(q || '').toLowerCase().split(/\s+/).filter(Boolean);
+const setcHit = (terms, hay) => terms.every(t => hay.includes(t));
+/** The settings that match: [{ it, sec }] (all of them when nothing is typed). */
+function setcSearch(q) {
+  const terms = setcTerms(q);
+  return setcAll().filter(({ it, sec }) => setcShown(it) && (!terms.length || setcHit(terms, setcWords(it, sec))));
+}
+/** A text with what was typed marked (<mark>); escaped. */
+function setcMark(text, terms) {
+  const s = String(text == null ? '' : text);
+  if (!terms.length) return esc(s);
+  const low = s.toLowerCase(), marks = new Array(s.length).fill(false);
+  for (const t of terms) { let i = low.indexOf(t); while (t && i >= 0) { for (let k = i; k < i + t.length; k++) marks[k] = true; i = low.indexOf(t, i + t.length); } }
+  let out = '', on = false;
+  for (let i = 0; i < s.length; i++) {
+    if (marks[i] !== on) { out += marks[i] ? '<mark>' : '</mark>'; on = marks[i]; }
+    out += esc(s[i]);
+  }
+  return out + (on ? '</mark>' : '');
+}
+
+/* ---------- values ---------- */
+/** Sets a setting (the center's controls, Import, Reset): its own set, then the marks and who listens are told. */
+function setcPut(it, v) {
+  if (!setcValued(it)) return false;
+  if (!setcOk(it, v)) return false;
+  const before = setcGet(it);
+  try { it.set(v); } catch (e) { console.error(e); toastStay(L('The setting could not be changed: {~0}', e.message)); return false; }
+  if (it.restart && !setcSame(before, setcGet(it))) SETC.restart.add(it.id);
+  for (const fn of SETC.listeners) { try { fn(it.id, setcGet(it)); } catch (e) { console.error(e); } }
+  setcRefresh();
+  return true;
+}
+/** The values to export: { id: value } of every setting that may leave this computer. */
+function setcValues() {
+  const out = {};
+  for (const { it } of setcAll()) if (setcValued(it) && it.export !== false) { const v = setcGet(it); if (v !== undefined) out[it.id] = v; }
+  return out;
+}
+/** What a settings file would change: { changes: [{ it, sec, from, to }], unknown, wrong } or { error }. */
+function setcPlan(file) {
+  if (!isObj(file)) return { error: L('The file holds no settings.') };
+  const vals = file.format === 'plate-kinetics-settings' && isObj(file.values) ? file.values : isObj(file.values) ? null : null;
+  if (!vals) return { error: L('This is not a settings file of Plate Kinetics (.pkset).') };
+  const changes = [];
+  let unknown = 0, wrong = 0;
+  for (const id of Object.keys(vals)) {
+    const f = setcFind(id);
+    if (!f || !setcValued(f.it) || f.it.export === false) { unknown++; continue; }
+    if (!setcOk(f.it, vals[id])) { wrong++; continue; }
+    if (!setcSame(setcGet(f.it), vals[id])) changes.push({ it: f.it, sec: f.sec, from: setcGet(f.it), to: vals[id] });
+  }
+  return { changes, unknown, wrong };
+}
+/** What "Reset all" would change: every setting that differs from its default. */
+const setcResetPlan = () => setcAll().filter(({ it }) => setcChanged(it)).map(({ it, sec }) => ({ it, sec, from: setcGet(it), to: setcDef(it) }));
+/** A value as the user reads it: the label of its option, On / Off, the number with its unit. */
+function setcText(it, v) {
+  if (Array.isArray(it.options)) { const o = it.options.find(x => setcSame(x[0], v)); if (o) return L(String(o[1])); }
+  if (typeof v === 'boolean') return v ? L('On') : L('Off');
+  if (Array.isArray(v)) return v.length ? v.join(', ') : '—';
+  if (v === '' || v == null) return '—';
+  return String(v) + (it.unit ? ' ' + L(it.unit) : '');
+}
+/** The settings file: what Export writes and the settings file of Advanced shows. */
+const setcFileObj = () => ({ format: 'plate-kinetics-settings', version: 1, program: (window.PKHost && window.PKHost.program) || 'Plate Kinetics Analysis', saved: new Date().toISOString(), values: setcValues() });
+
+/* ---------- export, import, reset all ---------- */
+function setcExport() {
+  saveFile(safeName('PlateKinetics-settings_' + dateTag()) + '.pkset', new Blob([JSON.stringify(setcFileObj(), null, 1)], { type: 'application/json' }))
+    .then(() => toast(L('The settings were exported. Paths and plans of the instruments are not in the file.'), 4000), () => {});
+}
+function setcImportPick() {
+  const inp = document.createElement('input');
+  inp.type = 'file'; inp.accept = '.pkset,.json,application/json';
+  inp.onchange = async () => {
+    const f = inp.files && inp.files[0];
+    if (!f) return;
+    let obj = null;
+    try { if (f.size > 2e6) throw new Error(L('too large')); obj = JSON.parse(await f.text()); } catch (e) { toastStay(L('The settings file could not be read: {~0}', e.message)); return; }
+    setcTakeOver(setcPlan(obj), 'Import settings');
+  };
+  inp.click();
+}
+/** The changes of an import (or of the settings file), each with a tick: those ticked are taken over. */
+function setcTakeOver(plan, title) {
+  if (plan.error) { toastStay(plan.error); return; }
+  const extra = [plan.unknown ? L('{0:setting} of another program or version left out.', plan.unknown) : '', plan.wrong ? L('{0:setting} with a value that is not allowed left out.', plan.wrong) : ''].filter(Boolean).join(' ');
+  if (!plan.changes.length) { toast(L('The file holds the same settings as these.') + (extra ? ' ' + extra : ''), 5000); return; }
+  setcAskList(title, L('Tick what to take over from the file:'), plan.changes, 'Take over', extra, picked => {
+    let n = 0;
+    for (const c of picked) if (setcPut(c.it, c.to)) n++;
+    toast(L('{0:setting} taken over.', n) + (SETC.secs.some(s => s.save && setcSecDirty(s)) ? ' ' + L('Save the settings of the program to keep its own.') : ''), 4500);
+  });
+}
+function setcResetAll() {
+  const plan = setcResetPlan();
+  if (!plan.length) { toast(L('Every setting is at its default.')); return; }
+  setcAskList('Reset all settings', L('These settings go back to their defaults:'), plan, 'Reset', '', picked => {
+    let n = 0;
+    for (const c of picked) if (setcPut(c.it, c.to)) n++;
+    toast(L('{0:setting} back to the default.', n), 3500);
+  }, true);
+}
+/** A list of changes ("name: from → to"), each with a tick, and a button that does the ticked ones. */
+function setcAskList(title, lead, list, okLabel, extra, onOk, danger) {
+  const rows = list.map((c, i) => `<label class="chk setc-ch"><input type="checkbox" data-i="${i}" checked> <span><b>${esc(L(c.it.label))}</b> <span class="hint">· ${esc(L(c.sec.title))}</span><br><span translate="no">${esc(setcText(c.it, c.from))} → ${esc(setcText(c.it, c.to))}</span></span></label>`).join('');
+  const m = openModal({ title, body: `<p class="hint" style="margin:0 0 8px">${esc(lead)}</p><div class="cs-list setc-chlist">${rows}</div>${extra ? `<p class="hint" style="margin:8px 0 0">${esc(extra)}</p>` : ''}`,
+    foot: `<button class="btn sm ghost" type="button" data-none>${esc(L('Untick all'))}</button><span class="spacer"></span><button class="btn" type="button" data-cancel>${esc(L('Cancel'))}</button><button class="btn primary" type="button" data-ok>${esc(L(okLabel))}</button>`,
+    focus: danger ? '[data-cancel]' : null });
+  $('[data-cancel]', m.el).onclick = m.close;
+  $('[data-none]', m.el).onclick = () => $$('input[data-i]', m.el).forEach(b => { b.checked = false; });
+  $('[data-ok]', m.el).onclick = () => { const picked = $$('input[data-i]', m.el).filter(b => b.checked).map(b => list[+b.dataset.i]); m.close(); if (picked.length) onOk(picked); };
+  return m;
+}
+/** Advanced → Settings file: the settings as text; what was changed in it goes through the same list as an import. */
+function setcFileEdit() {
+  const text = JSON.stringify(setcFileObj(), null, 2);
+  const m = openModal({ title: 'Settings file', wide: true, body: `<p class="hint" style="margin:0 0 8px">${esc(L('Change the values and click “Check”: what would change is listed first. Paths and plans of the instruments are not in it.'))}</p><textarea class="setc-json" spellcheck="false" translate="no" aria-label="${esc(L('Settings file'))}">${esc(text)}</textarea><p class="setc-err" role="alert" hidden></p>`,
+    foot: `<button class="btn" type="button" data-copy>${esc(L('Copy'))}</button><span class="spacer"></span><button class="btn" type="button" data-cancel>${esc(L('Close'))}</button><button class="btn primary" type="button" data-ok>${esc(L('Check'))}</button>`,
+    keep: () => $('.setc-json', m.el).value !== text });
+  const ta = $('.setc-json', m.el), err = $('.setc-err', m.el);
+  $('[data-cancel]', m.el).onclick = () => $('[data-x]', m.el).click();
+  $('[data-copy]', m.el).onclick = () => { try { navigator.clipboard.writeText(ta.value).then(() => toast(L('Copied')), () => {}); } catch (e) { /* no clipboard */ } };
+  $('[data-ok]', m.el).onclick = () => {
+    let obj;
+    try { obj = JSON.parse(ta.value); } catch (e) { err.textContent = L('This is not valid JSON: {~0}', e.message); err.hidden = false; ta.focus(); return; }
+    err.hidden = true;
+    const plan = setcPlan(obj);
+    if (plan.error) { err.textContent = plan.error; err.hidden = false; return; }
+    m.close();
+    setcTakeOver(plan, 'Settings file');
+  };
+}
+
+/* ---------- privacy ---------- */
+function recentClearAsk() {
+  const n = recentList().length + ((typeof DESK !== 'undefined' && DESK.recent) || []).length;
+  if (!n) { toast(L('The list of recent files is empty.')); return; }
+  confirmBox('Clear the recent files', esc(L('The list of {0:file} opened recently is emptied (pinned files stay). The files themselves are not touched.', n)), 'Clear', () => { recentClear(); toast(L('The list of recent files is empty now.')); setcRefresh(); }, true);
+}
+function draftsClearAsk() {
+  const st = AUTOSAVE.status();
+  confirmBox('Delete the autosaved drafts', esc(L('The copies that autosave keeps in this browser for a crash are deleted, of every tab. Your files are not touched; what is open now is kept again at its next change.')), 'Delete', () => {
+    AUTOSAVE.clear().then(ok => { toast(ok ? L('The autosaved drafts were deleted.') : L('This browser does not let the page store data (private mode, or no space left), so autosave is unavailable. Use “Save project”.'), 4000); if (st.ok && UI.autosave) AUTOSAVE.touch(); });
+  }, true);
+}
+function cacheClearAsk() {
+  confirmBox('Clear the cache', esc(L('The page forgets the files opened in tabs that are closed (Save then asks where for them) and shows its hints again. Your settings, layouts, drafts and files are kept.')), 'Clear', async () => {
+    try { localStorage.removeItem('pk.saveHint'); localStorage.removeItem('pk.lines.hint'); } catch (e) { /* storage unavailable */ }
+    let n = 0;
+    try {
+      const db = await projDb(), own = projKeyOf(AUTOSAVE.slot());
+      n = await new Promise(res => {
+        const tx = db.transaction('kv', 'readwrite'), st = tx.objectStore('kv'), rq = st.getAllKeys();
+        let k = 0;
+        rq.onsuccess = () => { for (const key of rq.result) if (typeof key === 'string' && key !== own && key !== 'recent' && (key === 'current' || key.startsWith('files:'))) { st.delete(key); k++; } };
+        tx.oncomplete = () => { db.close(); res(k); };
+        tx.onerror = tx.onabort = () => { db.close(); res(0); };
+      });
+    } catch (e) { /* no storage */ }
+    toast(L('The cache was cleared ({0:entry}).', n), 3500);
+  }, true);
+}
+
+/* ---------- applying the look: theme, contrast, density, animations, accent, zoom ---------- */
+/** Whether the system asks for fewer animations. */
+function systemMotion() {
+  try { return typeof window !== 'undefined' && !!window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches; } catch (e) { return false; }
+}
+/** The accent colour: its tokens on the root (the light and the dark one are worked out from it), none for the standard. */
+function applyAccent(root) {
+  const a = UI.accent;
+  const st = root.style;
+  if (!a) { for (const p of ['--accent-l', '--accent-d']) st.removeProperty(p); root.removeAttribute('data-accent'); return; }
+  st.setProperty('--accent-l', a);
+  st.setProperty('--accent-d', mixHex(a, '#ffffff', 0.38));
+  root.setAttribute('data-accent', '');
+}
+/** The zoom of the window of a program (its Ctrl + plus / minus); in a browser the browser's own zoom is used. */
+function applyZoom() {
+  if (!deskHost()) return;
+  const z = ZOOMS.includes(UI.zoom) ? UI.zoom : 1;
+  if (window.PKHost.zoomTo) { DESK.post({ cmd: 'zoom', to: z }); return; }
+  DESK.post({ cmd: 'zoom', reset: true });             // (a window that only knows steps: back to 100 %, then the step)
+  if (z !== 1) setTimeout(() => DESK.post({ cmd: 'zoom', delta: Math.round((z - 1) * 100) / 100 }), 150);
+}
+
+/* ---------- drawing ---------- */
+const SETC_ICONS = {
+  gear: '<path d="M8 5.6a2.4 2.4 0 1 0 0 4.8 2.4 2.4 0 0 0 0-4.8z"/><path d="M8 1.5v1.6M8 12.9v1.6M1.5 8h1.6M12.9 8h1.6M3.4 3.4l1.1 1.1M11.5 11.5l1.1 1.1M3.4 12.6l1.1-1.1M11.5 4.5l1.1-1.1"/>',
+  brush: '<path d="M13.5 2.5 7 9"/><path d="M7 9c-1.6-.4-3 .6-3 2.2 0 1.2-.8 2-2 2.3 2.6.9 5.4.3 5.7-2.2L9 9.6"/>',
+  save: '<path d="M3 2.5h8l2.5 2.5v8.5h-10.5z"/><path d="M5.5 2.5v3.5h4.5V2.5M5 13.5v-4h6v4"/>',
+  chart: '<path d="M2.5 13.5h11M3.5 11l3-4 2.5 2.5 4-5.5"/>',
+  flask: '<path d="M6 2.5h4M6.8 2.5v4L3 13.3h10L9.2 6.5v-4"/><path d="M4.6 10.5h6.8"/>',
+  export: '<path d="M8 10.5V2.5M5 5.5l3-3 3 3"/><path d="M3 9.5v4h10v-4"/>',
+  keys: '<rect x="1.5" y="4" width="13" height="8" rx="1.5"/><path d="M4 6.5h1M7 6.5h1M10 6.5h1M4.5 9.5h7"/>',
+  lock: '<rect x="3" y="7" width="10" height="7" rx="1.5"/><path d="M5.5 7V5a2.5 2.5 0 0 1 5 0v2"/>',
+  tool: '<path d="M9.8 2.3a3.2 3.2 0 0 0-3.6 4.3L2.5 10.3l3.2 3.2 3.7-3.7a3.2 3.2 0 0 0 4.3-3.6l-2 2-2-.5-.5-2z"/>',
+  dot: '<circle cx="8" cy="8" r="2.5"/>'
+};
+const setcIcon = n => (typeof n === 'string' && /^\s*<svg[\s>]/.test(n) ? n : `<svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${SETC_ICONS[n] || SETC_ICONS.dot}</svg>`);
+const setcDomId = id => 'setc-' + String(id).replace(/[^A-Za-z0-9_-]/g, '_');
+/** Where a value lives, as a small tag. */
+const SCOPES = { browser: 'This browser', computer: 'This computer', project: 'Also saved in the project', user: 'This user' };
+function setcScope(it) {
+  if (it.scope === 'browser' && deskHost()) return 'This computer';
+  return SCOPES[it.scope] || '';
+}
+/** The control of a setting. */
+function setcControl(it) {
+  const v = setcGet(it), id = setcDomId(it.id), dis = setcDisabled(it) ? ' disabled' : '', lab = ` aria-labelledby="${id}-n"`;
+  switch (it.type) {
+    case 'toggle': return `<button type="button" class="setc-sw" role="switch" id="${id}-c" aria-checked="${v === true}"${lab}${dis}><span class="setc-knob"></span><span class="setc-swt">${esc(v === true ? L('On') : L('Off'))}</span></button>`;
+    case 'choice': return `<div class="seg sm setc-seg" role="radiogroup"${lab}>${it.options.map((o, i) => `<button type="button" role="radio" data-o="${i}" aria-checked="${setcSame(o[0], v)}"${setcSame(o[0], v) ? ' class="on"' : ''}${dis}>${esc(L(String(o[1])))}</button>`).join('')}</div>`;
+    case 'select': return `<select id="${id}-c"${lab}${dis}>${it.options.map((o, i) => `<option value="${i}"${setcSame(o[0], v) ? ' selected' : ''}>${esc(L(String(o[1])))}</option>`).join('')}</select>`;
+    case 'number': return `<span class="setc-num"><input type="number" id="${id}-c" value="${esc(v == null ? '' : v)}"${it.min != null ? ` min="${it.min}"` : ''}${it.max != null ? ` max="${it.max}"` : ''} step="${it.step || 'any'}"${lab}${dis}>${it.unit ? `<span class="hint">${esc(L(it.unit))}</span>` : ''}</span>`;
+    case 'text': return `<input type="text" id="${id}-c" value="${esc(v == null ? '' : v)}" maxlength="${it.maxLength || 200}" placeholder="${esc(it.placeholder || '')}" spellcheck="false"${lab}${dis}>`;
+    case 'color': return `<div class="setc-sws" role="radiogroup"${lab}>${(it.options || []).map((o, i) => `<button type="button" role="radio" class="setc-swatch" data-o="${i}" style="--c:${esc(o[2] || o[0] || '#077682')}" aria-checked="${setcSame(o[0], v)}" title="${esc(L(String(o[1])))}" aria-label="${esc(L(String(o[1])))}"${dis}></button>`).join('')}<label class="setc-own" title="${esc(L('Another colour'))}"><input type="color" value="${esc(/^#[0-9a-f]{6}$/i.test(v || '') ? v : '#077682')}" aria-label="${esc(L('Another colour'))}"${dis}></label></div>`;
+    case 'action': return `<button type="button" class="btn sm" id="${id}-c"${lab}${dis}>${esc(L(it.button || 'Open'))}</button>`;
+    default: return '<div class="setc-custom"></div>';
+  }
+}
+function setcDisabled(it) { try { return typeof it.disabled === 'function' ? String(it.disabled() || '') : ''; } catch (e) { return ''; } }
+/** One setting: name (with what was searched marked), its line, tags, the control, "Default". */
+function setcItemHtml(it, terms) {
+  const id = setcDomId(it.id), ch = setcChanged(it), dis = setcDisabled(it), scope = setcScope(it);
+  let note = '';
+  try { note = typeof it.note === 'function' ? String(it.note() || '') : ''; } catch (e) { note = ''; }
+  const tags = [scope ? `<span class="setc-tag">${esc(L(scope))}</span>` : '', it.restart ? `<span class="setc-tag warn">${esc(L('After a restart'))}</span>` : ''].join('');
+  return `<div class="setc-item${ch ? ' changed' : ''}${dis ? ' off' : ''}" data-set-item="${esc(it.id)}" id="${id}">
+    <div class="setc-txt"><div class="setc-name"><span class="setc-dot" title="${esc(L('Changed from the default'))}"></span><span id="${id}-n">${setcMark(L(it.label), terms)}</span>${ch ? `<span class="sr-only"> (${esc(L('changed'))})</span>` : ''}${tags}</div>
+      ${it.desc ? `<div class="setc-desc">${setcMark(L(it.desc), terms)}</div>` : ''}${note ? `<div class="setc-desc">${esc(note)}</div>` : ''}${dis ? `<div class="setc-desc setc-why">${esc(dis)}</div>` : ''}<div class="setc-err" role="alert" hidden></div></div>
+    <div class="setc-ctl">${setcControl(it)}</div>
+    <div class="setc-defc">${setcValued(it) && it.def !== undefined ? `<button type="button" class="btn sm ghost setc-def" title="${esc(L('Put this setting back to its default'))}"${ch && !dis ? '' : ' hidden'}>${esc(L('Default'))}</button>` : ''}</div></div>`;
+}
+/** Hooks a setting's control up. */
+function setcWire(row, it) {
+  const err = $('.setc-err', row), c = $('.setc-ctl', row);
+  const bad = msg => { err.textContent = msg; err.hidden = !msg; row.classList.toggle('bad', !!msg); };
+  const def = $('.setc-def', row);
+  if (def) def.addEventListener('click', () => { bad(''); setcPut(it, setcDef(it)); });
+  switch (it.type) {
+    case 'toggle': $('.setc-sw', c).addEventListener('click', () => setcPut(it, setcGet(it) !== true)); break;
+    case 'choice': case 'color':
+      c.addEventListener('click', e => { const b = e.target.closest('[data-o]'); if (b && !b.disabled) setcPut(it, it.options[+b.dataset.o][0]); });
+      c.addEventListener('keydown', e => {        // ← → move along the options of a group (it is one Tab stop)
+        if (!/^Arrow(Left|Right|Up|Down)$/.test(e.key)) return;
+        const all = $$('[data-o]', c), at = all.findIndex(b => b.getAttribute('aria-checked') === 'true');
+        const to = all[((at < 0 ? 0 : at) + (/Right|Down/.test(e.key) ? 1 : -1) + all.length) % all.length];
+        if (to) { e.preventDefault(); setcPut(it, it.options[+to.dataset.o][0]); setTimeout(() => { const n = $(`#${setcDomId(it.id)} [data-o="${to.dataset.o}"]`, SETC.el); if (n) n.focus(); }, 0); }
+      });
+      if (it.type === 'color') { const own = $('input[type=color]', c); if (own) own.addEventListener('change', () => setcPut(it, own.value.toLowerCase())); }
+      break;
+    case 'select': $('select', c).addEventListener('change', e => setcPut(it, it.options[+e.target.value][0])); break;
+    case 'number': {
+      const inp = $('input', c);
+      // checked as it is typed: a value out of range says so beside it and is kept in the box (never put back silently)
+      const check = () => {
+        const s = inp.value.trim(), v = Number(s);
+        if (!s) return L('Enter a number');
+        if (!isFinite(v)) return L('Enter a number');
+        if ((it.min != null && v < it.min) || (it.max != null && v > it.max)) return L('Allowed: {0} to {1}', it.min, it.max);
+        return '';
+      };
+      inp.addEventListener('input', () => { const m = check(); bad(m); });
+      inp.addEventListener('change', () => { const m = check(); bad(m); if (!m) setcPut(it, Number(inp.value)); });
+      break;
+    }
+    case 'text': {
+      const inp = $('input', c);
+      inp.addEventListener('change', () => { if (setcOk(it, inp.value)) { bad(''); setcPut(it, inp.value); } else bad(L('This value is not allowed here.')); });
+      break;
+    }
+    case 'action': $('button', c).addEventListener('click', () => { try { it.run(); } catch (e) { console.error(e); toastStay(L('Error: {~0}', e.message)); } }); break;
+    default: if (typeof it.render === 'function') { try { it.render($('.setc-custom', c), it); } catch (e) { console.error(e); } }
+  }
+}
+/** Whether a section of a program holds changes that are not saved (its own Save). */
+const setcSecDirty = sec => { try { return !!(sec.save && typeof sec.save.dirty === 'function' && sec.save.dirty()); } catch (e) { return false; } };
+/** The frame: the head (title, search, close), the categories, the body, the foot. Drawn once; setcRender fills it. */
+function setcFrame() {
+  const el = document.createElement('div');
+  el.className = 'setc';
+  el.setAttribute('translate', 'no');
+  el.innerHTML = `<div class="setc-head"><h2 id="setcTitle">${esc(L('Settings'))}</h2>
+      <div class="setc-search"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><circle cx="7" cy="7" r="4.5"/><path d="m10.5 10.5 3 3"/></svg><input type="search" class="setc-q" autocomplete="off" spellcheck="false" placeholder="${esc(L('Search the settings (English or 中文)'))}" aria-label="${esc(L('Search the settings'))}"></div>
+      <span class="spacer"></span><div class="setc-restart" hidden><span>${esc(L('Some changes take effect after a restart.'))}</span><button type="button" class="btn sm primary" data-restart>${esc(L('Restart'))}</button></div>
+      <button type="button" class="btn icon ghost setc-x" aria-label="${esc(L('Close the settings'))}" title="${esc(L('Close (Esc)'))}">${ICON.x}</button></div>
+    <div class="setc-main"><nav class="setc-nav" aria-label="${esc(L('Categories'))}"></nav><div class="setc-body" tabindex="-1"></div></div>
+    <div class="setc-foot"><button type="button" class="btn sm" data-ex>${esc(L('Export settings…'))}</button><button type="button" class="btn sm" data-im>${esc(L('Import settings…'))}</button><button type="button" class="btn sm ghost" data-reset>${esc(L('Reset all…'))}</button><span class="spacer"></span><span class="hint setc-kept"></span></div>`;
+  const q = $('.setc-q', el);
+  q.addEventListener('input', () => { SETC.q = q.value; setcRender(); });
+  q.addEventListener('keydown', e => { if (e.key === 'Escape' && q.value) { e.stopPropagation(); e.preventDefault(); q.value = ''; SETC.q = ''; setcRender(); } });
+  $('.setc-x', el).addEventListener('click', () => setcClose());
+  $('[data-ex]', el).addEventListener('click', setcExport);
+  $('[data-im]', el).addEventListener('click', setcImportPick);
+  $('[data-reset]', el).addEventListener('click', setcResetAll);
+  $('[data-restart]', el).addEventListener('click', () => { if (typeof SETC_API.restart === 'function') { try { SETC_API.restart(); } catch (e) { console.error(e); } } else toast(L('Close the program and start it again.'), 5000); });
+  $('.setc-nav', el).addEventListener('click', e => { const b = e.target.closest('[data-sec]'); if (b) setcGo(b.dataset.sec); });
+  $('.setc-nav', el).addEventListener('keydown', e => {      // ↑ ↓ through the categories
+    if (e.key !== 'ArrowDown' && e.key !== 'ArrowUp') return;
+    const all = $$('[data-sec]', el), at = all.indexOf(document.activeElement);
+    if (at < 0) return;
+    e.preventDefault();
+    const to = all[(at + (e.key === 'ArrowDown' ? 1 : -1) + all.length) % all.length];
+    setcGo(to.dataset.sec);
+    const n = $(`[data-sec="${to.dataset.sec}"]`, el);
+    if (n) n.focus();
+  });
+  el.addEventListener('keydown', e => {
+    if (e.key === 'Escape' && !SETC.keyGrab && !e.defaultPrevented && !$('.modal-back') && !SETC.host) { e.preventDefault(); e.stopPropagation(); setcClose(); return; }
+    const mod = (e.ctrlKey || e.metaKey) && !e.altKey;
+    if (mod && String(e.key).toLowerCase() === 'f') { e.preventDefault(); q.focus(); q.select(); }
+    if (e.key === 'Tab' && !SETC.host) {           // (as a dialog over the page: Tab stays inside it)
+      const f = $$('button, [href], input, select, textarea, [tabindex]:not([tabindex="-1"])', el).filter(n => !n.disabled && n.offsetParent !== null);
+      if (!f.length) return;
+      if (!e.shiftKey && document.activeElement === f[f.length - 1]) { e.preventDefault(); f[0].focus(); }
+      else if (e.shiftKey && document.activeElement === f[0]) { e.preventDefault(); f[f.length - 1].focus(); }
+    }
+  });
+  return el;
+}
+/** Draws the center: the categories (with a count of the settings changed in each, or found by the search) and the
+    settings of the one chosen - or, while something is searched, every setting found, under its category's title. */
+function setcRender() {
+  const el = SETC.el;
+  if (!el || !SETC.open) return;
+  const secs = setcSections(), terms = setcTerms(SETC.q), found = setcSearch(SETC.q);
+  if (!secs.some(s => s.id === SETC.at)) SETC.at = secs.length ? secs[0].id : '';
+  const counts = new Map();
+  for (const { it, sec } of terms.length ? found : setcAll()) if (terms.length || setcChanged(it)) counts.set(sec.id, (counts.get(sec.id) || 0) + 1);
+  // a part a section draws itself is found by its title and its rows' words (data-find)
+  $('.setc-nav', el).innerHTML = secs.map(s => {
+    const n = counts.get(s.id) || 0, on = !terms.length && s.id === SETC.at, dirty = setcSecDirty(s);
+    const dim = terms.length && !n && !setcHit(terms, [s.title, L(s.title), zhOf(s.title), s.words || ''].join(' ').toLowerCase());
+    return `<button type="button" class="setc-cat${on ? ' on' : ''}${dim ? ' dim' : ''}" data-sec="${esc(s.id)}"${on ? ' aria-current="page"' : ''}>${setcIcon(s.icon)}<span class="setc-catn">${esc(L(s.title))}</span>${dirty ? `<span class="setc-unsaved" title="${esc(L('Not saved'))}">●</span>` : ''}${n ? `<span class="setc-count" title="${esc(terms.length ? L('Found') : L('Changed from the default'))}">${n}</span>` : ''}</button>`;
+  }).join('');
+  const body = $('.setc-body', el), keep = body.scrollTop;
+  const show = terms.length ? secs : secs.filter(s => s.id === SETC.at);
+  const parts = [];
+  for (const sec of show) {
+    const items = (sec.items || []).filter(it => setcShown(it) && (!terms.length || found.some(f => f.it === it)));
+    const titleHit = terms.length && setcHit(terms, [sec.title, L(sec.title), zhOf(sec.title), sec.words || ''].join(' ').toLowerCase());
+    const own = typeof sec.render === 'function';
+    if (terms.length && !items.length && !titleHit && !own) continue;
+    parts.push(`<section class="setc-sec" data-sec-body="${esc(sec.id)}" aria-labelledby="setc-h-${esc(sec.id)}"><h3 id="setc-h-${esc(sec.id)}">${setcMark(L(sec.title), terms)}</h3>${sec.note && !terms.length ? `<p class="hint setc-note">${esc(L(sec.note))}</p>` : ''}
+      <div class="setc-items">${items.map(it => setcItemHtml(it, terms)).join('')}</div>${own ? '<div class="setc-own-part"></div>' : ''}${sec.save ? `<div class="setc-savebar" hidden><span>${esc(L('The settings have unsaved changes'))}</span><span class="spacer"></span><button type="button" class="btn sm ghost" data-discard>${esc(L('Discard changes'))}</button><button type="button" class="btn sm primary" data-save>${esc(L('Save settings'))}</button></div>` : ''}</section>`);
+  }
+  body.innerHTML = parts.length ? parts.join('') : `<div class="setc-none"><p>${esc(L('No setting matches “{0}”.', SETC.q.trim()))}</p><p class="hint">${esc(L('Try another word, in English or Chinese.'))}</p></div>`;
+  for (const sec of show) {
+    const box = $(`[data-sec-body="${CSS.escape(sec.id)}"]`, body);
+    if (!box) continue;
+    for (const it of sec.items || []) { const row = $(`[data-set-item="${CSS.escape(it.id)}"]`, box); if (row) setcWire(row, it); }
+    const own = $('.setc-own-part', box);
+    if (own) {
+      try { sec.render(own, { query: terms, refresh: () => setcRender() }); } catch (e) { console.error(e); own.textContent = L('Error: {~0}', e.message); }
+      if (terms.length) {
+        const titleHit = setcHit(terms, [sec.title, L(sec.title), zhOf(sec.title), sec.words || ''].join(' ').toLowerCase());
+        let any = false;
+        for (const r of $$('[data-set-item]', own)) { const hit = titleHit || setcHit(terms, (r.getAttribute('data-find') || r.textContent || '').toLowerCase()); r.hidden = !hit; any = any || hit; }
+        if (!any && !titleHit && !(sec.items || []).some(it => found.some(f => f.it === it))) box.remove();
+      }
+    }
+    if (sec.save) {
+      const bar = $('.setc-savebar', box);
+      if (bar) {
+        bar.hidden = !setcSecDirty(sec);
+        $('[data-save]', bar).onclick = async () => { try { await sec.save.save(); } catch (e) { toastStay(L('The settings could not be saved: {~0}', e.message)); } setcRender(); };
+        $('[data-discard]', bar).onclick = () => { try { sec.save.discard(); } catch (e) { console.error(e); } setcRender(); };
+      }
+    }
+  }
+  if (!terms.length) body.scrollTop = keep;
+  $('.setc-restart', el).hidden = !SETC.restart.size;
+  $('.setc-kept', el).textContent = COLLAB.active ? L('Settings of the room are shared with everyone in it.') : deskHost() ? L('Changes take effect at once and are kept on this computer.') : L('Changes take effect at once and are kept in this browser.');
+  if (SETC.flash) {
+    const row = $(`[data-set-item="${CSS.escape(SETC.flash)}"]`, body);
+    SETC.flash = '';
+    if (row) { row.scrollIntoView({ block: 'center' }); row.classList.add('flash'); setTimeout(() => row.classList.remove('flash'), 1600); const f = $('button, input, select', $('.setc-ctl', row)); if (f) f.focus({ preventScroll: true }); }
+  }
+}
+/** Redraws the values (a setting changed, a program's values came). Keeps the focus where it was. */
+function setcRefresh() {
+  if (!SETC.open || !SETC.el) return;
+  const a = document.activeElement, row = a && a.closest ? a.closest('[data-set-item]') : null, id = row && row.getAttribute('data-set-item');
+  const kind = a && a.getAttribute ? (a.getAttribute('data-o') != null ? '[data-o="' + a.getAttribute('data-o') + '"]' : a.tagName.toLowerCase()) : '';
+  const inSearch = a && a.classList && a.classList.contains('setc-q');
+  setcRender();
+  if (inSearch) return;
+  if (id) { const r = $(`[data-set-item="${CSS.escape(id)}"]`, SETC.el); const n = r && (kind ? $(`.setc-ctl ${kind}`, r) : null) || (r && $('.setc-ctl button, .setc-ctl input, .setc-ctl select', r)); if (n) n.focus({ preventScroll: true }); }
+}
+/** Shows a category (asks first when a program's category holds unsaved changes). */
+async function setcGo(id) {
+  if (id === SETC.at && !SETC.q) return;
+  if (!(await setcLeaveOk())) return;
+  SETC.at = id;
+  if (SETC.q) { SETC.q = ''; const q = $('.setc-q', SETC.el); if (q) q.value = ''; }
+  setcRender();
+  const b = $('.setc-body', SETC.el);
+  if (b) b.scrollTop = 0;
+}
+/** A program's category with unsaved changes: Save, Discard or stay. true when it may be left. */
+async function setcLeaveOk() {
+  const sec = SETC.secs.find(s => s.id === SETC.at && setcSecDirty(s)) || SETC.secs.find(s => setcSecDirty(s));
+  if (!sec) return true;
+  const a = await askBox('Unsaved changes', L('The settings of “{0}” have changes that are not saved.', L(sec.title)), [['save', L('Save settings'), true], ['drop', L('Discard changes'), false], ['', L('Cancel'), false]], '');
+  if (a === 'save') { try { await sec.save.save(); return true; } catch (e) { toastStay(L('The settings could not be saved: {~0}', e.message)); return false; } }
+  if (a === 'drop') { try { sec.save.discard(); } catch (e) { console.error(e); } return true; }
+  return false;
+}
+/** Opens the center: at a category ('appearance') or at a setting ('appearance.theme'), else where it was. */
+function setcOpen(where) {
+  closePop();
+  if (typeof where === 'string' && where) {
+    const f = setcFind(where);
+    if (f) { SETC.at = f.sec.id; SETC.flash = where; }
+    else if (setcSections().some(s => s.id === where)) SETC.at = where;
+    SETC.q = '';
+  }
+  if (SETC.host) {
+    if (typeof SETC.show === 'function') { try { SETC.show(); } catch (e) { console.error(e); } }
+    if (!SETC.el || SETC.el.parentNode !== SETC.host) { SETC.el = SETC.el || setcFrame(); SETC.el.classList.add('in-host'); SETC.host.replaceChildren(SETC.el); }
+  } else if (!SETC.open) {
+    SETC.last = document.activeElement;
+    SETC.el = SETC.el || setcFrame();
+    SETC.el.classList.remove('in-host');
+    SETC.el.setAttribute('role', 'dialog');
+    SETC.el.setAttribute('aria-modal', 'true');
+    SETC.el.setAttribute('aria-labelledby', 'setcTitle');
+    document.body.appendChild(SETC.el);
+    document.documentElement.classList.add('setc-on');
+  }
+  SETC.open = true;
+  const q = $('.setc-q', SETC.el);
+  if (q) q.value = SETC.q;
+  setcRender();
+  if (!SETC.flash && !SETC.host) setTimeout(() => { const n = $('.setc-cat.on', SETC.el) || q; if (n) n.focus({ preventScroll: true }); }, 0);
+}
+async function setcClose() {
+  if (!SETC.open) return;
+  if (!(await setcLeaveOk())) return;
+  if (SETC.host) { SETC.open = false; return; }
+  SETC.open = false;
+  if (SETC.el) SETC.el.remove();
+  document.documentElement.classList.remove('setc-on');
+  const last = SETC.last;
+  SETC.last = null;
+  if (last && last.focus && document.contains(last)) try { last.focus({ preventScroll: true }); } catch (e) { /* ignore */ }
+}
+const setcIsOpen = () => !!(SETC.open && SETC.el && document.contains(SETC.el));
+
+/* ---------- what a program uses: S.settings ---------- */
+const SETC_API = {
+  open: where => setcOpen(where),
+  close: () => setcClose(),
+  isOpen: () => setcIsOpen(),
+  addSection: sec => setcAddSection(sec),
+  removeSection: id => setcRemoveSection(id),
+  refresh: () => setcRefresh(),
+  restart: null,
+  /** Draws the center in the program's own view (el) from now on; show() brings that view to the front. */
+  mount(el, o) {
+    if (!el || typeof el.appendChild !== 'function') return;
+    if (SETC.open && !SETC.host && SETC.el) { SETC.el.remove(); document.documentElement.classList.remove('setc-on'); }
+    SETC.host = el; SETC.show = o && typeof o.show === 'function' ? o.show : null;
+    SETC.el = setcFrame(); SETC.el.classList.add('in-host');
+    el.replaceChildren(SETC.el);
+    SETC.open = true;
+    setcRender();
+  },
+  unmount() { if (SETC.el) SETC.el.remove(); SETC.host = null; SETC.show = null; SETC.el = null; SETC.open = false; },
+  get: id => { const f = setcFind(id); return f ? setcGet(f.it) : undefined; },
+  set: (id, v) => { const f = setcFind(id); return f ? setcPut(f.it, v) : false; },
+  reset: id => { const f = setcFind(id); return f && f.it.def !== undefined ? setcPut(f.it, setcDef(f.it)) : false; },
+  changed: () => setcAll().filter(({ it }) => setcChanged(it)).map(({ it }) => it.id),
+  items: () => setcAll().filter(({ it }) => setcValued(it)).map(({ it, sec }) => ({ id: it.id, section: sec.id, label: it.label, value: setcGet(it), def: setcDef(it), changed: setcChanged(it) })),
+  onChange: fn => { if (typeof fn === 'function') SETC.listeners.push(fn); }
+};
+S.settings = SETC_API;
+/* ---------- keyboard shortcuts: one key for each command, changed in the settings ----------
+   A key is written as the settings keep it: the modifiers Ctrl (⌘ on a Mac), Alt, Shift, then the key - "Ctrl+Shift+S",
+   "F1", "Ctrl+,". The letter, digit or mark comes from the key's place on the keyboard (e.code), so neither Shift nor
+   the input method of Chinese changes it. A key of the user's own is kept in UI.keys (only those that differ). */
+const KEYMAP = [
+  // [id, default keys, name, group, can it be done now]
+  ['palette', 'Ctrl+K', 'Find a command', 'Commands and windows'],
+  ['settings', 'Ctrl+,', 'Settings', 'Commands and windows'],
+  ['help', 'F1', 'Help', 'Commands and windows'],
+  ['keys', 'Ctrl+/', 'Keyboard shortcuts', 'Commands and windows'],
+  ['nextDs', 'Ctrl+Tab', 'Next dataset', 'Commands and windows', () => S.ds.length > 1],
+  ['prevDs', 'Ctrl+Shift+Tab', 'Previous dataset', 'Commands and windows', () => S.ds.length > 1],
+  ['open', 'Ctrl+O', 'Open project', 'Files'],
+  ['save', 'Ctrl+S', 'Save', 'Files', () => !!curDS()],
+  ['saveAs', 'Ctrl+Shift+S', 'Save as…', 'Files', () => !!curDS()],
+  ['saveAll', 'Ctrl+Alt+S', 'Save all', 'Files', () => S.ds.length > 0],
+  ['export', 'Ctrl+E', 'Export data…', 'Files', () => !!curDS()],
+  ['closeDs', 'Ctrl+W', 'Close the dataset', 'Files', () => !!curDS()],
+  ['newLayout', 'Ctrl+N', 'New plate layout…', 'Files', () => !COLLAB.active],
+  ['undo', 'Ctrl+Z', 'Undo', 'Editing', () => !!(curDS() && curDS().undo && curDS().undo.length)],
+  ['redo', 'Ctrl+Y', 'Redo', 'Editing', () => !!(curDS() && curDS().redo && curDS().redo.length)],
+  ['selectAll', 'Ctrl+A', 'Select all', 'Editing', () => !!curDS()]
+];
+/** Keys that stay as they are (the clipboard, the zoom of the window, its full screen, the second key of Redo). */
+const KEYS_KEPT = ['Ctrl+C', 'Ctrl+V', 'Ctrl+X', 'Ctrl+Shift+Z', 'Ctrl+=', 'Ctrl+-', 'Ctrl+0', 'Ctrl+Shift+=', 'F11', 'F5', 'Ctrl+R', 'Ctrl+F5'];
+const KEY_MARKS = { Comma: ',', Period: '.', Slash: '/', Backslash: '\\', Semicolon: ';', Quote: "'", BracketLeft: '[', BracketRight: ']', Minus: '-', Equal: '=', Backquote: '`' };
+/** The keys of a keydown as the settings write them ('' for a modifier alone). */
+function keyOfEvent(e) {
+  const code = String(e.code || ''), key = String(e.key || '');
+  let k = '';
+  if (/^Key[A-Z]$/.test(code)) k = code.slice(3);
+  else if (/^Digit[0-9]$/.test(code)) k = code.slice(5);
+  else if (KEY_MARKS[code]) k = KEY_MARKS[code];
+  else {
+    if (!key || /^(Control|Shift|Alt|Meta|OS|AltGraph|Dead|Process|Unidentified)$/.test(key)) return '';
+    k = key === ' ' ? 'Space' : key === '，' ? ',' : key === '。' ? '.' : key === '、' ? '/' : key.length === 1 ? key.toUpperCase() : key;
+  }
+  return [(e.ctrlKey || e.metaKey) && 'Ctrl', e.altKey && 'Alt', e.shiftKey && 'Shift', k].filter(Boolean).join('+');
+}
+/** Keys that may be given to a command: with Ctrl or Alt, or a function key; not one of those that stay as they are. */
+function keyValid(spec) {
+  if (typeof spec !== 'string' || !spec || spec.length > 40 || KEYS_KEPT.includes(spec)) return false;
+  const parts = spec.split('+'), k = parts[parts.length - 1] === '' ? '+' : parts[parts.length - 1], mods = parts.slice(0, -1);
+  if (!mods.every(m => ['Ctrl', 'Alt', 'Shift'].includes(m)) || new Set(mods).size !== mods.length) return false;
+  if (/^F([1-9]|1[0-2])$/.test(k)) return true;
+  return (mods.includes('Ctrl') || mods.includes('Alt')) && (k.length === 1 || /^(Tab|Space|Enter|Delete|Backspace|Home|End|PageUp|PageDown|Insert|Arrow(Up|Down|Left|Right))$/.test(k));
+}
+/** Only keys a command may have, each at most once. */
+function cleanKeys(o) {
+  const out = {}, ids = new Set(KEYMAP.map(k => k[0]));
+  if (!isObj(o)) return out;
+  for (const id of Object.keys(o)) if (ids.has(id) && (o[id] === '' || keyValid(o[id]))) out[id] = o[id];
+  return out;
+}
+/** The keys of a command now ('' : none). */
+function keyFor(id) {
+  if (UI.keys && Object.prototype.hasOwnProperty.call(UI.keys, id)) return UI.keys[id];
+  const k = KEYMAP.find(x => x[0] === id);
+  return k ? k[1] : '';
+}
+/** Whether a keydown is the key of a command. */
+const keyHit = (e, id) => { const k = keyFor(id); return !!k && keyOfEvent(e) === k; };
+/** Keys as text (⌘ on a Mac). */
+const keyText = spec => (spec ? spec.replace(/^Ctrl(?=\+)/, modKey()).replace(/\+\+$/, '++') : '');
+/** Keys as <kbd> elements. */
+const keyKbd = spec => (spec ? keyText(spec).split(/\+(?!$)/).map(p => `<kbd>${esc(p)}</kbd>`).join('<span class="kplus">+</span>') : `<span class="hint">${esc(L('None'))}</span>`);
+/** The command a key is given to, other than `but`. */
+const keyOwner = (spec, but) => (spec ? KEYMAP.find(k => k[0] !== but && keyFor(k[0]) === spec) || null : null);
+/** A shortcut as a setting of the center. */
+function keyItem(k) {
+  const [id, def, label, group] = k;
+  return { id: 'keys.' + id, type: 'custom', label, desc: group, scope: 'browser', get: () => keyFor(id), def, ok: v => v === '' || keyValid(v),
+    set: v => { const o = Object.assign({}, UI.keys); if (v === def) delete o[id]; else o[id] = v; UI.keys = cleanKeys(o); saveUi(); },
+    render: (el, it) => keyCtl(el, id, it), words: 'shortcut key keyboard 快捷键 按键 ' + keyFor(id) + ' ' + def };
+}
+/** The control of a shortcut: its keys; a click waits for new ones (Esc: as it was; Backspace: none). */
+function keyCtl(el, id, it) {
+  const b = document.createElement('button');
+  b.type = 'button';
+  b.className = 'setc-key';
+  b.setAttribute('aria-label', L('Shortcut of “{0}”: {1}. Click to change it.', L(it.label), keyText(keyFor(id)) || L('None')));
+  b.innerHTML = keyKbd(keyFor(id));
+  el.appendChild(b);
+  const stop = () => { SETC.keyGrab = null; b.classList.remove('grab'); b.innerHTML = keyKbd(keyFor(id)); document.removeEventListener('keydown', grab, true); };
+  const grab = e => {
+    if (SETC.keyGrab !== b) return;
+    e.preventDefault(); e.stopPropagation();
+    if (e.key === 'Escape') { stop(); return; }
+    if (e.key === 'Backspace' || e.key === 'Delete') { stop(); setcPut(it, ''); return; }
+    const spec = keyOfEvent(e);
+    if (!spec) return;                                   // a modifier alone: wait for the key
+    if (!keyValid(spec)) { b.innerHTML = `<span class="setc-key-bad">${esc(KEYS_KEPT.includes(spec) ? L('{0} stays as it is', keyText(spec)) : L('Use Ctrl or Alt with a key, or F1–F12'))}</span>`; return; }
+    stop();
+    const other = keyOwner(spec, id);
+    if (!other) { setcPut(it, spec); return; }
+    askBox('Keyboard shortcuts', L('{0} is the shortcut of “{1}”. Give it to “{2}”? “{1}” then has no shortcut.', keyText(spec), L(other[2]), L(it.label)),
+      [['take', L('Give it to “{0}”', L(it.label)), true], ['', L('Cancel'), false]], '').then(a => {
+      if (a !== 'take') return;
+      const o = setcFind('keys.' + other[0]);
+      if (o) setcPut(o.it, '');
+      setcPut(it, spec);
+    });
+  };
+  b.addEventListener('click', () => {
+    if (SETC.keyGrab) return;
+    SETC.keyGrab = b;
+    b.classList.add('grab');
+    b.innerHTML = `<span class="hint">${esc(L('Press the new keys…'))}</span>`;
+    document.addEventListener('keydown', grab, true);
+  });
+  b.addEventListener('blur', () => { if (SETC.keyGrab === b) stop(); });
+}
+/** The keys that stay as they are, listed below the shortcuts (found by the search too). */
+const KEYS_FIXED = [
+  ['G', 'Add a new preset group (assigns selected wells if any are selected)'],
+  ['1 … 9', 'Put the selected wells into group 1–9 of the list'],
+  ['0', 'Remove the selected wells from their group'],
+  ['← ↑ → ↓', 'Move the cursor (click the plate first); hold Shift to extend the selection'],
+  ['Space / Enter', 'Toggle the current well / select only it'],
+  ['Esc', 'Clear the selection, or close an open panel'],
+  ['Ctrl+Shift+Z', 'Redo'],
+  ['Ctrl+C / Ctrl+V', 'Copy and paste (tables, a layout from Excel)'],
+  ['Ctrl+= / Ctrl+- / Ctrl+0', 'Zoom in, out, back to 100% (the desktop programs; in a browser its own zoom)'],
+  ['F11', 'Full screen (the desktop programs)'],
+  ['?', 'Open the help']
+];
+function keysFixedList(box, ctx) {
+  box.innerHTML = `<h4 class="setc-sub">${esc(L('Keys that stay as they are'))}</h4><div class="setc-fixed">${KEYS_FIXED.map(([k, t]) => `<div class="setc-fixrow" data-set-item="fixed:${esc(k)}" data-find="${esc((k + ' ' + t + ' ' + L(t) + ' ' + zhOf(t)).toLowerCase())}"><span class="setc-fixk">${k.split(' / ').map(x => keyKbd(x)).join(' <span class="hint">/</span> ')}</span><span>${setcMark(L(t), ctx.query || [])}</span></div>`).join('')}</div>`;
+}
+/** Ctrl+/: every shortcut by what it is for; what cannot be done now is grey. "Change shortcuts…" opens the settings. */
+function openKeys() {
+  if ($('.modal-back .keys-sheet')) return;
+  closePop();
+  const groups = [...new Set(KEYMAP.map(k => k[3]))];
+  const can = k => { try { return typeof k[4] !== 'function' || !!k[4](); } catch (e) { return true; } };
+  const body = `<div class="keys-sheet" translate="no">${groups.map(g => `<h4>${esc(L(g))}</h4><dl class="keys">${KEYMAP.filter(k => k[3] === g).map(k => `<dt class="${can(k) ? '' : 'na'}">${keyKbd(keyFor(k[0]))}</dt><dd class="${can(k) ? '' : 'na'}">${esc(L(k[2]))}${can(k) ? '' : ` <span class="hint">· ${esc(L('not now'))}</span>`}</dd>`).join('')}</dl>`).join('')}
+    <h4>${esc(L('Keys that stay as they are'))}</h4><dl class="keys">${KEYS_FIXED.map(([k, t]) => `<dt>${k.split(' / ').map(x => keyKbd(x)).join(' <span class="hint">/</span> ')}</dt><dd>${esc(L(t))}</dd>`).join('')}</dl></div>`;
+  const m = openModal({ title: 'Keyboard shortcuts', body, foot: `<button class="btn" type="button" data-change>${esc(L('Change shortcuts…'))}</button><span class="spacer"></span><button class="btn primary" type="button" data-ok>${esc(L('Close'))}</button>` });
+  $('[data-ok]', m.el).onclick = m.close;
+  $('[data-change]', m.el).onclick = () => { m.close(); setcOpen('shortcuts'); };
+  return m;
+}
+
+/* ---------- recent files ----------
+   In the desktop program its window keeps the list (DESK.recent: { name, path, exists, pinned }); in a browser the page
+   keeps the project files it opened or saved through the File System Access API (their handles, in IndexedDB 'pk-project'
+   under 'recent': { name, handle, at, pinned }). Pinned ones stay on top and are kept when the list is cleared. */
+const RECENT = { list: [], loaded: false };
+const recentList = () => RECENT.list;
+async function recentLoad() {
+  try {
+    const db = await projDb();
+    const v = await new Promise(res => { const tx = db.transaction('kv', 'readonly'), rq = tx.objectStore('kv').get('recent'); rq.onsuccess = () => res(rq.result); rq.onerror = () => res(null); tx.oncomplete = () => db.close(); });
+    RECENT.list = Array.isArray(v) ? v.filter(r => isObj(r) && typeof r.name === 'string' && r.handle) : [];
+  } catch (e) { RECENT.list = []; }
+  RECENT.loaded = true;
+  recentTrim(true);
+  return RECENT.list;
+}
+function recentStore() {
+  projDb().then(db => {
+    try { const tx = db.transaction('kv', 'readwrite'); tx.objectStore('kv').put(RECENT.list, 'recent'); tx.oncomplete = tx.onerror = tx.onabort = () => db.close(); }
+    catch (e) { db.close(); }
+  }, () => { /* no storage */ });
+}
+/** The newest first, pinned ones on top; no more than the settings say (pinned ones are never dropped). */
+function recentTrim(quiet) {
+  const max = UI.recentMax || 10, pin = RECENT.list.filter(r => r.pinned), rest = RECENT.list.filter(r => !r.pinned).sort((a, b) => (b.at || 0) - (a.at || 0));
+  const next = pin.concat(rest.slice(0, Math.max(0, max - pin.length)));
+  const changed = next.length !== RECENT.list.length;
+  RECENT.list = next;
+  if (changed && !quiet) recentStore();
+  if (deskHost()) DESK.post({ cmd: 'recentMax', n: max });
+}
+/** A file was opened or saved with a handle: it goes on top of the list (the same file once). */
+async function recentAdd(name, handle) {
+  if (!handle || COLLAB.active) return;
+  if (!RECENT.loaded) await recentLoad();
+  let pinned = false;
+  for (const r of RECENT.list.slice()) {
+    let same = false;
+    try { same = r.handle && typeof r.handle.isSameEntry === 'function' ? await r.handle.isSameEntry(handle) : false; } catch (e) { same = false; }
+    if (same) { pinned = !!r.pinned; RECENT.list.splice(RECENT.list.indexOf(r), 1); }
+  }
+  RECENT.list.unshift({ name: String(name || handle.name || ''), handle, at: Date.now(), pinned });
+  recentTrim(true);
+  recentStore();
+}
+/** Clears the list (the pinned files stay, and the window's own list in the desktop program). */
+function recentClear() {
+  RECENT.list = RECENT.list.filter(r => r.pinned);
+  recentStore();
+  if (deskHost()) DESK.post({ cmd: 'clearRecent' });
 }
 function openHelp() {
   if ($('.modal-back .help')) return;
@@ -20380,19 +21698,20 @@ function openHelp() {
       [k('0'), L('Remove the selected wells from their group')]
     ]],
     [L('Editing'), [
-      [k(mod + ' + Z'), L('Undo')],
-      [k(mod + ' + Shift + Z') + ' <span class="hint">/</span> ' + k(mod + ' + Y'), L('Redo')],
-      [k(mod + ' + S'), L('Save the project (data, names, groups and settings)')],
-      [k(mod + ' + Shift + S'), L('Save the project under another name or in another place')],
-      [k(mod + ' + Alt + S'), L('Save all')],
-      [k(mod + ' + O'), L('Open project')],
-      [k(mod + ' + E'), L('Export data…')]
+      [keyKbd(keyFor('undo')), L('Undo')],
+      [k(mod + ' + Shift + Z') + ' <span class="hint">/</span> ' + keyKbd(keyFor('redo')), L('Redo')],
+      [keyKbd(keyFor('save')), L('Save the project (data, names, groups and settings)')],
+      [keyKbd(keyFor('saveAs')), L('Save the project under another name or in another place')],
+      [keyKbd(keyFor('saveAll')), L('Save all')],
+      [keyKbd(keyFor('open')), L('Open project')],
+      [keyKbd(keyFor('export')), L('Export data…')]
     ]],
     [L('Commands and windows'), [
-      [k(mod + ' + K'), L('Find and run any command by a few letters of its name (in English or in Chinese)')],
-      [k('F1') + ' <span class="hint">/</span> ' + k('?'), L('Open the help')],
-      [k(mod + ' + ,'), L('Open the settings')],
-      [k(mod + ' + Tab') + ' <span class="hint">/</span> ' + k(mod + ' + Shift + Tab'), L('Next / previous dataset (a browser keeps these keys for its own tabs: in the desktop program and the instrument programs)')]
+      [keyKbd(keyFor('palette')), L('Find and run any command by a few letters of its name (in English or in Chinese)')],
+      [keyKbd(keyFor('help')) + ' <span class="hint">/</span> ' + k('?'), L('Open the help')],
+      [keyKbd(keyFor('settings')), L('Open the settings')],
+      [keyKbd(keyFor('keys')), L('Keyboard shortcuts')],
+      [keyKbd(keyFor('nextDs')) + ' <span class="hint">/</span> ' + keyKbd(keyFor('prevDs')), L('Next / previous dataset (a browser keeps these keys for its own tabs: in the desktop program and the instrument programs)')]
     ]],
     [L('Chart'), [
       [L('Drag'), L('Zoom into the box; a horizontal drag zooms the time axis only'), 1],
@@ -20424,8 +21743,9 @@ function openHelp() {
     ]]
   ];
   const body = '<div class="help" translate="no">' + sections.map(([title, rows]) => `<h4>${esc(title)}</h4><dl class="keys">${rows.map(([key, text, plain]) => `<dt>${plain ? esc(key) : key}</dt><dd>${esc(text)}</dd>`).join('')}</dl>`).join('') + '</div>';
-  const m = openModal({ title: L('Shortcuts and tips'), body, foot: `<button class="btn" type="button" data-tour-again>${L('Show the tour again')}</button><span class="spacer"></span><button class="btn primary" type="button" data-ok>${L('Got it')}</button>` });
+  const m = openModal({ title: L('Shortcuts and tips'), body, foot: `<button class="btn" type="button" data-tour-again>${L('Show the tour again')}</button><button class="btn" type="button" data-change>${esc(L('Change shortcuts…'))}</button><span class="spacer"></span><button class="btn primary" type="button" data-ok>${L('Got it')}</button>` });
   $('[data-ok]', m.el).onclick = m.close;
+  $('[data-change]', m.el).onclick = () => { m.close(); setcOpen('shortcuts'); };
   $('[data-tour-again]', m.el).onclick = () => { m.close(); openTour(0, true); };
 }
 
@@ -20440,34 +21760,35 @@ function openHelp() {
 const modKey = () => (/Mac|iPhone|iPad/.test((typeof navigator !== 'undefined' && navigator.platform) || '') ? '⌘' : 'Ctrl');
 /** The commands that can be run now: [{ label, keys, words, run }]. */
 function paletteCommands() {
-  const ds = curDS(), has = !!ds, chart = has && !ds.layout, n = S.ds.length, m = modKey();
+  const ds = curDS(), has = !!ds, chart = has && !ds.layout, n = S.ds.length;
   const desk = typeof DESK !== 'undefined' && DESK.active() && window.PKHost && window.PKHost.standalone;
   const btn = id => { const b = $(id); return b && !b.disabled ? () => b.click() : null; };
   const theme = v => () => { UI.theme = v; saveUi(); applyTheme(); };
   const list = [
     ['Import data', '', 'open file table excel csv add', () => openImport()],
-    ['Open project', m + '+O', 'open file pkd project', () => (desk ? DESK.post({ cmd: 'pickProjectFile' }) : openProjectPick())],
-    ['Save', m + '+S', 'file project', has && (() => saveProject())],
-    ['Save as…', m + '+Shift+S', 'file project copy name', has && (() => saveProject(true))],
-    ['Save all', m + '+Alt+S', 'file project every', n > 0 && (() => saveAll())],
+    ['Open project', keyText(keyFor('open')), 'open file pkd project', () => (desk ? DESK.post({ cmd: 'pickProjectFile' }) : openProjectPick())],
+    ['Save', keyText(keyFor('save')), 'file project', has && (() => saveProject())],
+    ['Save as…', keyText(keyFor('saveAs')), 'file project copy name', has && (() => saveProject(true))],
+    ['Save all', keyText(keyFor('saveAll')), 'file project every', n > 0 && (() => saveAll())],
     ['Save all in one project file…', '', 'file project every one', n > 1 && (() => saveAllInOne())],
-    ['Export data…', m + '+E', 'excel table report pdf csv', has && (() => openExport())],
-    ['Undo', m + '+Z', 'back', btn('#btnUndo')],
-    ['Redo', m + '+Y', 'again', btn('#btnRedo')],
-    ['Select all', m + '+A', 'wells plate', has && btn('#btnSelAll')],
+    ['Export data…', keyText(keyFor('export')), 'excel table report pdf csv', has && (() => openExport())],
+    ['Undo', keyText(keyFor('undo')), 'back', btn('#btnUndo')],
+    ['Redo', keyText(keyFor('redo')), 'again', btn('#btnRedo')],
+    ['Select all', keyText(keyFor('selectAll')), 'wells plate', has && btn('#btnSelAll')],
     ['Invert the selection', '', 'wells plate invert', has && btn('#btnSelInv')],
     ['Clear selection', 'Esc', 'wells plate none', has && ds.sel.size > 0 && btn('#btnSelNone')],
     ['Analysis settings', '', 'threshold lag time plateau baseline', has && btn('#btnSettings')],
-    ['Settings', m + '+,', 'preferences appearance theme autosave options', () => openSettingsKey()],
-    ['Help', 'F1', 'shortcuts keys manual tips', () => openHelpKey()],
+    ['Settings', keyText(keyFor('settings')), 'preferences appearance theme autosave options', () => openSettingsKey()],
+    ['Keyboard shortcuts', keyText(keyFor('keys')), 'keys keyboard shortcut change', () => openKeys()],
+    ['Help', keyText(keyFor('help')), 'shortcuts keys manual tips', () => openHelpKey()],
     // (in a program F1 is its manual: the page's own list of keys is a command of its own there)
     ['Shortcuts and tips', '', 'keys keyboard help', typeof S.openHelp === 'function' && (() => openHelp())],
     ['About and offline copy…', '', 'version download offline', () => openAbout()],
-    ['Next dataset', m + '+Tab', 'switch dataset tab', n > 1 && (() => stepDS(1))],
-    ['Previous dataset', m + '+Shift+Tab', 'switch dataset tab', n > 1 && (() => stepDS(-1))],
+    ['Next dataset', keyText(keyFor('nextDs')), 'switch dataset tab', n > 1 && (() => stepDS(1))],
+    ['Previous dataset', keyText(keyFor('prevDs')), 'switch dataset tab', n > 1 && (() => stepDS(-1))],
     ['Close all datasets', '', 'close', n > 0 && (() => closeMany(S.ds.slice()))],
     ['Close the other datasets', '', 'close', n > 1 && (() => closeMany(S.ds.filter(d => d !== ds)))],
-    ['New plate layout…', '', 'layout plate', !COLLAB.active && (() => openNewLayout())],
+    ['New plate layout…', keyText(keyFor('newLayout')), 'layout plate', !COLLAB.active && (() => openNewLayout())],
     ['Manage layouts…', '', 'layout rename delete export', () => openManageLayouts()],
     ['Import layouts from a file…', '', 'layout file', !layoutNoSave() && (() => importLayoutsFile())],
     ['Export all layouts to a file…', '', 'layout file', () => exportAllLayouts()],
@@ -20479,6 +21800,7 @@ function paletteCommands() {
     ['Copy the chart as an image', '', 'chart picture clipboard', chart && btn('#btnChartCopy')],
     ['Export the chart as PNG', '', 'chart picture image', chart && btn('#btnChartPng')],
     ['Export the chart as SVG', '', 'chart vector image', chart && btn('#btnChartSvg')],
+    ['Save the chart as an image', '', 'chart picture image png svg', chart && (() => exportChart('img'))],
     ['Light theme', '', 'appearance colour', UI.theme !== 'light' && theme('light')],
     ['Dark theme', '', 'appearance colour night', UI.theme !== 'dark' && theme('dark')],
     ['Theme of the system', '', 'appearance colour', UI.theme !== 'auto' && theme('auto')],
@@ -20546,8 +21868,7 @@ function openHelpKey() {
 /** Ctrl+comma: the settings of the program the page is in, else the page's own (appearance, autosave, help). */
 function openSettingsKey() {
   if (typeof S.openSettings === 'function') { try { S.openSettings(); return; } catch (e) { console.error(e); } }
-  const b = $('#btnMenu');
-  if (b) openMenu(b);
+  setcOpen();
 }
 /** Ctrl+Tab / Ctrl+Shift+Tab: the next / the previous dataset (round). */
 function stepDS(d) {
@@ -20555,17 +21876,21 @@ function stepDS(d) {
   if (n < 2) return;
   switchDS(((S.cur + d) % n + n) % n);
 }
-/** The keys of the whole window: Ctrl+K, F1, Ctrl+comma, Ctrl+Tab. true when one was taken (no dialog is open). Ctrl+Tab
-    only while the datasets are in view (in a program: its analysis view; elsewhere the key is left to the program). */
+/** The keys of the whole window: the command palette, the help, the settings, the keyboard shortcuts, the next and the
+    previous dataset (Ctrl+K, F1, Ctrl+comma, Ctrl+/, Ctrl+Tab unless changed in the settings). true when one was taken
+    (no dialog is open). The datasets only while they are in view (in a program: its analysis view; elsewhere the key is
+    left to the program). */
 function windowKey(e) {
-  const mod = (e.ctrlKey || e.metaKey) && !e.altKey, k = String(e.key || '');
-  if (mod && !e.shiftKey && k.toLowerCase() === 'k') { e.preventDefault(); openPalette(); return true; }
-  if (k === 'F1' && !e.ctrlKey && !e.metaKey && !e.altKey && !e.shiftKey) { e.preventDefault(); openHelpKey(); return true; }
-  if (mod && !e.shiftKey && (k === ',' || k === '，')) { e.preventDefault(); openSettingsKey(); return true; }
-  if (mod && k === 'Tab') {
+  const k = keyOfEvent(e);
+  if (!k) return false;
+  if (k === keyFor('palette')) { e.preventDefault(); openPalette(); return true; }
+  if (k === keyFor('help')) { e.preventDefault(); openHelpKey(); return true; }
+  if (k === keyFor('settings')) { e.preventDefault(); openSettingsKey(); return true; }
+  if (k === keyFor('keys')) { e.preventDefault(); openKeys(); return true; }
+  if (k === keyFor('nextDs') || k === keyFor('prevDs')) {
     const ws = $('#workspace');
     if (S.ds.length < 2 || !ws || ws.hidden || !ws.getClientRects().length) return false;
-    e.preventDefault(); stepDS(e.shiftKey ? -1 : 1); return true;
+    e.preventDefault(); stepDS(k === keyFor('prevDs') ? -1 : 1); return true;
   }
   return false;
 }
@@ -21543,11 +22868,15 @@ function init() {
   syncSigLabel();
   loadUi();
   applyTheme();
+  exportFontApply();
   applyLang();
+  recentLoad();
   S.showTour = () => openTour(0, true);         // (a program the page is in: its help can show the tour again)
   S.history = () => HISTORY.map(h => ({ v: h.v, date: h.date, items: h.items.map(t => L(t)) }));      // (and its About the versions)
   $('#langSeg').addEventListener('click', e => { const b = e.target.closest('[data-lang]'); if (b) setLang(b.dataset.lang); });
   $('#btnMenu').addEventListener('click', e => openMenu(e.currentTarget));
+  // (settings changed in another tab of this browser: taken over here too)
+  window.addEventListener('storage', e => { if (e.key === 'pk.ui.v1' && e.newValue) { loadUi(); applyTheme(); exportFontApply(); setcRefresh(); } });
   window.addEventListener('beforeunload', e => {
     // changes that are not in the project's file: the browser asks (never in a shared room)
     if (projUnload(e)) return;
@@ -21663,25 +22992,31 @@ function init() {
     openImport([...e.dataTransfer.files]);
   });
   document.addEventListener('keydown', e => {
-    // Ctrl/⌘+S saves the project (the browser would offer to save the page, without the data)
-    // (with Shift: Save as…)
-    if ((e.ctrlKey || e.metaKey) && !e.altKey && e.key.toLowerCase() === 's') { e.preventDefault(); if (!$('.modal-back')) saveProject(e.shiftKey); return; }
-    if ((e.ctrlKey || e.metaKey) && e.altKey && !e.shiftKey && e.key.toLowerCase() === 's') { e.preventDefault(); if (!$('.modal-back')) saveAll(); return; }
+    // Save (Ctrl/⌘+S: the browser would offer to save the page, without the data), Save as…, Save all
+    const key = keyOfEvent(e), is = id => !!key && key === keyFor(id);
+    if (is('save') || is('saveAs') || is('saveAll')) { e.preventDefault(); if (!$('.modal-back') && !setcIsOpen()) { if (is('saveAll')) saveAll(); else saveProject(is('saveAs')); } return; }
     if ($('.modal-back')) return;
-    if (windowKey(e)) return;          // Ctrl+K, F1, Ctrl+comma, Ctrl+Tab
+    // the settings center over the page (or its keys being changed): only its own keys and those of the window
+    if (SETC.keyGrab) return;
+    if (setcIsOpen() && !SETC.host) { if (is('settings')) { e.preventDefault(); setcClose(); } return; }
+    if (SETC.el && SETC.el.contains(e.target)) return;
+    if (windowKey(e)) return;          // the command palette, the help, the settings, the shortcuts, the datasets
     const tag = (e.target.tagName || '').toLowerCase();
     const typing = (tag === 'input' && !/^(checkbox|radio|button|submit|reset|range|color|file)$/i.test(e.target.type || '')) || tag === 'textarea' || tag === 'select' || e.target.isContentEditable;
     const mod = e.ctrlKey || e.metaKey;
     const k = e.key.toLowerCase();
-    if (mod && k === 'z' && !typing) { e.preventDefault(); if (e.shiftKey) redo(); else undo(); }
-    else if (mod && k === 'y' && !typing) { e.preventDefault(); redo(); }
-    else if (mod && k === 'a' && !typing && curDS()) { e.preventDefault(); selectIds(curDS().order, false); }
-    else if (mod && k === 'o' && !typing) { e.preventDefault(); if (typeof DESK !== 'undefined' && DESK.active() && window.PKHost && window.PKHost.standalone) DESK.post({ cmd: 'pickProjectFile' }); else openProjectPick(); }
-    else if (mod && k === 'e' && !typing && curDS()) { e.preventDefault(); openExport(); }
+    const zoomBy = d => { DESK.post(d === 0 ? { cmd: 'zoom', reset: true } : { cmd: 'zoom', delta: d }); UI.zoom = d === 0 ? 1 : Math.min(2, Math.max(0.8, Math.round((UI.zoom + d) * 10) / 10)); saveUi(); };
+    if ((is('undo') || (mod && e.shiftKey && !e.altKey && k === 'z')) && !typing) { e.preventDefault(); if (is('undo')) undo(); else redo(); }
+    else if (is('redo') && !typing) { e.preventDefault(); redo(); }
+    else if (is('selectAll') && !typing && curDS()) { e.preventDefault(); selectIds(curDS().order, false); }
+    else if (is('open') && !typing) { e.preventDefault(); if (typeof DESK !== 'undefined' && DESK.active() && window.PKHost && window.PKHost.standalone) DESK.post({ cmd: 'pickProjectFile' }); else openProjectPick(); }
+    else if (is('export') && !typing && curDS()) { e.preventDefault(); openExport(); }
+    else if (is('closeDs') && !typing && curDS()) { e.preventDefault(); closeMany([curDS()]); }
+    else if (is('newLayout') && !typing && !COLLAB.active) { e.preventDefault(); openNewLayout(); }
     else if (!mod && e.key === 'F11' && typeof DESK !== 'undefined' && DESK.active()) { e.preventDefault(); DESK.post({ cmd: 'toggleFullscreen' }); }
-    else if (mod && (e.key === '=' || e.key === '+') && typeof DESK !== 'undefined' && DESK.active()) { e.preventDefault(); DESK.post({ cmd: 'zoom', delta: 0.1 }); }
-    else if (mod && e.key === '-' && typeof DESK !== 'undefined' && DESK.active()) { e.preventDefault(); DESK.post({ cmd: 'zoom', delta: -0.1 }); }
-    else if (mod && e.key === '0' && typeof DESK !== 'undefined' && DESK.active()) { e.preventDefault(); DESK.post({ cmd: 'zoom', reset: true }); }
+    else if (mod && (e.key === '=' || e.key === '+') && typeof DESK !== 'undefined' && DESK.active()) { e.preventDefault(); zoomBy(0.1); }
+    else if (mod && e.key === '-' && typeof DESK !== 'undefined' && DESK.active()) { e.preventDefault(); zoomBy(-0.1); }
+    else if (mod && e.key === '0' && typeof DESK !== 'undefined' && DESK.active()) { e.preventDefault(); zoomBy(0); }
     else if (!mod && !e.altKey && (e.key === '?' || e.key === '？') && !typing) { e.preventDefault(); openHelp(); }
     // (the keyboard stays on the page: Ctrl+Z and the number keys keep working; the new group is renamed in the list)
     else if (!mod && !e.altKey && k === 'g' && !typing && curDS()) { e.preventDefault(); const ds = curDS(); if (ds.sel.size) addToGroup('__new', { focus: false }); else addPresetGroup(ds, { scroll: true }); }
@@ -21703,6 +23038,7 @@ function init() {
   } else window.addEventListener('resize', fitPlate);
   if (window.matchMedia) { const mq = matchMedia('(prefers-color-scheme: dark)'); const f = () => invAll(); if (mq.addEventListener) mq.addEventListener('change', f); else if (mq.addListener) mq.addListener(f); }
   if (window.matchMedia) { const mc = matchMedia('(prefers-contrast: more)'); const f = () => { applyTheme(); invAll(); }; if (mc.addEventListener) mc.addEventListener('change', f); else if (mc.addListener) mc.addListener(f); }
+  if (window.matchMedia) { const mm = matchMedia('(prefers-reduced-motion: reduce)'); const f = () => { applyTheme(); setcRefresh(); }; if (mm.addEventListener) mm.addEventListener('change', f); else if (mm.addListener) mm.addListener(f); }
   new MutationObserver(() => invAll()).observe(document.documentElement, { attributes: true, attributeFilter: ['data-theme'] });
 }
 
@@ -22156,6 +23492,7 @@ const DESK = {
         cmd: 'saveProjectFile',
         path: /\.pkd$/i.test(path || '') ? path : '',
         suggestedName: suggestedName || projSuggest(),
+        startIn: UI.saveStart || '',
         base64: text instanceof Uint8Array ? bytesB64(text) : undefined,
         text: typeof text === 'string' ? text : undefined
       });
@@ -22170,7 +23507,7 @@ const DESK = {
   saveAnalysis(path, analysis) { return DESK.askWindow({ cmd: 'saveAnalysisTo', path, analysis }); },
   /** "Save as…" of an experiment: the window asks where and writes the file at source there, with this analysis.
       Resolves to { ok, path, name, cancelled, error }, or null. */
-  saveExperimentAs(source, analysis, suggestedName) { return DESK.askWindow({ cmd: 'saveExperimentAs', source, analysis, suggestedName }); },
+  saveExperimentAs(source, analysis, suggestedName) { return DESK.askWindow({ cmd: 'saveExperimentAs', source, analysis, suggestedName, startIn: UI.saveStart || '' }); },
   pendingAnalysis: null,
   askWindow(msg) {
     return new Promise(resolve => {
@@ -22287,7 +23624,8 @@ const DESK = {
     window.chrome.webview.addEventListener('message', e => {
       const m = e && e.data;
       if (!m || typeof m !== 'object') return;
-      if (m.cmd === 'recentFiles' && Array.isArray(m.items)) DESK.recent = m.items;
+      if (m.cmd === 'recentFiles' && Array.isArray(m.items)) DESK.recent = m.items.slice(0, UI.recentMax || 10);
+      else if (m.cmd === 'zoomChanged' && typeof m.zoom === 'number' && isFinite(m.zoom)) { UI.zoom = Math.min(2, Math.max(0.8, Math.round(m.zoom * 100) / 100)); saveUi(); setcRefresh(); }
       // (files: once the page's own session is back, one after the other - see later)
       else if (m.cmd === 'openLocalFile') DESK.later(() => DESK.openIncomingFile(m));
       else if (m.cmd === 'openLocalBatch') DESK.later(() => DESK.openIncomingBatch(m.files));
@@ -22331,7 +23669,7 @@ function boot() {
       if (!r) AUTOSAVE.abandon();
       else {
         projResume(r.slots);
-        const when = new Date(r.saved).toLocaleString(dateLocale(), { month: 'numeric', day: 'numeric', hour: '2-digit', minute: '2-digit', hour12: false });
+        const when = fmtWhen(r.saved, { month: 'numeric', day: 'numeric', hour: '2-digit', minute: '2-digit' });
         toast((r.tabs > 1 ? L('Restored the unsaved work of {0} tabs (autosaved {1})', r.tabs, when) : L('Restored your last session (autosaved {0})', when))
           + (UI.told ? '' : L('. It is kept in this browser only; you can turn this off in the menu at the top right')), UI.told && r.tabs < 2 ? 3200 : 7000);
         if (!UI.told) { UI.told = true; saveUi(); }
