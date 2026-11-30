@@ -1174,8 +1174,9 @@ function updateTile(t, inst) {
   setText(t.first.note, sum && !sum.positive ? say('No rise yet') : '');
   renderGroups(t, sum, unit);
 
-  show(t.off, !!parts.off);
-  if (parts.off) {
+  const off = inst.state === 'off';
+  show(t.off, off);
+  if (off) {
     setText(t.offText, say('Not recorded: new experiments of this instrument are not recorded. It can be turned on under Settings, Instruments.'));
     setText(t.offButton, say('Turn recording on…'));
   }
@@ -2860,8 +2861,7 @@ function fbRender() {
   const sections = programSections().sort((a, b) => a.order - b.order), words = X.searchWords(fb.query);
   fb.nav.replaceChildren(...sections.map(s => {
     const b = h('button', { cls: 'saa-sc-tab' + (!words.length && s.id === fb.section ? ' on' : ''), type: 'button', onclick: () => { fb.section = s.id; fb.query = ''; fb.search.value = ''; fbRender(); fb.main.scrollTop = 0; } });
-    b.innerHTML = s.icon;
-    b.append(h('span', null, say(s.title)));
+    b.append(icon(SECTION_ICONS[s.id] || 'settings'), h('span', null, say(s.title)));
     if (!words.length && s.id === fb.section) b.setAttribute('aria-current', 'page');
     return b;
   }));

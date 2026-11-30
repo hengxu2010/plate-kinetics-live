@@ -534,7 +534,7 @@ const ZH = {
     'The automatic check is off.': '自动检查没有打开。',
     'Not found on this PC now': '这台电脑上现在找不到',
     'Record this instrument': '记录这台仪器',
-    'Read its data': '读取数据',
+    'Read its data': '读数间隔',
     'every {0} s': '每 {0} 秒',
     'Automatically (as fast as the program can)': '自动（程序能多快就多快）',
     'Measuring now: it can be turned off once this run has ended.': '正在测量：这次实验结束后才能关。',
@@ -1158,7 +1158,8 @@ function progressText(inst) {
     first cycle is not in yet is "measuring" without a run: it is not idle, and there is nothing to draw yet. */
 function tileParts(inst, loaded) {
   const run = !!inst.run;
-  return { run, idle: !run && inst.state === 'idle', off: inst.state === 'off', chart: run && inst.state !== 'off', numbers: run && !!loaded, open: run && !!loaded, auto: run && inst.state !== 'off' };
+  // (an instrument that is not recorded: no curves, nothing loaded by itself; the shell says why)
+  return { run, idle: !run && inst.state === 'idle', chart: run && inst.state !== 'off', numbers: run && !!loaded, open: run && !!loaded, auto: run && inst.state !== 'off' };
 }
 /** Whether a text is `fmt` (with one number for {0}) as say() makes it, whatever the number. */
 function isCount(fmt, text) {
