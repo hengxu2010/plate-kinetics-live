@@ -50,7 +50,7 @@ try { if ((pkUi && pkUi.contrast === true) || (window.matchMedia && matchMedia('
 })();
 </script>
 <meta name="application-version" content="v3.22.0">
-<meta name="application-build" content="pk-v3-22-0-be27e8450f6c">
+<meta name="application-build" content="pk-v3-22-0-f9126e050d11">
 <style>
 :root {
   /* Layout idea: inputs on the left (plate, groups, settings), outputs on the right (curves, results).
@@ -1000,6 +1000,11 @@ input.cmdp-q { width: 100%; height: 36px; font-size: 14px; }
 .cmdp-it.on { background: var(--accent-wash-2); }
 .cmdp-it .kb { margin-left: auto; font: 11.5px var(--font-mono); color: var(--ink-2); white-space: nowrap; }
 .cmdp-none { margin: 6px 10px; }
+/* About: what changed, by version */
+.about-hist { margin-top: 4px; border-top: 1px solid var(--hair); padding-top: 8px; }
+.about-hist summary { cursor: pointer; color: var(--ink-2); font-weight: 600; font-size: 12.5px; padding: 4px 0; line-height: 16px; }
+.about-hist h5 { margin: 10px 0 4px; font-size: 12.5px; font-weight: 600; }
+.about-hist ul { margin: 0; padding-left: 20px; color: var(--ink-2); font-size: 12.5px; line-height: 1.5; }
 /* the first use: a short tour in a corner, and the part of the page a step is about */
 .pk-tour { position: fixed; right: 16px; bottom: 16px; z-index: 90; width: min(340px, calc(100vw - 32px)); padding: 10px 12px 12px 16px; background: var(--surface); color: var(--ink); border: 1px solid var(--hair-2); border-radius: 12px; box-shadow: var(--shadow); }
 .pk-tour-head { display: flex; align-items: center; justify-content: space-between; }
@@ -4761,6 +4766,23 @@ const LOCALES = {
       'High contrast: off': '关闭高对比度',
       'cmd|High contrast: on': '高对比度 外观 看不清',
       'cmd|High contrast: off': '高对比度 外观',
+      // About: what changed, by version
+      'What is new: the versions': '更新历史（按版本）',
+      'Save saves the dataset in front into its own file; the arrow beside Save: Save as…, Save all, Save all in one project file…': '“保存”只保存当前数据集所在的文件；保存旁边的箭头里有：另存为…、全部保存、全部存成一个项目文件…',
+      '“●” marks every dataset that holds something that is in no file; closing asks only when something would be lost': '有内容还没存成文件的数据集前面有“●”；只有真的会丢东西时，关闭才会问',
+      'A project is never saved over an experiment file, and one too large to be opened again is not made': '不会用项目覆盖实验文件；太大、存了打不开的项目不让存',
+      'One version number for the page, the desktop program and the instrument programs': '分析页面、桌面版和仪器程序用同一个版本号',
+      'In the instrument programs the list of datasets is the page’s own: close all or the others, file names or the names saved inside': '仪器程序里的数据集列表和页面一样：可以关闭全部或其他数据集，切换文件名和文件里的名称',
+      '“Skip empty wells” and “Data range only” for picking wells and showing the plate': '选孔和显示孔板时可以“跳过空孔”“只显示有数据的范围”',
+      'Save says whether everything is saved (“Saved ✓”)': '“保存”按钮会显示是不是都存好了（“已保存 ✓”）',
+      'Plate layouts exported to a file and imported from one; all datasets closed at once': '布局可以导出成文件、从文件导入；可以一次关闭全部数据集',
+      'One file type, .pkd, for experiments and projects; older project files still open': '实验和项目都用同一种文件 .pkd；旧的项目文件照样能打开',
+      'New plate layout: a plate without data that keeps names, groups and every grouping layer': '新建孔板排版：没有数据的孔板，可以命名、分组、保存全部分组层',
+      'The datasets are listed in a side bar (drag to sort)': '数据集列在左边的侧栏里（拖动可以排序）',
+      'A stray click moves nothing: the group of grouped wells changes only after the old one is unticked; questions and undo before what replaces work': '防误点：已分组的孔要先去掉原来的勾才能换组；会替换内容的操作先问、可以撤销',
+      'Exports follow the wells and layers chosen; formulas in CSV files are made harmless': '导出跟着选中的孔和分组层走；CSV 里的公式不会被执行',
+      'The desktop program Plate Kinetics Analysis, updated from GitHub': '桌面版 Plate Kinetics Analysis，可以从 GitHub 检查更新',
+      'Plate layouts exported as SVG, PNG, PDF and Excel; a PDF report; spliced runs as one curve; a better notes editor': '孔板排版可以导出成 SVG、PNG、PDF 和 Excel；PDF 报告；拼接的实验画成一条连续曲线；备注编辑更好用',
       // the first use: a short tour
       'Getting started': '入门',
       'Close the tour': '关闭引导',
@@ -10770,6 +10792,43 @@ const APP = {
 };
 APP.build = (document.querySelector('meta[name="application-build"]') || {}).content || '';
 const appFileName = version => 'PlateKineticsAnalysis' + (version ? '_' + version : '') + '.html';
+/** What changed, by version (newest first; dates as YYYY-MM-DD): shown in About (a program the page is in may show
+    it in its own About: S.history). A new version adds its entry at the top. */
+const HISTORY = [
+  { v: '3.22.0', date: '2026-11-30', items: [
+    'Save saves the dataset in front into its own file; the arrow beside Save: Save as…, Save all, Save all in one project file…',
+    '“●” marks every dataset that holds something that is in no file; closing asks only when something would be lost',
+    'A project is never saved over an experiment file, and one too large to be opened again is not made'
+  ] },
+  { v: '3.21.1', date: '2026-11-30', items: [
+    'One version number for the page, the desktop program and the instrument programs',
+    'In the instrument programs the list of datasets is the page’s own: close all or the others, file names or the names saved inside'
+  ] },
+  { v: '3.21.0', date: '2026-11-29', items: [
+    '“Skip empty wells” and “Data range only” for picking wells and showing the plate',
+    'Save says whether everything is saved (“Saved ✓”)',
+    'Plate layouts exported to a file and imported from one; all datasets closed at once'
+  ] },
+  { v: '3.20.0', date: '2026-11-29', items: [
+    'One file type, .pkd, for experiments and projects; older project files still open',
+    'New plate layout: a plate without data that keeps names, groups and every grouping layer',
+    'The datasets are listed in a side bar (drag to sort)'
+  ] },
+  { v: '3.19.0', date: '2026-11-29', items: [
+    'A stray click moves nothing: the group of grouped wells changes only after the old one is unticked; questions and undo before what replaces work',
+    'Exports follow the wells and layers chosen; formulas in CSV files are made harmless'
+  ] },
+  { v: '3.18.0', date: '2026-11-28', items: [
+    'The desktop program Plate Kinetics Analysis, updated from GitHub'
+  ] },
+  { v: '3.17.0', date: '2026-11-28', items: [
+    'Plate layouts exported as SVG, PNG, PDF and Excel; a PDF report; spliced runs as one curve; a better notes editor'
+  ] }
+];
+/** The history as HTML: one heading and a list per version. */
+function historyHtml(list) {
+  return (list || HISTORY).map(h => `<h5 translate="no">${esc(h.v)} <span class="hint">${esc(h.date)}</span></h5><ul translate="no">${h.items.map(t => `<li>${esc(L(t))}</li>`).join('')}</ul>`).join('');
+}
 
 /* ---------- where an export comes from ---------- */
 /** What names the source of everything exported from a dataset: the dataset, its file (sheet, channel), and the
@@ -10877,6 +10936,7 @@ function openAbout() {
         <p class="note">${L('Questions, suggestions, a file the import cannot read, or a paper that used this app: you are welcome to write.')}</p>
       </div>
       <p class="hint">${L('Version')} <span translate="no">${esc(APP.version)}</span> · ${L('Workbooks are read with SheetJS Community Edition 0.20.3 (Apache-2.0).')}</p>
+      <details class="about-hist"><summary>${L('What is new: the versions')}</summary>${historyHtml()}</details>
       ${typeof DESK !== 'undefined' && DESK.active() && window.PKHost && window.PKHost.updater ? `<div class="about-upd">${typeof DESK.autoUpdate === 'boolean' ? `<label class="chk"><input type="checkbox" data-autoupd${DESK.autoUpdate ? ' checked' : ''}> ${esc(L('Check for updates automatically at start'))}</label>` : ''}<p class="hint">${esc(L('The check asks GitHub for the latest version number; no data are sent.'))}</p></div>` : ''}
     </div>`,
     foot: `<span class="left" translate="no">${esc(typeof DESK !== 'undefined' && DESK.active() && window.PKHost && window.PKHost.standalone ? ('Plate Kinetics Analysis ' + shortVer(window.PKHost.version || APP.version)) : appFileName(APP.version))}</span>${typeof DESK !== 'undefined' && DESK.active() && window.PKHost && window.PKHost.updater ? `<button class="btn" type="button" data-upd>${esc(L('Check for updates'))}</button>` : ''}<button class="btn" type="button" data-cancel>${L('Close')}</button>${typeof DESK !== 'undefined' && DESK.active() && window.PKHost && window.PKHost.standalone ? '' : `<button class="btn primary" type="button" data-ok>${ICON.dl}${L('Download')}</button>`}`
@@ -20678,7 +20738,7 @@ const PKCollabCore = (() => {
 })();
 
 const COLLAB = (() => {
-  const K = PKCollabCore, BUILD = 'pk-v3-22-0-be27e8450f6c', API = '/api/collab/rooms';
+  const K = PKCollabCore, BUILD = 'pk-v3-22-0-f9126e050d11', API = '/api/collab/rooms';
   const route = /^\/share\/([A-Za-z0-9_-]{20,128})\/?$/.exec(typeof location === 'undefined' ? '' : location.pathname);
   const c = { active: !!route, roomId: route ? route[1] : null, state: null, connected: false, closed: false,
     intents: [], conflicts: [], inFlight: null, undoStack: [], redoStack: [], seen: new Set(), deferred: [],
@@ -21337,6 +21397,7 @@ function init() {
   applyTheme();
   applyLang();
   S.showTour = () => openTour(0, true);         // (a program the page is in: its help can show the tour again)
+  S.history = () => HISTORY.map(h => ({ v: h.v, date: h.date, items: h.items.map(t => L(t)) }));      // (and its About the versions)
   $('#langSeg').addEventListener('click', e => { const b = e.target.closest('[data-lang]'); if (b) setLang(b.dataset.lang); });
   $('#btnMenu').addEventListener('click', e => openMenu(e.currentTarget));
   window.addEventListener('beforeunload', e => {
