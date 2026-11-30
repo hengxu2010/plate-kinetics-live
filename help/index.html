@@ -279,7 +279,7 @@ footer { max-width: 1200px; margin: 0 auto; padding: 0 20px 36px; color: var(--m
 <li><b>照常测量。</b>在 Omega 或 Archimed Analyzer 里开始实验。实验名取自 Omega 里填的 ID1（没填就用方案名），或 Archimed 的实验文件名。也可以事先在“设置 → 下一个实验”里给仪器定好名字和孔板布局。</li>
 <li><b>看实时曲线。</b>从开始菜单打开 Plate Kinetics Live。每台仪器一张卡片，显示第几轮和预计结束时间。测满 2 轮后，点“在分析里打开”看曲线；曲线随新数据自动更新。</li>
 <li><b>标注样品。</b>在分析页面里填样品名称、分组和备注，调整阈值等分析设置。改动约 3 秒后自动存进这个实验，旁边显示“已保存 14:32”。按 <kbd>Ctrl</kbd>+<kbd>S</kbd> 立即保存，并更新 Excel 文件。</li>
-<li><b>找到文件。</b>点“打开数据文件夹”。每个实验在 <code>Experiments\年-月\</code> 里有两个文件：<code>.pkd</code>（完整的实验记录，双击就能打开）和同名的 <code>.xlsx</code>（“Full record”和“Basic data”两张表）。</li>
+<li><b>找到文件。</b>点“打开数据文件夹”。每个实验在 <code>Experiments\年-月\</code> 里有两个文件：<code>.pkd</code>（这个实验的完整记录，双击就能打开）和同名的 <code>.xlsx</code>（“Full record”和“Basic data”两张表）。</li>
 <li><b>留意通知。</b>实验完成、提前停止、中断、很久没有新数据或没能保存时，屏幕右下角弹出 Windows 通知。窗口顶部的横幅说明出了什么问题、该怎么办。</li>
 </ol>
 <div class="callout">
@@ -477,6 +477,7 @@ Experiments\2026-11\2026-11-20 14-05-32 Plate 7 - FLUOstar Omega 415-0123.xlsx</
 <li>备份放在 <code>备份文件夹\PlateKineticsLive-backup\电脑名\程序名\</code>：<code>Experiments\</code> 里是每个实验最新的一份（电脑上删掉的实验也一直留着），<code>versions\</code> 里是被新版本替换下来的旧份，保留“旧版本保留天数”那么多天（默认 14 天）。</li>
 <li>“设置”和“电脑检查”里显示上次备份的时间和结果。备份失败（U 盘没插、网络断了、盘满了）时，窗口顶部和托盘都会提示，一小时后自动再试。</li>
 <li>备份文件夹和数据在同一块盘上时会提醒：那样盘坏了两份一起没。</li>
+<li><b>全部打包成一个 zip 文件</b>：在“设置 → 备份”里点“全部打包成一个 zip 文件…”，选一个文件夹（比如 U 盘），程序把实验、布局和设置打进一个 zip，每一项都读回核对；不完整的实验文件不打进去。正在打包时显示进度（打包到第几个）。适合换电脑或另外存一份。</li>
 <li>后台服务以这台电脑的系统账户写备份，网络文件夹要允许这台电脑写入（请 IT 设置共享权限）。备份不会传到网上。</li>
 </ul>
 <h3 id="zh-restore">从备份恢复</h3>
@@ -586,7 +587,7 @@ Experiments\2026-11\2026-11-20 14-05-32 Plate 7 - FLUOstar Omega 415-0123.xlsx</
 <h3 id="zh-settings-data">数据（Live）</h3>
 <p>数据文件夹的位置和剩余空间、“迁移数据文件夹…”（第 4 节）；磁盘空间提醒的两个界限（默认 5 GB 警告、1 GB 错误）。</p>
 <h3 id="zh-settings-backup">备份（Live）</h3>
-<p>自动备份（第 4 节“自动备份”）：备份文件夹、多久备份一次（每天或每周）、实验结束后要不要再备份一次、旧版本保留天数、立即备份、从备份恢复（第 4 节“从备份恢复”：先看清单再勾选，电脑上已有的实验不会被覆盖；备份里的设置先对比再勾选拿回）。</p>
+<p>自动备份（第 4 节“自动备份”）：备份文件夹、多久备份一次（每天或每周）、实验结束后要不要再备份一次、旧版本保留天数、立即备份、“全部打包成一个 zip 文件…”（见第 4 节“自动备份”）、从备份恢复（第 4 节“从备份恢复”：先看清单再勾选，电脑上已有的实验不会被覆盖；备份里的设置先对比再勾选拿回）。</p>
 <h3 id="zh-settings-notifications">通知（Live）</h3>
 <p>每一类事件分别选窗口里提示 / Windows 通知 / 提示音（第 7 节），提示音的音量，勿扰时段和“出错也通知”。</p>
 <h3 id="zh-settings-files">文件和保存</h3>
@@ -757,9 +758,9 @@ Experiments\2026-11\2026-11-20 14-05-32 Plate 7 - FLUOstar Omega 415-0123.xlsx</
 <ul>
 <li>拖动一个框放大；横着拖只放大时间轴；双击还原缩放。</li>
 <li>点一条曲线或它的名字选中那个孔（分组平均视图里选中整组）；按住 <kbd>Ctrl</kbd> 加选；<kbd>Alt</kbd>+点图例只看这一组。</li>
-<li><b>阈值线</b>（横虚线）：按住它（或纵轴）上下拖，松开就设定阈值，按纵轴的方式换算：信号值 → 固定值，F − F0 → 每孔基线 + 增量，F / F0 → 每孔基线 × 倍数。</li>
+<li><b>阈值线</b>（横虚线）：按住它（或纵轴）上下拖，松开就设好阈值，按纵轴的方式换算：信号值 → 固定值，F − F0 → 每孔基线 + 增量，F / F0 → 每孔基线 × 倍数。</li>
 <li><b>截止时间线</b>（竖虚线）：左右拖，拖到最右边 = 不设截止。“回放”让它从头走一遍，不改设置。</li>
-<li>用 <kbd>Tab</kbd> 移到坐标轴上，方向键、PageUp / PageDown、Home / End 试一个值，<kbd>Enter</kbd> 设定，<kbd>Esc</kbd> 退回。</li>
+<li>用 <kbd>Tab</kbd> 移到坐标轴上，方向键、PageUp / PageDown、Home / End 试一个值，<kbd>Enter</kbd> 设好，<kbd>Esc</kbd> 退回。</li>
 <li>“复制图片”把曲线图放进剪贴板，可以直接粘贴到 PPT 或 Word。</li>
 </ul>
 
@@ -1053,8 +1054,8 @@ sc start PlateKineticsLive</pre>
 <tr><td>双击</td><td class="wrap-ok">还原缩放</td></tr>
 <tr><td>点曲线或它的名字</td><td class="wrap-ok">选中那个孔；按住 <kbd>Ctrl</kbd> 加选</td></tr>
 <tr><td><kbd>Alt</kbd>+点图例</td><td class="wrap-ok">只看这一组</td></tr>
-<tr><td>拖阈值线 / 截止时间线</td><td class="wrap-ok">设定阈值 / 截止时间（<kbd>Ctrl</kbd>+<kbd>Z</kbd> 撤销）</td></tr>
-<tr><td><kbd>Tab</kbd> 到坐标轴</td><td class="wrap-ok">方向键、PageUp / PageDown、Home / End 试值；<kbd>Enter</kbd> 设定；<kbd>Esc</kbd> 退回；空格回放（时间轴）</td></tr>
+<tr><td>拖阈值线 / 截止时间线</td><td class="wrap-ok">设阈值 / 截止时间（<kbd>Ctrl</kbd>+<kbd>Z</kbd> 撤销）</td></tr>
+<tr><td><kbd>Tab</kbd> 到坐标轴</td><td class="wrap-ok">方向键、PageUp / PageDown、Home / End 试值；<kbd>Enter</kbd> 设好；<kbd>Esc</kbd> 退回；空格回放（时间轴）</td></tr>
 <tr><td>点表头</td><td class="wrap-ok">排序；再点倒序，第三次取消</td></tr>
 <tr><td>点表格里的一行</td><td class="wrap-ok">在孔板上选中那个孔或那组</td></tr>
 <tr><td>双击数据集或分组层的名字</td><td class="wrap-ok">改名</td></tr>
@@ -1382,6 +1383,7 @@ Experiments\2026-11\2026-11-20 14-05-32 Plate 7 - FLUOstar Omega 415-0123.xlsx</
 <li>The backup is in <code>backup folder\PlateKineticsLive-backup\PC\program\</code>: <code>Experiments\</code> holds the newest copy of every experiment (experiments deleted on the PC stay there), <code>versions\</code> the copies replaced by newer ones, kept for the days of the settings (14 by default).</li>
 <li>Settings and the checks of the PC show when the last backup was and how it went. A backup that fails (a USB disk not plugged in, the network down, a full disk) is shown at the top of the window and by the tray, and tried again an hour later.</li>
 <li>A backup folder on the same disk as the data is pointed out: a disk that fails would take both.</li>
+<li><b>Everything in one zip file</b>: under Settings &gt; Backup, click Save everything as one zip file…, choose a folder (a USB disk, say), and the program packs the experiments, layouts and settings into one zip, reading every entry back to check it; an experiment file that is not complete is left out. While it packs, it shows how far it is. Handy for a new PC or one more copy elsewhere.</li>
 <li>The background service writes the backup as the PC's system account: a network folder must let this PC write to it (IT sets the share's permissions). Nothing goes to the internet.</li>
 </ul>
 <h3 id="en-restore">Restoring from the backup</h3>
@@ -1491,7 +1493,7 @@ Experiments\2026-11\2026-11-20 14-05-32 Plate 7 - FLUOstar Omega 415-0123.xlsx</
 <h3 id="en-settings-data">Data (Live)</h3>
 <p>Where the data folder is and its free space, Move the data folder… (section 4); the two disk-space limits (by default 5 GB for a warning, 1 GB for an error).</p>
 <h3 id="en-settings-backup">Backup (Live)</h3>
-<p>The automatic backup (section 4, Automatic backup): backup folder, how often (every day or every week), whether to back up again after each run, days to keep earlier copies, Back up now, Restore from backup… (section 4, Restoring from the backup: the list first, then tick; an experiment on this PC is never replaced; the settings in the backup are compared first and taken back when ticked).</p>
+<p>The automatic backup (section 4, Automatic backup): backup folder, how often (every day or every week), whether to back up again after each run, days to keep earlier copies, Back up now, Save everything as one zip file… (section 4, Automatic backup), Restore from backup… (section 4, Restoring from the backup: the list first, then tick; an experiment on this PC is never replaced; the settings in the backup are compared first and taken back when ticked).</p>
 <h3 id="en-settings-notifications">Notifications (Live)</h3>
 <p>For each kind of event: in the window / Windows notification / sound (section 7); the volume of the sound; quiet hours and Errors anyway.</p>
 <h3 id="en-settings-files">Files and saving</h3>
