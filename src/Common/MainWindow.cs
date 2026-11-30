@@ -127,6 +127,12 @@ namespace SAAControl
         /// {cmd: "api"}); null in the recording program.</summary>
         public SettingsStore ProgramSettings { get; set; }
 
+        /// <summary>"custom": the page draws the title bar (TitleBar.cs); "system": Windows' own. Set before the window shows.</summary>
+        public string TitleBarMode { get; set; } = "system";
+
+        bool customFrame;                      // the page's title bar is in use
+        CaptionButtons caption;                // its minimize, maximize and close buttons
+
         /// <summary>The window's process before this one did not end cleanly: the page is told once it is there.</summary>
         public bool LastRunUnclean { get; set; }
 
@@ -567,6 +573,22 @@ namespace SAAControl
                     {
                         string purpose = Field("purpose"), start = Field("path");
                         BeginInvoke(new Action(() => PickFolder(purpose, start)));
+                        break;
+                    }
+                    case "titleBar":
+                    {
+                        Color Read(string key, Color fallback)
+                        {
+                            try { return message.TryGetValue(key, out object c) && c is string text && System.Text.RegularExpressions.Regex.IsMatch(text, "^#[0-9a-fA-F]{6}$") ? ColorTranslator.FromHtml(text) : fallback; }
+                            catch (Exception) { return fallback; }
+                        }
+                        Color background = Read("background", SystemColors.Control), foreground = Read("foreground", SystemColors.ControlText);
+                        BeginInvoke(new Action(() =>
+                        {
+                            if (caption == null) return;
+                            caption.Theme(background, foreground);
+                            BackColor = background;            // (the strip above the page)
+                        }));
                         break;
                     }
                     case "packReport":
@@ -1325,6 +1347,7 @@ namespace SAAControl
                 catch (Exception) { }
             }
             if (toOpenLocal.Count > 0) opening.Start();
+            TellTitleBar();
             // the last run of the window ended unexpectedly: the page says so (once), with "Pack a report"
             if (LastRunUnclean)
             {
@@ -1522,7 +1545,7 @@ namespace SAAControl
         {
             ["window"] = true, ["desktop"] = true, ["standalone"] = Standalone, ["analysisOnly"] = AnalysisOnly,
             ["nativePdf"] = true, ["updater"] = true, ["autoUpdate"] = AutoUpdate, ["appName"] = appName, ["zoomTo"] = true, ["zoom"] = savedZoom,
-            ["recentPins"] = true, ["pdfPageSize"] = true, ["saveStartIn"] = true, ["helpTopics"] = true,
+            ["recentPins"] = true, ["pdfPageSize"] = true, ["saveStartIn"] = true, ["helpTopics"] = true, ["titleBar"] = customFrame || TitleBarMode == "custom" ? "custom" : "system",
             ["version"] = !string.IsNullOrWhiteSpace(CurrentVersion) ? CurrentVersion : AnalysisRunner.ProgramVersion(),
             ["user"] = Session.ThisUser(), ["pc"] = Session.Machine(), ["edition"] = Runtime.Edition, ["recordsHere"] = RecordsHere,
         };
@@ -2023,6 +2046,7 @@ namespace SAAControl
                 FormBorderStyle = FormBorderStyle.None;
                 WindowState = FormWindowState.Maximized;
                 isFullscreen = true;
+                LayoutCaption();
             }
             else
             {
@@ -2030,6 +2054,7 @@ namespace SAAControl
                 WindowState = prevWindowState;
                 if (prevWindowState == FormWindowState.Normal && prevBounds.Width > 0) Bounds = prevBounds;
                 isFullscreen = false;
+                LayoutCaption();
             }
         }
 
@@ -2069,6 +2094,9 @@ namespace SAAControl
                     TellZoom();
                 };
                 core.Settings.AreDevToolsEnabled = false;
+                if (customFrame)
+                    try { core.Settings.IsNonClientRegionSupportEnabled = true; }      // (CSS app-region: drag moves the window)
+                    catch (Exception error) { Log.Warning("the page's title bar cannot move the window here (" + error.Message + ")"); }
                 core.Settings.IsStatusBarEnabled = false;
                 core.Settings.AreBrowserAcceleratorKeysEnabled = true;
                 // the page's dialogs are this window's own (see OnScriptDialog): "Stay" must keep the window open
@@ -2147,6 +2175,98 @@ namespace SAAControl
 
         bool jumpListMade;
         double toldZoom = -1;
+
+        // ---- the page's title bar (TitleBar.cs)
+
+        protected override void OnHandleCreated(EventArgs e)
+        {
+            base.OnHandleCreated(e);
+            if (TitleBarMode != "custom" || customFrame) return;
+            customFrame = true;
+            caption = new CaptionButtons(this) { Anchor = AnchorStyles.Top | AnchorStyles.Right };
+            Controls.Add(caption);
+            caption.BringToFront();
+            LayoutCaption();
+            // the frame without Windows' caption (WM_NCCALCSIZE below)
+            SetWindowPos(Handle, IntPtr.Zero, 0, 0, 0, 0, 0x0020 | 0x0002 | 0x0001 | 0x0004 | 0x0010);   // FRAMECHANGED | NOMOVE | NOSIZE | NOZORDER | NOACTIVATE
+            Log.Info("the window draws its own title bar (settings: general.titleBar)");
+        }
+
+        [DllImport("user32.dll")]
+        static extern bool SetWindowPos(IntPtr window, IntPtr after, int x, int y, int width, int height, uint flags);
+
+        [DllImport("user32.dll")]
+        static extern bool IsZoomed(IntPtr window);
+
+        /// <summary>The buttons at the top right, the thin strip above the page (the top resize border; none when maximized).</summary>
+        void LayoutCaption()
+        {
+            if (!customFrame || caption == null) return;
+            bool maximized = IsHandleCreated && IsZoomed(Handle);
+            int strip = maximized || isFullscreen ? 0 : CustomFrame.TopStrip * DeviceDpi / 96;
+            if (Padding.Top != strip) Padding = new Padding(0, strip, 0, 0);
+            int width = 3 * CaptionButtons.ButtonWidth * DeviceDpi / 96, height = strip + CaptionButtons.BarHeight * DeviceDpi / 96;
+            caption.Bounds = new Rectangle(ClientSize.Width - width, 0, width, height);
+            caption.Visible = !isFullscreen;
+            caption.Invalidate();
+            TellTitleBar();
+        }
+
+        /// <summary>{cmd: "titleBarInfo"}: what the page's bar needs to fit the window's buttons.</summary>
+        void TellTitleBar()
+        {
+            if (!pageReady) return;
+            Post(new Dictionary<string, object>
+            {
+                ["cmd"] = "titleBarInfo", ["mode"] = customFrame ? "custom" : "system", ["height"] = (long)CaptionButtons.BarHeight,
+                ["buttonsWidth"] = (long)(3 * CaptionButtons.ButtonWidth), ["top"] = (long)(customFrame && !(IsHandleCreated && IsZoomed(Handle)) && !isFullscreen ? CustomFrame.TopStrip : 0),
+                ["maximized"] = IsHandleCreated && IsZoomed(Handle), ["active"] = ContainsFocus || Form.ActiveForm == this, ["fullscreen"] = isFullscreen,
+            });
+        }
+
+        protected override void OnResize(EventArgs e)
+        {
+            base.OnResize(e);
+            LayoutCaption();
+        }
+
+        protected override void OnDpiChanged(DpiChangedEventArgs e)
+        {
+            base.OnDpiChanged(e);
+            LayoutCaption();
+        }
+
+        protected override void OnActivated(EventArgs e)
+        {
+            base.OnActivated(e);
+            if (caption != null) caption.Active = true;
+            TellTitleBar();
+        }
+
+        protected override void OnDeactivate(EventArgs e)
+        {
+            base.OnDeactivate(e);
+            if (caption != null) caption.Active = false;
+            TellTitleBar();
+        }
+
+        protected override void WndProc(ref Message m)
+        {
+            if (customFrame && m.Msg == CustomFrame.WM_NCCALCSIZE && m.WParam != IntPtr.Zero)
+            {
+                int top = CustomFrame.ReadTop(m.LParam);
+                base.WndProc(ref m);
+                CustomFrame.WriteTop(m.LParam, top + (IsZoomed(Handle) ? CustomFrame.MaximizedFrame(DeviceDpi) : 0));
+                m.Result = IntPtr.Zero;
+                return;
+            }
+            base.WndProc(ref m);
+            if (customFrame && m.Msg == CustomFrame.WM_NCHITTEST && !IsZoomed(Handle) && !isFullscreen)
+            {
+                Point at = PointToClient(new Point(unchecked((short)(long)m.LParam), unchecked((short)((long)m.LParam >> 16))));
+                m.Result = (IntPtr)CustomFrame.TopHit(at.X, at.Y, ClientSize.Width, CustomFrame.TopStrip * DeviceDpi / 96, 16 * DeviceDpi / 96, (int)m.Result);
+            }
+        }
 
         /// <summary>{cmd: "zoomChanged", zoom}: the page's zoom setting shows the zoom as it is (Ctrl+wheel changes it too).</summary>
         void TellZoom()

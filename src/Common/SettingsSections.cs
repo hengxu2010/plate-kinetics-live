@@ -87,7 +87,9 @@ namespace SAAControl
         {
             var sections = new Dictionary<string, object>();
             if (kind == SettingsKind.Live)
-                sections["general"] = new Dictionary<string, object> { ["startView"] = "overview", ["closeAction"] = "ask", ["openWindowAtSignIn"] = false, ["language"] = "" };
+                sections["general"] = new Dictionary<string, object> { ["startView"] = "overview", ["closeAction"] = "ask", ["openWindowAtSignIn"] = false, ["language"] = "", ["titleBar"] = "system" };
+            else
+                sections["general"] = new Dictionary<string, object> { ["titleBar"] = "system" };
             sections["update"] = new Dictionary<string, object>
             {
                 // the recorder connects nowhere by itself (its manual promises it); the analysis program checks
@@ -134,7 +136,7 @@ namespace SAAControl
                          .ToDictionary(item => item.Key, item => Copy(item.Value));
             if (Kind == SettingsKind.Analysis)
                 // (an analysis program's file never takes the recorder's items)
-                foreach (string live in new[] { "instruments", "notify", "keepAwake", "nextExperiment", "operatorDefault", "backup", "general", "data", "privacy" }) unknown.Remove(live);
+                foreach (string live in new[] { "instruments", "notify", "keepAwake", "nextExperiment", "operatorDefault", "backup", "data", "privacy" }) unknown.Remove(live);
         }
 
         Dictionary<string, object> WithUnknown(Dictionary<string, object> settings)
@@ -355,6 +357,8 @@ namespace SAAControl
                     check.Bool(given, general, "openWindowAtSignIn");
                     // the program's language (the tray's menu, the dialogs): "" = Windows' own
                     check.OneOf(given, general, "language", "", "zh", "en");
+                    // the window's title bar: Windows' own, or the page's (TitleBar.cs); at the window's next start
+                    check.OneOf(given, general, "titleBar", "system", "custom");
                 }
                 var privacy = (Dictionary<string, object>)result["privacy"];
                 var pc = new Checker(strict, "privacy");
@@ -380,6 +384,14 @@ namespace SAAControl
                         data["diskCriticalGB"] = 1L;
                     }
                 }
+            }
+
+            if (Kind == SettingsKind.Analysis)
+            {
+                var general = (Dictionary<string, object>)result["general"];
+                var g = new Checker(strict, "general");
+                var givenGeneral = g.Given(raw, "general");
+                if (givenGeneral != null) g.OneOf(givenGeneral, general, "titleBar", "system", "custom");
             }
 
             var update = (Dictionary<string, object>)result["update"];
@@ -519,6 +531,9 @@ namespace SAAControl
         // ---- what the parts of the program read
 
         public string StartView => Text("general", "startView") ?? "overview";
+
+        /// <summary>The window's title bar: "system" (Windows' own) or "custom" (the page's, TitleBar.cs).</summary>
+        public string TitleBar => Text("general", "titleBar") == "custom" ? "custom" : "system";
 
         /// <summary>The program's language: "zh", "en", or "" (Windows' own).</summary>
         public string Language => Text("general", "language") ?? "";

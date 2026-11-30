@@ -764,6 +764,7 @@ namespace SAAControl
                 ExperimentsFolder = layout.Experiments, RecordsHere = recordsHere, CurrentVersion = AnalysisRunner.ProgramVersion(),
                 LogFolder = layout.Logs, SettingsFilePath = layout.Settings, DataFolder = layout.Root, TokenFile = layout.Token,
                 LastRunUnclean = windowUnclean && !recordsHere,
+                TitleBarMode = TitleBarOf(layout),
             };
             EventWaitHandle show = null;
             try { show = new EventWaitHandle(false, EventResetMode.AutoReset, ShowEventName(appName)); }
@@ -798,6 +799,13 @@ namespace SAAControl
         }
 
         static string ShowEventName(string appName) => "Local\\" + appName + "-show-window";
+
+        /// <summary>The window's title bar as the settings say (read only; "system" when they cannot be read).</summary>
+        static string TitleBarOf(DataLayout layout)
+        {
+            try { return SettingsStore.ReadOnly(layout.Settings).TitleBar; }
+            catch (Exception) { return "system"; }
+        }
 
         /// <summary>The part the window opens at, as a request ("view:settings"): --view settings|about|update|help|overview|
         /// experiment:&lt;runId&gt;|instrument:&lt;key&gt;, or the address of a clicked notification (--activate); null for none.</summary>

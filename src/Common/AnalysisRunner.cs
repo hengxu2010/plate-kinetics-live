@@ -164,6 +164,7 @@ namespace SAAControl
                     window.CurrentVersion = ProgramVersion();
                     window.ProgramSettings = Settings;
                     window.LastRunUnclean = unclean;
+                    window.TitleBarMode = Settings.TitleBar;
                     window.LogFolder = userDir;
                     window.SettingsFilePath = Settings.File;
 
