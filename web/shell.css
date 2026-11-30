@@ -477,6 +477,8 @@ button.saa-inbox-item:hover, button.saa-inbox-item:focus-visible { background: v
 
 /* ===================== Experiments, All BMG experiments, layouts: a list with a search box ===================== */
 .saa-list { padding: 18px; }
+/* (on a wide screen a list keeps to a width that is read at a glance: its name and its buttons stay near) */
+.saa-list-card, .saa-recent { max-width: 1440px; }
 .saa-list-card { background: var(--surface); border: 1px solid var(--border); border-radius: var(--r-card); box-shadow: var(--saa-shadow); }
 .saa-list-head { display: flex; align-items: center; gap: var(--sp-2); flex-wrap: wrap; min-height: 50px; padding: 8px 12px 8px 18px; border-bottom: 1px solid var(--border); }
 .saa-search {
@@ -674,7 +676,8 @@ label.saa-backup-row > .saa-backup-name { flex: 1 1 auto; }
   .saa-nav { flex-wrap: wrap; }
   .saa-nav-item { width: auto; white-space: nowrap; }
   .saa-reader-text span, .saa-reader .saa-bar { display: none; }
-  .saa-side .ds-tabs { flex: 1 1 100%; flex-direction: row; flex-wrap: wrap; }
+  /* (a small window, or the text at 200 %: the list of datasets keeps to a few rows and scrolls, so that the view stays in sight) */
+  .saa-side .ds-tabs { flex: 1 1 100%; flex-direction: row; flex-wrap: wrap; max-height: min(30vh, 168px); overflow-y: auto; scrollbar-width: thin; }
   .saa-side-foot { margin: 0; padding: 0; border-top: 0; flex-wrap: wrap; }
   .saa-side-note { flex: 1 1 100%; margin: 0; }
 }
