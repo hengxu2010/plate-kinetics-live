@@ -76,6 +76,22 @@ namespace SAAControl
             catch (Exception) { return false; }
         }
 
+        /// <summary>Whether the tray starts at sign-in as Windows' Startup apps say (Settings > Apps > Startup, Task Manager):
+        /// "on", "off" (turned off there), "none" (no entry).</summary>
+        public static string TrayAtSignIn(string appName)
+        {
+            try
+            {
+                using (var run = Registry.LocalMachine.OpenSubKey(@"Software\Microsoft\Windows\CurrentVersion\Run"))
+                    if (run?.GetValue(appName) == null) return "none";
+                foreach (var root in new[] { Registry.CurrentUser, Registry.LocalMachine })
+                    using (var approved = root.OpenSubKey(@"Software\Microsoft\Windows\CurrentVersion\Explorer\StartupApproved\Run"))
+                        if (approved?.GetValue(appName) is byte[] state && state.Length > 0) return (state[0] & 1) == 1 ? "off" : "on";
+                return "on";
+            }
+            catch (Exception) { return "none"; }
+        }
+
         /// <summary>Windows asks for quiet now: Do not disturb / Focus, a presentation, a game in full screen. Then the
         /// tray's notifications make no sound (Windows keeps them in the notification centre by itself).</summary>
         public static bool Quiet()

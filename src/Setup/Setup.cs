@@ -109,6 +109,8 @@ namespace SAAControl.Setup
             bool fullArg = args.Any(a => a.Equals("/FULL", StringComparison.OrdinalIgnoreCase));
             bool relaunch = args.Any(a => a.Equals("/RELAUNCH", StringComparison.OrdinalIgnoreCase));
             bool unsureOk = relaunch || args.Any(a => a.Equals("/UNSURE", StringComparison.OrdinalIgnoreCase));
+            // an older version over a newer one only when asked for (/DOWNGRADE): never by an old installer started by mistake
+            Installer.AllowDowngrade = args.Any(a => a.Equals("/DOWNGRADE", StringComparison.OrdinalIgnoreCase));
             string folderArgument = Options.FolderArgument(Environment.CommandLine);
             string moveArgument = Options.MoveTarget(args, out bool move);
             string name = Path.GetFileNameWithoutExtension(Application.ExecutablePath);
@@ -772,6 +774,27 @@ namespace SAAControl.Setup
 
     static class Installer
     {
+        /// <summary>/DOWNGRADE: an older version may be installed over a newer one.</summary>
+        public static bool AllowDowngrade;
+
+        /// <summary>Why this installer does not install over the program in the folder: it is older (and /DOWNGRADE was not
+        /// given); null: it may.</summary>
+        public static Tuple<string, string> Downgrade(SetupSettings settings, string folder)
+        {
+            if (AllowDowngrade) return null;
+            try
+            {
+                string exe = Path.Combine(folder, settings.Exe);
+                if (!File.Exists(exe) || !Version.TryParse(settings.Version ?? "", out Version mine)) return null;
+                var info = FileVersionInfo.GetVersionInfo(exe);
+                if (!Version.TryParse(info.FileVersion ?? "", out Version installed) || installed <= mine) return null;
+                return Tuple.Create(
+                    "\u8fd9\u91cc\u88c5\u7684\u662f\u66f4\u65b0\u7684\u7248\u672c " + installed + "\uff0c\u8fd9\u4e2a\u5b89\u88c5\u7a0b\u5e8f\u662f\u65e7\u7248\u672c " + mine + "\uff0c\u4e0d\u4f1a\u8986\u76d6\u3002\u8981\u9000\u56de\u65e7\u7248\u672c\uff0c\u8bf7\u5728\u7a0b\u5e8f\u7684\u201c\u5173\u4e8e\u201d\u91cc\u9009\u201c\u9000\u56de\u5230\u4e0a\u4e00\u4e2a\u7248\u672c\u201d\uff0c\u6216\u8005\u7528 /DOWNGRADE \u8fd0\u884c\u5b89\u88c5\u7a0b\u5e8f\u3002",
+                    "A newer version (" + installed + ") is installed here than this installer's (" + mine + "): it is not replaced. To go back, use About > Go back to the version before, or run the installer with /DOWNGRADE.");
+            }
+            catch (Exception) { return null; }
+        }
+
         /// <summary>Where the program is installed already (under its name, else its former one), else C:\Program
         /// Files\Plate Kinetics Live (BMG) - or (Archimed).</summary>
         public static string DefaultFolder(SetupSettings settings) => InstalledFolder(settings) ?? StandardFolder(settings);
@@ -1324,6 +1347,8 @@ namespace SAAControl.Setup
         {
             if (settings.IsStandaloneAnalysis) analysisOnly = true;
             string folder = FullFolder(folderText);
+            var older = Downgrade(settings, folder);
+            if (older != null) throw new SetupException(Exit.BadInstaller, older.Item1, older.Item2);
             FolderInfo info = Inspect(settings, folder);
             if (info.OtherProgram != null)
                 throw new SetupException(Exit.BadFolder, string.Format(T.OtherProgramZh, info.OtherProgram), string.Format(T.OtherProgramEn, info.OtherProgram));

@@ -1632,7 +1632,7 @@ namespace SAAControl
         {
             ["window"] = true, ["desktop"] = true, ["standalone"] = Standalone, ["analysisOnly"] = AnalysisOnly,
             ["nativePdf"] = true, ["updater"] = true, ["autoUpdate"] = AutoUpdate, ["appName"] = appName, ["zoomTo"] = true, ["zoom"] = savedZoom,
-            ["recentPins"] = true, ["pdfPageSize"] = true, ["saveStartIn"] = true, ["helpTopics"] = true, ["system"] = SystemLook.Read(), ["clearCache"] = true, ["rollback"] = RollbackInfo(), ["titleBar"] = customFrame || TitleBarMode == "custom" ? "custom" : "system",
+            ["recentPins"] = true, ["pdfPageSize"] = true, ["saveStartIn"] = true, ["helpTopics"] = true, ["system"] = SystemLook.Read(), ["clearCache"] = true, ["rollback"] = RollbackInfo(), ["trayAtSignIn"] = Standalone || AnalysisOnly ? "none" : SystemLook.TrayAtSignIn(appName), ["titleBar"] = customFrame || TitleBarMode == "custom" ? "custom" : "system",
             ["version"] = !string.IsNullOrWhiteSpace(CurrentVersion) ? CurrentVersion : AnalysisRunner.ProgramVersion(),
             ["user"] = Session.ThisUser(), ["pc"] = Session.Machine(), ["edition"] = Runtime.Edition, ["recordsHere"] = RecordsHere,
         };
@@ -2114,7 +2114,10 @@ namespace SAAControl
             }
             catch (Exception ex)
             {
-                Post(new Dictionary<string, object> { ["cmd"] = "projectSaved", ["ok"] = false, ["error"] = ex.Message });
+                // what happened and what to do (read-only, no permission, disk full, in use, the folder gone)
+                var (en, zh) = FileProblem.Words(ex);
+                Log.Warning("a project file could not be saved (" + ex.Message + ")");
+                Post(new Dictionary<string, object> { ["cmd"] = "projectSaved", ["ok"] = false, ["error"] = Runtime.Say(zh, en), ["errorEn"] = en, ["errorZh"] = zh });
             }
         }
 

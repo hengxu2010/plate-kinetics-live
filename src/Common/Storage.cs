@@ -58,6 +58,33 @@ namespace SAAControl
         }
     }
 
+    /// <summary>Why a file could not be written or read, in plain words and what to do (desktop-app standard G4.3-4).</summary>
+    public static class FileProblem
+    {
+        /// <summary>(English, Chinese) for an error of the disk.</summary>
+        public static (string En, string Zh) Words(Exception error)
+        {
+            int code = error == null ? 0 : (error.HResult & 0xFFFF);
+            if (error is UnauthorizedAccessException)
+                return ("The file is read-only, or this user may not write there. Save it somewhere else (Save as).",
+                        "\u6587\u4ef6\u662f\u53ea\u8bfb\u7684\uff0c\u6216\u8005\u4f60\u6ca1\u6709\u5728\u90a3\u91cc\u5199\u5165\u7684\u6743\u9650\u3002\u8bf7\u53e6\u5b58\u5230\u522b\u7684\u5730\u65b9\uff08\u53e6\u5b58\u4e3a\uff09\u3002");
+            if (error is DirectoryNotFoundException || code == 3)
+                return ("The folder is not there any more (a disk or a network folder that is gone?). Save it somewhere else.",
+                        "\u6587\u4ef6\u5939\u4e0d\u5728\u4e86\uff08\u786c\u76d8\u62d4\u6389\u4e86\uff0c\u6216\u8005\u7f51\u7edc\u6587\u4ef6\u5939\u8fde\u4e0d\u4e0a\uff1f\uff09\u3002\u8bf7\u53e6\u5b58\u5230\u522b\u7684\u5730\u65b9\u3002");
+            if (code == 112 || code == 39)
+                return ("The disk is full. Make room on it, or save somewhere else.",
+                        "\u78c1\u76d8\u6ee1\u4e86\u3002\u8bf7\u817e\u51fa\u7a7a\u95f4\uff0c\u6216\u8005\u53e6\u5b58\u5230\u522b\u7684\u5730\u65b9\u3002");
+            if (code == 32 || code == 33)
+                return ("Another program has the file open (Excel?). Close it there, then save again.",
+                        "\u522b\u7684\u7a0b\u5e8f\uff08\u6bd4\u5982 Excel\uff09\u6b63\u6253\u5f00\u7740\u8fd9\u4e2a\u6587\u4ef6\u3002\u8bf7\u5148\u5728\u90a3\u91cc\u5173\u6389\uff0c\u518d\u4fdd\u5b58\u3002");
+            if (error is PathTooLongException || code == 206)
+                return ("The path is too long. Choose a folder with a shorter path.", "\u8def\u5f84\u592a\u957f\u3002\u8bf7\u9009\u4e00\u4e2a\u8def\u5f84\u77ed\u4e00\u70b9\u7684\u6587\u4ef6\u5939\u3002");
+            if (error is FileNotFoundException || code == 2)
+                return ("The file is not there any more.", "\u6587\u4ef6\u5df2\u7ecf\u4e0d\u5728\u4e86\u3002");
+            return (error?.Message ?? "unknown error", error?.Message ?? "\u672a\u77e5\u9519\u8bef");
+        }
+    }
+
     public static class SafeFile
     {
         public const string BackupSuffix = ".bak";
