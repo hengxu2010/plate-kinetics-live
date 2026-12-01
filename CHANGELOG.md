@@ -7,7 +7,7 @@ the desktop analysis program (Plate Kinetics Analysis) and the analysis page sha
 the programs counted 2.x and the page 3.x (both are given below). Downloads: the
 [Releases](https://github.com/hengxu2010/plate-kinetics-live/releases) page, each with its `SHA256SUMS.txt`.
 
-## 3.23.1 - not released yet
+## 3.23.1 - 2026-12-01
 
 - **A narrow window** (for example a laptop at 200 %): the list of datasets stays a narrow strip at the left and opens
   over the page, so the plate and the curves stay side by side; it closes when a dataset is picked, on a click
@@ -137,7 +137,7 @@ Versions before 2.2.1 were named SAAControl and not published.
 
 每个发布版本的主要变化，新的在前。从 3.21.1 起，记录程序（Plate Kinetics Live）、桌面分析程序（Plate Kinetics Analysis）和分析页面用**同一个版本号**；以前程序是 2.x、页面是 3.x（下面两个都写）。下载：[Releases](https://github.com/hengxu2010/plate-kinetics-live/releases) 页面，每个版本附 `SHA256SUMS.txt`。
 
-### 3.23.1（还没发布）
+### 3.23.1 - 2026-12-01
 
 - **窗口较窄时**（比如笔记本 200% 缩放）：数据集列表收成左边一条窄边，点开时浮在页面上面，孔板和曲线保持左右并排；选好数据集、
   点别处或按 Esc 就收回。宽窗口照旧，列表一直展开在左边。
