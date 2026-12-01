@@ -27,7 +27,7 @@
 <meta name="description" content="Plate Kinetics Analysis: kinetic curves from 96- and 384-well plates. Import with automatic layout recognition, grouping, curve parameters, statistics, figures and reports. Runs in the browser, online or offline.">
 <meta name="author" content="hx_mao">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 26 26'%3E%3Crect width='26' height='26' rx='6' fill='%23077682'/%3E%3Cg fill='%23fff'%3E%3Ccircle cx='7' cy='9' r='2.7' fill-opacity='.45'/%3E%3Ccircle cx='13' cy='9' r='2.7' fill-opacity='.45'/%3E%3Ccircle cx='19' cy='9' r='2.7'/%3E%3Ccircle cx='7' cy='17' r='2.7' fill-opacity='.45'/%3E%3Ccircle cx='13' cy='17' r='2.7'/%3E%3Ccircle cx='19' cy='17' r='2.7' fill-opacity='.45'/%3E%3C/g%3E%3C/svg%3E">
-<title>孔板动力学分析 · v3.23.0</title>
+<title>孔板动力学分析 · v3.23.1</title>
 <script>
 /* A light / dark choice made in this browser is applied before the first paint (the rest lives at the end of the page). */
 try { var pkUi = JSON.parse(localStorage.getItem('pk.ui.v1') || 'null'); if (pkUi && (pkUi.theme === 'light' || pkUi.theme === 'dark')) document.documentElement.setAttribute('data-theme', pkUi.theme); } catch (e) { /* storage unavailable */ }
@@ -51,8 +51,8 @@ try { if (pkUi && (pkUi.density === 'compact' || pkUi.density === 'comfortable')
   setTimeout(function () { root.className = root.className.replace(/\s*\bpk-wait\b/, ''); }, 3000);
 })();
 </script>
-<meta name="application-version" content="v3.23.0">
-<meta name="application-build" content="pk-v3-23-0-73437771ab0f">
+<meta name="application-version" content="v3.23.1">
+<meta name="application-build" content="pk-v3-23-1-e4303d38ae9d">
 <style>
 :root {
   /* Layout idea: inputs on the left (plate, groups, settings), outputs on the right (curves, results).
@@ -605,12 +605,11 @@ body.ds-side-on.ds-rail > .topbar { margin-left: calc(-1 * var(--rail-w)); }
 .ds-side.rail .ds-side-head { flex-direction: column; padding: 8px 0; border-bottom: 0; }
 .ds-side.rail :is(.ds-side-title, .ds-side-add, .ds-side-more, .ds-tabs, .ds-side-foot) { display: none; }
 .ds-side.rail .ds-side-tg svg { transform: scaleX(-1); }
-/* a narrow window: the open list lies over the page */
-@media (max-width: 900px) {
-  body.ds-side-on:not(.ds-rail) { padding-left: var(--rail-w); }
-  body.ds-side-on:not(.ds-rail) > .topbar { margin-left: calc(-1 * var(--rail-w)); }
-  .ds-side:not(.rail) { box-shadow: var(--elev-side); }
-}
+/* a window too narrow for the open list beside the page's two columns (renderSide: body.ds-float): the rail, and the
+   list, when it is opened, lies over the page */
+body.ds-side-on.ds-float { padding-left: var(--rail-w); }
+body.ds-side-on.ds-float > .topbar { margin-left: calc(-1 * var(--rail-w)); }
+body.ds-float .ds-side:not(.rail) { box-shadow: var(--elev-side); }
 html.saa-mode-shell #dsSide { display: none !important; }
 /* a plate layout (no measurement data): the plate and the groups as ever, a card in place of the curves and results */
 body.layout-ds #chartCard, body.layout-ds #resultsCard, body.layout-ds #plateMode { display: none !important; }
@@ -1466,7 +1465,7 @@ html.setc-on, html.setc-on body { overflow: hidden; }
       <circle cx="7" cy="17" r="2.6" fill="currentColor" fill-opacity=".22"/><circle cx="13" cy="17" r="2.6" fill="var(--accent)" fill-opacity=".55"/><circle cx="19" cy="17" r="2.6" fill="currentColor" fill-opacity=".22"/>
     </svg>
     <div class="brand-copy">
-      <div class="brand-name"><span>Plate Kinetics Analysis</span><span class="brand-author" translate="no">by hx_mao</span><span class="brand-version" id="brandVersion" role="button" tabindex="0" translate="no" aria-label="Version v3.23.0">v3.23.0</span></div>
+      <div class="brand-name"><span>Plate Kinetics Analysis</span><span class="brand-author" translate="no">by hx_mao</span><span class="brand-version" id="brandVersion" role="button" tabindex="0" translate="no" aria-label="Version v3.23.1">v3.23.1</span></div>
       <div class="brand-sub">PLATE KINETICS · 96 / 384</div>
     </div>
   </div>
@@ -4990,6 +4989,7 @@ const LOCALES = {
       'cmd|High contrast: off': '高对比度 外观',
       // About: what changed, by version
       'What is new: the versions': '更新历史（按版本）',
+      'In a narrow window (a laptop at 200 %) the list of datasets stays a narrow strip and opens over the page: the plate and the curves stay side by side': '窗口较窄时（如笔记本 200% 缩放），数据集列表收成左边一条窄边，点开时浮在页面上面：孔板和曲线保持左右并排',
       'Settings center: every setting in one place, searchable, each with what it does, a mark when changed and Reset; export and import': '设置中心：所有设置集中在一处，能搜索，每项有说明、改过的标记和“恢复默认”；能导出导入',
       'Instrument programs: move the data folder, backup with restore of what you tick, archive of old experiments, notifications by kind with quiet hours, proxy and offline mode': '仪器程序：迁移数据文件夹、备份并按勾选恢复、旧实验归档、按类别的通知和勿扰时段、代理和离线模式',
       'A start page; the Fluent look in light, dark and high contrast, with the accent colour and density of your choice': '开始页；Fluent 风格的浅色、深色和高对比度，强调色和紧凑程度可以自己选',
@@ -11549,6 +11549,9 @@ const appFileName = version => 'PlateKineticsAnalysis' + (version ? '_' + versio
 /** What changed, by version (newest first; dates as YYYY-MM-DD): shown in About (a program the page is in may show
     it in its own About: S.history). A new version adds its entry at the top. */
 const HISTORY = [
+  { v: '3.23.1', date: '2026-12-01', items: [
+    'In a narrow window (a laptop at 200 %) the list of datasets stays a narrow strip and opens over the page: the plate and the curves stay side by side'
+  ] },
   { v: '3.23.0', date: '2026-12-01', items: [
     'Settings center: every setting in one place, searchable, each with what it does, a mark when changed and Reset; export and import',
     'Instrument programs: move the data folder, backup with restore of what you tick, archive of old experiments, notifications by kind with quiet hours, proxy and offline mode',
@@ -13357,19 +13360,41 @@ function renderTabs() {
    narrow rail, or open by itself from two datasets on (UI.side: 'open', 'closed', 'auto' until the user chooses). The
    order of the list is the order of the project's datasets: a row is moved by its grip only - a drag that goes further
    than 4 px, the place shown by a line, Escape cancels - or with Alt+Up / Alt+Down while the row has the focus; a click
-   on the grip does nothing, so that a stray click never moves a dataset. Not in a shared room (its list is the room's). */
+   on the grip does nothing, so that a stray click never moves a dataset. Not in a shared room (its list is the room's).
+   A window too narrow for the open bar beside the page's two columns (the plate and the curves side by side) has the
+   rail whatever was chosen: its button opens the list over the page for the moment only (not kept), and the list
+   closes again when another dataset is picked in it, on a press outside it, or with Escape. */
 const GRIP_ICON = '<svg viewBox="0 0 8 14" fill="currentColor" aria-hidden="true"><circle cx="2" cy="2.5" r="1.1"/><circle cx="6" cy="2.5" r="1.1"/><circle cx="2" cy="7" r="1.1"/><circle cx="6" cy="7" r="1.1"/><circle cx="2" cy="11.5" r="1.1"/><circle cx="6" cy="11.5" r="1.1"/></svg>';
-const SIDE = { drag: null };
+const SIDE = { drag: null, float: false, narrow: null };
+const SIDE_ROOM = 1100;              // the room the page's two columns need side by side
 function sideShell() { return document.documentElement.classList.contains('saa-mode-shell') || !!window.SAAShell; }
-function sideOpen() { return UI.side === 'open' ? true : UI.side === 'closed' ? false : S.ds.length >= 2; }
+/** A length of the style (px), as the root defines it. */
+function cssPx(name, dflt) { const v = parseFloat(getComputedStyle(document.documentElement).getPropertyValue(name)); return Number.isFinite(v) && v > 0 ? v : dflt; }
+function sideNarrow() { return window.innerWidth - cssPx('--side-w', 252) < SIDE_ROOM; }
+function sideOpen() {
+  if (sideNarrow()) return SIDE.float;
+  return UI.side === 'open' ? true : UI.side === 'closed' ? false : S.ds.length >= 2;
+}
+/** The list over the page (a narrow window) closes; with `focus` the focus goes to the button that opens it. */
+function closeFloat(focus) {
+  if (!SIDE.float) return;
+  SIDE.float = false;
+  renderSide();
+  const tg = $('#dsSideToggle');
+  if (focus && tg) tg.focus({ preventScroll: true });
+}
 function renderSide() {
   const side = $('#dsSide');
   if (!side) return;
-  const on = !sideShell() && S.ds.length > 0, open = on && sideOpen();
+  SIDE.narrow = sideNarrow();
+  const on = !sideShell() && S.ds.length > 0, narrow = on && SIDE.narrow;
+  if (!narrow) SIDE.float = false;
+  const open = on && sideOpen();
   side.hidden = !on;
   side.classList.toggle('rail', !open);
   document.body.classList.toggle('ds-side-on', on);
   document.body.classList.toggle('ds-rail', on && !open);
+  document.body.classList.toggle('ds-float', narrow);
   const tg = $('#dsSideToggle');
   if (tg) {
     const words = open ? L('Hide the list of datasets') : L('Show the list of datasets');
@@ -13402,7 +13427,7 @@ function placeSide() {
   if (!side || !bar) return;
   const on = !side.hidden;
   if (on) side.style.top = Math.max(0, Math.round(bar.getBoundingClientRect().bottom)) + 'px';
-  const room = window.innerWidth - (on ? side.getBoundingClientRect().width : 0);
+  const room = window.innerWidth - (!on ? 0 : document.body.classList.contains('ds-float') ? cssPx('--rail-w', 46) : side.getBoundingClientRect().width);
   document.body.classList.toggle('one-col', on && room < 1100);
 }
 /** Moves the dataset at `from` to the place `to` (the one in front stays in front). */
@@ -13418,15 +13443,25 @@ function moveDS(from, to) {
 function setupSide() {
   const side = $('#dsSide'), box = $('#dsTabs');
   if (!side || !box) return;
-  $('#dsSideToggle').addEventListener('click', () => { UI.side = sideOpen() ? 'closed' : 'open'; saveUi(); renderSide(); });
+  $('#dsSideToggle').addEventListener('click', () => {
+    if (sideNarrow()) SIDE.float = !SIDE.float;             // (a narrow window: over the page, for the moment)
+    else { UI.side = sideOpen() ? 'closed' : 'open'; saveUi(); }
+    renderSide();
+  });
   $('#dsSideAdd').addEventListener('click', () => openImport());
   const more = $('#dsSideMore');
   if (more) more.addEventListener('click', () => sideMenu(more));
   window.addEventListener('scroll', placeSide, { passive: true });
-  window.addEventListener('resize', placeSide);
+  window.addEventListener('resize', () => { if (sideNarrow() !== SIDE.narrow) renderSide(); else placeSide(); });
   if (typeof ResizeObserver === 'function') new ResizeObserver(placeSide).observe($('header.topbar'));
   // the grip is no part of the row to click (neither to switch to the dataset nor to rename it)
   for (const type of ['click', 'dblclick']) box.addEventListener(type, e => { if (e.target.closest('[data-grip]')) e.stopPropagation(); }, true);
+  // the list over the page (a narrow window) closes when another dataset is picked in it (a double-click on the one in
+  // view still renames it), on a press anywhere outside it but in a menu or a question, and with Escape (the page's keys)
+  const picked = e => { const r = e.target.closest('.ds-tab'); return !!r && !e.target.closest('[data-close], [data-notes], [data-grip], input') && +r.dataset.i !== S.cur; };
+  box.addEventListener('click', e => { if (SIDE.float && picked(e)) setTimeout(() => closeFloat(true)); }, true);
+  box.addEventListener('keydown', e => { if (SIDE.float && (e.key === 'Enter' || e.key === ' ') && e.target.classList.contains('ds-tab') && picked(e)) setTimeout(() => closeFloat(true)); }, true);
+  document.addEventListener('pointerdown', e => { const t = e.target; if (SIDE.float && t && t.closest && !t.closest('#dsSide, .pop, .modal-back')) closeFloat(false); }, true);
   box.addEventListener('keydown', e => {
     const r = e.target;
     if (!e.altKey || (e.key !== 'ArrowUp' && e.key !== 'ArrowDown') || !r.classList || !r.classList.contains('ds-tab')) return;
@@ -23492,7 +23527,7 @@ const PKCollabCore = (() => {
 })();
 
 const COLLAB = (() => {
-  const K = PKCollabCore, BUILD = 'pk-v3-23-0-73437771ab0f', API = '/api/collab/rooms';
+  const K = PKCollabCore, BUILD = 'pk-v3-23-1-e4303d38ae9d', API = '/api/collab/rooms';
   const route = /^\/share\/([A-Za-z0-9_-]{20,128})\/?$/.exec(typeof location === 'undefined' ? '' : location.pathname);
   const c = { active: !!route, roomId: route ? route[1] : null, state: null, connected: false, closed: false,
     intents: [], conflicts: [], inFlight: null, undoStack: [], redoStack: [], seen: new Set(), deferred: [],
@@ -24353,6 +24388,7 @@ function init() {
       else if (ds.groups[n - 1]) { e.preventDefault(); addToGroup(ds.groups[n - 1].id); }
     }
     else if (e.key === 'Escape' && popEl && (!typing || popEl.contains(e.target))) closePop();    // also from a field inside the popover
+    else if (e.key === 'Escape' && SIDE.float && !typing) { e.preventDefault(); closeFloat(true); }    // the list over the page (a narrow window)
     else if (e.key === 'Escape' && !typing) { const ds = curDS(); if (ds && ds.sel.size) selectIds([], false); }
   });
   let rt = 0;
