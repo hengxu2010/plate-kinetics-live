@@ -172,7 +172,9 @@ namespace SAAControl
                     window.CurrentVersion = ProgramVersion();
                     window.ProgramSettings = Settings;
                     window.LastRunUnclean = unclean;
-                    window.TitleBarMode = Settings.TitleBar;
+                    // (the system's title bar always: this program's page draws no title bar of its own yet - no place to
+                    // drag the window, its buttons over the page's top bar - so general.titleBar "custom" is not followed)
+                    window.TitleBarMode = "system";
                     window.LogFolder = userDir;
                     window.SettingsFilePath = Settings.File;
 

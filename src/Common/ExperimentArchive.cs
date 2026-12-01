@@ -166,8 +166,13 @@ namespace SAAControl
 
         /// <summary>POST /api/experiments/unarchive?month=: the month's files back into Experiments (a file that is there is
         /// kept as it is), each checked; then the archive and its note go. Returns how many files came back.</summary>
-        public static int Unarchive(DataLayout layout, string month)
+        public static int Unarchive(DataLayout layout, string month) => Unarchive(layout, month, out _);
+
+        /// <summary>As Unarchive; experiments: how many experiment files (.pkd) of them came back (what the user is told:
+        /// an experiment is its .pkd and its workbook).</summary>
+        public static int Unarchive(DataLayout layout, string month, out int experiments)
         {
+            experiments = 0;
             if (month == null || !Month.IsMatch(month)) throw new ApiError(400, "not a month: " + month);
             lock (Gate)
             {
@@ -187,8 +192,10 @@ namespace SAAControl
                         {
                             input.CopyTo(memory);
                             byte[] bytes = memory.ToArray();
-                            SafeFile.Write(target, bytes, target.EndsWith(PkFile.Extension, StringComparison.OrdinalIgnoreCase) ? (Action<byte[]>)PkFile.Validate : null, keepBackup: false);
+                            bool experiment = target.EndsWith(PkFile.Extension, StringComparison.OrdinalIgnoreCase);
+                            SafeFile.Write(target, bytes, experiment ? (Action<byte[]>)PkFile.Validate : null, keepBackup: false);
                             try { File.SetLastWriteTime(target, entry.LastWriteTime.DateTime); } catch (Exception) { }
+                            if (experiment) experiments++;
                         }
                         back++;
                     }
@@ -196,7 +203,7 @@ namespace SAAControl
                 Months(index).Remove(month);
                 SafeFile.WriteJson(IndexPath(layout), index);
                 File.Delete(zip);
-                Log.Info("the archive of " + month + " was put back (" + back + " files)");
+                Log.Info("the archive of " + month + " was put back (" + experiments + " experiments, " + back + " files)");
                 return back;
             }
         }

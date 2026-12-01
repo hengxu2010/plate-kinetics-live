@@ -183,7 +183,11 @@ namespace SAAControl
                 case "/api/runs": return WithAnalysisRevisions(watcher.Recorded(), experiments);
                 case "/api/experiments": return experiments.List();
                 case "/api/pk": return WithDetails(experiments.ReadRun(First(query, "file"), First(query, "changed") == "1"), experiments, null);
-                case "/api/open-folder": return experiments.OpenFolder(First(query, "file"), InUserSession);
+                case "/api/open-folder":
+                    // ?which=logs | settings: the program's log folder, its settings file (Settings in a browser); else
+                    // the Experiments folder or a file of it
+                    return query.ContainsKey("which") ? experiments.OpenProgramPlace(First(query, "which"), InUserSession)
+                                                         : experiments.OpenFolder(First(query, "file"), InUserSession);
                 case "/api/analysis":
                     if (method == "GET") return experiments.GetAnalysis(First(query, "runId"));
                     {
@@ -250,7 +254,11 @@ namespace SAAControl
                 case "/api/archive":
                     return ArchiveRunner.Current?.Status() ?? new Dictionary<string, object> { ["enabled"] = false, ["months"] = new List<object>(), ["held"] = new List<object>() };
                 case "/api/experiments/unarchive":
-                    return new Dictionary<string, object> { ["files"] = (long)ExperimentArchive.Unarchive(experiments.Layout, First(query, "month")) };
+                {
+                    // {"files": how many files came back, "experiments": how many experiments (their .pkd) - what the shell says}
+                    int files = ExperimentArchive.Unarchive(experiments.Layout, First(query, "month"), out int back);
+                    return new Dictionary<string, object> { ["files"] = (long)files, ["experiments"] = (long)back };
+                }
                 case "/api/backup/zip":
                     return (BackupRunner.Current ?? throw new ApiError(409, "this process does not record: the backup is the background service's"))
                            .StartZip(Body(body).TryGetValue("folder", out object zf) ? zf as string : null);
@@ -531,7 +539,7 @@ namespace SAAControl
         // Names the shell uses when the page has them; `typeof` keeps the added line from failing on a page without one.
         static readonly string[] HookExtras = { "ensureAnalysis", "dataWells", "isDark", "resolveColor", "wellColorHex", "setOf",
                                                 "getDatasetAnalysis", "applyDatasetAnalysis", "getDatasetResults",
-                                                "openNewLayout", "editLayout", "saveLayoutBack" };
+                                                "openNewLayout", "editLayout", "saveLayoutBack", "isKey" };
         // What the shell consists of, by URL: (file, content type).
         public static readonly Dictionary<string, KeyValuePair<string, string>> Assets = new Dictionary<string, KeyValuePair<string, string>>
         {

@@ -387,8 +387,15 @@ function mount(pkApp) {
   }
   // the page's Save of an experiment, and its "Save all": the program saves the experiments (at once, not ~3 s later)
   if (app && app.S) app.S.saveInProgram = ds => { const x = expOf(ds); if (x) sync.saveNow(x, ds.id); };
-  if (app && app.S) app.S.saveAllElsewhere = () => {
-    for (const ds of app.S.ds) { const x = expOf(ds); if (x && sync.status(x, ds.id).state === 'local') sync.saveNow(x, ds.id); }
+  if (app && app.S) app.S.saveAllElsewhere = async () => {
+    // one after the other: an experiment with changes made here over a newer version asks first whether to save over
+    // it (saveNow), and two such questions never stand at once
+    for (const ds of app.S.ds.slice()) {
+      const x = expOf(ds), st = x ? sync.status(x, ds.id) : null;
+      if (st && (st.state === 'local' || (st.state === 'newer' && sync.changedHere(x, ds.id)))) {
+        try { await sync.saveNow(x, ds.id); } catch (e) { /* the next one still */ }
+      }
+    }
   };
   // the plate layouts the page saves and applies (its menu "Layouts"): the program's own library (/api/layouts, the one
   // the next experiment of an instrument uses); the online view does not reach it: the page keeps them in the browser,
@@ -1705,6 +1712,12 @@ async function saveAnnotation(x, analysis, o) {
   if (fileOnly(x)) {
     const answer = await askHost({ cmd: 'saveAnalysisTo', path: x.path, analysis }, 'analysisSaved', x.path, 60);
     if (!answer || !answer.ok) throw refused(tr(String((answer && answer.error) || '')) || say('The window could not save the file'));
+    // (the file was changed elsewhere and the user chose "Save as" in the window's question: the new file is the one
+    // saved into from now on)
+    if (answer.savedTo) {
+      x.path = String(answer.savedTo); prefs.paths[x.runId] = x.path; savePrefs();
+      toast(say('Saved: {0}', String(answer.name || x.path.split(/[\\/]/).pop()).replace(/\.pkd$/i, '')));
+    }
     return { savedAt: answer.savedAt || X.localStamp(Date.now()) };
   }
   if (!online && x.path && !x.file && !X.inFolder(x.path, experimentsFolder()))
@@ -1739,7 +1752,7 @@ async function exportCurrent(runId, file, name) {
 }
 
 /* ---------- the program's window: messages both ways ---------- */
-const answers = new Map();         // 'recycled|<file>' / 'analysisSaved|<path>' -> what waits for the window's answer
+const answers = new Map();         // 'recycled|<file>' / 'analysisSaved|<path>' / 'oldDataFolderOpened|' -> what waits for the window's answer
 function tellHost(message) { const bridge = host(); if (bridge) { try { bridge.postMessage(message); } catch (e) { /* the window is going */ } } }
 /** Sends a message to the program's window and waits for its answer ({cmd: answer, ...} of the same file). */
 function askHost(message, answer, key, seconds) {
@@ -2054,7 +2067,9 @@ async function unarchive(month, b) {
   if (b) b.disabled = true;
   try {
     const got = await api('/api/experiments/unarchive?month=' + enc(month), { method: 'POST', body: {}, seconds: 300 });
-    toast(say('Brought back: {0:experiment} of {1}.', Array.isArray(got && got.files) ? got.files.length : 0, month), 5000);
+    // (the program says how many experiments came back; one of before listed its files)
+    const n = got && typeof got.experiments === 'number' ? got.experiments : Array.isArray(got && got.files) ? got.files.length : 0;
+    toast(say('Brought back: {0:experiment} of {1}.', n, month), 5000);
     loadFiles();
   } catch (e) { if (b) b.disabled = false; failNote(say('The month could not be brought back: {0}', e.message), e); }
 }
@@ -2294,7 +2309,7 @@ async function useLayout(l) {
    What would stop or change the recording asks first. An item the program does not have (an older program) is greyed
    out with the reason. */
 const ps = { want: null, has: new Set(), timer: 0, saving: false, again: false, loud: false, center: null, error: '', sig: '',
-  service: null, move: null, moveKnown: null, fb: { section: 'window', query: '', box: null, nav: null, main: null, search: null, pending: false } };
+  service: null, move: null, moveKnown: null, proxyDraft: null, fb: { section: 'window', query: '', box: null, nav: null, main: null, search: null, pending: false } };
 const SECTION_ICONS = { window: 'window', instruments: 'reader', next: 'next', data: 'folder', backup: 'backup', notifications: 'bell',
   updates: 'update', network: 'network', service: 'service', support: 'help' };
 const clone = v => (v === undefined ? undefined : JSON.parse(JSON.stringify(v)));
@@ -2404,6 +2419,33 @@ function coerce(i, v) {
   if (i.type === 'toggle') return !!v;
   if (i.type === 'text') return String(v == null ? '' : v).trim().slice(0, i.maxLength || 200);
   return v;
+}
+/* A proxy of its own needs its server and its port (the program refuses "This proxy" without both): chosen without
+   them, it is a draft here (ps.proxyDraft { host, port }), not saved; the server and the port are kept in it until both
+   are there, then the three are saved together (one save: the changes of a moment go in one POST). Another choice drops
+   the draft. */
+const proxyManual = () => wantOf('network.proxy') === 'manual' || !!ps.proxyDraft;
+/** "Proxy" chosen. */
+function proxyChoose(i, v) {
+  let value;
+  try { value = coerce(i, v); } catch (e) { failNote(e.message); settingsChanged(); return; }
+  const host = wantOf('network.proxyHost') || '', port = wantOf('network.proxyPort') || 0;
+  if (value === 'manual' && (!host || !port)) { ps.proxyDraft = { host, port }; settingsChanged(); return; }
+  ps.proxyDraft = null;
+  putSetting(i.path, value);
+}
+/** The proxy's server or port: saved as any setting, or kept in the draft until both are there. */
+function proxyPart(i, v) {
+  let value;
+  try { value = coerce(i, v); } catch (e) { failNote(e.message); settingsChanged(); return; }
+  const d = ps.proxyDraft;
+  if (!d) { putSetting(i.path, value); return; }
+  d[i.path === 'network.proxyHost' ? 'host' : 'port'] = value;
+  if (!d.host || !d.port) { settingsChanged(); return; }
+  ps.proxyDraft = null;
+  putSetting('network.proxyHost', d.host);
+  putSetting('network.proxyPort', d.port);
+  putSetting('network.proxy', 'manual');
 }
 /** The page's settings center, when the page has it. */
 function centerOf() {
@@ -2523,9 +2565,10 @@ const ITEM_EXTRA = {
   'program.update.frequency': (i) => ({ disabled: () => itemBlocked(i) || (wantOf('network.offline') ? say('Offline mode is on.') : !wantOf('update.autoCheck') ? say('The automatic check is off.') : '') }),
   'program.update.autoCheck': (i) => ({ disabled: () => itemBlocked(i) || (wantOf('network.offline') ? say('Offline mode is on.') : '') }),
   'program.update.skipped': () => ({ render: el => renderSkipped(el) }),
-  'program.network.proxyHost': () => ({ when: () => wantOf('network.proxy') === 'manual' }),
-  'program.network.proxyPort': () => ({ when: () => wantOf('network.proxy') === 'manual' }),
-  'program.network.proxy': (i) => ({ disabled: () => itemBlocked(i) || (wantOf('network.offline') ? say('Offline mode is on.') : '') }),
+  'program.network.proxyHost': (i) => ({ when: proxyManual, get: () => (ps.proxyDraft ? ps.proxyDraft.host : wantOf(i.path)), set: v => proxyPart(i, v) }),
+  'program.network.proxyPort': (i) => ({ when: proxyManual, get: () => (ps.proxyDraft ? ps.proxyDraft.port : wantOf(i.path)), set: v => proxyPart(i, v) }),
+  'program.network.proxy': (i) => ({ disabled: () => itemBlocked(i) || (wantOf('network.offline') ? say('Offline mode is on.') : ''),
+    get: () => (ps.proxyDraft ? 'manual' : wantOf(i.path)), set: v => proxyChoose(i, v) }),
   'program.log.open': () => ({ run: () => openProgramFile('logs') }),
   'program.settingsFile': () => ({ run: () => openProgramFile('settings') }),
   'program.privacy.clearRecent': () => ({ when: () => !!host(), run: () => { tellHost({ cmd: 'clearRecent' }); toast(say('The recent files of this window were cleared.')); } })
@@ -2749,7 +2792,7 @@ function renderSkipped(el) {
 /** Updates: check now, and what the last check came to (the program's window only). */
 function renderUpdateStatus(box) {
   if (!updating()) { box.append(h('p', { cls: 'hint' }, say('Updates are checked and installed in the program\'s window.'))); return; }
-  const last = X.stampMs(settings && settings.update ? settings.update.lastCheck : '');
+  const last = X.stampMs(upd.lastCheck || (settings && settings.update ? settings.update.lastCheck : ''));
   const offline = !!wantOf('network.offline');
   const check = dataButton(say('Check for updates'), () => checkUpdates(), 'sm');
   check.disabled = offline;
@@ -2823,10 +2866,19 @@ async function openProgramFile(which) {
     dialog(say('Data folder'), [h('p', { translate: 'no' }, say('Explorer cannot be opened from here. The location is:')), h('p', { cls: 'saa-path', translate: 'no' }, place || '—')], shut => [dataButton(say('Close'), shut)]);
   }
 }
-/** A folder outside Experiments (the old data folder after a move): the window opens it. */
-function openPath(path) {
-  if (host()) tellHost({ cmd: 'openFolder', file: path });
-  else dialog(say('Data folder'), [h('p', { cls: 'saa-path', translate: 'no' }, path)], shut => [dataButton(say('Close'), shut)]);
+/** The old data folder after a move ("Show the old folder"): the window opens it - the folder the program knows of
+    itself, not a path of the page - and says when it is gone; a window of before (it opens only files of Experiments)
+    or none: the place is shown, to be found by hand. */
+async function openPath(path) {
+  if (host() && hostInfo().oldDataFolder) {
+    try {
+      const got = await askHost({ cmd: 'openOldDataFolder' }, 'oldDataFolderOpened', '', 30);
+      if (got && got.ok) return;
+      const why = got ? String((inChinese() ? got.errorZh || got.error : got.error || got.errorZh) || '') : '';
+      if (why) { failNote(why); return; }
+    } catch (e) { /* no answer: the place is shown */ }
+  }
+  dialog(say('Data folder'), [h('p', { cls: 'saa-path', translate: 'no' }, path)], shut => [dataButton(say('Close'), shut)]);
 }
 /** Texts of the settings that change while they are shown (the backup's line, the check for updates): set again by
     render() while they are on the screen. */
@@ -3222,7 +3274,7 @@ async function renderAbout(fetch) {
    beside the choice of the check at the window's start. The window is asked only { cmd: 'checkUpdate', manual: true },
    { cmd: 'installUpdate', version }, { cmd: 'dismissUpdate', version }, { cmd: 'setAutoUpdate', on }: what it installs
    is what its own check found. */
-const upd = { info: null, hidden: false, checking: false, timer: 0, auto: null, asking: false, sig: '', el: null, line: null, box: null, autoLabel: null };
+const upd = { info: null, hidden: false, checking: false, timer: 0, auto: null, asking: false, sig: '', el: null, line: null, box: null, autoLabel: null, lastCheck: '' };
 const updating = () => !online && !!host();
 /** Whether the window checks at its start, as it said last (PKHost.autoUpdate, then the "auto" of its messages); null:
     a window that does not say. */
@@ -3232,6 +3284,8 @@ const autoUpdate = () => (typeof upd.auto === 'boolean' ? upd.auto : typeof host
 function updateInfo(m) {
   if (!updating() || !m || typeof m !== 'object') return;
   if (typeof m.auto === 'boolean') upd.auto = m.auto;
+  // when the window checked: "Last checked" in Settings (the settings of the service never get the window's check)
+  if (typeof m.lastCheck === 'string' && m.lastCheck) { upd.lastCheck = m.lastCheck; settingsChanged(); }
   // a download the user cancelled: nothing to show but that
   if (m.state === 'error' && m.cancelled === true) { upd.info = null; upd.hidden = true; upd.checking = false; clearTimeout(upd.timer); renderUpdate(); toast(say('The download of the update was cancelled.')); return; }
   upd.info = X.updateTaken(upd.info, m);
@@ -3450,8 +3504,8 @@ function windowMessage(e) {
   let msg = e && e.data;
   if (typeof msg === 'string') { try { msg = JSON.parse(msg); } catch (err) { return; } }
   if (!msg || typeof msg !== 'object') return;
-  if (msg.cmd === 'recycled' || msg.cmd === 'analysisSaved') {
-    const id = msg.cmd + '|' + (msg.cmd === 'recycled' ? msg.file : msg.path), done = answers.get(id);
+  if (msg.cmd === 'recycled' || msg.cmd === 'analysisSaved' || msg.cmd === 'oldDataFolderOpened') {
+    const id = msg.cmd + '|' + (msg.cmd === 'recycled' ? msg.file : msg.cmd === 'analysisSaved' ? msg.path : ''), done = answers.get(id);
     if (done) { answers.delete(id); done(msg); }
     return;
   }
@@ -3503,8 +3557,11 @@ function guardKeys(e) {
   }
   if (view === 'analysis' || document.querySelector('.modal-back')) return;
   const el = document.activeElement, typing = X.isEntry(el);
-  // digits and G group the selection, ? opens the help (also the fullwidth one a Chinese input method types)
-  const pages = (ctrl && (k === 'z' || k === 'y' || k === 'a')) || (!ctrl && !e.altKey && !typing && (/^[0-9g?\uff1f]$/.test(k)));
+  // Undo, Redo and Select all by the page's keys as its settings have them (Ctrl+Shift+Z stays Redo; a page of before:
+  // Ctrl+Z, Y, A); digits and G group the selection, ? opens the help (also the fullwidth one a Chinese input method types)
+  const edits = app && typeof app.isKey === 'function' ? ['undo', 'redo', 'selectAll'].some(id => app.isKey(e, id)) || (ctrl && e.shiftKey && !e.altKey && k === 'z')
+    : ctrl && (k === 'z' || k === 'y' || k === 'a');
+  const pages = edits || (!ctrl && !e.altKey && !typing && (/^[0-9g?\uff1f]$/.test(k)));
   if (pages && !(typing && own(el))) e.stopImmediatePropagation();
 }
 function start() {

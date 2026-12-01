@@ -52,7 +52,7 @@ try { if (pkUi && (pkUi.density === 'compact' || pkUi.density === 'comfortable')
 })();
 </script>
 <meta name="application-version" content="v3.23.1">
-<meta name="application-build" content="pk-v3-23-1-e4303d38ae9d">
+<meta name="application-build" content="pk-v3-23-1-8430f3aeb084">
 <style>
 :root {
   /* Layout idea: inputs on the left (plate, groups, settings), outputs on the right (curves, results).
@@ -528,8 +528,8 @@ table.data td .sqs .vq { width: 9px; height: 9px; }
 .workspace > #settingsCard { grid-column: 1 / -1; scroll-margin-top: 72px; }
 #settingsCard .settings { grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 10px 24px; }
 @media (max-width: 1480px) { #settingsCard .settings { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
-@media (max-width: 1240px) { .workspace { grid-template-columns: minmax(0, 1fr); } }
-/* (with the datasets' side bar open the page has that much less room: renderSide puts the columns under one another) */
+@media (max-width: 1240px) { body:not(.ds-side-on) .workspace { grid-template-columns: minmax(0, 1fr); } }
+/* (with the datasets' side bar the room beside it decides: placeSide puts the columns under one another below SIDE_ROOM) */
 body.one-col .workspace { grid-template-columns: minmax(0, 1fr); }
 @media (max-width: 1320px) {
   /* the action buttons no longer fit in one row: let the bar grow and the buttons wrap */
@@ -1689,7 +1689,7 @@ html.setc-on, html.setc-on body { overflow: hidden; }
         <button class="btn sm" id="btnZoomReset" type="button" hidden>Reset zoom</button>
         <button class="btn sm" id="btnReplay" type="button" hidden></button> <button class="btn sm" id="btnAxes" type="button" title="Fix the X / Y axis ranges and ticks; grid lines, data points, labels and export size">Axes…</button>
         <button class="btn sm" id="btnChartCopy" type="button" title="Copy the chart to the clipboard as an image, ready to paste into slides or a document">Copy image</button>
-        <button class="btn sm" id="btnChartPng" type="button" title="Export a PNG image (2× resolution)">PNG</button>
+        <button class="btn sm" id="btnChartPng" type="button" title="Export a PNG image (its resolution: Settings → Export)">PNG</button>
         <button class="btn sm" id="btnChartSvg" type="button" title="Export an SVG vector graphic (editable in Illustrator / Inkscape)">SVG</button>
       </div>
       <div class="chart-tools">
@@ -3039,7 +3039,7 @@ const LOCALES = {
       'Axes…': '坐标轴…',
       'Copy the chart to the clipboard as an image, ready to paste into slides or a document': '把曲线图作为图片复制到剪贴板，可直接粘贴到 PPT / Word',
       'Copy image': '复制图片',
-      'Export a PNG image (2× resolution)': '导出 PNG 图片（2 倍分辨率）',
+      'Export a PNG image (its resolution: Settings → Export)': '导出 PNG 图片（分辨率：设置 → 导出）',
       'Export an SVG vector graphic (editable in Illustrator / Inkscape)': '导出 SVG 矢量图，可在 Illustrator / Inkscape 中编辑',
       'Curve source': '曲线来源',
       'Selected wells': '选中孔',
@@ -3216,6 +3216,8 @@ const LOCALES = {
       'Redone': '已重做',
       'Excluded': '已排除',
       'No data': '无数据',
+      'Too few readings': '读数太少',
+      'Fewer than 3 readings in the time window: no result': '时间窗口内不到 3 个读数：没有结果',
       'Ungrouped': '未分组',
       'Group A': '组 A',
       'Group B': '组 B',
@@ -3688,6 +3690,7 @@ const LOCALES = {
       'Close “{0}”? It is removed from the workspace; the project file keeps it until you save.': '要关闭“{0}”吗？它会从工作区移出；在下次保存之前，项目文件里仍有它。',
       'Close the dialog': '关闭对话框',
       'What you added or typed here will be lost.': '这里添加或输入的内容将会丢失。',
+      '{0} / {1} chars: only the first {1} are kept': '{0} / {1} 字：只保留前 {1} 字',
       ' (replaced by the layout)': '（由孔板布局代替）',
       'Downloaded as {0} (not confirmed)': '已下载为 {0}（未确认是否保存）',
       'Your last session ({0:dataset}) was added': '上次的工作（{0} 个数据集）已一并加入',
@@ -3939,6 +3942,8 @@ const LOCALES = {
       'Groups the wells by sample name and adds a second grouping set “By type”': '按样品名称分好组，并附带第二个分组层“按类型”',
       'The selected range does not contain a valid curve with at least two points.': '指定区域不足以形成两点以上的有效曲线。',
       'Subtract the mean curve of “{0}”': '扣除“{0}”组的平均曲线',
+      'Not subtracted: the blank group “{0}” has no usable wells': '没有扣除：空白组“{0}”没有可用的孔',
+      ' – not the negative-control mean: no usable negative-control readings': ' —— 没有用阴性对照均值：没有可用的阴性对照读数',
       'New grouping set “{0}”: select wells on the plate to group them': '已新建分组层“{0}”，在孔板上选孔分组即可',
       'The names would cover one another at the curve ends, so the legend is used here': '曲线末端的名称会互相遮挡，这里改用图例',
       'Not testable: a group has fewer than two values, or there is no spread': '某一组少于 2 个数值，或组内没有差异，无法做 t 检验',
@@ -4049,7 +4054,7 @@ const LOCALES = {
       'Export plate layout as image, PDF, Excel (with bracket lines) or CSV': '单独导出孔板布局（图片、PDF、带连线分组的 Excel 或 CSV）',
       'Open experiment notes editor (structured info, templates, long notes)': '打开实验备注编辑器（结构化信息、模板、长文编辑与预览）',
       'Plate view': '排布方式',
-      'PNG image (2×)': 'PNG 图片（2× 高清）',
+      'PNG image ({0} dpi)': 'PNG 图片（{0} dpi）',
       'SVG vector': 'SVG 矢量图',
       'PDF (single-page landscape)': 'PDF（单页横版排布）',
       'Excel layout .xlsx (with bracket lines)': 'Excel 布局表 .xlsx（保留连线分组）',
@@ -4124,7 +4129,7 @@ const LOCALES = {
       '+ positive · hatched = excluded': '+ 为阳性 · 斜线为已排除',
       'PDF report (direct print / save as PDF)': 'PDF 报告（直接导出 / 打印）',
       'Print or save a formatted A4 PDF report directly (layout, curves, group statistics, cross table and per-well results)': '直接调起排版好的 A4 PDF 导出/打印（含实验备注、高清孔板布局、曲线、统计/交叉表与每孔结果）',
-      'Opened as printable HTML file: open it in a browser and print to PDF': '已降级保存为可打印 HTML 文件：用浏览器打开即可导出 PDF',
+      'Saved as a printable HTML file: open it in a browser and print to PDF': '已降级保存为可打印 HTML 文件：用浏览器打开即可导出 PDF',
       'Date': '日期',
       'Operator': '操作人',
       'Instrument / Protocol': '仪器 / 方案',
@@ -4278,7 +4283,7 @@ const LOCALES = {
       'Chart height': '屏幕图高',
       'px, empty = automatic': 'px，留空 = 自动',
       'Export size': '导出尺寸',
-      'px (PNG at 2×)': 'px（PNG 再放大 2 倍）',
+      'px (PNG at {0}×)': 'px（PNG 再放大 {0} 倍）',
       'Clear axis settings': '清除坐标轴设置',
       'Range': '范围',
       'Selected wells ({0})': '选中的 {0} 孔',
@@ -4874,6 +4879,10 @@ const LOCALES = {
       'Saved {0:file}; the rest is not saved': '已保存 {0} 个文件，其余的没有保存',
       'Everything is saved already': '全部都已经保存了',
       'Saved {0:file}': '已保存 {0} 个文件',
+      'Not saved to the experiment yet: {0:dataset}': '还没保存到实验里：{0} 个数据集',
+      'This file keeps one set of groups and notes for all its channels: save those of “{0}” for all of them?': '这个文件的所有通道共用一套分组和备注：把“{0}”的这一套存给所有通道吗？',
+      'The measured data of “{0}” do not match their checksum (the file was changed or damaged). Open it anyway?': '“{0}”里测得的数据和校验值对不上（文件被改过或损坏了）。仍然打开吗？',
+      'Open anyway': '仍然打开',
       'Save all': '全部保存',
       'Save all in one project file…': '全部存成一个项目文件…',
       'Save a copy of this dataset…': '把这个数据集另存一份…',
@@ -4915,6 +4924,10 @@ const LOCALES = {
       'Close {0:dataset} (all but the one in view)?': '关闭其他 {0} 个数据集（只留下当前这个）？',
       'The project file keeps them until you save.': '项目文件里还有它们，直到你再次保存。',
       'Close datasets': '关闭数据集',
+      'Part of a project that stays open: {0:dataset} ({1}). Saving that project afterwards leaves what is closed now out of the file.': '属于一个仍然打开的项目：{0} 个数据集（{1}）。之后再保存那个项目时，现在关掉的这些不会再写进文件。',
+      'The file “{0}” still has {1}, closed here: saving it now leaves them out of the file.': '文件“{0}”里还有在这里关掉的 {1}：现在保存会把它们从文件里去掉。',
+      'Save without them': '不带它们保存',
+      '“{0}” is part of the project “{1}”: saving that project afterwards leaves it out of the file.': '“{0}”是项目“{1}”的一部分：之后再保存这个项目时，文件里就不会再有它。',
       '{0} have names, groups or notes that are not saved in a project file.': '{0} 有命名、分组或备注还没保存到项目文件里。',
       '{0} have changes that are not saved to the experiment yet: they are lost.': '{0} 有改动还没保存到实验里，关闭后会丢失。',
       'Close without saving': '不保存，直接关闭',
@@ -4990,6 +5003,10 @@ const LOCALES = {
       // About: what changed, by version
       'What is new: the versions': '更新历史（按版本）',
       'In a narrow window (a laptop at 200 %) the list of datasets stays a narrow strip and opens over the page: the plate and the curves stay side by side': '窗口较窄时（如笔记本 200% 缩放），数据集列表收成左边一条窄边，点开时浮在页面上面：孔板和曲线保持左右并排',
+      'A well with fewer than 3 readings in the time window has no result ("Too few readings"): it no longer counts as negative': '时间窗口内不到 3 个读数的孔没有结果（"读数太少"），不再算作阴性',
+      'Saving asks first where data would be left out (a closed dataset of a project, another channel of an experiment file); an edit made while saving stays unsaved': '会漏掉数据的保存先问（关闭的项目数据集、实验文件的其他通道）；保存过程中的修改仍算未保存',
+      'PDF in the paper size and orientation of the settings; reports with groups hidden in the chart, significance tests whenever ticked, the settings as worked out': 'PDF 按设置的纸张大小和方向导出；报告也画图中隐藏的分组，勾选就带显著性检验，写实际用的设置',
+      'About 50 smaller fixes: settings that did not apply, messages that said the wrong thing, keys, menus': '约 50 处小修正：不生效的设置、说错的提示、快捷键、菜单等',
       'Settings center: every setting in one place, searchable, each with what it does, a mark when changed and Reset; export and import': '设置中心：所有设置集中在一处，能搜索，每项有说明、改过的标记和“恢复默认”；能导出导入',
       'Instrument programs: move the data folder, backup with restore of what you tick, archive of old experiments, notifications by kind with quiet hours, proxy and offline mode': '仪器程序：迁移数据文件夹、备份并按勾选恢复、旧实验归档、按类别的通知和勿扰时段、代理和离线模式',
       'A start page; the Fluent look in light, dark and high contrast, with the accent colour and density of your choice': '开始页；Fluent 风格的浅色、深色和高对比度，强调色和紧凑程度可以自己选',
@@ -5067,6 +5084,7 @@ const LOCALES = {
       'Off': '关',
       'Enter a number': '请输入数字',
       'Allowed: {0} to {1}': '允许的范围：{0} 到 {1}',
+      'An odd whole number, {0} to {1}': '{0} 到 {1} 之间的奇数',
       'This value is not allowed here.': '这里不能用这个值。',
       'Another colour': '其他颜色',
       'Untick all': '全部不勾',
@@ -5074,6 +5092,7 @@ const LOCALES = {
       'Reset': '恢复默认',
       'Check': '检查',
       'Copied': '已复制',
+      'The browser did not let the page copy: the text is selected, press Ctrl+C to copy it': '浏览器不允许页面复制：文字已选中，按 Ctrl+C 复制',
       'Import settings': '导入设置',
       'Reset all settings': '全部恢复默认',
       'Settings file': '设置文件',
@@ -5450,7 +5469,7 @@ const LOCALES = {
       'Redo: {0}': '重做：{0}',
       'The browser did not let the page copy: {~0}': '浏览器不让页面复制：{~0}',
       '{0:well} copied (well, name, group): paste them into Excel': '已复制 {0} 个孔（孔位、名称、分组），可以粘贴到 Excel',
-      '{0:well} cut: their names, groups and colours are on the clipboard': '已剪切 {0} 个孔：它们的名称、分组和颜色在剪贴板上',
+      '{0:well} cut: their names and groups are on the clipboard': '已剪切 {0} 个孔：它们的名称和分组在剪贴板上',
       // round 3: the palette finds more; About; the system's language, accent and text size; the version before
       'Setting': '设置',
       'Recent file': '最近文件',
@@ -5465,6 +5484,7 @@ const LOCALES = {
       'This app: MIT licence. Workbooks are read with SheetJS Community Edition 0.20.3 (Apache-2.0).': '本软件：MIT 许可证。读取 Excel 工作簿用的是 SheetJS 社区版 0.20.3（Apache-2.0 许可证）。',
       'Show the licence texts': '查看许可证全文',
       'Your data stay on this computer: nothing is sent anywhere unless you share a room.': '你的数据留在这台电脑上：除非你共享房间，什么都不会发出去。',
+      'Your data stay on this computer and the program sends no data: it only asks GitHub for the latest version number (Settings → Updates; “Offline” stops all network use).': '你的数据留在这台电脑上，程序不会发送任何数据；它只向 GitHub 查询最新版本号（设置 → 更新；选“离线”就完全不联网）。',
       'Privacy settings': '隐私设置',
       'Copy version info': '复制版本信息',
       'Version info copied: paste it into your email': '版本信息已复制，可以粘贴到邮件里',
@@ -8023,8 +8043,11 @@ function analyzeWell(t, y, set, ctx) {
     tPlateau: NaN, plateauLevel: NaN, fit: null, k: NaN, r2: NaN, error: null, tObs: NaN, noRise: false };
   const p = prepWell(t, y, set, ctx && ctx.blank);
   const tt = p.tt, yy = p.yy, n = tt.length;
-  R.n = n;
+  // fewer than 3 readings: no result at all (R.n 0, like a well without data) - never a negative well that counts
+  // in the positive rates and the tests; R.nPts keeps how many there were
+  R.nPts = n;
   if (n < 3) { R.error = 'Not enough valid data points'; return R; }
+  R.n = n;
   const N = Math.max(1, Math.min(set.baselineN | 0 || 1, n));
   R.F0 = meanRange(yy, 0, N);
   R.sd0 = sdRange(yy, 0, N);
@@ -8983,6 +9006,8 @@ function cleanSettings(o) {
     else if (typeof D[k] === 'boolean') { if (typeof v === 'boolean') out[k] = v; }
     else if (typeof v === 'number' && isFinite(v)) out[k] = v;
   }
+  // the smoothing window is odd (smooth() takes w | 1): kept as it is used, so that every export says the same
+  if (typeof out.smoothW === 'number') out.smoothW = Math.min(51, Math.max(3, Math.round(out.smoothW) | 1));
   return out;
 }
 const S = {
@@ -11514,7 +11539,8 @@ function confirmBox(title, msg, okLabel, onOk, danger) {
 /* ---------- saving files & clipboard ---------- */
 const MIME = { csv: 'text/csv;charset=utf-8', xlsx: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet', zip: 'application/zip', json: 'application/json', png: 'image/png', svg: 'image/svg+xml', txt: 'text/plain;charset=utf-8', html: 'text/html;charset=utf-8' };
 function safeName(s) { return String(s || 'export').replace(/[\\/:*?"<>|\u0000-\u001f]+/g, '_').replace(/\s+/g, ' ').trim().slice(0, 120) || 'export'; }
-async function saveFile(filename, data) {
+/** Hands data to the browser as a download (then: what to do once it is saved, such as a message of its own). */
+async function saveFile(filename, data, then) {
   const ext = filename.split('.').pop().toLowerCase();
   const blob = data instanceof Blob ? data : new Blob([data], { type: MIME[ext] || 'application/octet-stream' });
   const url = URL.createObjectURL(blob);
@@ -11522,7 +11548,11 @@ async function saveFile(filename, data) {
   a.href = url; a.download = filename;
   document.body.appendChild(a); a.click(); a.remove();
   setTimeout(() => URL.revokeObjectURL(url), 5000);
+  // the desktop programs: their window asks where with its own Save dialog and says how that ended (downloadSaved):
+  // "Exported" only then, nothing when it was cancelled
+  if (deskHost() && window.PKHost.downloadSaved) { DESK.downloads.set(filename, then || null); return true; }
   toast(L('Exported {0}', filename));
+  if (then) then();
   return true;
 }
 async function copyText(text) {
@@ -11550,7 +11580,11 @@ const appFileName = version => 'PlateKineticsAnalysis' + (version ? '_' + versio
     it in its own About: S.history). A new version adds its entry at the top. */
 const HISTORY = [
   { v: '3.23.1', date: '2026-12-01', items: [
-    'In a narrow window (a laptop at 200 %) the list of datasets stays a narrow strip and opens over the page: the plate and the curves stay side by side'
+    'In a narrow window (a laptop at 200 %) the list of datasets stays a narrow strip and opens over the page: the plate and the curves stay side by side',
+    'A well with fewer than 3 readings in the time window has no result ("Too few readings"): it no longer counts as negative',
+    'Saving asks first where data would be left out (a closed dataset of a project, another channel of an experiment file); an edit made while saving stays unsaved',
+    'PDF in the paper size and orientation of the settings; reports with groups hidden in the chart, significance tests whenever ticked, the settings as worked out',
+    'About 50 smaller fixes: settings that did not apply, messages that said the wrong thing, keys, menus'
   ] },
   { v: '3.23.0', date: '2026-12-01', items: [
     'Settings center: every setting in one place, searchable, each with what it does, a mark when changed and Reset; export and import',
@@ -11739,15 +11773,16 @@ OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR
 function openAbout(history) {
   if ($('.modal-back .about')) return;
   const local = !/^https?:$/.test(location.protocol);
+  const deskApp = typeof DESK !== 'undefined' && DESK.active() && window.PKHost && window.PKHost.standalone;   // (no download offer)
   const m = openModal({
-    title: L('Download the app for offline use'),
-    body: `<div class="about">
+    title: deskApp ? L('Updates & About') : L('Download the app for offline use'),
+    body: `<div class="about">${deskApp ? '' : `
       <p class="lead">${L('The whole app is one HTML file of about 1 MB. Download it, double-click it, and it runs in your browser offline: nothing to install, no network needed, and your data stays on your computer.')}</p>
       <ul>
         <li>${L('The offline copy does everything the online one does; only shared rooms need the website.')}</li>
         <li>${L('You can pass the file on to colleagues or keep it on a shared drive of the lab.')}</li>
         ${local ? `<li>${L('You are using an offline copy now; the download is a fresh copy of the same app, without your data.')}</li>` : ''}
-      </ul>
+      </ul>`}
       <div class="about-card">
         <span class="k">${L('Author')}</span><span class="v" translate="no">${esc(APP.author)}</span>
         <span class="k">${L('Email')}</span><span class="v"><a href="mailto:${esc(APP.mail)}" translate="no">${esc(APP.mail)}</a> <button class="btn sm ghost" type="button" data-copy-mail>${L('Copy')}</button></span>
@@ -11757,7 +11792,7 @@ function openAbout(history) {
         <span class="k">${L('Version')}</span><span class="v" translate="no">${esc(aboutVersion())}${aboutDate() ? ' · ' + esc(aboutDate()) : ''}</span>
         ${APP.build ? `<span class="k">${L('Build')}</span><span class="v" translate="no">${esc(APP.build)}</span>` : ''}
         <span class="k">${L('Licences')}</span><span class="v">${L('This app: MIT licence. Workbooks are read with SheetJS Community Edition 0.20.3 (Apache-2.0).')} <a href="#" data-licences>${L('Show the licence texts')}</a></span>
-        <span class="k">${L('Privacy')}</span><span class="v">${L('Your data stay on this computer: nothing is sent anywhere unless you share a room.')} <a href="#" data-privacy>${L('Privacy settings')}</a></span>
+        <span class="k">${L('Privacy')}</span><span class="v">${deskApp ? L('Your data stay on this computer and the program sends no data: it only asks GitHub for the latest version number (Settings → Updates; “Offline” stops all network use).') : L('Your data stay on this computer: nothing is sent anywhere unless you share a room.')} <a href="#" data-privacy>${L('Privacy settings')}</a></span>
         <span class="k"></span><span class="v"><button class="btn sm" type="button" data-copy-ver>${L('Copy version info')}</button></span>
       </div>
       ${aboutBack() ? `<p class="about-back"><button class="btn sm ghost" type="button" data-rollback>${esc(L('Go back to version {0}', aboutBack()))}</button> <span class="hint">${esc(L('The version before the last update. The program asks first; Windows asks for the administrator.'))}</span></p>` : ''}
@@ -12091,11 +12126,12 @@ function updateFrameUi(ds) {
 /** The frame menu: under its button in the selection card, or at the pointer after a right click on the plate (withAdd). */
 function frameMenu(anchor, withAdd) {
   const ds = curDS();
-  if (!ds || COLLAB.active) return;
+  if (!ds || (COLLAB.active && !withAdd)) return;
+  const room = COLLAB.active;           // a shared room has no frames: the wells' actions only
   const f = frameState(ds), cur = okFrameColor(UI.frameColor) || FRAME_DEFAULT, dark = isDark(), hit = edgesOn(ds, ds.sel).length;
   const custom = /^#/.test(cur) && !FRAME_COLORS.some(x => x[0] === cur) ? cur : FRAME_DEFAULT;
   const del = `<button class="btn sm" type="button" data-fx="del"${hit ? '' : ' disabled'}>Remove frame</button>`;
-  const html = (withAdd ? plateMenuHtml(ds) : '') + '<h4>Frame' + layerTagHtml(ds) + '</h4>' +
+  const html = room ? plateMenuHtml(ds).replace(/<div class="pe-sep"><\/div>$/, '') : (withAdd ? plateMenuHtml(ds) : '') + '<h4>Frame' + layerTagHtml(ds) + '</h4>' +
     (withAdd ? `<div class="row"><button class="btn sm primary" type="button" data-fx="add"${ds.sel.size ? '' : ' disabled'}>Add frame</button>${del}</div>` : '') +
     `<div class="fr-lab">Frame colour</div><div class="swgrid">${FRAME_COLORS.map(([c, name]) => `<button class="sw${c === cur ? ' on' : ''}" type="button" data-fc="${c}" style="--c:${frameInk(c, dark)}" title="${L(name)}" aria-label="${L(name)}"></button>`).join('')}</div>
     <div class="row"><button class="btn sm${cur === 'group' ? ' active' : ''}" type="button" data-fc="group">Group colour</button><label class="lbl">Custom… <input type="color" value="${custom}"></label></div>
@@ -12370,6 +12406,13 @@ const inWin = (W, w) => w.r >= W.r0 && w.r <= W.r1 && w.c >= W.c0 && w.c <= W.c1
 /** Whether "Skip empty wells" works on ds: switched on, and ds has data (a plate layout has none). */
 const skipEmptyOn = ds => UI.skipEmpty !== false && !ds.layout && ds.order.some(id => ds.wells[id].y);
 /** The wells of a selection of several wells: those shown, and with "Skip empty wells" those with data. */
+/** "Plate: data range only" on: the wells no longer shown leave the selection (a key 1-9 would put them into a group
+    unseen). From the box over the plate and from the settings. */
+function cropSel(ds) {
+  if (!ds || !UI.plateCrop) return;
+  const W = plateWin(ds), kept = [...ds.sel].filter(id => ds.wells[id] && inWin(W, ds.wells[id]));
+  if (kept.length !== ds.sel.size) { ds.sel = new Set(kept); afterSel(); }
+}
 function pickWells(ds, ids) {
   const W = plateWin(ds), skip = skipEmptyOn(ds);
   if (!W.crop && !skip) return ids;
@@ -12477,11 +12520,7 @@ function setupPlate() {
     if (k === 'skip') UI.skipEmpty = !!e.target.checked;
     else {
       UI.plateCrop = !!e.target.checked;
-      // the wells no longer shown leave the selection (a key 1-9 would put them into a group unseen)
-      if (ds && UI.plateCrop) {
-        const W = plateWin(ds), kept = [...ds.sel].filter(id => ds.wells[id] && inWin(W, ds.wells[id]));
-        if (kept.length !== ds.sel.size) { ds.sel = new Set(kept); afterSel(); }
-      }
+      cropSel(ds);
     }
     saveUi();
     inv('plate');
@@ -12576,7 +12615,7 @@ function setupPlate() {
   // selected first)
   el.addEventListener('contextmenu', e => {
     const ds = curDS();
-    if (!ds || COLLAB.active) return;                      // a shared room has no frames: the browser's own menu
+    if (!ds) return;                                       // (a shared room: the wells' actions without the frames)
     e.preventDefault();
     const cell = e.target.closest('.well'), hd = e.target.closest('.hd[data-row], .hd[data-col]');
     if (cell && !ds.sel.has(cell.dataset.w)) { ds.sel = new Set([cell.dataset.w]); ds.anchor = ds.cursor = cell.dataset.w; afterSel(); }
@@ -13012,7 +13051,7 @@ function renderGroups() {
       const tags = (ds.roles.blank === g.id ? '<span class="tag role">Blank</span>' : '') + (ds.roles.neg === g.id ? '<span class="tag role">Negative control</span>' : '') + (info.gpos ? '<span class="tag pos">Positive group</span>' : '');
       return `<div class="grow${g.visible ? '' : ' hid'}${isEmpty ? ' empty' : ''}" data-g="${g.id}" title="${esc(isEmpty ? L('No wells assigned yet — select wells on the plate and tick the box to assign them here') : L('Click row to select wells of this group (Ctrl/⌘ or Shift for more); tick the box after selecting wells to assign them here'))}">
         <input type="checkbox" class="gtick" aria-label="${esc(L('Tick to assign the selected wells to {0} (untick to remove them)', nm))}">
-        <button class="gsw${(m => (m && m !== 'f' ? ' m-' + m : ''))(markOf(g.color))}" type="button" data-act="color" style="--c:${color}" title="Change colour" aria-label="${L('Change the colour of {0}', esc(nm))}">${dmap[g.id] && !markOf(g.color) ? '<i class="dash"></i>' : ''}</button>
+        <button class="gsw${(m => (m && m !== 'f' ? ' m-' + m : ''))(markOf(g.color))}" type="button" data-act="color" style="--c:${color}" title="Change colour" aria-label="${L('Change the colour of {0}', esc(nm))}">${dmap[g.id] && !markOf(g.color) ? '<i class="dash"></i>' : gNumHtml(ds, g, dark)}</button>
         <input class="gname" value="${esc(g.name)}" data-act="name" placeholder="${L('Group name')}" aria-label="${L('Group name')}" translate="no">
         <span class="gmeta">${tags}${L('{0:well}', info.n)}${info.nd ? L(' · {0}/{1} positive', info.pos, info.nd) : ''}${info.ex ? L(' · {0:well} excluded', info.ex) : ''}</span>
         <span class="gact">
@@ -13390,12 +13429,14 @@ function renderSide() {
   const on = !sideShell() && S.ds.length > 0, narrow = on && SIDE.narrow;
   if (!narrow) SIDE.float = false;
   const open = on && sideOpen();
+  const act = document.activeElement, lost = !open && side.contains(act) && act.id !== 'dsSideToggle';   // (the list is going away)
   side.hidden = !on;
   side.classList.toggle('rail', !open);
   document.body.classList.toggle('ds-side-on', on);
   document.body.classList.toggle('ds-rail', on && !open);
   document.body.classList.toggle('ds-float', narrow);
   const tg = $('#dsSideToggle');
+  if (lost && on && tg) tg.focus({ preventScroll: true });
   if (tg) {
     const words = open ? L('Hide the list of datasets') : L('Show the list of datasets');
     tg.setAttribute('aria-expanded', String(open)); tg.title = words; tg.setAttribute('aria-label', words);
@@ -13428,7 +13469,7 @@ function placeSide() {
   const on = !side.hidden;
   if (on) side.style.top = Math.max(0, Math.round(bar.getBoundingClientRect().bottom)) + 'px';
   const room = window.innerWidth - (!on ? 0 : document.body.classList.contains('ds-float') ? cssPx('--rail-w', 46) : side.getBoundingClientRect().width);
-  document.body.classList.toggle('one-col', on && room < 1100);
+  document.body.classList.toggle('one-col', on && room < SIDE_ROOM);
 }
 /** Moves the dataset at `from` to the place `to` (the one in front stays in front). */
 function moveDS(from, to) {
@@ -13458,8 +13499,10 @@ function setupSide() {
   for (const type of ['click', 'dblclick']) box.addEventListener(type, e => { if (e.target.closest('[data-grip]')) e.stopPropagation(); }, true);
   // the list over the page (a narrow window) closes when another dataset is picked in it (a double-click on the one in
   // view still renames it), on a press anywhere outside it but in a menu or a question, and with Escape (the page's keys)
-  const picked = e => { const r = e.target.closest('.ds-tab'); return !!r && !e.target.closest('[data-close], [data-notes], [data-grip], input') && +r.dataset.i !== S.cur; };
-  box.addEventListener('click', e => { if (SIDE.float && picked(e)) setTimeout(() => closeFloat(true)); }, true);
+  const picked = e => { const r = e.target.closest('.ds-tab'); return !!r && !e.target.closest('[data-close], [data-notes], [data-grip], input') && (+r.dataset.i !== S.cur || homeOn()); };
+  let shut = 0;                          // (the second click of a double-click renames the row: the list waits for it)
+  box.addEventListener('click', e => { if (SIDE.float && picked(e)) { clearTimeout(shut); shut = setTimeout(() => closeFloat(true), 350); } }, true);
+  box.addEventListener('dblclick', () => clearTimeout(shut), true);
   box.addEventListener('keydown', e => { if (SIDE.float && (e.key === 'Enter' || e.key === ' ') && e.target.classList.contains('ds-tab') && picked(e)) setTimeout(() => closeFloat(true)); }, true);
   document.addEventListener('pointerdown', e => { const t = e.target; if (SIDE.float && t && t.closest && !t.closest('#dsSide, .pop, .modal-back')) closeFloat(false); }, true);
   box.addEventListener('keydown', e => {
@@ -13503,7 +13546,7 @@ function setupSide() {
   box.addEventListener('pointerup', e => { if (SIDE.drag && e.pointerId === SIDE.drag.id) end(true); });
   box.addEventListener('pointercancel', () => end(false));
   box.addEventListener('lostpointercapture', () => { if (SIDE.drag && SIDE.drag.on) end(true); else SIDE.drag = null; });
-  window.addEventListener('keydown', e => { if (e.key === 'Escape' && SIDE.drag && SIDE.drag.on) { e.preventDefault(); end(false); } }, true);
+  window.addEventListener('keydown', e => { if (e.key === 'Escape' && SIDE.drag && SIDE.drag.on) { e.preventDefault(); e.stopPropagation(); end(false); } }, true);
 }
 /** Tabs share the room they have: when they do not fit at full width they shrink to their names, and when even
     that is too much the strip scrolls, with the current tab kept in sight. */
@@ -13546,12 +13589,17 @@ function dsHasWork(ds) {
 }
 /** Closes several datasets at once (the side bar's "⋯": all, or all but the one in view). Asked first: Save / Close
     without saving / Cancel while work of them is not in the project's file; an experiment of an instrument program with
-    changes that are not in the experiment yet (S.unsavedElsewhere, set by the program) is named in the question. */
+    changes that are not in the experiment yet (S.unsavedElsewhere, set by the program) is named in the question, and so
+    is a dataset of a project file whose other datasets stay open (saving that project afterwards leaves it out). */
 function closeMany(list) {
   list = list.filter(d => S.ds.includes(d));
   if (!list.length) return;
   const go = () => {
     const was = curDS(), keep = S.ds.filter(d => !list.includes(d));
+    for (const ds of list) {            // (as closeDS: the project file keeps them until it is saved over, which asks)
+      const f = inProgram(ds) ? null : docOf(ds);
+      if (f && f.kind === 'project' && docSets(f).some(d => !list.includes(d))) { f.left = f.left || []; if (!f.left.includes(ds.name)) f.left.push(ds.name); }
+    }
     S.ds = keep;
     S.cur = keep.includes(was) ? keep.indexOf(was) : keep.length ? 0 : -1;
     S.zoom = null; S.sort = { key: null, dir: 1 };
@@ -13561,14 +13609,17 @@ function closeMany(list) {
   };
   const work = list.filter(ds => !inProgram(ds) && dsUnsaved(ds, true)), exps = list.filter(ds => inProgram(ds) && unsavedInProgram(ds));
   const what = list.length === S.ds.length ? L('Close all {0:dataset}?', list.length) : L('Close {0:dataset} (all but the one in view)?', list.length);
+  const names = ds => ds.map(d => '“' + d.name + '”').slice(0, 4).join(', ') + (ds.length > 4 ? ' …' : '');
+  // datasets of a project file some of whose datasets stay open: saving that project afterwards leaves them out of it
+  const part = list.filter(ds => { if (inProgram(ds)) return false; const f = docOf(ds); return !!f && f.kind === 'project' && docSets(f).some(d => !list.includes(d)); });
+  const partText = part.length ? L('Part of a project that stays open: {0:dataset} ({1}). Saving that project afterwards leaves what is closed now out of the file.', part.length, names(part)) : '';
   if (!work.length && !exps.length) {
     // (several datasets at once: never without a word, everything is in its file)
-    confirmBox('Close datasets', esc(what) + ' ' + esc(L('Everything is saved in its file.')), 'Close', go, true);
+    confirmBox('Close datasets', esc(what) + ' ' + esc(L('Everything is saved in its file.')) + (partText ? ' ' + esc(partText) : ''), 'Close', go, true);
     return;
   }
-  const names = ds => ds.map(d => '“' + d.name + '”').slice(0, 4).join(', ') + (ds.length > 4 ? ' …' : '');
   const msg = [what, work.length ? L('{0} have changes that are not saved in a file.', names(work)) : '',
-    exps.length ? L('{0} have changes that are not saved to the experiment yet: they are lost.', names(exps)) : ''].filter(Boolean).join(' ');
+    exps.length ? L('{0} have changes that are not saved to the experiment yet: they are lost.', names(exps)) : '', partText].filter(Boolean).join(' ');
   askBox(L('Close datasets'), msg, work.length ? [['save', L('Save and close'), true], ['close', L('Close without saving')], ['cancel', L('Cancel')]] : [['close', L('Close anyway'), true], ['cancel', L('Cancel')]]).then(async a => {
     if (a === 'close') { go(); return; }
     if (a !== 'save') return;
@@ -13607,6 +13658,9 @@ function closeDS(i) {
   const go = () => {
     const j = S.ds.indexOf(ds);          // (it may run after a dialog: the list can have changed meanwhile)
     if (j < 0) return;
+    // (its project file keeps it until that file is saved over: that Save asks first - saveDocFile, doc.left)
+    const f = inProgram(ds) ? null : docOf(ds);
+    if (f && f.kind === 'project' && docSets(f).some(d => d !== ds)) { f.left = f.left || []; if (!f.left.includes(ds.name)) f.left.push(ds.name); }
     S.ds.splice(j, 1);
     if (S.cur >= S.ds.length) S.cur = S.ds.length - 1;
     else if (j < S.cur) S.cur--;
@@ -13614,11 +13668,16 @@ function closeDS(i) {
     projForget();      // (a file none of whose datasets is open any more is forgotten: Save asks where again)
     invAll();
   };
+  // a dataset of a project file whose other datasets stay open: the file keeps it until that project is saved again,
+  // and that Save asks first (projLeave); closing a saved one asks nothing (it loses nothing now)
+  const doc = inProgram(ds) ? null : docOf(ds);
+  const part = doc && doc.kind === 'project' && docSets(doc).some(d => d !== ds)
+    ? L('“{0}” is part of the project “{1}”: saving that project afterwards leaves it out of the file.', ds.name, doc.name || L('Untitled project')) : '';
   // an experiment of an instrument program: the program's shell asks when its changes are not on the instrument yet
   if (inProgram(ds) || !dsUnsaved(ds, true)) { go(); return; }
-  const doc = docOf(ds), onlyDl = !!doc && !!doc.dl && !docDirty(doc);
-  askBox(L('Close dataset'), onlyDl ? L('“{0}” was saved as a download only ({1}): whether the file was kept is not known.', ds.name, doc.dl)
-    : ds.notes ? L('“{0}” has changes that are not saved in a file (its experiment notes too).', ds.name) : L('“{0}” has changes that are not saved in a file: names, groups and colours are lost when it is closed.', ds.name),
+  const onlyDl = !!doc && !!doc.dl && !docDirty(doc);
+  askBox(L('Close dataset'), (onlyDl ? L('“{0}” was saved as a download only ({1}): whether the file was kept is not known.', ds.name, doc.dl)
+    : ds.notes ? L('“{0}” has changes that are not saved in a file (its experiment notes too).', ds.name) : L('“{0}” has changes that are not saved in a file: names, groups and colours are lost when it is closed.', ds.name)) + (part ? ' ' + part : ''),
   [['save', L('Save and close'), true], ['close', L('Close without saving')], ['cancel', L('Cancel')]]).then(async a => {
     if (a === 'close') { go(); return; }
     if (a !== 'save') return;
@@ -13989,7 +14048,8 @@ function buildChartData(ds, dark) {
       const curves = groupCurves(ds, g, onlySel);
       if (!curves.length) continue;
       const a = aggregate(curves.map(c => c.y), t.length);
-      // the band is mean ± SD/SEM, but never drawn below the group's baseline (mean F0 in the current y-axis units)
+      // the band is mean ± SD/SEM, but never drawn below the group's baseline (mean F0 in the current y-axis units): a
+      // band reaching under the level the curves start from (or below zero after a blank) says nothing about the wells
       const f0 = [];
       for (const c of curves) { const r = ds.res && ds.res[c.w.id], fn = transformFn(ds, c.w); if (r && isFinite(r.F0) && fn) f0.push(fn(r.F0)); }
       if (f0.length) {
@@ -15425,15 +15485,15 @@ function parseNotes(raw) {
   return { meta, body };
 }
 /** Combine structured metadata + body back into clean readable plain text for ds.notes. */
-function serializeNotes(meta, body) {
+function serializeNotes(meta, body, whole) {          // whole: not cut at NOTES_MAX (to measure what was typed)
   const head = [];
   for (const [k, en] of NOTE_FIELDS) {
     const v = String((meta && meta[k]) || '').replace(/[\r\n]+/g, ' ').trim();
     if (v) head.push(`${L(en)}: ${v}`);
   }
   const cleanBody = String(body || '').replace(/\r\n?/g, '\n');
-  if (!head.length) return cleanBody.slice(0, NOTES_MAX);
-  return (head.join('\n') + (cleanBody.trim() ? '\n\n' + cleanBody : '')).slice(0, NOTES_MAX);
+  const all = !head.length ? cleanBody : head.join('\n') + (cleanBody.trim() ? '\n\n' + cleanBody : '');
+  return whole ? all : all.slice(0, NOTES_MAX);
 }
 /** Render structured metadata + clean plain-text notes for PDF/HTML reports (HTML-escaped). */
 function renderNotesHtml(raw) {
@@ -15507,7 +15567,11 @@ function openNotes(anchor, i) {
   const ta = $('.nt-ta', m.el), cnt = $('#ntCount', m.el);
   ta.value = parsed.body;
   const readMeta = () => Object.fromEntries($$('[data-nm]', m.el).map(inp => [inp.dataset.nm, inp.value]));
-  const refreshCount = () => { cnt.textContent = L('{0} / {1} chars', (ds.notes || '').length, NOTES_MAX); };
+  const refreshCount = () => {
+    const n = serializeNotes(readMeta(), ta.value, true).length, over = n > NOTES_MAX;
+    cnt.textContent = over ? L('{0} / {1} chars: only the first {1} are kept', n, NOTES_MAX) : L('{0} / {1} chars', n, NOTES_MAX);
+    cnt.style.color = over ? 'var(--bad, #b3261e)' : '';
+  };
   const commit = () => {
     const had = !!(ds.notes && ds.notes.trim());
     const next = serializeNotes(readMeta(), ta.value);
@@ -15814,7 +15878,7 @@ function openAxisPop(anchor) {
     <div class="row" style="margin-bottom:6px"><label class="chk"><input type="checkbox" data-opt="winShade"${S.view.winShade !== false ? ' checked' : ''}> Time window shading</label>${spliceOf(curDS()) ? `<label class="chk"><input type="checkbox" data-opt="joins"${S.view.joins !== false ? ' checked' : ''}> Splice points (dashed lines)</label>` : ''}</div>
     <div class="row" style="margin-bottom:6px"><span class="lbl">Palette</span>${paletteSelect('axPal')}<span class="palprev" id="axPalPrev">${palettePreview()}</span></div>
     <div class="row" style="margin-bottom:6px"><span class="lbl">Chart height</span><input type="number" min="200" max="1200" step="10" data-opt="chartH" value="${S.view.chartH > 0 ? S.view.chartH : ''}" placeholder="auto" style="width:70px"> <span class="hint">px, empty = automatic</span></div>
-    <div class="row" style="margin-bottom:8px"><span class="lbl">Export size</span><input type="number" min="300" max="4000" step="10" data-opt="exportW" value="${S.view.exportW}" style="width:70px"> × <input type="number" min="200" max="4000" step="10" data-opt="exportH" value="${S.view.exportH}" style="width:70px"> <span class="hint">px (PNG at 2×)</span>${CHART_SHAPES[curShape()] ? `<span class="hint">${L('A square chart is fitted into this size')}</span>` : ''}</div>
+    <div class="row" style="margin-bottom:8px"><span class="lbl">Export size</span><input type="number" min="300" max="4000" step="10" data-opt="exportW" value="${S.view.exportW}" style="width:70px"> × <input type="number" min="200" max="4000" step="10" data-opt="exportH" value="${S.view.exportH}" style="width:70px"> <span class="hint">${esc(L('px (PNG at {0}×)', +pngScale().toFixed(2)))}</span>${CHART_SHAPES[curShape()] ? `<span class="hint">${L('A square chart is fitted into this size')}</span>` : ''}</div>
     <button class="btn sm" type="button" data-axreset>Clear axis settings</button>`;
   openPop(anchor, html, p => {
     p.classList.add('wide');
@@ -15905,12 +15969,14 @@ const CMP = { points: [], geo: null };
 function callText(r) {
   if (!r) return '';
   if (r.excluded) return 'Excluded';
+  if (r.error && r.nPts) return 'Too few readings';
   if (!r.n) return 'No data';
   return r.positive ? 'Positive' : 'Negative';      // (no sign in front: a cell that begins with "+" is a formula to Excel)
 }
 function callHtml(r) {
   if (!r) return '';
   if (r.excluded) return '<span class="call ex">Excluded</span>';
+  if (r.error && r.nPts) return `<span class="call ex" title="${esc(L('Fewer than 3 readings in the time window: no result'))}">${esc(L('Too few readings'))}</span>`;
   if (!r.n) return '<span class="call ex">No data</span>';
   return r.positive ? '<span class="call pos">+ Positive</span>' : '<span class="call neg">− Negative</span>';
 }
@@ -16329,7 +16395,8 @@ function statGroups(ds, items, mode) {
   const st = S.view.stat, list = items.filter(it => it.gid);
   let ctrl = -1;
   if ((mode || st.mode) === 'ctrl' && list.length) {
-    ctrl = st.ctrl ? list.findIndex(it => (it.label ? it.label === st.ctrl : '#' + it.gid === st.ctrl)) : -1;                       // chosen by name, so it carries over to other plates
+    // chosen by name, so it carries over to other plates; by its id ("#" + id) where two groups have the same name
+    ctrl = st.ctrl ? list.findIndex(it => (it.label && it.label === st.ctrl) || '#' + it.gid === st.ctrl) : -1;
     // chosen without "Subdivide" and shown with it, or the other way round: the same group of the active layer still
     // (with "Subdivide" the first of its combinations) - not whatever the guesses below would take
     if (ctrl < 0 && st.ctrl) {
@@ -16427,11 +16494,12 @@ function statPopover(anchor) {
   const opt = (v, label, cur) => `<option value="${esc(v)}"${v === cur ? ' selected' : ''}>${esc(label)}</option>`;
   // show the control that would be used: the remembered name, else the negative-control group, else a guess from the names
   const { list, ctrl } = statGroups(ds, all, 'ctrl');
-  const ctrlKey = it => it.label || '#' + it.gid, cur = list[ctrl] ? ctrlKey(list[ctrl]) : '';
+  const twice = it => !!it.label && list.filter(x => x.label === it.label).length > 1;      // (two groups of that name)
+  const ctrlKey = it => (it.label && !twice(it) ? it.label : '#' + it.gid), cur = list[ctrl] ? ctrlKey(list[ctrl]) : '';
   const html = `<h4>${L('Significance tests')}</h4>
     <div class="formgrid" style="grid-template-columns:82px minmax(0,1fr);gap:7px 10px" translate="no">
       <label class="lab" for="stMode">${L('Compare')}</label><select id="stMode">${opt('none', L('No testing'), st.mode)}${opt('ctrl', L('Each group vs a control'), st.mode)}${opt('pairs', L('All pairs of groups'), st.mode)}</select>
-      <label class="lab" for="stCtrl">${L('Control')}</label><select id="stCtrl"${st.mode === 'ctrl' ? '' : ' disabled'}>${list.map(g => (g.label ? opt(g.label, g.label, cur) : `<option value="${esc(ctrlKey(g))}"${ctrlKey(g) === cur ? ' selected' : ''} style="color:${g.color}">■</option>`)).join('')}</select>
+      <label class="lab" for="stCtrl">${L('Control')}</label><select id="stCtrl"${st.mode === 'ctrl' ? '' : ' disabled'}>${list.map(g => (g.label ? opt(ctrlKey(g), g.label, cur) : `<option value="${esc(ctrlKey(g))}"${ctrlKey(g) === cur ? ' selected' : ''} style="color:${g.color}">■</option>`)).join('')}</select>
       <label class="lab" for="stTest">${L('Test')}</label><select id="stTest">${opt('welch', L('Welch’s t-test (unequal variances)'), st.test)}${opt('mwu', L('Mann–Whitney U test (non-parametric; can count wells without a rise)'), st.test)}${opt('fisher', L('Fisher’s exact test (numbers of positive wells)'), st.test)}</select>
       <label class="lab" for="stAdjust">${L('Adjustment')}</label><select id="stAdjust">${opt('holm', 'Holm', st.adjust)}${opt('bonferroni', 'Bonferroni', st.adjust)}${opt('none', Lc('adjust', 'None'), st.adjust)}</select>
     </div>
@@ -16495,11 +16563,12 @@ function compareFigure(ds, key) {
   return drawDots({ W: 1100, H: 700, items, col: chartColors(true), key, forExport: true, sig: compareStats(ds, key, items), title });
 }
 async function exportCompare(type) {
-  const ds = curDS(), key = S.view.cmpParam;
-  if (!compareItems(ds, key).some(it => it.vals.length)) { toast('No values to export'); return; }
+  const ds = curDS(), key = S.view.cmpParam, items = compareItems(ds, key);
+  // (as renderCompare: Fisher's test counts positive wells, so a plot without values still has its test)
+  if (!items.length || (!items.some(it => it.vals.length) && S.view.stat.test !== 'fisher')) { toast('No values to export'); return; }
   const d = compareFigure(ds, key);
   if (type === 'copy') return copyFigure(d);
-  const base = safeName(`${ds.name}_${tr(PARAMS[key].label)}${L('_by_group')}`);
+  const base = fileStem(`${ds.name}_${tr(PARAMS[key].label)}${L('_by_group')}`);
   if (type === 'svg') return saveFile(base + '.svg', new Blob([svgWithSource(d.svg, ds)], { type: 'image/svg+xml' }));
   try { await saveFile(base + '.png', await figurePng(d, ds)); } catch (e) { toast(L('PNG export failed: {~0}', e.message)); }
 }
@@ -16550,7 +16619,7 @@ function setupResults() {
     else { const ws = (ds.sel.size ? ds.order.filter(id => ds.sel.has(id)) : ds.order).map(id => ds.wells[id]).filter(w => w.y && !w.excluded); rows = rawRows(ds, ws); name = 'Raw data'; }
     rows = trRows(rows);
     if (t === 'copy') copyText(C.toTSV(rows));
-    else saveFile(safeName(`${ds.name}_${tr(name)}`) + '.csv', C.toCSV(rows.concat([[], [provenanceText(ds)]])));
+    else saveFile(fileStem(`${ds.name}_${tr(name)}`) + '.csv', C.toCSV(rows.concat([[], [provenanceText(ds)]])));
   });
   const body = $('#resBody');
   body.addEventListener('click', e => {
@@ -16904,7 +16973,12 @@ function openImport(files, sorted) {
   fi.type = 'file'; fi.multiple = true; fi.hidden = true; fi.accept = $('#fileInput').accept + ',.pkd';
   m.el.appendChild(fi);
   q('#impPick').onclick = () => fi.click();
-  if (q('#impNewLay')) q('#impNewLay').onclick = () => { m.close(); if (!IMPORT) openNewLayout(prev ? prev.plate.rows : 8); };      // (closed: nothing chosen was lost)
+  if (q('#impNewLay')) q('#impNewLay').onclick = () => {
+    const go = () => { m.close(); openNewLayout(prev ? prev.plate.rows : 8); };
+    // (files chosen or text pasted here would go: asked first, as the window's × and Escape do)
+    if (st.list.length || ((q('#impPaste') || {}).value || '').trim()) confirmBox('Close the dialog', esc(L('What you added or typed here will be lost.')), 'Close', go, true);
+    else go();
+  };
   fi.onchange = () => { openImport([...fi.files]); fi.value = ''; };
   const drop = q('#impDrop');
   drop.addEventListener('dragover', e => { e.preventDefault(); drop.classList.add('over'); });
@@ -17890,6 +17964,7 @@ function plateLayoutSheets(ds, mode, opt) {
   const multi = ds.sets.length > 1, res = ds.res || {};
   const m = multi && ['expand', 'stack', 'split'].includes(mode) ? mode : (multi ? lvOf(ds).mode : 'expand');
   const showMarks = opt.marks != null ? !!opt.marks : PLATE_EXP.marks;
+  const showLegend = opt.legend != null ? !!opt.legend : PLATE_EXP.legend;
   const markSuffix = (w, rr) => {
     if (!showMarks) return '';
     if (w.excluded) return ' [' + L('excl.') + ']';
@@ -17900,7 +17975,7 @@ function plateLayoutSheets(ds, mode, opt) {
   const makeLayerSheet = (si, nameOverride) => {
     const la = plateLayerAnnot(ds, si), M = la.M;
     const sh = buildBracketPlateSheet(ds, `${ds.name} · ${M.name}`, {
-      tracks: la.tracks, blockLayers: la.blockLayers, frameSi: si, legendLayers: [M],
+      tracks: la.tracks, blockLayers: la.blockLayers, frameSi: si, legendLayers: showLegend ? [M] : [],
       cellFn: (w, rr) => {
         const g = M.of.get(w.id);
         const col = g ? resolveColor(g.color, false) : (si === ds.gs && w.color ? resolveColor(w.color, false) : null);
@@ -17918,7 +17993,7 @@ function plateLayoutSheets(ds, mode, opt) {
     const pa = plateExportAnnot(ds, 'stack'), A = pa.maps[ds.gs];
     const unBracketedOth = pa.oth.filter(M => !pa.margPlace.has(M.si));
     const sh = buildBracketPlateSheet(ds, `${ds.name} · ${L('Plate layout')} (${L('Stack')})`, {
-      tracks: pa.tracks, blockLayers: pa.blockLayers, frameSi: ds.gs, legendLayers: pa.visMaps,
+      tracks: pa.tracks, blockLayers: pa.blockLayers, frameSi: ds.gs, legendLayers: showLegend ? pa.visMaps : [],
       cellFn: (w, rr) => {
         const g = pa.activeShown ? A.of.get(w.id) : null;
         const col = w.color ? resolveColor(w.color, false) : g ? resolveColor(g.color, false) : null;
@@ -17946,9 +18021,16 @@ function plateLayoutSheets(ds, mode, opt) {
   sheets.forEach(sh => sh.rows.push([], [{ v: src, nt: 1 }]));
   return sheets;
 }
-/** Export HTML as PDF: uses native WebView2 PrintToPdfAsync inside desktop exe, or hidden print iframe in browsers. */
+/** A document's paper: its first @page rule gets `paper` ('A4' or 'Letter') and the orientation. While a document
+    names its size the system's print window offers no other, so this rule decides the paper of the PDF. */
+function withPaper(doc, paper, land) { return String(doc).replace(/@page\{size:[^;}]*/, '@page{size:' + (paper || 'A4') + (land ? ' landscape' : ' portrait')); }
+/** The paper of PDFs as Settings -> Export says. */
+function pdfPaper() { return UI.exp && UI.exp.page === 'letter' ? 'Letter' : 'A4'; }
+/** Export HTML as PDF: uses native WebView2 PrintToPdfAsync inside desktop exe, or hidden print iframe in browsers.
+    opt.landscape (with opt.pageSize) sets the paper of the document itself, whichever way it is printed. */
 function printHtmlDoc(htmlStr, fallbackFilename, opt) {
   opt = opt || {};
+  if (opt.landscape != null) htmlStr = withPaper(htmlStr, opt.pageSize, opt.landscape);
   if (!opt.print && typeof DESK !== 'undefined' && DESK.active() && window.PKHost && window.PKHost.nativePdf) {
     const pdfName = String(fallbackFilename || 'report.pdf').replace(/\.html?$/i, '') + '.pdf';
     DESK.post({ cmd: 'exportPdf', html: htmlStr, filename: pdfName, landscape: !!opt.landscape, pageSize: opt.pageSize || 'A4' });
@@ -17972,7 +18054,7 @@ function printHtmlDoc(htmlStr, fallbackFilename, opt) {
       } catch (e) {
         cleanup();
         saveFile(fallbackFilename, htmlStr);
-        toast(L('Opened as printable HTML file: open it in a browser and print to PDF'), 5000);
+        toast(L('Saved as a printable HTML file: open it in a browser and print to PDF'), 5000);
       }
     };
     frame.srcdoc = htmlStr;
@@ -18009,7 +18091,7 @@ async function exportPlate(fmtType, mode) {
   const multi = ds.sets.length > 1;
   const m = multi && ['expand', 'stack', 'split'].includes(mode) ? mode : (multi ? lvOf(ds).mode : 'expand');
   const tag = m === 'stack' ? '_stack' : m === 'split' ? '_split' : '';
-  const base = safeName(`${ds.name}_${L('plate_layout')}${tag}_${dateTag()}`);
+  const base = fileStem(`${ds.name}_${L('plate_layout')}${tag}`);
   if (fmtType === 'xlsx') {
     try {
       const bytes = await C.buildXlsxAsync(trSheets(plateLayoutSheets(ds, m)));
@@ -18041,7 +18123,7 @@ async function exportPlate(fmtType, mode) {
     return;
   }
   if (fmtType === 'pdf') {
-    printHtmlDoc(plateLayoutPdfHtml(ds, fig), base + '.html', { landscape: true });
+    printHtmlDoc(plateLayoutPdfHtml(ds, fig), base + '.html', { landscape: true, pageSize: pdfPaper() });
   }
 }
 function openPlateExportPop(anchor) {
@@ -18054,7 +18136,7 @@ function openPlateExportPop(anchor) {
     ${modeHtml}
     <div class="pe-acts">
       <button class="mi" type="button" data-pf="copy">${ICON.copy}${esc(L('Copy image'))}</button>
-      <button class="mi" type="button" data-pf="png">${ICON.dl}${esc(L('PNG image (2×)'))}</button>
+      <button class="mi" type="button" data-pf="png">${ICON.dl}${esc(L('PNG image ({0} dpi)', Math.round(pngScale() * 96)))}</button>
       <button class="mi" type="button" data-pf="svg">${ICON.dl}${esc(L('SVG vector'))}</button>
       <button class="mi" type="button" data-pf="pdf">${ICON.dl}${esc(L('PDF (single-page landscape)'))}</button>
       <div class="pe-sep"></div>
@@ -18092,7 +18174,11 @@ function infoRows(ds, scope, noNotes) {       // noNotes: the report gives the n
   scope = scope || null;                  // exports never follow the on-screen "Selected only": they are given their range
   const s = S.set, tf = TF(), tu = TU();
   const gname = id => { const f = findGroupAny(ds, id); return f ? (f.g.name || '■') + (ds.sets.length > 1 ? L(' ({0})', ds.sets[f.si].name) : '') : L('not set'); };
-  const thr = { sd: L('Well baseline + k×SD (k = {0})', s.thrK), neg: L('Mean of all negative-control readings + k×SD (k = {0})', s.thrK), add: L('Well baseline + fixed increment {0}', s.thrAdd), fold: L('Well baseline × {0}', s.thrFold), pct: L('Well baseline + {0}% of the largest amplitude on the plate', s.thrPct), fixed: L('Fixed value {0}', s.thrFixed) }[s.thrMode];
+  // what was worked out, not only what was chosen: "negative-control mean" without usable control readings is the
+  // well's own baseline + k×SD (as methodNote says), and a blank group without usable wells subtracts nothing
+  const ctx = ds.ctx || null, thrMode = s.thrMode === 'neg' && ctx && !isFinite(ctx.negThr) ? 'sd' : s.thrMode;
+  const thr = { sd: L('Well baseline + k×SD (k = {0})', s.thrK), neg: L('Mean of all negative-control readings + k×SD (k = {0})', s.thrK), add: L('Well baseline + fixed increment {0}', s.thrAdd), fold: L('Well baseline × {0}', s.thrFold), pct: L('Well baseline + {0}% of the largest amplitude on the plate', s.thrPct), fixed: L('Fixed value {0}', s.thrFixed) }[thrMode]
+    + (thrMode !== s.thrMode ? L(' – not the negative-control mean: no usable negative-control readings') : '');
   const lag = { threshold: 'Threshold: time of the sustained threshold crossing (linear interpolation)', pct: L('Amplitude %: first time F0 + {0}%·ΔF is reached', s.lagPct), tangent: 'Tangent: max-slope tangent intersecting F = F0', fit: 'Boltzmann sigmoid fit (Levenberg–Marquardt), lag time = t½ − 2τ, k = 1/τ' }[s.lagMethod];
   const rows = [
     [{ v: 'Plate Kinetics Analysis · export notes', bold: true }],
@@ -18123,7 +18209,7 @@ function infoRows(ds, scope, noNotes) {       // noNotes: the report gives the n
     [],
     [{ v: 'Analysis settings', bold: true }],
     ['Time window', `${s.tStart != null ? +(s.tStart * tf).toFixed(3) : L('start')} – ${s.tEnd != null ? +(s.tEnd * tf).toFixed(3) : L('end')} ${tu}`],
-    ['Blank subtraction', ds.roles.blank ? L('Subtract the mean curve of “{0}”', gname(ds.roles.blank)) : 'No'],
+    ['Blank subtraction', !ds.roles.blank ? 'No' : ctx && !ctx.blank ? L('Not subtracted: the blank group “{0}” has no usable wells', gname(ds.roles.blank)) : L('Subtract the mean curve of “{0}”', gname(ds.roles.blank))],
     ['Baseline F0', L('Mean of the first {0} readings in the time window', s.baselineN)],
     ['Smoothing', { none: 'None', ma: L('Moving average, {0} points', s.smoothW), sg: L('Savitzky–Golay (local quadratic), {0} points', s.smoothW) }[s.smooth]],
     ['Positive threshold', thr],
@@ -18306,6 +18392,10 @@ function openExport() {
     }
     const all = val('exWhich') === 'all';
     $$('#exParts input', m.el).forEach(i => { if (i.id !== 'exCurves') i.disabled = csv; });
+    // a single CSV is the curves: ticked and fixed; the choice comes back with another format
+    const cv = q('#exCurves');
+    if (csv) { if (!cv.disabled) cv.dataset.was = cv.checked ? '1' : ''; cv.checked = true; cv.disabled = true; }
+    else if (cv.disabled) { cv.disabled = false; cv.checked = cv.dataset.was !== ''; delete cv.dataset.was; }
     // a report has figures instead of curve tables, and follows each dataset's active grouping layer
     $$('input[name="exSplit"], input[name="exVal"], #exStats', m.el).forEach(i => { i.disabled = rep; });
     // a single CSV is one table: no "One sheet per group" for it (all in one, meanwhile)
@@ -18328,6 +18418,7 @@ function openExport() {
     if (!named) q('#exName').value = fileStem((all ? L('all datasets') : ds.name) + (rep ? L('_report') : ''));
   };
   m.el.addEventListener('change', sync);
+  sync();                            // (the format the settings start it with: its choices as they apply)
   q('[data-cancel]').onclick = m.close;
   q('[data-ok]').onclick = async () => {
     const o = {
@@ -18371,7 +18462,7 @@ function openExport() {
         task.step(jobs[0].d.name);
         const out = await make(jobs[0]);
         if (stopped()) return;
-        if (o.format === 'pdf') { printHtmlDoc(out, base + '.html', { landscape: !!UI.exp.land, pageSize: UI.exp.page === 'letter' ? 'Letter' : 'A4' }); return; }
+        if (o.format === 'pdf') { printHtmlDoc(out, base + '.html', { landscape: !!UI.exp.land, pageSize: pdfPaper() }); return; }
         if (o.format === 'xlsx') await saveFile(base + '.xlsx', new Blob([out], { type: MIME.xlsx }));
         else if (o.format === 'zip') await saveFile(base + '.zip', new Blob([await C.zipDeflate(out)], { type: MIME.zip }));
         else await saveFile(base + '.' + o.format, out);
@@ -18508,20 +18599,28 @@ function buildReport(ds, o) {
     out.push(section(L('Plate layout'), pHtml + `<p class="note">${esc(pNote)}</p>`));
   }
   if (o.curves) {
+    // the figures show the wells of the report: groups hidden in the chart only stay out with "Groups shown in the chart"
+    const hidden = o.scope === 'visible' ? [] : ds.groups.filter(g => !g.visible);
     const draw = (patch, title) => withView(ds, patch, sel, () => {
+      hidden.forEach(g => { g.visible = true; });
+      try { return drawIn(patch, title); } finally { hidden.forEach(g => { g.visible = false; }); }
+    });
+    const drawIn = (patch, title) => {
       const data = buildChartData(ds, false);
       return data.series.length ? `<figure>${data.panels ? layerFacetsExport(ds, data, col).svg : drawChart({ W: 960, H: 540, data, col, markers: S.view.markers, ds, forExport: true, title }).svg}</figure>` : '';
-    });
+    };
     let h = '';
-    if (ds.groups.some(g => g.visible)) h += draw({ source: 'groups' }, ds.name + L(' · group means') + (S.view.band !== 'none' ? (S.view.band === 'sem' ? ' ± SEM' : ' ± SD') : ''));
+    if (ds.groups.some(g => g.visible || hidden.includes(g))) h += draw({ source: 'groups' }, ds.name + L(' · group means') + (S.view.band !== 'none' ? (S.view.band === 'sem' ? ' ± SEM' : ' ± SD') : ''));
     h += draw({ source: sel.size ? 'selected' : 'all' }, ds.name + L(' · individual wells'));
     if (h) out.push(section(L('Kinetic curves'), h));
   }
-  if (o.group && (groups.length || (scope && anyStats.length) || ds.sets.some((_, si) => hasAssignedGroups(ds, si)))) {
+  // Group statistics: the tables (also the "All wells" row of a plate without groups) and the cross table, the
+  // comparison plots with their tests; the tests of the other parameter columns whenever they are ticked (as the workbook)
+  let gh = '';
+  if (o.group && (anyStats.length || ds.sets.some((_, si) => hasAssignedGroups(ds, si)))) {
     // (the cross table of the wells of this report - never the screen's "Selected only" -, no filter of the Stack view)
     const xopt = { scope, noFilt: true };
     const xHtml = typeof withExportCross === 'function' && typeof crossTableHtml === 'function' ? withExportCross(ds, () => crossTableHtml(ds, xopt), xopt) : '';
-    let h = '';
     if (ds.sets.length > 1) {
       const lv = lvOf(ds), prevMode = lv.mode;
       lv.mode = 'expand';
@@ -18529,26 +18628,38 @@ function buildReport(ds, o) {
         ds.sets.forEach((s, si) => {
           if (!hasAssignedGroups(ds, si)) return;
           const t = withSet(ds, si, () => groupTableHtml(ds, keys, false, scope));
-          if (t) h += `<div class="gs-block"><h3 class="sub-h">${esc(L('Group statistics · {0}', s.name))}</h3><div class="scroll">${t.table}</div><p class="note" translate="no">${scope ? L('Selected wells only ({0}). ', scopeCount(ds, scope)) : ''}${t.note}</p></div>`;
+          if (t) gh += `<div class="gs-block"><h3 class="sub-h">${esc(L('Group statistics · {0}', s.name))}</h3><div class="scroll">${t.table}</div><p class="note" translate="no">${scope ? L('Selected wells only ({0}). ', scopeCount(ds, scope)) : ''}${t.note}</p></div>`;
         });
       } finally { lv.mode = prevMode; }
     } else {
       const t = groupTableHtml(ds, keys, false, scope);
-      if (t) h += `<div class="gs-block"><div class="scroll">${t.table}</div><p class="note" translate="no">${scope ? L('Selected wells only ({0}). ', scopeCount(ds, scope)) : ''}${t.note}</p></div>`;
+      if (t) gh += `<div class="gs-block"><div class="scroll">${t.table}</div><p class="note" translate="no">${scope ? L('Selected wells only ({0}). ', scopeCount(ds, scope)) : ''}${t.note}</p></div>`;
     }
     if (xHtml) {
-      h += `<div class="xt-block"><h3 class="sub-h">${esc(L('Cross table'))}</h3><div class="scroll">${xHtml}</div></div>`;
+      gh += `<div class="xt-block"><h3 class="sub-h">${esc(L('Cross table'))}</h3><div class="scroll">${xHtml}</div></div>`;
     }
-    const wanted = [...new Set([S.view.cmpParam, 'lag', 't50', 'Fmax'])].filter(k => k === S.view.cmpParam || keys.includes(k));
+  }
+  if (o.group || o.stat) {
+    const tested = new Set();
+    const wanted = o.group ? [...new Set([S.view.cmpParam, 'lag', 't50', 'Fmax'])].filter(k => k === S.view.cmpParam || keys.includes(k)) : [];
     for (const k of wanted) {
       const items = compareItems(ds, k, false, scope);
       if (!(items.some(it => it.gid) || scope) || !items.some(it => it.vals.length)) continue;
       const sig = o.stat ? compareStats(ds, k, items) : null;
-      h += `<figure>${drawDots({ W: 960, H: 480, items, col, key: k, forExport: true, sig, title: L('{0} (mean ± SD)', tr(PARAMS[k].label)) }).svg}</figure>`;
-      if (sig && sig.rows.length) h += `<div class="scroll">${statTableHtml(k, sig)}</div>` + (sig.overall ? `<p class="note" translate="no">${esc(statOverallText(sig))}</p>` : '');
+      gh += `<figure>${drawDots({ W: 960, H: 480, items, col, key: k, forExport: true, sig, title: L('{0} (mean ± SD)', tr(PARAMS[k].label)) }).svg}</figure>`;
+      if (sig && sig.rows.length) { tested.add(k); gh += `<div class="scroll">${statTableHtml(k, sig)}</div>` + (sig.overall ? `<p class="note" translate="no">${esc(statOverallText(sig))}</p>` : ''); }
     }
-    if (h) out.push(section(L('Group statistics'), h));
+    if (o.stat) {
+      for (const k of keys.filter(k => k !== 'thr' && !tested.has(k))) {
+        const items = compareItems(ds, k, false, scope);
+        if (!items.some(it => it.gid) || !items.some(it => it.vals.length)) continue;
+        const sig = compareStats(ds, k, items);
+        if (!sig || !sig.rows.length) continue;
+        gh += `<h3 class="sub-h">${esc(tr(PARAMS[k].label))}</h3><div class="scroll">${statTableHtml(k, sig)}</div>` + (sig.overall ? `<p class="note" translate="no">${esc(statOverallText(sig))}</p>` : '');
+      }
+    }
   }
+  if (gh) out.push(section(o.group ? L('Group statistics') : L('Significance tests'), gh));
   if (o.well && ws.length) out.push(section(L('Per-well parameters'), `<div class="scroll">${wellTableHtml(ds, ws, keys, false)}</div><p class="note" translate="no">${esc(methodNote(ds))}</p>`));
   if (o.info) {
     const rows = trRows(infoRows(ds, scope, true).rows).slice(1);
@@ -19226,8 +19337,8 @@ function applyLayoutFromDataset(ds, src) {
   copyLayout(src, ds, false);
   invAll();
 }
-/** Ctrl+C on the plate: the wells selected as a table (well, name, group) for Excel; Ctrl+X: the same, then their names,
-    groups and colours cleared (one step: Undo puts them back). */
+/** Ctrl+C on the plate: the wells selected as a table (well, name, group) for Excel; Ctrl+X: the same, then their names
+    and groups cleared - what is on the clipboard; their colours stay (one step: Undo puts them back). */
 async function copyWells(cut) {
   const ds = curDS();
   if (!ds || !ds.sel.size) return;
@@ -19238,10 +19349,10 @@ async function copyWells(cut) {
   catch (e) { toast(L('The browser did not let the page copy: {~0}', e && e.message ? e.message : String(e))); return; }
   if (!cut) { toast(L('{0:well} copied (well, name, group): paste them into Excel', ids.length)); return; }
   pushUndo(ds, 'Cut');
-  ids.forEach(id => { const w = ds.wells[id]; w.name = ''; w.group = null; w.color = null; });
+  ids.forEach(id => { const w = ds.wells[id]; w.name = ''; w.group = null; });
   ds.ver++;
   invAll();
-  undoToast(ds, L('{0:well} cut: their names, groups and colours are on the clipboard', ids.length));
+  undoToast(ds, L('{0:well} cut: their names and groups are on the clipboard', ids.length));
 }
 function openPasteLayout(text) {
   const ds = curDS();
@@ -19461,8 +19572,10 @@ function openColoring() {
   const lay = ds.sets[ds.gs], lp = palOf(lay);
   let hue = lp === 'seq' ? okHue(lay.hue) : hues[0];
   if (!hues.includes(hue)) hues = hues.concat([hue]);
+  const palWas = S.view.palette;
+  let applied = false;                  // (the palette is tried at once: without Apply it goes back)
   const m = openModal({
-    title: 'Colours', wide: true,
+    title: 'Colours', wide: true, onClose: () => { if (!applied && S.view.palette !== palWas) setPalette(palWas); },
     body: `<div class="formgrid">
       <span class="lab">Groups</span><div class="opts">
         <label class="chk"><input type="radio" name="coTarget" value="all"${selG.size ? '' : ' checked'}> ${L('All {0:group}', ds.groups.length)}</label>
@@ -19505,6 +19618,7 @@ function openColoring() {
   q('[data-ok]').onclick = () => {
     const out = plan();
     if (!out.length) return;
+    applied = true;
     pushUndo(ds, 'Colours');
     out.forEach(x => { x.g.color = x.color; });
     if (val('coTarget') === 'all') {
@@ -19721,7 +19835,7 @@ function makeSplice(a, b, o) {
   spliceInfo(ds);
   spliceProv(ds, order, true);
   copyLayout(a, ds, true);
-  ds.notes = (a.notes ? a.notes + '\n\n' : '') + L('Spliced from “{0}” and “{1}”', order[0].name, order[1].name);
+  ds.notes = ((a.notes ? a.notes + '\n\n' : '') + L('Spliced from “{0}” and “{1}”', order[0].name, order[1].name)).slice(0, 50000);   // (NOTES_MAX, as when a project is read)
   let shifted = 0;
   if (a.set) {
     // A's own settings (each dataset its own): its times in hours go with its part to the new time axis
@@ -20623,15 +20737,26 @@ async function saveDocFile(doc, list, as, o) {
   try {
     projCommit();
     if (!list.length) { toast('Nothing to save'); return false; }
+    // datasets of this file closed since it was read: saving over it leaves them out - asked here, at the step that
+    // loses them (Save as… writes a new file and loses nothing)
+    const left = !as && doc && Array.isArray(doc.left) ? doc.left : [];
+    if (left.length) {
+      const a = await askBox(L('Save project'), L('The file “{0}” still has {1}, closed here: saving it now leaves them out of the file.', doc.name || L('Untitled project'), left.map(n => '“' + n + '”').slice(0, 4).join(', ') + (left.length > 4 ? ' …' : '')),
+        [['save', L('Save without them'), true], ['cancel', L('Cancel')]]);
+      if (a !== 'save') return false;
+    }
     const json = withDs(list, () => JSON.stringify(projectObj()));
     // a file the page could not open again is not made: said before anything is asked
     const big = projTooLarge(json);
     if (big) { toastStay(L('Not saved: the datasets are too large for one file ({0} MB). Save them in several files.', Math.round(big / 1048576))); return false; }
     const fp = fpOf(list), data = await projectPk(json, list.length), suggested = projSuggest(list, doc);
     const done = (d, how) => {
+      if (d) d.left = [];                // (what was closed is out of the file now)
       if (o.room) return how;
       attachDoc(list, d);
-      d.base = fpOf(docSets(d));
+      // the file holds list as it was when the file was made: an edit made while it was being written is not in it and
+      // keeps its "●" (list may hold experiments' datasets - "Save all in one" -, which keep their own file)
+      d.base = fpOf(list) === fp ? fpOf(docSets(d)) : fp;
       if (projClean()) S.dirty = false;
       projKeep();
       projCheck();
@@ -20703,7 +20828,8 @@ async function saveDocFile(doc, list, as, o) {
 async function saveAll() {
   if (COLLAB.active) return saveAllInOne();
   projCommit();
-  try { if (typeof S.saveAllElsewhere === 'function') S.saveAllElsewhere(); } catch (e) { /* the program saves by itself a moment later */ }
+  // the program saves its experiments first, one after the other (each "save over it?" alone), then the files here
+  try { if (typeof S.saveAllElsewhere === 'function') { const p = S.saveAllElsewhere(); if (p && typeof p.then === 'function') await p; } } catch (e) { /* the program saves by itself a moment later */ }
   let n = 0, dl = false;
   const seen = new Set();
   for (const ds of S.ds.slice()) {
@@ -20716,7 +20842,11 @@ async function saveAll() {
     if (ok === 'download') dl = true;
     if (doc) seen.add(docOf(ds));
   }
-  if (!n) toast(L('Everything is saved already'));
+  // the instrument program's experiments: its shell saves them (one over a newer version only after its question);
+  // "Everything is saved already" only when none of them is left unsaved
+  const left = S.ds.filter(ds => inProgram(ds) && unsavedInProgram(ds)).length;
+  if (left) toast([n > 1 ? L('Saved {0:file}', n) : '', L('Not saved to the experiment yet: {0:dataset}', left)].filter(Boolean).join(L('; ')), 6000);
+  else if (!n) toast(L('Everything is saved already'));
   else if (n > 1) toast(L('Saved {0:file}', n));
   return dl ? 'download' : true;
 }
@@ -20739,6 +20869,14 @@ async function saveDatasetFile(which) {
   const big = projTooLarge(json);
   if (big) { toastStay(L('Not saved: the dataset is too large for a file the page can open again ({0} MB).', Math.round(big / 1048576))); return false; }
   const text = await projectPk(json, 1), name = safeName(ds.name + '_' + dateTag()) + '.pkd', own = docOf(ds);
+  if (typeof DESK !== 'undefined' && DESK.active() && window.PKHost && window.PKHost.standalone) {
+    // the desktop program: its window asks where and writes the copy (and lists it under Recent) - never into the file
+    // of a project open here (they have paths, no handles), nor over an experiment file
+    const r = await DESK.saveNative('', text, name, { notInto: DOCS.filter(d => d.path).map(d => d.path) });
+    if (!r || !r.ok) { if (r && r.error && !r.cancelled) toastStay(L('Not saved: {~0}', r.error)); return false; }
+    toast(L('Saved “{0}” to {1}', ds.name, r.name || String(r.path || '').replace(/^.*[\\/]/, '')));
+    return true;
+  }
   const h = await pickSave(name, own && own.handle);
   if (h === null) return false;
   if (h) {
@@ -20867,7 +21005,7 @@ function projDrop(slots) {
 function projKeep() {
   if (COLLAB.active) return;
   const docs = DOCS.filter(d => d.kind === 'project').map(d => ({ d, list: docSets(d) })).filter(x => x.list.length)
-    .map(({ d, list }) => ({ name: d.name, hash: d.base == null ? '' : projHash(d.base), stamp: d.stamp, handle: d.handle || null, dl: d.dl || '', old: !!d.old, ds: list.map(x => x.id) }));
+    .map(({ d, list }) => ({ name: d.name, hash: d.base == null ? '' : projHash(d.base), stamp: d.stamp, handle: d.handle || null, dl: d.dl || '', old: !!d.old, path: d.path || '', ds: list.map(x => x.id) }));
   const rec = { v: 3, at: Date.now(), docs };
   projStore(rec).catch(() => {
     if (!docs.some(x => x.handle)) return;
@@ -20894,8 +21032,10 @@ async function projResume(slots) {
     const list = all.filter(d => r.ds.includes(d.id) && !d.doc);
     if (!list.length) continue;
     const handle = r.handle && typeof r.handle.createWritable === 'function' ? r.handle : null;
+    // (the desktop program: where its window wrote or read the file - F5 reads it again, Save asks with it preset)
+    const path = typeof r.path === 'string' && typeof DESK !== 'undefined' && DESK.active() && window.PKHost && window.PKHost.standalone ? r.path : '';
     const doc = newDoc({ name: typeof r.name === 'string' ? r.name : '', handle, stamp: handle && typeof r.stamp === 'string' ? r.stamp : '',
-      dl: typeof r.dl === 'string' ? r.dl : '', old: !!r.old && !!handle });
+      dl: typeof r.dl === 'string' ? r.dl : '', old: !!r.old && !!handle, path });
     attachDoc(list, doc);
     const fp = fpOf(docSets(doc));
     // (a record of a page of before the grouping layers - no v - was made with the fingerprint of then: projFp(true))
@@ -20918,8 +21058,8 @@ function projMenu(anchor) {
   if (popEl && popEl.classList.contains('save-menu')) { closePop(); return; }
   const mac = /Mac|iPhone|iPad/.test(navigator.platform || '');
   const kb = keys => `<span class="kb" translate="no">${keys}</span>`;
-  const html = `<button class="mi" type="button" role="menuitem" data-act="saveas">${esc(L('Save as…'))}${kb(mac ? '⇧⌘S' : 'Ctrl+Shift+S')}</button>` +
-    `<button class="mi" type="button" role="menuitem" data-act="saveall">${esc(L('Save all'))}${kb(mac ? '⌥⌘S' : 'Ctrl+Alt+S')}</button>` +
+  const html = `<button class="mi" type="button" role="menuitem" data-act="saveas">${esc(L('Save as…'))}${kb(esc(keyText(keyFor('saveAs'))))}</button>` +
+    `<button class="mi" type="button" role="menuitem" data-act="saveall">${esc(L('Save all'))}${kb(esc(keyText(keyFor('saveAll'))))}</button>` +
     `<button class="mi" type="button" role="menuitem" data-act="allinone">${esc(L('Save all in one project file…'))}</button>` +
     (fsPicker('showSaveFilePicker') ? '' : `<p class="hint mi-note">${esc(L('This browser downloads a new file at every save'))}</p>`);
   const el = openPop(anchor, html, p => { p.classList.add('ds-menu', 'save-menu'); p.setAttribute('role', 'menu'); });
@@ -21713,7 +21853,7 @@ function setcOk(it, v) {
   switch (it.type) {
     case 'toggle': return typeof v === 'boolean';
     case 'choice': case 'select': return Array.isArray(it.options) && it.options.some(o => setcSame(o[0], v));
-    case 'number': return typeof v === 'number' && isFinite(v) && (it.min == null || v >= it.min) && (it.max == null || v <= it.max);
+    case 'number': return typeof v === 'number' && isFinite(v) && (it.min == null || v >= it.min) && (it.max == null || v <= it.max) && (!it.odd || (Number.isInteger(v) && v % 2 === 1));
     case 'text': return typeof v === 'string' && v.length <= (it.maxLength || 500);
     case 'color': return typeof v === 'string' && (v === '' || v === 'system' || /^#[0-9a-f]{6}$/i.test(v));
     default: return v !== undefined;
@@ -21818,7 +21958,7 @@ function pageSections() {
       viewItem('display.lineW', 'lineW', 'Line width of the curves', 'In the chart and in exported figures (0.5–6).', { type: 'number', min: 0.5, max: 6, step: 0.1, unit: 'px', words: 'line width thickness 曲线 粗细 线宽' }),
       viewItem('display.logY', 'logY', 'Signal axis', 'Linear, or logarithmic for signals that span several powers of ten.', { type: 'choice', options: [[false, 'Linear'], [true, 'Logarithmic']], words: 'log scale axis 对数 坐标 线性' }),
       uiItem('display.skipEmpty', 'skipEmpty', 'Skip empty wells', 'Dragging, a whole row or column, Shift and “Select all” take only the wells with data.', { type: 'toggle', set: v => { UI.skipEmpty = v; saveUi(); inv('plate'); }, words: 'empty wells 空孔' }),
-      uiItem('display.plateCrop', 'plateCrop', 'Plate: data range only', 'Shows only the rows and columns that have data, with bigger wells. The screen only: the data and exports keep the whole plate.', { type: 'toggle', set: v => { UI.plateCrop = v; saveUi(); inv('plate', 'sel'); }, words: 'crop range plate 范围 孔板' })
+      uiItem('display.plateCrop', 'plateCrop', 'Plate: data range only', 'Shows only the rows and columns that have data, with bigger wells. The screen only: the data and exports keep the whole plate.', { type: 'toggle', set: v => { UI.plateCrop = v; saveUi(); cropSel(curDS()); inv('plate', 'sel'); }, words: 'crop range plate 范围 孔板' })
     ] },
     { id: 'analysis', order: 50, title: 'Analysis defaults', icon: 'flask', note: 'What “Reset to defaults” of the analysis settings goes back to, and what new data starts with when you choose so.', items: [
       uiItem('analysis.newData', 'newData', 'New data starts with', 'When data is imported into an empty page: the analysis settings used last, or the defaults below.', { type: 'choice', options: [['last', 'The settings used last'], ['defaults', 'These defaults']], words: 'new data import 新数据 导入' }),
@@ -21827,7 +21967,7 @@ function pageSections() {
       anaItem('thrK', 'k (× SD)', 'For the thresholds with k × SD.', { type: 'number', min: 0, max: 1000, step: 0.5, words: 'sd k 阈值' }),
       anaItem('baselineN', 'Baseline points', 'F0 = mean of the first N readings.', { type: 'number', min: 1, max: 100, step: 1, words: 'baseline f0 基线' }),
       anaItem('smooth', 'Smoothing', 'Of the curves before they are measured.', { type: 'select', options: [['none', 'None'], ['ma', 'Moving average (recommended)'], ['sg', 'Savitzky–Golay (local quadratic)']], words: 'smoothing 平滑' }),
-      anaItem('smoothW', 'Smoothing window', 'Points (odd).', { type: 'number', min: 3, max: 51, step: 2, words: 'window 窗口' }),
+      anaItem('smoothW', 'Smoothing window', 'Points (odd).', { type: 'number', min: 3, max: 51, step: 2, odd: true, words: 'window 窗口' }),
       anaItem('sustain', 'Sustained points', 'Consecutive readings above the threshold.', { type: 'number', min: 1, max: 50, step: 1, words: 'sustained 连续' }),
       anaItem('grpPosPct', 'Group positive', '% of replicates positive makes the group positive.', { type: 'number', min: 1, max: 100, step: 1, unit: '%', words: 'group positive 分组 阳性' }),
       anaItem('onlyPositive', 'Times of positive wells only', 'Do not report lag time, time to plateau and T50 for negative wells.', { type: 'toggle', words: 'negative 阴性' }),
@@ -21974,8 +22114,9 @@ const setcFileObj = () => ({ format: 'plate-kinetics-settings', version: 1, prog
 
 /* ---------- export, import, reset all ---------- */
 function setcExport() {
-  saveFile(safeName('PlateKinetics-settings_' + dateTag()) + '.pkset', new Blob([JSON.stringify(setcFileObj(), null, 1)], { type: 'application/json' }))
-    .then(() => toast(L('The settings were exported. Paths and plans of the instruments are not in the file.'), 4000), () => {});
+  // (its own message once the file is saved: in the desktop programs not when their Save dialog was cancelled)
+  saveFile(safeName('PlateKinetics-settings_' + dateTag()) + '.pkset', new Blob([JSON.stringify(setcFileObj(), null, 1)], { type: 'application/json' }),
+    () => toast(L('The settings were exported. Paths and plans of the instruments are not in the file.'), 4000));
 }
 function setcImportPick() {
   const inp = document.createElement('input');
@@ -22028,7 +22169,8 @@ function setcFileEdit() {
     keep: () => $('.setc-json', m.el).value !== text });
   const ta = $('.setc-json', m.el), err = $('.setc-err', m.el);
   $('[data-cancel]', m.el).onclick = () => $('[data-x]', m.el).click();
-  $('[data-copy]', m.el).onclick = () => { try { navigator.clipboard.writeText(ta.value).then(() => toast(L('Copied')), () => {}); } catch (e) { /* no clipboard */ } };
+  const byHand = () => { ta.focus(); ta.select(); toast(L('The browser did not let the page copy: the text is selected, press Ctrl+C to copy it')); };
+  $('[data-copy]', m.el).onclick = () => { try { navigator.clipboard.writeText(ta.value).then(() => toast(L('Copied')), byHand); } catch (e) { byHand(); } };
   $('[data-ok]', m.el).onclick = () => {
     let obj;
     try { obj = JSON.parse(ta.value); } catch (e) { err.textContent = L('This is not valid JSON: {~0}', e.message); err.hidden = false; ta.focus(); return; }
@@ -22173,6 +22315,7 @@ function setcWire(row, it) {
         if (!s) return L('Enter a number');
         if (!isFinite(v)) return L('Enter a number');
         if ((it.min != null && v < it.min) || (it.max != null && v > it.max)) return L('Allowed: {0} to {1}', it.min, it.max);
+        if (it.odd && (!Number.isInteger(v) || v % 2 !== 1)) return L('An odd whole number, {0} to {1}', it.min, it.max);
         return '';
       };
       inp.addEventListener('input', () => { const m = check(); bad(m); });
@@ -22474,6 +22617,11 @@ function keyFor(id) {
   const k = KEYMAP.find(x => x[0] === id);
   return k ? k[1] : '';
 }
+/** Whether a keydown is the keys of a command now (as the settings have them; window.PKApp.isKey for the shell). */
+function isKey(e, id) {
+  const k = keyOfEvent(e);
+  return !!k && k === keyFor(id);
+}
 /** Keys as text (⌘ on a Mac). */
 const keyText = spec => (spec ? spec.replace(/^Ctrl(?=\+)/, modKey()).replace(/\+\+$/, '++') : '');
 /** Keys as <kbd> elements. */
@@ -22562,7 +22710,7 @@ function openKeys() {
    program does. There is no shell there, so the page shows them as categories of the settings center (ids "program.…",
    kept "on this computer"); a change is written at once, and a failure says why and puts the value back. A window of
    before (no answer) has none. */
-const DESKSET = { cur: null, def: null, n: 0, wait: new Map() };
+const DESKSET = { cur: null, def: null, n: 0, wait: new Map(), proxyDraft: null };
 /** One request to the window's settings routes: resolves to { status, body }. */
 function deskApi(method, path, body) {
   return new Promise((res, rej) => {
@@ -22602,6 +22750,7 @@ async function deskPut(p, v) {
     const r = await deskApi('POST', '/api/settings', body);
     if (r.status !== 200) throw new Error(String((/^zh/.test(S.lang) && r.body && r.body.errorZh) || (r.body && r.body.error) || r.status));
     if (isObj(r.body) && isObj(r.body.update)) DESKSET.cur = r.body;
+    if (p === 'update.autoCheck' && typeof v === 'boolean' && typeof DESK !== 'undefined') DESK.autoUpdate = v;   // (About's box)
   } catch (e) {
     dset(DESKSET.cur, p, before);
     toastStay(L('The setting could not be saved: {~0}', e.message));
@@ -22614,14 +22763,50 @@ function deskItem(p, label, desc, more) {
     set: v => { deskPut(p, v); }, when: () => dget(DESKSET.cur, p) !== undefined }, more);
 }
 const hostOk = v => typeof v === 'string' && v.length <= 253 && /^[A-Za-z0-9.-]*$/.test(v);
+/* A proxy of its own needs its server and its port (the program refuses "This one" without both): chosen without them,
+   it is a draft here (DESKSET.proxyDraft { host, port }), not written; the server and the port are kept in it until both
+   are valid, then the three are written together. Another choice drops the draft. */
+/** "Proxy" chosen. */
+function deskProxy(v) {
+  const host = dget(DESKSET.cur, 'network.proxyHost') || '', port = Number(dget(DESKSET.cur, 'network.proxyPort')) || 0;
+  if (v === 'manual' && (!host || !port)) { DESKSET.proxyDraft = { host, port }; setcRefresh(); return; }
+  DESKSET.proxyDraft = null;
+  deskPut('network.proxy', v);
+}
+/** The proxy's server (k 'host') or port ('port'): written at once, or kept in the draft until both are valid. */
+function deskProxyPart(k, v) {
+  const d = DESKSET.proxyDraft;
+  if (!d) { deskPut(k === 'host' ? 'network.proxyHost' : 'network.proxyPort', v); return; }
+  d[k] = k === 'port' ? Number(v) : String(v == null ? '' : v).trim();
+  if (d.host && hostOk(d.host) && Number.isInteger(d.port) && d.port >= 1 && d.port <= 65535) deskProxySave(d);
+  else setcRefresh();
+}
+/** The draft written: "This one" with its server and port in one request; a failure says why and keeps the draft. */
+async function deskProxySave(d) {
+  const net = { proxy: 'manual', proxyHost: d.host, proxyPort: d.port }, before = Object.assign({}, dget(DESKSET.cur, 'network'));
+  DESKSET.proxyDraft = null;
+  for (const k of Object.keys(net)) dset(DESKSET.cur, 'network.' + k, net[k]);
+  setcRefresh();
+  try {
+    const r = await deskApi('POST', '/api/settings', { network: net });
+    if (r.status !== 200) throw new Error(String((/^zh/.test(S.lang) && r.body && r.body.errorZh) || (r.body && r.body.error) || r.status));
+    if (isObj(r.body) && isObj(r.body.update)) DESKSET.cur = r.body;
+  } catch (e) {
+    dset(DESKSET.cur, 'network', before);
+    DESKSET.proxyDraft = d;
+    toastStay(L('The setting could not be saved: {~0}', e.message));
+  }
+  setcRefresh();
+}
 function deskSections() {
-  const manual = () => dget(DESKSET.cur, 'network.proxy') === 'manual';
+  // (the proxy's server and port: for a proxy of its own, or one being filled in)
+  const manual = () => dget(DESKSET.cur, 'network.proxy') === 'manual' || !!DESKSET.proxyDraft;
+  const draft = (p, k) => (DESKSET.proxyDraft ? DESKSET.proxyDraft[k] : dget(DESKSET.cur, p));
   setcAddSection({ id: 'updates', order: 82, title: 'Updates', icon: 'update', note: 'Only the check for updates goes on the internet: it reads the version number on GitHub.', items: [
     deskItem('update.autoCheck', 'Check for updates by itself', 'The program looks on GitHub for a new version and says so; nothing is installed without you.', { type: 'toggle', words: 'update automatic 更新 自动' }),
     deskItem('update.frequency', 'How often', 'How often the program looks for a new version by itself.', { type: 'select', options: [['start', 'At every start'], ['daily', 'Once a day'], ['weekly', 'Once a week']],
       when: () => dget(DESKSET.cur, 'update.autoCheck') === true, words: 'frequency daily weekly 频率 每天 每周' }),
     deskItem('update.channel', 'Channel', 'Stable versions only, or the test versions (pre-releases) too.', { type: 'choice', options: [['stable', 'Stable'], ['beta', 'Test versions too']], words: 'channel beta 渠道 测试版' }),
-    deskItem('notify.events.updateAvailable.inApp', 'Say when a new version is available', 'A bar at the top of the window.', { type: 'toggle', words: 'notify notification 通知' }),
     { id: 'program.update.skipped', type: 'action', label: 'Skipped versions', desc: 'Versions you chose to skip are not offered again.', button: 'Offer them again', scope: 'computer',
       note: () => { const s = dget(DESKSET.cur, 'update.skipped'); return Array.isArray(s) && s.length ? s.map(v => 'v' + v).join(', ') : L('None'); },
       disabled: () => { const s = dget(DESKSET.cur, 'update.skipped'); return Array.isArray(s) && s.length ? '' : L('No version is skipped.'); },
@@ -22633,9 +22818,12 @@ function deskSections() {
   ] });
   setcAddSection({ id: 'network', order: 84, title: 'Network', icon: 'network', items: [
     deskItem('network.offline', 'Offline', 'The program sends no network request at all (no check for updates).', { type: 'toggle', words: 'offline internet 离线 联网 断网' }),
-    deskItem('network.proxy', 'Proxy', 'How the program reaches the internet.', { type: 'choice', options: [['system', 'As Windows'], ['none', 'None'], ['manual', 'This one']], words: 'proxy 代理' }),
-    deskItem('network.proxyHost', 'Proxy server', 'Its name or address.', { type: 'text', maxLength: 253, placeholder: 'proxy.example.org', when: manual, export: false, ok: hostOk, words: 'proxy host 代理 地址' }),
-    deskItem('network.proxyPort', 'Proxy port', 'A number from 1 to 65535.', { type: 'number', min: 1, max: 65535, step: 1, when: manual, export: false, words: 'proxy port 代理 端口' })
+    deskItem('network.proxy', 'Proxy', 'How the program reaches the internet.', { type: 'choice', options: [['system', 'As Windows'], ['none', 'None'], ['manual', 'This one']],
+      get: () => (DESKSET.proxyDraft ? 'manual' : dget(DESKSET.cur, 'network.proxy')), set: v => deskProxy(v), words: 'proxy 代理' }),
+    deskItem('network.proxyHost', 'Proxy server', 'Its name or address.', { type: 'text', maxLength: 253, placeholder: 'proxy.example.org', when: manual, export: false, ok: hostOk,
+      get: () => draft('network.proxyHost', 'host'), set: v => deskProxyPart('host', v), words: 'proxy host 代理 地址' }),
+    deskItem('network.proxyPort', 'Proxy port', 'A number from 1 to 65535.', { type: 'number', min: 1, max: 65535, step: 1, when: manual, export: false,
+      get: () => draft('network.proxyPort', 'port'), set: v => deskProxyPart('port', v), words: 'proxy port 代理 端口' })
   ] });
   setcAddSection({ id: 'program', order: 92, title: 'Program', icon: 'tool', items: [
     deskItem('log.level', 'Log', 'A detailed log helps whoever looks into a problem; it goes back to normal after 24 hours.', { type: 'choice', options: [['normal', 'Normal'], ['verbose', 'Detailed for 24 hours']],
@@ -22716,7 +22904,7 @@ function plateMenuAct(act) {
   else if (act === 'colour') click('#btnSelColor');
   else if (act === 'exclude') toggleExclude();
   else if (act === 'clear') clearMeta();
-  else if (act === 'all') selectIds(ds.order, false);
+  else if (act === 'all') selectIds(pickWells(ds, ds.order), false);
   else if (act === 'invert') click('#btnSelInv');
   else if (act === 'none') selectIds([], false);
   else if (act === 'find') openFind();
@@ -22769,8 +22957,8 @@ function printDoc(what, o) {
   if (what === 'chart') { const f = exportChartSvgString(); inner = f ? `<div class="fig">${f.svg}</div>` : `<p>${esc(L('No curves to print'))}</p>`; title += ' · ' + L('Kinetic curves'); }
   else if (what === 'plate') { const f = plateLayoutSvg(ds, {}); inner = `<div class="fig">${f.svg}</div>`; title += ' · ' + L('Plate layout'); }
   else {
-    const t = $('#resBody table');
-    inner = t ? `<div class="tbl">${t.outerHTML}</div>` : `<p>${esc(L('No table to print'))}</p>`;
+    const t = $('#resBody table'), foot = $('#resBody .res-foot'), note = foot ? foot.textContent.trim() : '';
+    inner = t ? `<div class="tbl">${t.outerHTML}</div>` + (note ? `<p class="sub" style="margin-top:2mm">${esc(note)}</p>` : '') : `<p>${esc(L('No table to print'))}</p>`;
     title += ' · ' + L('Results');
   }
   const fit = o.scale === 'fit';
@@ -22809,9 +22997,10 @@ function openPrint(what) {
   const draw = () => {
     $$('[data-land]', seg).forEach(b => { const on = (b.dataset.land === '1') === land(); b.classList.toggle('on', on); b.setAttribute('aria-checked', String(on)); });
     const doc = printDoc(PRINT.what, { land: land(), scale: PRINT.scale });
-    const page = land() ? 'aspect-ratio:297/210' : 'aspect-ratio:210/297';
+    const lt = UI.exp && UI.exp.page === 'letter', mm = lt ? [279.4, 215.9] : [297, 210];       // (the paper of Settings → Export)
+    const page = 'aspect-ratio:' + (land() ? mm[0] + '/' + mm[1] : mm[1] + '/' + mm[0]);
     fr.parentNode.setAttribute('style', page);
-    const z = Math.max(0.2, Math.min(0.6, (fr.clientWidth || 340) / (land() ? 1123 : 794)));       // (the page's width at 96 dpi)
+    const z = Math.max(0.2, Math.min(0.6, (fr.clientWidth || 340) / (land() ? (lt ? 1056 : 1123) : (lt ? 816 : 794))));       // (the page's width at 96 dpi)
     fr.srcdoc = doc.replace('</style>', `html{zoom:${z.toFixed(3)}}body{padding:12mm}</style>`);
   };
   m.el.addEventListener('change', e => {
@@ -22909,7 +23098,13 @@ async function recentAdd(name, handle) {
 function recentClear() {
   RECENT.list = RECENT.list.filter(r => r.pinned);
   recentStore();
-  if (deskHost()) { DESK.post({ cmd: 'clearRecent' }); DESK.recent = (DESK.recent || []).filter(it => it && (UI.recentPins || []).includes(it.path)); UI.recentGone = []; saveUi(); }
+  if (deskHost()) {
+    // (the window keeps its pins itself - PKHost.recentPins: its items say pinned; a window of before: the page's list)
+    const own = !!(window.PKHost && window.PKHost.recentPins), pins = UI.recentPins || [];
+    DESK.post({ cmd: 'clearRecent' });
+    DESK.recent = (DESK.recent || []).filter(it => it && (own ? it.pinned === true : pins.includes(it.path)));
+    UI.recentGone = []; saveUi();
+  }
   const st = document.getElementById('emptyState');
   if (st && !st.hidden) renderEmpty();
 }
@@ -22927,7 +23122,7 @@ function openHelp() {
       [L('Right-click the plate'), L('Frames: a thick line around the selected wells, its colour and thickness; remove one or all'), 1],
       [k('← ↑ → ↓'), L('Move the cursor (click the plate first); hold Shift to extend the selection')],
       [k(L('Space') + ' / Enter'), L('Toggle the current well / select only it')],
-      [k(mod + ' + A'), L('Select all')],
+      [k(keyText(keyFor('selectAll')) || L('None')), L('Select all')],
       [k('Esc'), L('Clear the selection, or close an open panel')]
     ]],
     [L('Grouping'), [
@@ -23364,6 +23559,8 @@ function applyLang() {
   COLLAB.renderBar();
   if (typeof fitTabs === 'function') fitTabs();
   if (typeof TOUR !== 'undefined' && TOUR.el) tourDraw(false);
+  // the desktop analysis program's own windows (its questions and errors) in the language of the page
+  if (typeof DESK !== 'undefined' && DESK.active() && window.PKHost && window.PKHost.standalone) DESK.post({ cmd: 'language', lang: /^zh/.test(S.lang) ? 'zh' : 'en' });
   langLabels();
 }
 /** The ready-made y-axis names follow the language as long as they were not edited. */
@@ -23527,7 +23724,7 @@ const PKCollabCore = (() => {
 })();
 
 const COLLAB = (() => {
-  const K = PKCollabCore, BUILD = 'pk-v3-23-1-e4303d38ae9d', API = '/api/collab/rooms';
+  const K = PKCollabCore, BUILD = 'pk-v3-23-1-8430f3aeb084', API = '/api/collab/rooms';
   const route = /^\/share\/([A-Za-z0-9_-]{20,128})\/?$/.exec(typeof location === 'undefined' ? '' : location.pathname);
   const c = { active: !!route, roomId: route ? route[1] : null, state: null, connected: false, closed: false,
     intents: [], conflicts: [], inFlight: null, undoStack: [], redoStack: [], seen: new Set(), deferred: [],
@@ -24364,7 +24561,7 @@ function init() {
     const zoomBy = d => { DESK.post(d === 0 ? { cmd: 'zoom', reset: true } : { cmd: 'zoom', delta: d }); UI.zoom = d === 0 ? 1 : Math.min(2, Math.max(0.8, Math.round((UI.zoom + d) * 10) / 10)); saveUi(); };
     if ((is('undo') || (mod && e.shiftKey && !e.altKey && k === 'z')) && !typing) { e.preventDefault(); if (is('undo')) undo(); else redo(); }
     else if (is('redo') && !typing) { e.preventDefault(); redo(); }
-    else if (is('selectAll') && !typing && curDS()) { e.preventDefault(); selectIds(curDS().order, false); }
+    else if (is('selectAll') && !typing && curDS()) { e.preventDefault(); selectIds(pickWells(curDS(), curDS().order), false); }
     else if (is('open') && !typing) { e.preventDefault(); if (typeof DESK !== 'undefined' && DESK.active() && window.PKHost && window.PKHost.standalone) DESK.post({ cmd: 'pickProjectFile' }); else openProjectPick(); }
     else if (is('export') && !typing && curDS()) { e.preventDefault(); openExport(); }
     else if (is('closeDs') && !typing && curDS()) { e.preventDefault(); closeMany([curDS()]); }
@@ -24493,11 +24690,15 @@ function openPkRun(json, o) {
     for (let k = 2; taken.has(name); k++) name = nm + ' (' + k + ')';       // the same file twice: tell the tabs apart
     taken.add(name);
     const made = newDataset(ex, { name, file: file || base });
+    // one channel: the experiment's own name too (info.json), shown as Settings → "Dataset name when opening a file" says
+    const inner = run.channels.length === 1 && got.info ? okText(got.info.name, '').trim().slice(0, 300) : '';
+    if (inner && name === nm) { made.name = inner; nameFromFile([made], file || base); }
     if (o.src) made.pkSrc = o.src;          // (where it came from: Save writes its analysis back there)
     created.push(made);
   });
   if (!created.length) { toast(L('No curves were found in {0}', file || base), 6000); return 0; }
   S.ds = S.ds.filter(d => !(d.isDemo && !dsEdited(d) && !d.notes));      // (an untouched example makes way, as for an import)
+  if (!S.ds.length && UI.newData === 'defaults') { S.set = anaDefaults(); S.setVer++; }   // (an empty page: the analysis defaults, as an import)
   S.ds.push(...created);
   S.cur = S.ds.indexOf(created[0]);
   S.zoom = null; S.sort = { key: null, dir: 1 }; S.dirty = true;
@@ -24558,12 +24759,21 @@ async function projectOfFile(f) {
 async function openPkZip(zip, name, where) {
   const w = where || {}, entries = [];
   for (const n of zip.z.names) entries.push({ name: n, data: await zip.z.read(n) });
+  const file = String(name || ''), info = await zip.json('info.json');
+  // the measured data as they were recorded: run.json has the SHA-256 that info.json gives (the desktop program checks
+  // it so too); a file changed or damaged since is opened only when the user says so (0: not opened)
+  const sum = isObj(info) && typeof info.runSha256 === 'string' ? info.runSha256.trim().toLowerCase() : '', raw = entries.find(e => e.name.toLowerCase() === 'run.json');
+  if (sum && raw && raw.data && typeof crypto !== 'undefined' && crypto.subtle) {
+    let got = sum;
+    try { got = Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256', raw.data)), b => b.toString(16).padStart(2, '0')).join(''); } catch (e) { /* no digest here: opened as without the check */ }
+    if (got !== sum && (await askBox(L('Open'), L('The measured data of “{0}” do not match their checksum (the file was changed or damaged). Open it anyway?', file),
+      [['open', L('Open anyway')], ['cancel', L('Cancel'), true]], 'cancel')) !== 'open') return 0;
+  }
   let analysis = null;
   try { analysis = zip.has('analysis.json') ? await zip.json('analysis.json') : null; } catch (e) { /* a damaged analysis: the run is shown without it */ }
-  const file = String(name || '');
   const src = { name: /\.pkd$/i.test(file) ? file : file + '.pkd', handle: w.handle || null, path: w.path || '', entries,
     stamp: w.handle && w.file && w.file.lastModified != null ? w.file.lastModified + '/' + w.file.size : '' };
-  return openPkRun(await zip.json('run.json'), { name: file, info: await zip.json('info.json'), analysis, src });
+  return openPkRun(await zip.json('run.json'), { name: file, info, analysis, src });
 }
 /** In the data folder of an instrument program (…\PlateKineticsLive-data\…): that program writes it. */
 const pkManaged = path => /[\\/]PlateKineticsLive(?:-Archimed)?-data[\\/]/i.test(String(path || ''));
@@ -24598,8 +24808,26 @@ function pkWithAnalysis(src, a) {
 /** Save of a workspace that is one experiment (exp: its file, as openPkZip / the desktop program gave it; as: "Save
     as…"). Resolves as saveProject does. */
 async function saveExperiment(exp, as) {
-  const front = curDS(), ds = front && front.pkSrc === exp ? front : S.ds.find(d => d.pkSrc === exp);
-  const a = getDatasetAnalysis(ds.id), doc = docOf(ds), fp = fpOf(docSets(doc));
+  const front = curDS(), ds = front && front.pkSrc === exp ? front : S.ds.find(d => d.pkSrc === exp), doc = docOf(ds);
+  let a = getDatasetAnalysis(ds.id);
+  // the file keeps one analysis for all its channels (each gets it when the file is opened): another channel whose own
+  // groups or notes differ would lose them without a word - asked first, and given those of this one. (Compared without
+  // what differs by itself - results, when it was made, the program -, the ids a file of before gave each channel, and
+  // how the layers are shown.)
+  const key = x => {
+    const bare = v => (Array.isArray(v) ? v.map(bare) : isObj(v) ? Object.keys(v).filter(k => k !== 'id').sort().map(k => [k, bare(v[k])]) : v);
+    const p = Object.assign({}, x.page);
+    delete p.program; delete p.layerView;
+    return JSON.stringify(bare([x.samples, x.groups, x.notes, x.settings, p]));
+  };
+  const others = S.ds.filter(d => d !== ds && d.pkSrc === exp && key(getDatasetAnalysis(d.id)) !== key(a));
+  if (others.length) {
+    const ans = await askBox(L('Save'), L('This file keeps one set of groups and notes for all its channels: save those of “{0}” for all of them?', ds.name), [['save', L('Save'), true], ['cancel', L('Cancel')]]);
+    if (ans !== 'save') return false;
+    for (const d of others) applyDatasetAnalysis(d.id, a);
+    a = getDatasetAnalysis(ds.id);
+  }
+  const fp = fpOf(docSets(doc));
   const done = name => {
     doc.dl = '';
     doc.name = String(name || exp.name).replace(/\.pkd$/i, '');
@@ -24612,15 +24840,20 @@ async function saveExperiment(exp, as) {
     // the desktop program: its window writes the file (raw data byte for byte, the file it had before kept hidden)
     if (!as && exp.path && !pkManaged(exp.path)) {
       const r = await DESK.saveAnalysis(exp.path, a);
-      if (!r || !r.ok) { toastStay(L('Not saved: {~0}', (r && r.error) || L('the program did not answer'))); return false; }
+      if (!r || !r.ok) { if (!(r && r.cancelled)) toastStay(L('Not saved: {~0}', (r && r.error) || L('the program did not answer'))); return false; }
+      // (the file was changed elsewhere and "Save as" was chosen in the window's question: the new file is the
+      // experiment's file from now on)
+      if (r.savedTo) { exp.path = String(r.savedTo); exp.name = String(r.name || exp.path.replace(/^.*[\\/]/, '')); }
       done(exp.name);
       toast(L('Saved to {0}', exp.name));
       return true;
     }
     if (!as && pkManaged(exp.path)) toast(L('This experiment file is in the data folder of an instrument program, which writes it: save the analysis as a new file'), 7000);
-    const r = await DESK.saveExperimentAs(exp.path, a, exp.name);
+    // (a file whose place the window does not know - dropped on the page -: Save asks where, as "Save as…" does, and the
+    // window writes the file as the page holds it)
+    const r = await DESK.saveExperimentAs(exp.path, a, exp.name, !exp.path && exp.entries ? await pkWithAnalysis(exp, a) : null);
     if (!r || !r.ok) { if (r && r.error && !r.cancelled) toastStay(L('Not saved: {~0}', r.error)); return false; }
-    exp.path = String(r.path || exp.path);
+    exp.path = String(r.savedTo || r.path || exp.path);
     exp.name = String(r.name || exp.name);
     done(exp.name);
     toast(L('Saved to {0}', exp.name));
@@ -24855,8 +25088,9 @@ const DESK = {
     if (dataFiles.length) openImport(dataFiles);
   },
   /** Asks the window to write the project (as: "Save as…", or no file is known: it asks where). Resolves to its
-      answer { ok, path, name, cancelled, error }, or null when it could not be asked. */
-  saveNative(path, text, suggestedName) {
+      answer { ok, path, name, cancelled, error }, or null when it could not be asked. more.notInto: paths the window
+      must not write (a copy of a dataset: the files of the projects open here). */
+  saveNative(path, text, suggestedName, more) {
     return new Promise(resolve => {
       DESK.pendingSave = resolve;
       // (path '': the window asks where; a project file of before - .json, .pkproj - is not written over with a .pkd)
@@ -24867,7 +25101,8 @@ const DESK = {
         startIn: UI.saveStart || '',
         keepPrevious: UI.keepPrev !== false,
         base64: text instanceof Uint8Array ? bytesB64(text) : undefined,
-        text: typeof text === 'string' ? text : undefined
+        text: typeof text === 'string' ? text : undefined,
+        notInto: more && Array.isArray(more.notInto) ? more.notInto : undefined
       });
       if (!ok) { DESK.pendingSave = null; resolve(null); return; }
       // only the window's answer (projectSaved) ends the save: its "Save as" dialog may stay open for long. A window
@@ -24876,11 +25111,31 @@ const DESK = {
     });
   },
   /** The analysis into the experiment file at path: the window writes it (the measured data byte for byte). Resolves
-      to its answer { ok, path, savedAt, error }, or null when it could not be asked. */
+      to its answer { ok, path, savedAt, error; savedTo and name when the file was changed elsewhere and the user chose
+      "Save as" in the window's question }, or null when it could not be asked. */
   saveAnalysis(path, analysis) { return DESK.askWindow({ cmd: 'saveAnalysisTo', path, analysis }); },
-  /** "Save as…" of an experiment: the window asks where and writes the file at source there, with this analysis.
-      Resolves to { ok, path, name, cancelled, error }, or null. */
-  saveExperimentAs(source, analysis, suggestedName) { return DESK.askWindow({ cmd: 'saveExperimentAs', source, analysis, suggestedName, startIn: UI.saveStart || '' }); },
+  /** "Save as…" of an experiment: the window asks where and writes the file at source there, with this analysis (no
+      source - a file dropped on the page -: bytes, the file as the page holds it). Resolves to { ok, path, savedTo,
+      name, cancelled, error }, or null. */
+  saveExperimentAs(source, analysis, suggestedName, bytes) {
+    return DESK.askWindow({ cmd: 'saveExperimentAs', source, analysis, suggestedName, startIn: UI.saveStart || '', base64: bytes ? bytesB64(bytes) : undefined });
+  },
+  /** The page's downloads that wait for the window's Save dialog (saveFile): file name -> what to do once saved. */
+  downloads: new Map(),
+  /** The window's Save dialog of a download ended ({cmd: 'downloadSaved', name, suggested, ok}): "Exported" now, with
+      what the export says besides; nothing when it was cancelled. Only for the page's own downloads: the one of the name
+      the window suggested (it may have added " (2)"), else the oldest that waits. */
+  downloadSaved(m) {
+    const keys = [...DESK.downloads.keys()], bare = s => String(s || '').replace(/ \(\d+\)(?=\.[^.]*$|$)/, '').toLowerCase();
+    if (!keys.length) return;
+    const key = keys.find(k => bare(k) === bare(m.suggested)) || (keys.length === 1 ? keys[0] : null);
+    if (key == null) return;               // (a download the page did not start, or one it cannot tell: no message for another)
+    const then = DESK.downloads.get(key);
+    DESK.downloads.delete(key);
+    if (!m.ok) return;
+    toast(L('Exported {0}', String(m.name || key)));
+    if (typeof then === 'function') then();
+  },
   pendingAnalysis: null,
   askWindow(msg) {
     return new Promise(resolve => {
@@ -24942,6 +25197,7 @@ const DESK = {
     if (S.ds.length || !AUTOSAVE.enabled()) return;
     try {
       loadProject(JSON.parse(json));
+      if (HOME.on) HOME.ids = homeIds();             // (the start page stays, as with the browser's own copy)
       DESK.mirrorFp = projFp();
       projResume();
       toast(L('Restored local desktop autosave backup'), 3500);
@@ -24968,7 +25224,7 @@ const DESK = {
           closePop();
           if (ra.dataset.ra === 'proj') DESK.post({ cmd: 'pickProjectFile' });
           else if (ra.dataset.ra === 'imp') DESK.post({ cmd: 'pickDataFiles' });
-          else if (ra.dataset.ra === 'clr') DESK.post({ cmd: 'clearRecent' });
+          else if (ra.dataset.ra === 'clr') recentClear();          // (the pinned files stay, as in the settings)
           return;
         }
         const ri = e.target.closest('[data-ri]');
@@ -24984,6 +25240,7 @@ const DESK = {
     const h = window.PKHost || {};
     if (typeof h.autoUpdate === 'boolean') DESK.autoUpdate = h.autoUpdate;
     if (h.standalone) {
+      DESK.post({ cmd: 'language', lang: /^zh/.test(S.lang) ? 'zh' : 'en' });     // (the language chosen before it was ready)
       const dlBtn = $('#btnOffline');
       // (it stays an icon button that shows its words where there is room: its icon and words change, not the button)
       if (dlBtn) {
@@ -24998,6 +25255,11 @@ const DESK = {
       const m = e && e.data;
       if (!m || typeof m !== 'object') return;
       if (m.cmd === 'recentFiles' && Array.isArray(m.items)) { DESK.recent = m.items.slice(0, 50); const st = $('#emptyState'); if (st && !st.hidden) renderEmpty(); }
+      // a recent file (or the project file F5 reads again) that the window could not open: said; F5 waits no more
+      else if (m.cmd === 'openRecentFailed') {
+        if (typeof REREAD !== 'undefined' && DESK.samePath(REREAD.path, String(m.path || ''))) REREAD.path = '';
+        toastStay(L('Cannot open: {~0}', String((/^zh/.test(S.lang) && m.errorZh) || m.errorEn || m.error || '')));
+      }
       else if (m.cmd === 'zoomChanged' && typeof m.zoom === 'number' && isFinite(m.zoom)) { UI.zoom = Math.min(2, Math.max(0.8, Math.round(m.zoom * 100) / 100)); saveUi(); setcRefresh(); }
       // (files: once the page's own session is back, one after the other - see later)
       else if (m.cmd === 'openLocalFile') DESK.later(() => DESK.openIncomingFile(m));
@@ -25007,6 +25269,7 @@ const DESK = {
         if (DESK.pendingSave) { const fn = DESK.pendingSave; DESK.pendingSave = null; fn(m); }
       }
       else if (m.cmd === 'analysisSaved') { if (DESK.pendingAnalysis) { const fn = DESK.pendingAnalysis; DESK.pendingAnalysis = null; fn(m); } }
+      else if (m.cmd === 'downloadSaved') DESK.downloadSaved(m);
       else if (m.cmd === 'pdfExported') {
         if (m.ok && m.path) toast(L('Saved PDF: {0}', m.name || m.path));
         else if (m.error && !m.cancelled) toast(L('PDF export failed: {0}', m.error), 6000);

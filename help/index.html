@@ -592,7 +592,7 @@ Experiments\2026-11\2026-11-20 14-05-32 Plate 7 - FLUOstar Omega 415-0123.xlsx</
 <h3 id="zh-settings-notifications">通知（Live）</h3>
 <p>每一类事件分别选窗口里提示 / Windows 通知 / 提示音（第 7 节），提示音的音量，勿扰时段和“出错也通知”。</p>
 <h3 id="zh-settings-files">文件和保存</h3>
-<p><b>“另存为”从哪个文件夹开始</b>；<b>自动保存</b>（在这台电脑上留一份工作副本，防崩溃、防误关窗口，下次打开会找回来，不会动你的文件；关掉时会先问，并删掉这份副本）和<b>自动保存的间隔</b>；<b>最近打开的文件</b>最多记几个（5–50）、<b>清除最近文件</b>（文件本身不受影响）；<b>打开文件时数据集的名称</b>：用文件名，还是用文件里保存的名称；<b>保留上一版</b>（桌面分析程序）。</p>
+<p><b>“另存为”从哪个文件夹开始</b>；<b>自动保存</b>（在这台电脑上留一份工作副本，防崩溃、防误关窗口，下次打开会找回来，不会动你的文件；关掉时会先问，并删掉这份副本）和<b>自动保存的间隔</b>；<b>最近打开的文件</b>最多记几个（5–50）、<b>清除最近文件</b>（固定的文件会留下；文件本身不受影响）；<b>打开文件时数据集的名称</b>：用文件名，还是用文件里保存的名称；<b>保留上一版</b>（桌面分析程序）。</p>
 <h3 id="zh-settings-display">显示和图表</h3>
 <p><b>时间单位</b>（小时或分钟）、<b>小数位数</b>（“自动”时小的数多留几位）、<b>日期和时间</b>的写法、<b>分组和曲线的配色</b>、<b>曲线粗细</b>（0.5–6）、<b>信号坐标轴</b>（线性或对数）、<b>跳过空孔</b>、<b>孔板只显示有数据的范围</b>（只影响屏幕，数据和导出仍是整块孔板）、<b>孔板上显示分组编号</b>。</p>
 <h3 id="zh-settings-analysis">分析默认值</h3>
@@ -606,7 +606,7 @@ Experiments\2026-11\2026-11-20 14-05-32 Plate 7 - FLUOstar Omega 415-0123.xlsx</
 <h3 id="zh-settings-updates">更新</h3>
 <p>只有检查更新会联网，只是去 GitHub 读一下版本号。<b>自动检查更新</b>（Live 默认关闭，桌面分析程序默认打开；有新版本就告诉你，不经你同意不会安装）、<b>多久检查一次</b>（每次启动 / 每天 / 每周）、<b>通道</b>（只要正式版，还是也要测试版）、<b>有新版本时提示</b>、<b>跳过的版本</b>（可以清除）、<b>现在检查</b>。更新怎么做见第 10 节。</p>
 <h3 id="zh-settings-network">网络</h3>
-<p><b>离线</b>：程序完全不联网，也不检查更新。<b>代理</b>：跟随系统 / 不用 / 手动填代理服务器和端口（1–65535）。</p>
+<p><b>离线</b>：程序完全不联网，也不检查更新。<b>代理</b>：跟随系统 / 不用 / 手动填代理服务器和端口（1–65535；两个都填好以后才保存）。</p>
 <h3 id="zh-settings-advanced">高级</h3>
 <p><b>设置文件</b>：全部设置的文字版（JSON），可以直接看、直接改，改的内容会先列出来再采用。<b>全部恢复默认</b>：列出所有和默认值不同的设置，你选哪些恢复。</p>
 <h3 id="zh-settings-program">程序（桌面分析程序）</h3>
@@ -731,7 +731,7 @@ Experiments\2026-11\2026-11-20 14-05-32 Plate 7 - FLUOstar Omega 415-0123.xlsx</
 <li>认不出来时，在导入窗口里展开“手动指定数据区域与列”，自己指定表头、孔位和时间在哪里。导入前一定看一下预览。</li>
 <li><b>数据集</b>：每打开一组数据，左边列表多一行。点一行就切到它，双击改名；前面有“●”的有改动还没存进文件。<kbd>Ctrl</kbd>+<kbd>Tab</kbd> / <kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>Tab</kbd> 切到下一个 / 上一个（桌面版和 Live 里）。</li>
 <li>两段接着测的同一块板可以<b>拼接</b>成一个数据集（数据集菜单里“与另一个数据集拼接”），按实际时间接成一条曲线；按 <kbd>Ctrl</kbd>+<kbd>Z</kbd> 撤销。</li>
-<li><b>关闭</b>数据集只是把它从页面里拿走，不删文件。有没存进文件的改动时先问“保存后关闭 / 不保存，直接关闭 / 取消”。“关闭全部数据集”和“关闭其他数据集”也一样。</li>
+<li><b>关闭</b>数据集是把它从页面里拿走，不删文件。有没存进文件的改动时先问“保存后关闭 / 不保存，直接关闭 / 取消”。“关闭全部数据集”和“关闭其他数据集”也一样。关闭一个项目文件里的数据集、而这个项目还有别的数据集开着时，直接关闭；文件里仍然有它。之后保存这个项目时会先问一句，确认后才把关掉的数据集从文件里去掉（“另存为”新文件不受影响）。</li>
 </ul>
 
 <h2 id="zh-analysis-plate">2. 孔板和选孔</h2>
@@ -1525,7 +1525,7 @@ Experiments\2026-11\2026-11-20 14-05-32 Plate 7 - FLUOstar Omega 415-0123.xlsx</
 <h3 id="en-settings-notifications">Notifications (Live)</h3>
 <p>For each kind of event: in the window / Windows notification / sound (section 7); the volume of the sound; quiet hours and Errors anyway.</p>
 <h3 id="en-settings-files">Files and saving</h3>
-<p><b>Save as… starts in</b>; <b>Autosave</b> (a copy of your work on this computer for a crash or a closed window, back at the next start, never touching your files; turning it off asks first and deletes that copy) and <b>Autosave how often</b>; how many <b>Recent files</b> to keep (5–50), <b>Clear the recent files</b> (the files themselves are not touched); <b>Dataset name when opening a file</b>: the file's name or the name saved in it; <b>Keep the version before</b> (desktop analysis program).</p>
+<p><b>Save as… starts in</b>; <b>Autosave</b> (a copy of your work on this computer for a crash or a closed window, back at the next start, never touching your files; turning it off asks first and deletes that copy) and <b>Autosave how often</b>; how many <b>Recent files</b> to keep (5–50), <b>Clear the recent files</b> (pinned files stay; the files themselves are not touched); <b>Dataset name when opening a file</b>: the file's name or the name saved in it; <b>Keep the version before</b> (desktop analysis program).</p>
 <h3 id="en-settings-display">Display and charts</h3>
 <p><b>Time unit</b> (hours or minutes), <b>Decimal places</b> (Automatic gives small numbers more), <b>Date and time</b>, <b>Colours of groups and curves</b>, <b>Line width of the curves</b> (0.5–6), <b>Signal axis</b> (linear or logarithmic), <b>Skip empty wells</b>, <b>Plate: data range only</b> (the screen only; the data and the exports keep the whole plate), <b>Group numbers on the plate</b>.</p>
 <h3 id="en-settings-analysis">Analysis defaults</h3>
@@ -1539,7 +1539,7 @@ Experiments\2026-11\2026-11-20 14-05-32 Plate 7 - FLUOstar Omega 415-0123.xlsx</
 <h3 id="en-settings-updates">Updates</h3>
 <p>Only the check for updates goes online, and it only reads the version number on GitHub. <b>Check for updates by itself</b> (off by default in Live, on in the desktop analysis program; it tells you about a new version and installs nothing without you), <b>How often</b> (at each start / daily / weekly), <b>Channel</b> (stable only, or the test versions too), <b>Say when a new version is available</b>, <b>Skipped versions</b> (can be cleared), <b>Check now</b>. How updating works: section 10.</p>
 <h3 id="en-settings-network">Network</h3>
-<p><b>Offline</b>: the program sends no network request at all, not even a check for updates. <b>Proxy</b>: as Windows / none / by hand, with the proxy server and its port (1–65535).</p>
+<p><b>Offline</b>: the program sends no network request at all, not even a check for updates. <b>Proxy</b>: as Windows / none / by hand, with the proxy server and its port (1–65535; saved once both are filled in).</p>
 <h3 id="en-settings-advanced">Advanced</h3>
 <p><b>Settings file</b>: all settings as text (JSON) to read or change by hand; what you change is listed before it is taken. <b>Reset all settings</b>: lists every setting that differs from its default, and you choose which go back.</p>
 <h3 id="en-settings-program">Program (desktop analysis program)</h3>
@@ -1664,7 +1664,7 @@ Experiments\2026-11\2026-11-20 14-05-32 Plate 7 - FLUOstar Omega 415-0123.xlsx</
 <li>When a table is not recognized, open Map data range and columns manually in the import window and point out the header, the wells and the time yourself. Always look at the preview before importing.</li>
 <li><b>Datasets</b>: every set of data that is open is a row in the list on the left. Click a row to switch to it, double-click to rename it; a “●” in front means changes not in a file yet. <kbd>Ctrl</kbd>+<kbd>Tab</kbd> / <kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>Tab</kbd> go to the next / previous one (in the desktop program and in Live).</li>
 <li>Two runs of the same plate one after the other can be <b>spliced</b> into one dataset (Splice with another dataset, in the dataset's menu): one curve by the actual times; <kbd>Ctrl</kbd>+<kbd>Z</kbd> undoes it.</li>
-<li><b>Closing</b> a dataset only takes it off the page; no file is deleted. With changes not in a file it asks first: Save and close / Close without saving / Cancel. Close all datasets and Close the other datasets do the same.</li>
+<li><b>Closing</b> a dataset takes it off the page; no file is deleted. With changes not in a file it asks first: Save and close / Close without saving / Cancel. Close all datasets and Close the other datasets do the same. Closing a dataset of a project file whose other datasets stay open just closes it; the file still holds it. The next Save of that project asks first, and only then is the closed dataset left out of the file (Save as… to a new file is not affected).</li>
 </ul>
 
 <h2 id="en-analysis-plate">2. The plate, selecting wells</h2>

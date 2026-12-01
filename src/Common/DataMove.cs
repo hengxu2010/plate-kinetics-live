@@ -360,6 +360,21 @@ namespace SAAControl
             catch (Exception) { return null; }
         }
 
+        /// <summary>The old data folder for the window's "Show the old folder": that of the data folder in use now
+        /// (data-location.txt names it after a move: a window started before the move still has the folder of before),
+        /// else that of dataFolder, the one the window was given. Null: there is none, or it is gone.</summary>
+        public static string OldFolderFor(string programDir, string dataFolder)
+        {
+            foreach (string root in new[] { DataLocation.Read(programDir), dataFolder })
+            {
+                if (string.IsNullOrEmpty(root)) continue;
+                string old;
+                try { old = OldFolder(new DataLayout(root)); } catch (Exception) { continue; }
+                if (old != null) return old;
+            }
+            return null;
+        }
+
         static bool Acknowledged(DataLayout layout)
         {
             try

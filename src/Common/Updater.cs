@@ -430,6 +430,11 @@ namespace SAAControl
         public static string ReadDismissedVersion(string appName) =>
             ReadState(appName).TryGetValue("dismissed", out object v) ? v as string ?? "" : "";
 
+        /// <summary>The version a check the program makes by itself keeps quiet about from updater.json: none when the
+        /// settings are there - their skipped versions are the one list then ("Offer them again" empties it; the version
+        /// "Skip" wrote into updater.json too would otherwise stay hidden).</summary>
+        public static string DismissedFor(string appName, UpdatePrefs prefs) => prefs != null ? "" : ReadDismissedVersion(appName);
+
         public static void DismissVersion(string appName, string version)
         {
             if (version != null && version.Length > 64) return;    // (no version is that long: the file is not the page's to fill)
@@ -605,7 +610,7 @@ namespace SAAControl
                                     limit => Fetch(api, false, "application/vnd.github+json", MaxReleaseBytes, limit));
                 string json = Encoding.UTF8.GetString(body);
                 if (beta) json = NewestOf(json);
-                res = ReadRelease(json, appName, currentVersion, analysisOnly, manual, ReadDismissedVersion(appName), out string sums, allowPrerelease: beta);
+                res = ReadRelease(json, appName, currentVersion, analysisOnly, manual, DismissedFor(appName, prefs), out string sums, allowPrerelease: beta);
                 if (res.Available && !manual && prefs != null && prefs.Skipped.Any(v => string.Equals(v.TrimStart('v', 'V'), res.Version, StringComparison.OrdinalIgnoreCase)))
                 {
                     res.Available = false;             // a version the user skipped is not announced by itself again

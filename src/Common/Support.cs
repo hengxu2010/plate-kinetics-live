@@ -97,6 +97,8 @@ namespace SAAControl
             {
                 ["program"] = Runtime.ProgramName, ["version"] = Experiments.ProgramVersion(), ["pageVersion"] = pageVersion,
                 ["edition"] = Runtime.Edition, ["dataFolder"] = layout?.Root, ["experimentsFolder"] = layout?.Experiments,
+                // (Settings of the page say where they are when Explorer cannot be opened from it: the service)
+                ["logFolder"] = layout?.Logs, ["settingsFile"] = layout?.Settings,
                 ["freeBytes"] = free >= 0 ? (object)free : null, ["checks"] = checks,
                 ["keepAwake"] = new Dictionary<string, object> { ["enabled"] = settings == null || settings.KeepAwake, ["active"] = Problems.KeepAwakeActive },
             };

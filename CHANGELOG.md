@@ -12,6 +12,33 @@ the programs counted 2.x and the page 3.x (both are given below). Downloads: the
 - **A narrow window** (for example a laptop at 200 %): the list of datasets stays a narrow strip at the left and opens
   over the page, so the plate and the curves stay side by side; it closes when a dataset is picked, on a click
   elsewhere or with Escape. In a wide window the list stays open beside the page as before.
+- **Fixes** (every setting and path checked):
+  - Results: a well with fewer than 3 readings in the time window has no result ("Too few readings") instead of
+    counting as negative in positive rates and tests; with two groups of the same name the control of the tests is the
+    one chosen; the smoothing window is always odd, as it is calculated.
+  - Exports and reports: PDF follows the paper size and orientation of the settings (also the plate layout and the
+    print preview); reports draw groups hidden in the chart unless "Groups shown in the chart" is chosen, have their
+    significance tests whenever ticked, and the group statistics of a plate without groups; the analysis settings say
+    what was worked out (a threshold fallback, a blank not subtracted); printing the raw data keeps its note; the file
+    name of the settings for every export; the plate layout in Excel without a legend when it is off; the Export window
+    starts as its format is; the PNG labels say the resolution set; the comparison plot with Fisher's test exports.
+  - Saving: saving a project file over datasets closed since it was read, and saving a multichannel experiment, ask
+    first instead of dropping data;
+    an edit made while saving stays unsaved; "Save all" in the instrument programs no longer skips an experiment in
+    conflict; "Save as" after a conflict names and keeps the new file; the question before overwriting says whether the
+    version before is kept ("Keep the version before");
+    an experiment file dropped onto the desktop program can be saved; the page checks the checksum of the measured data;
+    "Exported" only once the file was saved.
+  - The page and the programs: Select all (menu, Ctrl+A) skips empty wells as the button does; Cut leaves the colours;
+    the side bar's room decides the columns (also 1146-1240 px); the right-click menu in shared rooms; group numbers on
+    the swatches; the keys shown are the keys set; the desktop program's own windows in the page's language.
+  - Also: a manual proxy can be set; "Save as" with "All files" gives .pkd; clearing the recent files keeps the pinned
+    ones; after a restart the desktop program still saves to the project's file (and F5 reads it again); "Save a copy
+    of this dataset" never overwrites an open project file; "Bring back" of an archived month counts the experiments;
+    skipped versions offered again are offered again; the log folder and the settings file open from a browser;
+    "Last checked" of updates in the instrument programs; notes over 50,000 characters are said, not cut silently;
+    "Colours…" Cancel puts the palette back; "New plate layout…" in the import window asks before dropping the files;
+    a double-click in the list of datasets over the page renames; the experiment's own name for an experiment file.
 
 ## 3.23.0 - 2026-12-01
 
@@ -114,6 +141,21 @@ Versions before 2.2.1 were named SAAControl and not published.
 
 - **窗口较窄时**（比如笔记本 200% 缩放）：数据集列表收成左边一条窄边，点开时浮在页面上面，孔板和曲线保持左右并排；选好数据集、
   点别处或按 Esc 就收回。宽窗口照旧，列表一直展开在左边。
+- **修正**（逐项核对了每个设置和每条路径）：
+  - 结果：时间窗口内不到 3 个读数的孔不再算作阴性（显示"读数太少"，不计入阳性率和检验）；两个同名分组时统计对照就是选中的那个；
+    平滑窗口始终是奇数，和计算一致。
+  - 导出和报告：PDF 按设置的纸张大小和方向（孔板布局和打印预览也一样）；报告除非选"图中显示的分组"，否则也画隐藏的分组，勾选了
+    就带显著性检验，没有分组的孔板也有统计表；分析设置写实际用的方法（阈值退回、空白没扣）；打印原始数据保留说明；所有导出都用
+    设置里的文件名；孔板 Excel 不要图例时就没有图例；导出窗口一打开就和格式对应；PNG 标注写实际分辨率；Fisher 检验时比较图能导出。
+  - 保存：项目文件里有已关掉的数据集时，保存前先问；保存多通道实验文件前先问；不再悄悄丢数据；保存过程中的修改仍算未保存；仪器程序"全部保存"不再漏掉
+    有冲突的实验；冲突后"另存为"写对并记住新文件；覆盖前的提示如实说明是否保留上一版（按"保留上一版"设置）；拖进桌面程序的实验文件能保存；网页检查测量数据的
+    校验和；真正存好了才提示"已导出"。
+  - 页面和程序：菜单和 Ctrl+A 的"全选"跳过空孔；剪切保留颜色；侧栏旁的空间决定两栏还是一栏（1146–1240 宽也并排）；协作房间里的
+    右键菜单；分组色块带编号；显示的快捷键是设置的快捷键；桌面程序自己的窗口跟随页面语言。
+  - 另外：能设置手动代理；"另存为"选"所有文件"也存成 .pkd；清除最近文件保留固定的；桌面程序重启后仍保存到项目原来的文件
+    （F5 也能重新读取）；"保存数据集副本"不会覆盖打开着的项目文件；取回归档月份显示实际取回的实验数；重新提示跳过的版本真的会
+    提示；浏览器里能打开日志文件夹和设置文件；仪器程序显示"上次检查更新"时间；备注超过 5 万字会提示，不再悄悄截掉；"颜色…"
+    取消时配色恢复；导入窗口点"新建孔板布局…"前先问；浮动数据集列表里双击能改名；实验文件用实验自己的名字。
 
 ### 3.23.0 - 2026-12-01
 

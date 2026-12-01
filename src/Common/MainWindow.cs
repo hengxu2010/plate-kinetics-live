@@ -15,8 +15,13 @@
 //                                                    none): every download's "Save as" dialog opens in its folder
 //                    {cmd: "saveAnalysisTo", path, analysis}  a .pkd opened from outside Experiments: the window writes the
 //                                                    analysis into it; answered {cmd: "analysisSaved", path, ok, savedAt, error}
+//                                                    (+ savedTo, name: the file was changed elsewhere and the user chose
+//                                                    "Save as" in the window's question; path stays the one asked for)
+//                    {cmd: "openOldDataFolder"}      Explorer on the data folder of before the last move (DataMove);
+//                                                    answered {cmd: "oldDataFolderOpened", ok, error, errorZh}
 //                    {cmd: "help", lang}             the manual
-//   window -> page   {cmd: "openRun", name, run, path, analysis, info}  an experiment file (.pkd) was opened (a double-click
+//   window -> page   {cmd: "downloadSaved", name, suggested, ok}  the Save dialog of a download ended (ok false: cancelled)
+//                    {cmd: "openRun", name, run, path, analysis, info}  an experiment file (.pkd) was opened (a double-click
 //                                                    on it): its run as GET /api/run gives one, its saved analysis (or null)
 //                    {cmd: "focus"}                  the window was brought to the front by a second start
 //                    {cmd: "showView", view}         show a part of the shell: "settings", "about", "update" (About and a
@@ -313,12 +318,15 @@ namespace SAAControl
             }
         }
 
-        /// <summary>The file changed since this window read or wrote it: "Overwrite" (Yes), "Save as..." (No) or "Cancel".</summary>
-        DialogResult AskChanged(string file) =>
+        /// <summary>The file changed since this window read or wrote it: "Overwrite" (Yes), "Save as..." (No) or "Cancel".
+        /// keepsBak: whether the version before stays beside it (a project file: as "Keep the version before" says).</summary>
+        DialogResult AskChanged(string file, bool keepsBak = true) =>
             MessageBox.Show(this, Runtime.Say("\u8fd9\u4e2a\u6587\u4ef6\u5728\u6253\u5f00\u4ee5\u540e\u88ab\u522b\u7684\u7a0b\u5e8f\u6216\u522b\u4eba\u6539\u8fc7\uff1a\n",
                                               "This file was changed by another program or person after it was opened here:\n") + file + "\n\n" +
-                            Runtime.Say("\u662f\uff1a\u8986\u76d6\u5b83\uff08\u522b\u4eba\u7684\u6539\u52a8\u4f1a\u4e22\u6389\uff0c\u4e0a\u4e00\u7248\u7559\u5728\u540c\u540d .bak \u91cc\uff09\n\u5426\uff1a\u53e6\u5b58\u4e3a\u4e00\u4e2a\u65b0\u6587\u4ef6\n\u53d6\u6d88\uff1a\u4e0d\u4fdd\u5b58",
-                                        "Yes: overwrite it (the other changes are lost; the version before stays as a hidden .bak)\nNo: save as a new file\nCancel: do not save"),
+                            (keepsBak ? Runtime.Say("\u662f\uff1a\u8986\u76d6\u5b83\uff08\u522b\u4eba\u7684\u6539\u52a8\u4f1a\u4e22\u6389\uff0c\u4e0a\u4e00\u7248\u7559\u5728\u540c\u540d .bak \u91cc\uff09\n\u5426\uff1a\u53e6\u5b58\u4e3a\u4e00\u4e2a\u65b0\u6587\u4ef6\n\u53d6\u6d88\uff1a\u4e0d\u4fdd\u5b58",
+                                        "Yes: overwrite it (the other changes are lost; the version before stays as a hidden .bak)\nNo: save as a new file\nCancel: do not save")
+                                      : Runtime.Say("\u662f\uff1a\u8986\u76d6\u5b83\uff08\u522b\u4eba\u7684\u6539\u52a8\u4f1a\u4e22\u6389\uff1b\u4e0d\u7559\u4e0a\u4e00\u7248\uff1a\u201c\u4fdd\u7559\u4e0a\u4e00\u7248\u201d\u5df2\u5173\u95ed\uff09\n\u5426\uff1a\u53e6\u5b58\u4e3a\u4e00\u4e2a\u65b0\u6587\u4ef6\n\u53d6\u6d88\uff1a\u4e0d\u4fdd\u5b58",
+                                        "Yes: overwrite it (the other changes are lost; no copy is kept: \"Keep the version before\" is off)\nNo: save as a new file\nCancel: do not save")),
                             Text, MessageBoxButtons.YesNoCancel, MessageBoxIcon.Warning, MessageBoxDefaultButton.Button2);
 
         /// <summary>Explorer on the Experiments folder, or on the folder of one of its files with the file selected.</summary>
@@ -343,6 +351,22 @@ namespace SAAControl
             }
             try { Process.Start(new ProcessStartInfo("explorer.exe", arguments) { UseShellExecute = true }); }
             catch (Exception error) { Log.Warning("Explorer could not be opened (" + error.Message + ")"); }
+        }
+
+        /// <summary>Settings > Data > "Show the old folder": Explorer on the data folder of before the last move, as the program
+        /// knows it (the page's word for a path is not taken). Answered {cmd: "oldDataFolderOpened", ok, error, errorZh}.</summary>
+        void OpenOldDataFolder()
+        {
+            string old = DataMove.OldFolderFor(Files.ProgramDir, DataFolder);
+            if (old != null) OpenInExplorer(old);
+            else Log.Warning("the old data folder was asked for, but there is none (deleted or moved)");
+            Post(new Dictionary<string, object>
+            {
+                ["cmd"] = "oldDataFolderOpened", ["ok"] = old != null,
+                ["error"] = old != null ? null : "The old data folder is not there any more (it was deleted or moved).",
+                // "The old data folder is not there any more (it was deleted or moved)."
+                ["errorZh"] = old != null ? null : "\u65e7\u7684\u6570\u636e\u6587\u4ef6\u5939\u5df2\u7ecf\u4e0d\u5728\u4e86\uff08\u88ab\u5220\u9664\u6216\u79fb\u8d70\u4e86\uff09\u3002",
+            });
         }
 
         /// <summary>An experiment of Experiments (its .pkd and .xlsx, with their .bak) to the Recycle Bin.</summary>
@@ -387,7 +411,8 @@ namespace SAAControl
                         if (grants.ChangedSince(full))
                         {
                             DialogResult choice = AskChanged(full);
-                            if (choice == DialogResult.No) { SaveExperimentAs(full, Path.GetFileName(full), analysis); return; }
+                            // (Save as: answered under the path the page asked about, which it waits for; savedTo says where)
+                            if (choice == DialogResult.No) { SaveExperimentAs(full, Path.GetFileName(full), analysis, null, path); return; }
                             if (choice != DialogResult.Yes)
                             {
                                 Post(new Dictionary<string, object> { ["cmd"] = "analysisSaved", ["path"] = path, ["ok"] = false, ["cancelled"] = true });
@@ -413,8 +438,10 @@ namespace SAAControl
 
         /// <summary>"Save as" of an experiment (the page: a workspace that is one experiment): asks where, and writes the
         /// experiment file at source there with the page's analysis - raw data copied byte for byte, as SaveAnalysisTo
-        /// does it; never into the Experiments folder (the program's to write). Answered {cmd: "analysisSaved", path,
-        /// name, ok, savedAt, cancelled, error}.</summary>
+        /// does it; never into the Experiments folder (the program's to write). given: the file as the page holds it, for
+        /// one whose place the window does not know (dropped on the page). Answered {cmd: "analysisSaved", path, savedTo,
+        /// name, ok, savedAt, cancelled, error}: path is replyPath when given (the file the page asked to save into, whose
+        /// answer it waits for), savedTo the file written.</summary>
         /// <summary>Where a "Save as" dialog begins (the page's settings: documents, desktop, downloads); null: the folder of
         /// the last save.</summary>
         static string StartFolder(string startIn)
@@ -438,50 +465,55 @@ namespace SAAControl
         [DllImport("shell32.dll")]
         static extern int SHGetKnownFolderPath([MarshalAs(UnmanagedType.LPStruct)] Guid id, uint flags, IntPtr token, out IntPtr path);
 
-        void SaveExperimentAs(string source, string suggestedName, Dictionary<string, object> analysis, string startIn = null)
+        void SaveExperimentAs(string source, string suggestedName, Dictionary<string, object> analysis, string startIn = null, string replyPath = null,
+                              byte[] given = null)
         {
             string error = null, savedAt = null, target = null;
             try
             {
-                if (string.IsNullOrWhiteSpace(source) || analysis == null || !File.Exists(source)) throw new InvalidOperationException("no experiment file or no analysis");
-                string from = Path.GetFullPath(source);
+                if (analysis == null || (given == null && (string.IsNullOrWhiteSpace(source) || !File.Exists(source))))
+                    throw new InvalidOperationException("no experiment file or no analysis");
+                string from = given == null ? Path.GetFullPath(source) : null;
                 string name = "experiment.pkd";
                 try { if (!string.IsNullOrWhiteSpace(suggestedName)) name = Path.GetFileName(suggestedName); } catch (Exception) { }
                 using (var dlg = new SaveFileDialog
                 {
-                    FileName = name, OverwritePrompt = true, AddExtension = true, DefaultExt = "pk", RestoreDirectory = true,
+                    // (DefaultExt "pkd": a bare name typed becomes a .pkd, never an old .pk the program no longer opens)
+                    FileName = name, OverwritePrompt = true, AddExtension = true, DefaultExt = "pkd", RestoreDirectory = true,
                     Filter = "Plate Kinetics file (*.pkd)|*.pkd",
                 })
                 {
                     string first = StartFolder(startIn);
                     if (first != null && Directory.Exists(first)) dlg.InitialDirectory = first;
                     else if (lastExportFolder != null && Directory.Exists(lastExportFolder)) dlg.InitialDirectory = lastExportFolder;
-                    else { try { dlg.InitialDirectory = Path.GetDirectoryName(from); } catch (Exception) { } }
+                    else if (from != null) { try { dlg.InitialDirectory = Path.GetDirectoryName(from); } catch (Exception) { } }
                     if (dlg.ShowDialog(this) != DialogResult.OK)
                     {
-                        Post(new Dictionary<string, object> { ["cmd"] = "analysisSaved", ["ok"] = false, ["cancelled"] = true, ["path"] = source });
+                        Post(new Dictionary<string, object> { ["cmd"] = "analysisSaved", ["ok"] = false, ["cancelled"] = true, ["path"] = replyPath ?? source });
                         return;
                     }
                     target = Path.GetFullPath(dlg.FileName);
                 }
                 string inside = string.IsNullOrEmpty(ExperimentsFolder) ? null : Path.GetFullPath(ExperimentsFolder).TrimEnd('\\') + "\\";
                 if (inside != null && target.StartsWith(inside, StringComparison.OrdinalIgnoreCase)) throw new InvalidOperationException("inside the Experiments folder: that is the program's to write");
-                var read = PkFile.ReadFile(from, true, false, true);
+                PkFile.Contents read;
+                if (given == null) read = PkFile.ReadFile(from, true, false, true);
+                else { using (var bytes = new MemoryStream(given, false)) read = PkFile.Read(bytes, true, false, true); }
                 var kept = Experiments.Normalized(analysis, Session.UserOnMachine(Session.ThisUser()));
                 SafeFile.Write(target, PkFile.WithAnalysis(read, kept), PkFile.Validate, keepBackup: File.Exists(target), hideBackup: true);
                 grants.GrantExperiment(target);
                 savedAt = kept["savedAt"] as string;
                 lastExportFolder = Path.GetDirectoryName(target);
                 RememberRecent(target);
-                Log.Info("the experiment " + from + " was saved with its analysis as " + target);
+                Log.Info("the experiment " + (from ?? suggestedName) + " was saved with its analysis as " + target);
             }
             catch (Exception failure)
             {
                 error = failure is NewerFormatException newer ? newer.Message : failure.Message;
                 Log.Warning("the experiment could not be saved as a new file (" + failure.Message + ")");
             }
-            Post(new Dictionary<string, object> { ["cmd"] = "analysisSaved", ["path"] = target ?? source, ["name"] = target != null ? Path.GetFileName(target) : null,
-                ["ok"] = error == null, ["savedAt"] = savedAt, ["error"] = error });
+            Post(new Dictionary<string, object> { ["cmd"] = "analysisSaved", ["path"] = replyPath ?? target ?? source, ["savedTo"] = error == null ? target : null,
+                ["name"] = target != null ? Path.GetFileName(target) : null, ["ok"] = error == null, ["savedAt"] = savedAt, ["error"] = error });
         }
 
         /// <summary>"Choose..." of the backup folder (Settings): Windows' folder dialog. A folder on a network drive letter is
@@ -538,6 +570,7 @@ namespace SAAControl
                 switch (command)
                 {
                     case "openFolder": OpenFolder(Field("file")); break;
+                    case "openOldDataFolder": BeginInvoke(new Action(OpenOldDataFolder)); break;
                     case "recycle": Recycle(Field("file")); break;
                     case "currentExperiment":
                     {
@@ -648,10 +681,17 @@ namespace SAAControl
                         break;
                     case "openRecent":
                     {
-                        // only a file of the list the window keeps itself: the page's word for a path is not taken
+                        // only a file of the list the window keeps itself, or one it handed out in this session (F5 reads
+                        // a project again after it left the list): the page's word for a path is not taken. What cannot
+                        // be opened is said to the page ({cmd: "openRecentFailed"}), which then waits no more.
                         string recent = Field("path");
-                        if (HostGrants.InList(recent, RecentPaths())) OpenLocalPaths(new[] { HostGrants.Full(recent) });
-                        else if (!string.IsNullOrWhiteSpace(recent)) Log.Warning("the page asked to open a file that is not among the recent files: not opened");
+                        if (HostGrants.InList(recent, RecentPaths()) || grants.Granted(recent)) OpenRecent(recent);
+                        else if (!string.IsNullOrWhiteSpace(recent))
+                        {
+                            Log.Warning("the page asked to open a file that is not among the recent files: not opened");
+                            TellOpenFailed(recent, "This file is not among the recent files: open it with Open.",
+                                           "\u8fd9\u4e2a\u6587\u4ef6\u4e0d\u5728\u6700\u8fd1\u6253\u5f00\u7684\u6587\u4ef6\u91cc\uff0c\u8bf7\u7528\u201c\u6253\u5f00\u201d\u6253\u5f00\u5b83\u3002");
+                        }
                         break;
                     }
                     case "revealFile":
@@ -669,22 +709,32 @@ namespace SAAControl
                         break;
                     }
                     case "clearRecent":
-                        SaveRecent(new List<Dictionary<string, object>>());
-                        Post(new Dictionary<string, object> { ["cmd"] = "recentFiles", ["items"] = new List<object>() });
+                    {
+                        // the pinned files stay (the question says so): only the others leave the list
+                        var pinnedOnly = LoadRecent().Where(d => (bool)d["pinned"]).ToList();
+                        SaveRecent(pinnedOnly);
+                        TellRecent(pinnedOnly);
                         break;
+                    }
                     case "saveProjectFile":
                     {
                         string startIn = Field("startIn");
                         // (keepPrevious false: the version before is not kept beside the file - the page's setting)
                         keepPrevious = !(message.TryGetValue("keepPrevious", out object kp) && kp is bool keep && !keep);
-                        BeginInvoke(new Action(() => SaveProjectFile(Field("path"), Field("suggestedName"), Field("text"), Field("base64"), startIn)));
+                        // notInto: the files of the projects open in the page ("Save a copy of this dataset..." never goes there)
+                        var notInto = message.TryGetValue("notInto", out object ni) && ni is List<object> nl ? nl.OfType<string>().ToList() : null;
+                        BeginInvoke(new Action(() => SaveProjectFile(Field("path"), Field("suggestedName"), Field("text"), Field("base64"), startIn, notInto)));
                     }
                         break;
                     case "saveExperimentAs":
                         {
                             var analysis = message.TryGetValue("analysis", out object an) ? an as Dictionary<string, object> : null;
                             string source = Field("source"), suggested = Field("suggestedName"), startIn = Field("startIn");
-                            BeginInvoke(new Action(() => SaveExperimentAs(source, suggested, analysis, startIn)));
+                            // (no source: the file as the page holds it - one dropped on the page)
+                            byte[] given = null;
+                            try { if (string.IsNullOrWhiteSpace(source) && Field("base64") != null) given = Convert.FromBase64String(Field("base64")); }
+                            catch (FormatException) { }
+                            BeginInvoke(new Action(() => SaveExperimentAs(source, suggested, analysis, startIn, null, given)));
                         }
                         break;
                     case "autosaveWrite":
@@ -766,9 +816,10 @@ namespace SAAControl
             string suggested = e.ResultFilePath;
             Action ask = () =>
             {
+                string name = "download", saved = null;
                 try
                 {
-                    string name = Path.GetFileName(suggested) ?? "download";
+                    name = Path.GetFileName(suggested) ?? "download";
                     string extension = Path.GetExtension(name);
                     string folder = currentFolder != null && Directory.Exists(currentFolder) ? currentFolder
                                   : !string.IsNullOrEmpty(ExperimentsFolder) && Directory.Exists(ExperimentsFolder) ? ExperimentsFolder : null;
@@ -784,6 +835,7 @@ namespace SAAControl
                         {
                             e.ResultFilePath = dialog.FileName;
                             e.Handled = true;          // (no download bubble: the user chose the place)
+                            saved = Path.GetFileName(dialog.FileName);
                             Log.Info("a download is saved as " + dialog.FileName);
                         }
                         else e.Cancel = true;
@@ -791,6 +843,8 @@ namespace SAAControl
                 }
                 catch (Exception error) { Log.Warning("the download could not be asked about (" + error.Message + ")"); }
                 finally { try { deferral.Complete(); } catch (Exception) { } }
+                // the page says "Exported" only now, and nothing when the dialog was cancelled
+                Post(new Dictionary<string, object> { ["cmd"] = "downloadSaved", ["name"] = saved ?? name, ["suggested"] = name, ["ok"] = saved != null });
             };
             try { BeginInvoke(ask); }
             catch (Exception) { try { deferral.Complete(); } catch (Exception) { } }
@@ -1404,7 +1458,8 @@ namespace SAAControl
         //   page -> window   {cmd: "checkUpdate", manual: true}   {cmd: "installUpdate", version}   {cmd: "dismissUpdate", version}
         //                    {cmd: "setAutoUpdate", on}             the check at the window's start, on or off
         //   window -> page   {cmd: "updateInfo", available, manual, version, notes, url, canInstall, auto, error, errorZh,
-        //                     state: absent | "downloading" | "installing" | "error", progress: 0-100, code, assetUrl}
+        //                     state: absent | "downloading" | "installing" | "error", progress: 0-100, code, assetUrl,
+        //                     lastCheck: when a check was made (ISO; absent offline and for the steps of an update)}
         // and window.PKHost.autoUpdate. "installUpdate" names only the version: what is installed is what this window's own
         // check found (pendingUpdate), and only where that can work - an installed program whose window does not record by
         // itself (canInstall); elsewhere the page links to the release page.
@@ -1533,11 +1588,13 @@ namespace SAAControl
                 prefs = await Task.Run(() => ReadPrefs());
                 Updater.Prefs = prefs;
                 UpdateResult res = await Updater.CheckAsync(appName, ver, ForAnalysis, manual);
+                string checkedAt = null;
                 if (!prefs.Network.Offline)
                 {
                     // (when the check was made, for the frequency of the next one)
                     DateTime now = DateTime.Now;
                     prefs.LastCheck = now;
+                    checkedAt = Clock.Iso(now);
                     var _ = Task.Run(() =>
                     {
                         if (ProgramSettings != null) ProgramSettings.RecordUpdateCheck(now);
@@ -1547,7 +1604,11 @@ namespace SAAControl
                 if (IsDisposed || closeConfirmed) return;
                 if (string.IsNullOrEmpty(res.Error)) pendingUpdate = res;
                 else Log.Warning("the check for updates failed (" + res.Error + ")");
-                Post(Updater.Info(res, manual, Updater.CanInstallHere(res, Runtime.Edition, RecordsHere), AutoUpdate));
+                var info = Updater.Info(res, manual, Updater.CanInstallHere(res, Runtime.Edition, RecordsHere), AutoUpdate);
+                // (when it was checked: the shell of an instrument program shows "Last checked" from it - the settings of
+                // its service never get this window's check)
+                if (checkedAt != null) info["lastCheck"] = checkedAt;
+                Post(info);
             }
             catch (Exception error)
             {
@@ -1632,7 +1693,7 @@ namespace SAAControl
         {
             ["window"] = true, ["desktop"] = true, ["standalone"] = Standalone, ["analysisOnly"] = AnalysisOnly,
             ["nativePdf"] = true, ["updater"] = true, ["autoUpdate"] = AutoUpdate, ["appName"] = appName, ["zoomTo"] = true, ["zoom"] = savedZoom,
-            ["recentPins"] = true, ["pdfPageSize"] = true, ["saveStartIn"] = true, ["helpTopics"] = true, ["system"] = SystemLook.Read(), ["clearCache"] = true, ["rollback"] = RollbackInfo(), ["trayAtSignIn"] = Standalone || AnalysisOnly ? "none" : SystemLook.TrayAtSignIn(appName), ["titleBar"] = customFrame || TitleBarMode == "custom" ? "custom" : "system",
+            ["recentPins"] = true, ["pdfPageSize"] = true, ["saveStartIn"] = true, ["helpTopics"] = true, ["downloadSaved"] = true, ["oldDataFolder"] = true, ["system"] = SystemLook.Read(), ["clearCache"] = true, ["rollback"] = RollbackInfo(), ["trayAtSignIn"] = Standalone || AnalysisOnly ? "none" : SystemLook.TrayAtSignIn(appName), ["titleBar"] = customFrame || TitleBarMode == "custom" ? "custom" : "system",
             ["version"] = !string.IsNullOrWhiteSpace(CurrentVersion) ? CurrentVersion : AnalysisRunner.ProgramVersion(),
             ["user"] = Session.ThisUser(), ["pc"] = Session.Machine(), ["edition"] = Runtime.Edition, ["recordsHere"] = RecordsHere,
         };
@@ -1904,6 +1965,30 @@ namespace SAAControl
             TellRecent(list);
         }
 
+        /// <summary>{cmd: "openRecent", path} of a file the window knows: opened as when it was first opened; one that is
+        /// gone or cannot be read is said to the page instead.</summary>
+        void OpenRecent(string path)
+        {
+            string full = HostGrants.Full(path);
+            try
+            {
+                if (!File.Exists(full)) throw new FileNotFoundException("the file is not there", full);
+                using (File.OpenRead(full)) { }
+            }
+            catch (Exception error)
+            {
+                Log.Warning("a recent file cannot be opened (" + error.Message + ")");
+                var (en, zh) = FileProblem.Words(error);
+                TellOpenFailed(path, en, zh);
+                return;
+            }
+            OpenLocalPaths(new[] { full });
+        }
+
+        /// <summary>{cmd: "openRecentFailed", path, error, errorEn, errorZh}: the file asked for was not opened, and why.</summary>
+        void TellOpenFailed(string path, string en, string zh) =>
+            Post(new Dictionary<string, object> { ["cmd"] = "openRecentFailed", ["path"] = path ?? "", ["error"] = Runtime.Say(zh, en), ["errorEn"] = en, ["errorZh"] = zh });
+
         void RevealFile(string path)
         {
             if (string.IsNullOrWhiteSpace(path)) return;
@@ -2036,8 +2121,10 @@ namespace SAAControl
 
         /// <summary>"Save" of the project. Written without a dialog only into a project file (.pkproj, .pka, .json) this
         /// window handed out itself - one it opened for the page, or one a "Save as" dialog of it returned; for any other
-        /// path, as for none, the user chooses the place.</summary>
-        void SaveProjectFile(string existingPath, string suggestedName, string text, string base64 = null, string startIn = null)
+        /// path, as for none, the user chooses the place. notInto: paths never written ("Save a copy of this dataset...": the
+        /// files of the projects open in the page).</summary>
+        void SaveProjectFile(string existingPath, string suggestedName, string text, string base64 = null, string startIn = null,
+                             List<string> notInto = null)
         {
             byte[] bytes;
             try { bytes = base64 != null ? Convert.FromBase64String(base64) : text != null ? new System.Text.UTF8Encoding(false).GetBytes(text) : null; }
@@ -2056,7 +2143,7 @@ namespace SAAControl
                 // someone else changed the file since this window opened or saved it: asked (overwrite, save as, cancel)
                 if (target != null && grants.ChangedSince(target))
                 {
-                    DialogResult choice = AskChanged(target);
+                    DialogResult choice = AskChanged(target, keepPrevious);      // (it says whether the version before is kept)
                     if (choice == DialogResult.Cancel)
                     {
                         Post(new Dictionary<string, object> { ["cmd"] = "projectSaved", ["ok"] = false, ["cancelled"] = true });
@@ -2072,17 +2159,25 @@ namespace SAAControl
                 {
                     if (!string.IsNullOrWhiteSpace(existingPath))
                         Log.Warning("the page asked to save into a file this window did not hand out: the place is asked for");
+                    // a recent file this window did not hand out in this session (the work of before a restart): the
+                    // dialog opens on it, so Enter and the question about replacing it save over it - the page's word
+                    // for a path alone writes nowhere
+                    string known = !string.IsNullOrWhiteSpace(existingPath) && !grants.MayWrite(existingPath) && HostGrants.InList(existingPath, RecentPaths())
+                        ? HostGrants.Full(existingPath) : null;
+                    string knownDir = known != null ? Path.GetDirectoryName(known) : null;
                     string name = "project.pkd";
-                    try { if (!string.IsNullOrWhiteSpace(suggestedName)) name = Path.GetFileName(suggestedName); } catch (Exception) { }
+                    try { if (known != null) name = Path.GetFileName(known); else if (!string.IsNullOrWhiteSpace(suggestedName)) name = Path.GetFileName(suggestedName); } catch (Exception) { }
                     using (var dlg = new SaveFileDialog
                     {
                         FileName = name,
-                        OverwritePrompt = true, AddExtension = true, DefaultExt = "pk", RestoreDirectory = true,
+                        // (DefaultExt "pkd": a bare name typed becomes a .pkd, never an old .pk the program no longer opens)
+                        OverwritePrompt = true, AddExtension = true, DefaultExt = "pkd", RestoreDirectory = true,
                         Filter = "Plate Kinetics file (*.pkd)|*.pkd|All files (*.*)|*.*",
                     })
                     {
                         string first = StartFolder(startIn);
-                        if (first != null && Directory.Exists(first)) dlg.InitialDirectory = first;
+                        if (knownDir != null && Directory.Exists(knownDir)) dlg.InitialDirectory = knownDir;
+                        else if (first != null && Directory.Exists(first)) dlg.InitialDirectory = first;
                         else if (lastExportFolder != null && Directory.Exists(lastExportFolder)) dlg.InitialDirectory = lastExportFolder;
                         if (dlg.ShowDialog(this) != DialogResult.OK)
                         {
@@ -2093,6 +2188,15 @@ namespace SAAControl
                     }
                 }
                 string full = Path.GetFullPath(target);
+                // a copy of a dataset never takes the place of the file of a project open in the page (that file would
+                // then hold the one dataset, and the page would still say all is saved)
+                if (notInto != null && HostGrants.InList(full, notInto))
+                {
+                    Post(new Dictionary<string, object> { ["cmd"] = "projectSaved", ["ok"] = false,
+                        ["error"] = Both("\u8fd9\u662f\u4e00\u4e2a\u5df2\u6253\u5f00\u9879\u76ee\u7684\u6587\u4ef6\uff0c\u8bf7\u7ed9\u526f\u672c\u6362\u4e00\u4e2a\u540d\u5b57",
+                                         "That is the file of a project that is open: choose another name for the copy") });
+                    return;
+                }
                 // an experiment file holds measured data: a project never takes its place
                 if (File.Exists(full) && PkFile.IsExperiment(full))
                 {
@@ -2102,7 +2206,7 @@ namespace SAAControl
                     return;
                 }
                 // power-safe: written to the disk and read back before it takes the place of the file, whose version
-                // before stays beside it (hidden .bak)
+                // before stays beside it (hidden .bak) as "Keep the version before" says (the overwrite question says so too)
                 SafeFile.Write(full, bytes, null, keepBackup: keepPrevious, hideBackup: true);
                 if (!keepPrevious)
                     try { if (File.Exists(full + SafeFile.BackupSuffix)) { File.SetAttributes(full + SafeFile.BackupSuffix, FileAttributes.Normal); File.Delete(full + SafeFile.BackupSuffix); } }

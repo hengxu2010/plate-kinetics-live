@@ -2418,6 +2418,24 @@ namespace SAAControl
             return new Dictionary<string, object> { ["ok"] = true };
         }
 
+        /// <summary>GET /api/open-folder?which=logs | settings: the program's log folder, or Explorer with its settings file
+        /// selected (Settings of the page in a browser; the program's window opens them itself). As OpenFolder: only a
+        /// process in the user's session opens Explorer.</summary>
+        public object OpenProgramPlace(string which, bool inUserSession)
+        {
+            if (!inUserSession) throw new ApiError(409, "the background service cannot open folders on the desktop; the program's window does");
+            string arguments;
+            if (which == "logs")
+            {
+                try { Directory.CreateDirectory(Layout.Logs); } catch (Exception) { }
+                arguments = Quote(Layout.Logs);
+            }
+            else if (which == "settings") arguments = File.Exists(Layout.Settings) ? "/select," + Quote(Layout.Settings) : Quote(Layout.SystemDir);
+            else throw new ApiError(400, "which: logs or settings");
+            Process.Start(new ProcessStartInfo("explorer.exe", arguments) { UseShellExecute = true });
+            return new Dictionary<string, object> { ["ok"] = true };
+        }
+
         static string Quote(string path) => "\"" + path + "\"";
 
         /// <summary>POST /api/experiments/rename?file=&amp;name=: the experiment gets a new name (in its info.json; its run data
