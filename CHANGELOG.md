@@ -7,17 +7,25 @@ the desktop analysis program (Plate Kinetics Analysis) and the analysis page sha
 the programs counted 2.x and the page 3.x (both are given below). Downloads: the
 [Releases](https://github.com/hengxu2010/plate-kinetics-live/releases) page, each with its `SHA256SUMS.txt`.
 
-## 3.24.0 - 2026-12-03
+## 3.24.1 - 2026-12-04
 
+(3.24.0 was on the website only, for a few hours; what it changed is part of this version.)
+
+- **A new cover** while nothing is open: four ways to start (import, open, a new plate layout, the example), a picture of
+  a plate, a place to drop files, the recent files, the first steps and what is new. The example opens only when it is
+  chosen: four samples and two controls, four wells each, two layers. Until it is changed it is nobody's work: it is
+  never saved by itself, and unsaved work that comes back takes its place.
+- **The value at a time**: "Wells: value at a time" writes each well's value at one time into the well and colours it
+  (one scale over the whole run, on the y-axis of the chart). Drag the line on the chart, type the time under the plate,
+  or let "Replay" run it through the run. Also in the picture of the plate and in reports.
+- **A white plate**: without "Group colours" the wells are white and their curves grey, so that the positive wells stand
+  out. The screen only: groups, chart and exports keep their colours.
+- **Heat maps**: the number of a well no longer lies over its name.
 - **Selecting wells**: a drag that starts, passes or ends in the gap between two wells takes the well beside it; it no
   longer gets stuck (96, 384 and split plates).
 - **"Skip empty wells"** is off at first; the choice is kept once it is made.
 - **The analysis page**: "Import data" is the main button (the instrument programs keep "Export data"); the example says
-  in one line that it is an example, with "Import my data" and "Clear example". A web page that asks for it (the home
-  page of a site) opens with a small example: four samples and two controls, four wells each, two layers.
-- **The desktop analysis program** opens with the same small example while there are no recent files. It is nobody's
-  work: it is never saved by itself, and unsaved work that comes back takes its place. The instrument programs never
-  show it by themselves.
+  in one line that it is an example, with "Import my data" and "Clear example".
 
 ## 3.23.1 - 2026-12-01
 
@@ -149,14 +157,20 @@ Versions before 2.2.1 were named SAAControl and not published.
 
 每个发布版本的主要变化，新的在前。从 3.21.1 起，记录程序（Plate Kinetics Live）、桌面分析程序（Plate Kinetics Analysis）和分析页面用**同一个版本号**；以前程序是 2.x、页面是 3.x（下面两个都写）。下载：[Releases](https://github.com/hengxu2010/plate-kinetics-live/releases) 页面，每个版本附 `SHA256SUMS.txt`。
 
-### 3.24.0 - 2026-12-03
+### 3.24.1 - 2026-12-04
 
+（3.24.0 只在网站上放了几个小时，它的改动都并在这一版里。）
+
+- **新的封面**（没有打开数据时）：四种开始方式（导入、打开、新建孔板布局、看示例）、一块孔板的图、拖放文件的地方、最近打开的文件、
+  入门和新功能。示例只在选它时打开：四个样品和两个对照，各四个孔，两个分组层。没改过的示例不算任何人的工作：不会自动保存，
+  找回没保存的工作时会让位。
+- **某一时间的数值**：“孔内：某一时间的数值”把每个孔在某一时间的数值写在孔里，并按数值上色（整个实验用同一个色标，数值按曲线图
+  的纵轴）。拖曲线图上的竖线、在孔板下面输入时间，或点“回放”让时间自动走。孔板图片和报告里也一样。
+- **白板**：不勾“分组颜色”，孔是白的、曲线是灰的，阳性孔更容易看出来。只影响屏幕：分组、曲线图和导出的颜色不变。
+- **热图**：孔里的数字不再和孔名叠在一起。
 - **圈选孔**：拖动时从两个孔之间的缝开始、经过或停在缝里，算作旁边的孔，不再卡住（96、384 和分板）。
 - **“跳过空孔”** 开始时不勾；自己选过以后会记住。
 - **分析页**：“导入数据”是主按钮（仪器程序仍是“导出数据”）；示例用一行话说明自己是示例，旁边有“导入我的数据”和“清除示例”。
-  网站的主页打开时有一个小示例：四个样品和两个对照，各四个孔，两个分组层。
-- **桌面分析软件**：还没有最近文件时，打开也先显示这个小示例。示例不算任何人的工作：不会自动保存，找回没保存的工作时会让位。
-  仪器程序不会自己显示示例。
 
 ### 3.23.1 - 2026-12-01
 

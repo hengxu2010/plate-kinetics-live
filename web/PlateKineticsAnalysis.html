@@ -27,7 +27,7 @@
 <meta name="description" content="Plate Kinetics Analysis: kinetic curves from 96- and 384-well plates. Import with automatic layout recognition, grouping, curve parameters, statistics, figures and reports. Runs in the browser, online or offline.">
 <meta name="author" content="hx_mao">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 26 26'%3E%3Crect width='26' height='26' rx='6' fill='%23077682'/%3E%3Cg fill='%23fff'%3E%3Ccircle cx='7' cy='9' r='2.7' fill-opacity='.45'/%3E%3Ccircle cx='13' cy='9' r='2.7' fill-opacity='.45'/%3E%3Ccircle cx='19' cy='9' r='2.7'/%3E%3Ccircle cx='7' cy='17' r='2.7' fill-opacity='.45'/%3E%3Ccircle cx='13' cy='17' r='2.7'/%3E%3Ccircle cx='19' cy='17' r='2.7' fill-opacity='.45'/%3E%3C/g%3E%3C/svg%3E">
-<title>孔板动力学分析 · v3.24.0</title>
+<title>孔板动力学分析 · v3.24.1</title>
 <script>
 /* A light / dark choice made in this browser is applied before the first paint (the rest lives at the end of the page). */
 try { var pkUi = JSON.parse(localStorage.getItem('pk.ui.v1') || 'null'); if (pkUi && (pkUi.theme === 'light' || pkUi.theme === 'dark')) document.documentElement.setAttribute('data-theme', pkUi.theme); } catch (e) { /* storage unavailable */ }
@@ -51,8 +51,8 @@ try { if (pkUi && (pkUi.density === 'compact' || pkUi.density === 'comfortable')
   setTimeout(function () { root.className = root.className.replace(/\s*\bpk-wait\b/, ''); }, 3000);
 })();
 </script>
-<meta name="application-version" content="v3.24.0">
-<meta name="application-build" content="pk-v3-24-0-09030a440c34">
+<meta name="application-version" content="v3.24.1">
+<meta name="application-build" content="pk-v3-24-1-94a433ca9967">
 <style>
 :root {
   /* Layout idea: inputs on the left (plate, groups, settings), outputs on the right (curves, results).
@@ -728,17 +728,18 @@ input[type="checkbox"], input[type="radio"] { accent-color: var(--accent); margi
 .well svg { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
 .well.gc::before { content: ""; position: absolute; left: 0; right: 0; top: 0; height: 5px; background: var(--gc); z-index: 1; box-shadow: 0 1px 0 var(--surface); }
 .plate.p384 .well.gc::before { height: 3px; }
-.well .wid { position: absolute; top: 6px; left: 4px; font: 400 9px/1.2 var(--font-mono); color: var(--muted); }
+.well .wid { position: absolute; top: 6px; left: 4px; font: 400 9px/1.2 var(--font-mono); color: var(--wink, var(--muted)); }
+.well.hv .wid { opacity: .7; }
 .well .wn { position: absolute; left: 4px; right: 3px; bottom: 1px; font-size: 9.5px; line-height: 1.25; color: var(--ink-2); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.well .wv { position: absolute; inset: 0; display: grid; place-items: center; font: 400 var(--fs-1) var(--font-mono); }
+.well .wv { position: absolute; inset: 14px 0 0; display: grid; place-items: center; font: 400 var(--fs-1) var(--font-mono); color: var(--wink, var(--muted)); }
 .well .wcall { position: absolute; right: 3px; top: 0; font: 600 10px var(--font-mono); color: var(--pos); }
-.well .wgn { position: absolute; top: 6px; right: 4px; z-index: 2; font-size: 9px; font-weight: var(--fw-strong); line-height: 1; color: var(--ink-2); font-variant-numeric: tabular-nums; pointer-events: none; }
+.well .wgn { position: absolute; top: 6px; right: 4px; z-index: 2; font-size: 9px; font-weight: var(--fw-strong); line-height: 1; color: var(--wink, var(--ink-2)); font-variant-numeric: tabular-nums; pointer-events: none; }
 .well .wcall ~ .wgn { right: 14px; }
 .plate.p384 .well .wgn { display: none; }
 .gsw .gnum { font-size: 9px; font-weight: var(--fw-strong); line-height: 1; pointer-events: none; }
 .plate.p384 .well .wid, .plate.p384 .well .wn, .plate.p384 .well .wv, .plate.p384 .well .wcall { display: none; }
 /* 384 wells as a heat map: the value is written into the well while the wells are wide enough for it (fitPlate) */
-.plate.p384.vals .well .wv { display: grid; font: 600 var(--wv, 8px)/1 var(--font-sans); font-variant-numeric: tabular-nums; letter-spacing: -0.02em; }
+.plate.p384.vals .well .wv { display: grid; inset: 0; font: 600 var(--wv, 8px)/1 var(--font-sans); font-variant-numeric: tabular-nums; letter-spacing: -0.02em; }
 .plate-foot { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; margin-top: 8px; min-height: 22px; color: var(--muted); font-size: var(--fs-1); }
 /* the switches under the plate: "Skip empty wells", "Data range only" */
 .plate-opts { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 4px 18px; margin-top: 8px; font-size: var(--fs-2); color: var(--ink-2); }
@@ -849,6 +850,16 @@ svg.chart .hit { fill: transparent; cursor: crosshair; }
 .tb-layer .tbl { position: absolute; cursor: ew-resize; touch-action: pan-y; user-select: none; -webkit-user-select: none; }
 .tb-layer .tbl.h { cursor: ns-resize; touch-action: pan-x; }
 #chartBox.tb-on svg.chart .tb-own { display: none; }
+/* the time the plate shows ("value at a time"): a line on the chart, its time under the axis */
+.at-pin { position: absolute; z-index: 4; width: 15px; margin-left: -7.5px; cursor: ew-resize; touch-action: none; user-select: none; -webkit-user-select: none; }
+.at-pin::before { content: ''; position: absolute; left: 7px; top: 0; bottom: 0; width: 1.5px; background: var(--accent); }
+.at-pin::after { content: ''; position: absolute; left: 3px; top: -5px; width: 10px; height: 10px; box-sizing: border-box; border: 2px solid var(--surface); border-radius: 50%; background: var(--accent); }
+.at-pin > span { position: absolute; left: 50%; top: 100%; margin-top: 4px; transform: translateX(-50%); padding: 0 6px; border-radius: var(--r-ctl); background: var(--accent); color: var(--accent-ink); font: 400 var(--fs-1) var(--font-mono); line-height: 18px; white-space: nowrap; }
+.at-pin:focus { outline: none; }
+.at-pin:focus-visible { outline: 1px dashed var(--accent); outline-offset: 1px; }
+.at-when { white-space: nowrap; }
+.at-when input { width: auto; height: auto; min-height: 0; padding: 0; border: 0; border-bottom: 1px dashed var(--rule); border-radius: 0; background: transparent; color: var(--ink); font: 400 var(--fs-2) var(--font-mono); text-align: center; }
+.plate.plain .wsq { display: none; }
 .tb-tag { position: absolute; z-index: 3; height: 18px; line-height: 16px; padding: 0 5px; font: 400 var(--fs-1) var(--font-mono); font-variant-numeric: tabular-nums; color: var(--ink); background: var(--surface); border: 1px solid var(--hair-2); border-radius: 4px; white-space: nowrap; pointer-events: none; box-sizing: border-box; }
 .tb-tag.ghost { color: var(--muted); border-color: transparent; }
 .tb-tag.held, .tb-tag.hint { border-color: var(--accent); }
@@ -1265,21 +1276,44 @@ html.pk-wait:lang(zh)::after { content: "\6B63\5728\52A0\8F7D\2026"; }
 .legend.notes { min-height: 0; padding-top: 2px; }
 .legend.notes:empty { display: none; }
 /* ---------- the start page ---------- */
-.start { grid-column: 1 / -1; width: min(1080px, 100%); margin: 0 auto; padding: var(--sp-6) 0 var(--sp-6); display: flex; flex-direction: column; gap: var(--sp-4); color: var(--ink-2); }
-.start-card { background: var(--surface); border: 1px solid var(--hair); border-radius: var(--r-card); box-shadow: var(--elev-1); padding: var(--sp-4) var(--sp-5); }
+.start { grid-column: 1 / -1; width: min(1200px, 100%); margin: 0 auto; padding: var(--sp-6) 0 var(--sp-6); display: flex; flex-direction: column; gap: var(--sp-4); color: var(--ink-2); }
+.start-card { display: flex; flex-direction: column; min-width: 0; background: var(--surface); border: 1px solid var(--hair); border-radius: var(--r-card); box-shadow: var(--elev-1); padding: var(--sp-4) var(--sp-5); }
 .start-card h3 { margin: 0 0 var(--sp-2); font-size: var(--fs-4); font-weight: var(--fw-strong); color: var(--ink); }
-.start-continue { display: flex; align-items: center; gap: var(--sp-4); border-color: var(--accent); background: var(--accent-wash); }
+.start-continue { flex-direction: row; align-items: center; gap: var(--sp-4); border-color: var(--accent); background: var(--accent-wash); }
 .start-continue > div { flex: 1; min-width: 0; }
 .start-continue p { margin: 0; }
-.start-hero { display: flex; align-items: center; gap: var(--sp-6); background: var(--surface); border: 1px solid var(--hair); border-radius: var(--r-card); box-shadow: var(--elev-1); padding: var(--sp-5) var(--sp-6); }
-.start-hero .es-plate { flex: none; width: 120px; height: 80px; color: var(--ink); }
-.start-hero h2 { margin: 0 0 var(--sp-2); font-size: var(--fs-6); font-weight: var(--fw-strong); color: var(--ink); }
-.start-hero p { margin: 0 0 var(--sp-3); line-height: 1.6; }
-.start-act { display: flex; flex-wrap: wrap; gap: var(--sp-2); margin: var(--sp-4) 0 0 !important; }
-.start-act .btn { height: 36px; padding: 0 var(--sp-4); font-size: var(--fs-3); }
-.start-act .btn svg { width: var(--icon-s); height: var(--icon-s); }
-.start-cols { display: grid; grid-template-columns: minmax(0, 1.6fr) minmax(260px, 1fr); gap: var(--sp-4); align-items: start; }
-.start-side { display: flex; flex-direction: column; gap: var(--sp-4); }
+.start-hero { display: grid; grid-template-columns: minmax(0, 1fr) minmax(300px, 43%); align-items: center; gap: calc(var(--sp-6) * 1.5); padding: calc(var(--sp-6) * 1.5); border: 1px solid var(--hair); border-radius: var(--r-card); box-shadow: var(--elev-1);
+  background: radial-gradient(90% 120% at 100% 0, var(--accent-wash-2), transparent 70%), linear-gradient(var(--surface), var(--surface)); }
+.start-hero h2 { margin: 0 0 var(--sp-3); font-size: var(--fs-7); line-height: 1.25; font-weight: var(--fw-strong); color: var(--ink); }
+.start-lead { margin: 0; font-size: var(--fs-4); line-height: 1.6; }
+.start-act { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--sp-3); margin: var(--sp-6) 0 var(--sp-4); }
+.start-opt { display: flex; align-items: center; gap: var(--sp-3); min-height: 68px; padding: var(--sp-3); border: 1px solid var(--hair-2); border-radius: var(--r-card); background: var(--surface); color: var(--ink); text-align: left; cursor: pointer;
+  transition: border-color var(--dur-fast) var(--ease), box-shadow var(--dur-fast) var(--ease), background-color var(--dur-fast) var(--ease); }
+.start-opt:hover { border-color: var(--accent); box-shadow: var(--elev-1); }
+.start-ic { flex: none; display: grid; place-items: center; width: 40px; height: 40px; border-radius: var(--r-card); background: var(--accent-wash); color: var(--accent-strong); }
+.start-ic svg { width: var(--icon-m); height: var(--icon-m); }
+.start-opt-txt { min-width: 0; display: flex; flex-direction: column; gap: 2px; }
+.start-opt b { font-size: var(--fs-4); font-weight: var(--fw-strong); }
+.start-opt-txt > span { font-size: var(--fs-2); line-height: 1.4; color: var(--muted); }
+.start-opt.main { border-color: var(--accent); background: var(--accent); color: var(--accent-ink); }
+.start-opt.main:hover { border-color: var(--accent-strong); background: var(--accent-strong); }
+.start-opt.main .start-ic { background: color-mix(in srgb, var(--accent-ink) 18%, transparent); color: var(--accent-ink); }
+.start-opt.main .start-opt-txt > span { color: var(--accent-ink); }
+.start-fmts { display: flex; flex-wrap: wrap; gap: var(--sp-1) var(--sp-2); margin: 0; }
+.start-fmts span { padding: 1px var(--sp-2); border: 1px solid var(--hair-2); border-radius: var(--r-pill); color: var(--muted); font-size: var(--fs-1); font-family: var(--font-mono); }
+.start-art { position: relative; min-width: 0; padding-bottom: 9%; }
+.start-art svg { display: block; box-sizing: border-box; height: auto; border: 1px solid var(--hair); border-radius: var(--r-card); background: var(--surface); }
+.start-art text { fill: var(--muted); font: var(--fs-1) var(--font-mono); }
+.art-plate { width: 90%; padding: var(--sp-1); box-shadow: var(--elev-1); }
+.start-art .art-chart { position: absolute; right: 0; bottom: 0; width: 56%; padding: var(--sp-1); box-shadow: var(--elev-2); }
+.start-cols { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: var(--sp-4); align-items: stretch; }
+.start-cols.files { grid-template-columns: minmax(0, 1.5fr) minmax(0, 1fr) minmax(0, 1fr); }
+.start-drop { flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: var(--sp-1); min-height: 120px; padding: var(--sp-4); border: 1.5px dashed var(--rule); border-radius: var(--r-card); background: var(--surface-2); color: var(--ink-2); cursor: pointer;
+  transition: border-color var(--dur-fast) var(--ease), background-color var(--dur-fast) var(--ease); }
+.start-drop:hover { border-color: var(--accent); background: var(--accent-wash); }
+.start-drop svg { width: var(--icon-l); height: var(--icon-l); margin-bottom: var(--sp-1); color: var(--accent-strong); }
+.start-drop b { font-size: var(--fs-4); font-weight: var(--fw-strong); color: var(--ink); }
+.start-drop span { font-size: var(--fs-2); color: var(--muted); }
 .rc-list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 2px; }
 .rc-item { display: flex; align-items: center; gap: var(--sp-1); border-radius: var(--r-ctl); }
 .rc-item:hover { background: var(--surface-2); }
@@ -1295,9 +1329,16 @@ html.pk-wait:lang(zh)::after { content: "\6B63\5728\52A0\8F7D\2026"; }
 .rc-item.pinned .rc-pin { color: var(--accent-strong); }
 .rc-item.missing .rc-name, .rc-item.missing > .rc-main > svg { color: var(--muted); text-decoration: line-through; }
 .rc-item.missing .rc-where { color: var(--warn); }
-.start-none { margin: var(--sp-2) 0; }
-.start-links, .start-news { margin: 0; padding: 0; list-style: none; display: flex; flex-direction: column; gap: var(--sp-2); }
-.start-news { list-style: disc; padding-left: var(--sp-5); gap: var(--sp-1); margin-bottom: var(--sp-2); line-height: 1.5; }
+.start-none { margin: var(--sp-3) 0 0; }
+.start-links, .start-news { margin: 0; padding: 0; list-style: none; display: flex; flex-direction: column; }
+.start-links { margin: 0 calc(-1 * var(--sp-2)); gap: 2px; }
+.start-row { display: flex; align-items: center; gap: var(--sp-3); width: 100%; min-height: 36px; padding: var(--sp-1) var(--sp-2); border: 0; border-radius: var(--r-ctl); background: transparent; color: var(--ink); text-align: left; cursor: pointer; }
+.start-row:hover { background: var(--surface-2); }
+.start-row > svg { flex: none; width: var(--icon-s); height: var(--icon-s); color: var(--accent-strong); }
+.start-row > span:first-of-type { flex: 1; min-width: 0; }
+.start-news { list-style: disc; padding-left: var(--sp-5); gap: var(--sp-2); margin-bottom: var(--sp-3); line-height: 1.5; }
+.start-news li::marker { color: var(--accent); }
+.start-card > .lnk { margin-top: auto; align-self: flex-start; }
 .lnk { border: 0; padding: 0; background: transparent; color: var(--accent-strong); font: inherit; cursor: pointer; text-align: left; }
 .lnk:hover { text-decoration: underline; }
 .start-foot { text-align: center; margin: 0; }
@@ -1306,10 +1347,22 @@ html.pk-wait:lang(zh)::after { content: "\6B63\5728\52A0\8F7D\2026"; }
 .toast.undo { pointer-events: auto; display: flex; align-items: center; gap: var(--sp-3); padding: 6px 6px 6px 14px; }
 .toast-undo { border: 0; border-radius: var(--r-ctl); padding: 0 var(--sp-2); min-height: 24px; background: transparent; color: color-mix(in srgb, var(--surface) 70%, var(--accent)); font: inherit; font-weight: var(--fw-strong); cursor: pointer; }
 .toast-undo:hover, .toast-undo:focus-visible { background: color-mix(in srgb, var(--surface) 22%, transparent); }
+@media (max-width: 1100px) {
+  .start-hero { padding: var(--sp-6); gap: var(--sp-6); }
+  .start-cols, .start-cols.files { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .start-recent { grid-column: 1 / -1; }
+}
 @media (max-width: 860px) {
   .start-cols { grid-template-columns: minmax(0, 1fr); }
-  .start-hero { flex-direction: column; align-items: flex-start; gap: var(--sp-3); padding: var(--sp-4); }
+  .start-cols.files { grid-template-columns: minmax(0, 1fr); }
+  .start-hero { grid-template-columns: minmax(0, 1fr); padding: var(--sp-4); }
+  .start-art { max-width: 460px; }
   .start { padding: var(--sp-3) 0; }
+}
+@media (max-width: 520px) {
+  .start-act { grid-template-columns: minmax(0, 1fr); gap: var(--sp-2); margin: var(--sp-4) 0; }
+  .start-opt { min-height: 60px; }
+  .start-hero h2 { font-size: var(--fs-6); }
 }
 
 /* find (Ctrl+F), right-click menus with keys, print (Ctrl+P), a long task */
@@ -1466,7 +1519,7 @@ html.setc-on, html.setc-on body { overflow: hidden; }
       <circle cx="7" cy="17" r="2.6" fill="currentColor" fill-opacity=".22"/><circle cx="13" cy="17" r="2.6" fill="var(--accent)" fill-opacity=".55"/><circle cx="19" cy="17" r="2.6" fill="currentColor" fill-opacity=".22"/>
     </svg>
     <div class="brand-copy">
-      <div class="brand-name"><span>Plate Kinetics Analysis</span><span class="brand-author" translate="no">by hx_mao</span><span class="brand-version" id="brandVersion" role="button" tabindex="0" translate="no" aria-label="Version v3.24.0">v3.24.0</span></div>
+      <div class="brand-name"><span>Plate Kinetics Analysis</span><span class="brand-author" translate="no">by hx_mao</span><span class="brand-version" id="brandVersion" role="button" tabindex="0" translate="no" aria-label="Version v3.24.1">v3.24.1</span></div>
       <div class="brand-sub">PLATE KINETICS · 96 / 384</div>
     </div>
   </div>
@@ -1604,6 +1657,7 @@ html.setc-on, html.setc-on body { overflow: hidden; }
             <option value="heat:auc">Heat map: AUC</option>
             <option value="heat:fold">Heat map: Fmax/F0</option>
           </optgroup>
+          <option value="at">Wells: value at a time</option>
           <option value="call">Wells: positive / negative</option>
         </select>
         <button class="btn sm ghost" id="btnPlateNotes" type="button" title="Open experiment notes editor">Notes</button>
@@ -2907,6 +2961,16 @@ const LOCALES = {
       'Heat map: AUC': '热图：AUC',
       'Heat map: Fmax/F0': '热图：Fmax/F0',
       'Wells: positive / negative': '孔内：阳性 / 阴性',
+      'The plate shows each well\'s value at a time (“Wells: value at a time”): drag the line on the chart, or Replay': '孔板能显示每个孔在某一时间的数值（“孔内：某一时间的数值”）：拖曲线图上的竖线，或点“回放”',
+      'A white plate: “Group colours” off - white wells and grey curves, so the positive wells stand out': '白板：不勾“分组颜色”，孔是白的、曲线是灰的，阳性孔更容易看出来',
+      'Wells: value at a time': '孔内：某一时间的数值',
+      'Group colours': '分组颜色',
+      'Off: a white plate with grey curves. The screen only: the groups, the chart and the exports keep their colours': '不勾：孔是白的，曲线是灰的。只影响屏幕：分组、曲线图和导出的颜色不变',
+      'Plate: group colours': '孔板显示分组颜色',
+      'Colours the wells and the curves in them by group. Off: a white plate with grey curves. The screen only: the groups, the chart and the exports keep their colours.': '按分组给孔和孔里的曲线上色。关掉：孔是白的，曲线是灰的。只影响屏幕：分组、曲线图和导出的颜色不变。',
+      'Time shown on the plate': '孔板显示的时间',
+      'Drag: the time the plate shows': '拖动：选孔板显示的时间',
+      'Cells show the value at {0} and are coloured by it (the scale is under the plate).': '孔里是 {0} 时的数值，底色按数值深浅（色标在孔板下方）。',
       'Plate: click or drag to select wells; click a row or column header to select it': '孔板：点击或拖动框选孔，点击行列号整行整列选择',
       'Select all': '全选',
       'Invert': '反选',
@@ -4243,7 +4307,13 @@ const LOCALES = {
       'Or paste a table (in Excel select the data including the well headers and the time column, copy, then paste)': '或者粘贴表格（在 Excel 中选中数据区域，包括孔位表头和时间列，复制后粘贴）',
       'Read pasted data': '识别粘贴内容',
       'Import plate-reader data to start': '导入读板仪数据开始分析',
-      'Time-course data from 96- or 384-well plates (fluorescence, absorbance or luminescence). Reads native QPS / QPSX / PCRD / RUC files, Excel workbooks of every kind, CSV and TXT: drag files into the window or paste from Excel.': '96 / 384 孔板的时间–信号动力学数据（荧光、吸光度、发光均可）。支持 QPS / QPSX / PCRD / RUC 原始文件、各类 Excel、CSV 和 TXT。直接拖入文件，或从 Excel 复制后粘贴。',
+      'Time-course data from 96- or 384-well plates: fluorescence, absorbance or luminescence.': '96 / 384 孔板的时间–信号动力学数据，荧光、吸光度、发光都可以。',
+      'Choose files, or paste a table from Excel': '选文件，或粘贴 Excel 表格',
+      'A project or an experiment file (.pkd)': '项目文件或实验文件（.pkd）',
+      'Name and group the wells first': '先给孔命名、分组',
+      'Made-up numbers to try it out': '数字是模拟的，先试试手',
+      'Drop data files here': '把数据文件拖到这里',
+      'or click to choose them': '或点这里选文件',
       'Try the example data': '先看示例数据',
       'Recognizes common export layouts: wells in rows, wells in columns, one plate per time point, long tables': '自动识别常见导出格式：孔在行、孔在列、每个时间点一张板、长表',
       'Name, group and colour wells; build all groups from the replicate layout at once': '命名、分组、上色，按复孔排布一次建好分组',
@@ -5006,10 +5076,9 @@ const LOCALES = {
       'cmd|High contrast: off': '高对比度 外观',
       // About: what changed, by version
       'What is new: the versions': '更新历史（按版本）',
-      'A drag over the wells no longer gets stuck in the gaps between them': '在孔板上拖动选孔，经过孔之间的缝时不再卡住',
-      '“Skip empty wells” is off at first; your choice is kept': '“跳过空孔”一开始不勾选；你选了以后会记住',
+      'A drag over the wells no longer gets stuck in the gaps between them; “Skip empty wells” is off at first': '在孔板上拖动选孔，经过孔之间的缝时不再卡住；“跳过空孔”一开始不勾选',
       '“Import data” is the main button; the example says in one line that it is one, with “Clear example”': '“导入数据”是主要按钮；示例会用一句话说明这是示例，旁边有“清除示例”',
-      'The desktop program opens with a small example while there are no recent files': '桌面分析软件还没有最近文件时，打开先显示一个小示例',
+      'A new cover: four ways to start, and a place to drop files; the example opens only when you choose it': '新的封面：四种开始方式，还有拖放文件的地方；示例只在你选它时打开',
       'In a narrow window (a laptop at 200 %) the list of datasets stays a narrow strip and opens over the page: the plate and the curves stay side by side': '窗口较窄时（如笔记本 200% 缩放），数据集列表收成左边一条窄边，点开时浮在页面上面：孔板和曲线保持左右并排',
       'A well with fewer than 3 readings in the time window has no result ("Too few readings"): it no longer counts as negative': '时间窗口内不到 3 个读数的孔没有结果（"读数太少"），不再算作阴性',
       'Saving asks first where data would be left out (a closed dataset of a project, another channel of an experiment file); an edit made while saving stays unsaved': '会漏掉数据的保存先问（关闭的项目数据集、实验文件的其他通道）；保存过程中的修改仍算未保存',
@@ -8865,6 +8934,95 @@ function heatColor(v, lo, hi, dark) {
   return i >= ramp.length - 1 ? ramp[ramp.length - 1] : mixHex(ramp[i], ramp[i + 1], x - i);
 }
 
+/* ---------- the heat map of the plate: a parameter of the wells, or their value at one time ---------- */
+/** What the wells are coloured by in this display of the plate: a parameter's key, 'at' (the value at one time), or null. */
+const heatKeyOf = m => (m === 'at' ? 'at' : typeof m === 'string' && m.startsWith('heat:') ? m.slice(5) : null);
+const heatKnown = k => k === 'at' || !!(k && PARAMS[k]);
+/** The reading the plate shows ("value at a time"): the one nearest to the time chosen (S.view.plateT, hours); without
+    one the last, which is the newest while a run goes on. */
+function atIndex(ds) {
+  const n = ds && ds.t ? ds.t.length : 0;
+  return n ? (S.view.plateT == null ? n - 1 : nearestIdx(ds.t, S.view.plateT)) : -1;
+}
+/** The wells' values on the chart's y-axis at every reading, and their range over the whole run (of the wells that are
+    not excluded): a colour means the same at every time. Kept until the data, the settings or the axis change. */
+const AT = { key: '', ds: null, val: new Map(), lo: NaN, hi: NaN, drag: null, raf: 0 };
+function atData(ds) {
+  const key = [ds.id, ds.ver, ds.t.length, S.setVer, ds.resKey, S.view.yMode, !!S.view.smooth].join('|');
+  if (AT.ds === ds && AT.key === key) return AT;
+  const val = new Map();
+  let lo = Infinity, hi = -Infinity;
+  for (const id of ds.order) {
+    const w = ds.wells[id], f = w.y ? transformFn(ds, w) : null;
+    if (!f) continue;
+    const y = procCurve(ds, w), o = new Float64Array(y.length);
+    for (let i = 0; i < y.length; i++) {
+      const v = o[i] = f(y[i]);
+      if (w.excluded || !isFinite(v)) continue;
+      if (v < lo) lo = v;
+      if (v > hi) hi = v;
+    }
+    val.set(id, o);
+  }
+  return Object.assign(AT, { key, ds, val, lo, hi });
+}
+function heatVal(ds, id, k) {
+  if (k !== 'at') return pval((ds.res || {})[id], k);
+  const a = atData(ds).val.get(id), i = atIndex(ds);
+  return a && i >= 0 && i < a.length ? a[i] : NaN;
+}
+function heatRange(ds, k) {
+  if (k === 'at') { const A = atData(ds); return S.view.yMode === 'norm' && isFinite(A.lo) ? [0, 100] : [A.lo, A.hi]; }      // (normalized: from the baseline to the maximum; a flat well's noise would stretch it)
+  let lo = Infinity, hi = -Infinity;
+  for (const id of ds.order) { const v = pval((ds.res || {})[id], k); if (isFinite(v)) { if (v < lo) lo = v; if (v > hi) hi = v; } }
+  return [lo, hi];
+}
+/** 384 wells: what the numbers, written short in the wells, are divided by (below 1: multiplied with its inverse). */
+function heatDiv(lo, hi, big) {
+  const m = big ? Math.max(Math.abs(lo), Math.abs(hi)) : NaN;
+  return !isFinite(m) || m === 0 ? 1 : m >= 9999.5 ? (m < 999.5e3 ? 1e3 : m < 999.5e6 ? 1e6 : 1e9) : m < 0.0995 ? (m >= 0.0995e-3 ? 1e-3 : 1e-6) : 1;
+}
+const heatLabel = k => (k === 'at' ? yAxisLabel() : plabel(k));
+const heatFmt = (v, k) => (k === 'at' ? fmtAuto(v) : fmtAuto(v, PARAMS[k].kind));
+/** The number in a well. */
+function heatCell(v, k, big, div) {
+  if (big) return short(v / div);
+  if (k === 'at') return S.view.yMode === 'norm' ? String(Math.round(v) || 0) : S.view.yMode === 'fold' ? v.toFixed(v < 9.95 ? 2 : 1) : compact(v);
+  return k === 'fold' ? v.toFixed(1) : PARAMS[k].kind === 'T' ? v.toFixed(S.view.timeUnit === 'min' ? 0 : 1) : compact(v);
+}
+/** The time shown, in the unit of the page ("24.0"). */
+function atText(ds) {
+  const v = ds.t[atIndex(ds)] * TF();
+  return TU() === 'min' ? String(+v.toFixed(1)) : v.toFixed(2).replace(/0$/, '');
+}
+/** The plate shows the value at a time (a plate with data, not its layers side by side). */
+const atShown = ds => !!ds && S.view.plateMode === 'at' && !ds.layout && !!ds.t && ds.t.length > 0 && !layerSplit(ds);
+/** The plate shows the reading nearest to the time h (hours). */
+function atSet(h) {
+  const ds = curDS();
+  if (!ds || !ds.t || !ds.t.length || !isFinite(h)) return;
+  const i = nearestIdx(ds.t, h), t = i >= ds.t.length - 1 ? null : ds.t[i];
+  if (t === S.view.plateT) return;
+  S.view.plateT = t;
+  if (!AT.raf) AT.raf = requestAnimationFrame(() => { AT.raf = 0; atPaint(); updateScrubView(); });
+}
+/** As the time moves: the numbers and the colours of the wells as they are drawn, and the time under the plate. */
+function atPaint() {
+  const ds = curDS();
+  if (!atShown(ds) || !$('#atTime')) { inv('plate'); return; }
+  const big = plateWin(ds).nc > 12, dark = isDark(), [lo, hi] = heatRange(ds, 'at'), div = heatDiv(lo, hi, big);
+  wellEls.forEach((el, id) => {
+    const n = el.querySelector('.wv');
+    if (!n) return;
+    const v = heatVal(ds, id, 'at'), ok = isFinite(v), fill = ok ? heatColor(v, lo, hi, dark) : '';
+    for (const [k, x] of [['--wbg', fill], ['--wbd', fill], ['--wink', ok ? inkOn(fill) : '']]) el.style.setProperty(k, x);
+    el.classList.toggle('hv', ok);
+    n.textContent = ok ? heatCell(v, 'at', big, div) : '—';
+  });
+  const box = $('#atTime');
+  if (box && document.activeElement !== box) { box.value = atText(ds); box.size = box.value.length; }
+}
+
 /* ---------- formatting ---------- */
 const nf0 = new Intl.NumberFormat('en-US', { maximumFractionDigits: 0 });
 function fmt(v, dec) {
@@ -8957,7 +9115,7 @@ const DEFAULT_VIEW = {
   viewVer: VIEW_VER, palette: 'sci', grid: false, symbols: false, labels: 'end', lineW: 1.8, chartH: null,
   axes: { x: { min: null, max: null, step: null }, y: {} }, exportW: 1000, exportH: 680,
   source: 'selected', yMode: 'sig', logY: false, smooth: false, markers: true, band: 'sd', reps: false, winShade: true, joins: true,
-  plateMode: 'spark', heatPal: 'blue', heatRev: false, showName: false, timeUnit: 'h', sigLabel: 'Fluorescence (RFU)', tab: 'wells', onlySel: true, cmpParam: 'lag',
+  plateMode: 'spark', plateT: null, heatPal: 'blue', heatRev: false, showName: false, timeUnit: 'h', sigLabel: 'Fluorescence (RFU)', tab: 'wells', onlySel: true, cmpParam: 'lag',
   cols: ['lag', 't50', 'Fmax', 'tPlateau', 'maxSlope', 'tMaxSlope', 'sMaxSlope', 'auc'], xcols: ['lag'], colsVer: COLS_VER,
   // group table: which spread to show beside the mean; comparison plot: significance testing
   gstat: 'sd', stat: { mode: 'none', test: 'welch', adjust: 'holm', ctrl: '' }
@@ -8981,7 +9139,7 @@ function migrateView(v) {
   if (typeof HEAT_PALETTES !== 'undefined' && !Object.prototype.hasOwnProperty.call(HEAT_PALETTES, out.heatPal)) out.heatPal = DEFAULT_VIEW.heatPal;
   const isParam = k => typeof k === 'string' && Object.prototype.hasOwnProperty.call(PARAMS, k);
   if (!isParam(out.cmpParam) || out.cmpParam === 'thr') out.cmpParam = DEFAULT_VIEW.cmpParam;
-  if (out.plateMode !== 'spark' && out.plateMode !== 'call' && !(typeof out.plateMode === 'string' && out.plateMode.startsWith('heat:') && isParam(out.plateMode.slice(5)))) out.plateMode = 'spark';
+  if (out.plateMode !== 'spark' && out.plateMode !== 'call' && out.plateMode !== 'at' && !(typeof out.plateMode === 'string' && out.plateMode.startsWith('heat:') && isParam(out.plateMode.slice(5)))) out.plateMode = 'spark';
   out.cols = Array.isArray(out.cols) ? [...new Set(out.cols.filter(isParam))] : DEFAULT_VIEW.cols.slice();
   out.xcols = Array.isArray(out.xcols) ? [...new Set(out.xcols.filter(isParam))] : DEFAULT_VIEW.xcols.slice();
   const numIn = (x, lo, hi, d) => (typeof x === 'number' && isFinite(x) ? clamp(x, lo, hi) : d);
@@ -8989,6 +9147,7 @@ function migrateView(v) {
   out.exportW = numIn(out.exportW, 300, 4000, DEFAULT_VIEW.exportW);
   out.exportH = numIn(out.exportH, 200, 4000, DEFAULT_VIEW.exportH);
   out.chartH = numIn(out.chartH, 200, 1200, null);
+  out.plateT = numIn(out.plateT, 0, 1e6, null);
   out.sigLabel = typeof out.sigLabel === 'string' ? out.sigLabel.slice(0, 80) : DEFAULT_VIEW.sigLabel;
   const axNum = x => (typeof x === 'number' && isFinite(x) ? x : null);
   const axis = a => (a && typeof a === 'object' ? { min: axNum(a.min), max: axNum(a.max), step: axNum(a.step) } : { min: null, max: null, step: null });
@@ -9969,6 +10128,7 @@ function renderPlateBar(ds) {
     }
   }
   h += `<span class="pl-opts">`
+    + (mode !== 'split' && !ds.layout ? `<label class="chk" title="${esc(L('Off: a white plate with grey curves. The screen only: the groups, the chart and the exports keep their colours'))}"><input type="checkbox" data-ptint${UI.plateTint !== false ? ' checked' : ''}> ${esc(L('Group colours'))}</label>` : '')
     + `<label class="chk" title="${esc(L('Show row / column labels outside the plate (including left/right or top/bottom halves)'))}"><input type="checkbox" data-popt="pMarg"${lv.pMarg !== false ? ' checked' : ''}> ${esc(L('Outer labels'))}</label>`
     + (mode !== 'split' ? `<label class="chk" title="${esc(L('Draw block borders and corner badges for contiguous non-row/col blocks'))}"><input type="checkbox" data-popt="pBlock"${lv.pBlock !== false ? ' checked' : ''}> ${esc(L('Block badges'))}</label>` : '')
     + `</span>`;
@@ -10802,6 +10962,7 @@ function setupLayers() {
       const ds = curDS(), t = e.target;
       if (!ds) return;
       if (t.dataset.pvis) { togglePlateLayerVis(ds, t.dataset.pvis, t.checked); return; }
+      if (t.dataset.ptint != null) { UI.plateTint = t.checked; saveUi(); inv('plate'); return; }
       if (t.dataset.popt === 'pMarg' || t.dataset.popt === 'pBlock') { lvOf(ds)[t.dataset.popt] = t.checked; inv('plate'); }
     });
   }
@@ -11587,11 +11748,12 @@ const appFileName = version => 'PlateKineticsAnalysis' + (version ? '_' + versio
 /** What changed, by version (newest first; dates as YYYY-MM-DD): shown in About (a program the page is in may show
     it in its own About: S.history). A new version adds its entry at the top. */
 const HISTORY = [
-  { v: '3.24.0', date: '2026-12-03', items: [
-    'A drag over the wells no longer gets stuck in the gaps between them',
-    '“Skip empty wells” is off at first; your choice is kept',
-    '“Import data” is the main button; the example says in one line that it is one, with “Clear example”',
-    'The desktop program opens with a small example while there are no recent files'
+  { v: '3.24.1', date: '2026-12-04', items: [
+    'A new cover: four ways to start, and a place to drop files; the example opens only when you choose it',
+    'The plate shows each well\'s value at a time (“Wells: value at a time”): drag the line on the chart, or Replay',
+    'A white plate: “Group colours” off - white wells and grey curves, so the positive wells stand out',
+    'A drag over the wells no longer gets stuck in the gaps between them; “Skip empty wells” is off at first',
+    '“Import data” is the main button; the example says in one line that it is one, with “Clear example”'
   ] },
   { v: '3.23.1', date: '2026-12-01', items: [
     'In a narrow window (a laptop at 200 %) the list of datasets stays a narrow strip and opens over the page: the plate and the curves stay side by side',
@@ -11870,7 +12032,7 @@ function fitPlate() {
     plateInk = plateInk || document.createElement('canvas').getContext('2d');
     plateInk.font = '600 10px ' + getComputedStyle(el).fontFamily;
     let widest = 1;
-    for (const t of new Set(vals.map(v => v.textContent))) widest = Math.max(widest, plateInk.measureText(t).width);
+    for (const t of S.view.plateMode === 'at' ? ['0.00', '−000'] : new Set(vals.map(v => v.textContent))) widest = Math.max(widest, plateInk.measureText(t).width);
     size = Math.min(11, 10 * room / widest);
   }
   el.classList.toggle('vals', size >= 6.5);
@@ -12019,7 +12181,7 @@ function frameLines(ds, dark, si) {
 function drawFrames() {
   const svg = $('#plateFrames'), ds = curDS();
   if (!svg) return;
-  if (ds && layerStack(ds) && lvOf(ds).allFr && otherFramed(ds) && !S.view.plateMode.startsWith('heat:')) { drawLayerFrames(svg, ds); return; }
+  if (ds && layerStack(ds) && lvOf(ds).allFr && otherFramed(ds) && !heatKeyOf(S.view.plateMode)) { drawLayerFrames(svg, ds); return; }
   const P = ds && ds.frames ? plateLines(ds) : null, fl = P ? winFrameLines(frameLines(ds, isDark()), P.W) : null;
   if (!fl || !(fl.h.size + fl.v.size)) { if (svg.firstChild) svg.textContent = ''; return; }
   const { rows, cols } = ds.plate, { xb, yb } = P;
@@ -12240,7 +12402,7 @@ function renderPlate() {
   const { rows, cols } = ds.plate;
   const W = plateWin(ds), big = W.nc > 12, dark = isDark();      // (the part shown: as wide as a 96-well plate or less → the wells of a 96-well plate)
   const mode = ds.layout ? 'spark' : S.view.plateMode, res = ds.res || {};          // (a plate layout: names and groups)
-  const hk = mode.startsWith('heat:') ? mode.slice(5) : null;
+  const hk = heatKeyOf(mode), tint = !!ds.layout || UI.plateTint !== false;       // (tint off: a white plate, no colours of the groups in the wells; a plate layout keeps them)
   const split = layerSplit(ds);
   if (wrap) wrap.classList.toggle('is-split', split);
   el.hidden = split;
@@ -12272,11 +12434,8 @@ function renderPlate() {
   let gmin = Infinity, gmax = -Infinity, hmin = Infinity, hmax = -Infinity;
   if (mode === 'spark' || mode === 'call') {
     for (const id of ds.order) { const w = ds.wells[id]; if (!w.y) continue; for (const v of w.y) if (isFinite(v)) { if (v < gmin) gmin = v; if (v > gmax) gmax = v; } }
-  } else if (hk) {
-    for (const id of ds.order) { const v = pval(res[id], hk); if (isFinite(v)) { if (v < hmin) hmin = v; if (v > hmax) hmax = v; } }
-  }
-  const hbig = big && hk ? Math.max(Math.abs(hmin), Math.abs(hmax)) : NaN;
-  const hdiv = !isFinite(hbig) || hbig === 0 ? 1 : hbig >= 9999.5 ? (hbig < 999.5e3 ? 1e3 : hbig < 999.5e6 ? 1e6 : 1e9) : hbig < 0.0995 ? (hbig >= 0.0995e-3 ? 1e-3 : 1e-6) : 1;
+  } else if (hk) [hmin, hmax] = heatRange(ds, hk);
+  const hdiv = heatDiv(hmin, hmax, big && !!hk);
   const posC = POSC[dark ? 'dark' : 'light'];
   const PA = plateAnnot(ds, hk);
   CUR_PA = PA;
@@ -12294,19 +12453,20 @@ function renderPlate() {
       if (w.excluded) cls.push('excl');
       if (ds.sel.has(w.id)) cls.push('sel');
       if (ds.cursor === w.id) cls.push('cur');
-      const col = PA.activeShown ? wellColorHex(ds, w, dark) : (w.color ? resolveColor(w.color, dark) : null);
+      const col = !tint ? null : PA.activeShown ? wellColorHex(ds, w, dark) : (w.color ? resolveColor(w.color, dark) : null);
       const mk = !PA.activeShown || w.color ? null : markOf((gById(ds, w.group) || {}).color);
       if (mk && mk !== 'f') cls.push('m-' + mk);
       let style = place(mg.R_W0 + r - W.r0, mg.C_W0 + c - W.c0), inner = '', label = '';
       const rr = res[w.id];
       if (hk) {
-        const v = pval(rr, hk);
+        const v = heatVal(ds, w.id, hk);
         if (isFinite(v)) {
           const fill = heatColor(v, hmin, hmax, dark);
-          style += `--wbg:${fill};--wbd:${fill};`;
-          inner = `<span class="wv" style="color:${inkOn(fill)}">${esc(big ? short(v / hdiv) : hk === 'fold' ? v.toFixed(1) : PARAMS[hk].kind === 'T' ? v.toFixed(S.view.timeUnit === 'min' ? 0 : 1) : compact(v))}</span>`;
-        } else if (w.y) inner = '<span class="wv" style="color:var(--muted)">—</span>';
-        if (!big) label = `<span class="wid"${isFinite(v) ? ` style="color:${inkOn(heatColor(v, hmin, hmax, dark))};opacity:.7"` : ''}>${w.id}</span>`;
+          style += `--wbg:${fill};--wbd:${fill};--wink:${inkOn(fill)};`;
+          cls.push('hv');
+          inner = `<span class="wv">${esc(heatCell(v, hk, big, hdiv))}</span>`;
+        } else if (w.y) inner = '<span class="wv">—</span>';
+        if (!big) label = `<span class="wid">${w.id}</span>`;
         if (col) { style += `--gc:${col};`; cls.push('gc'); }
       } else {
         if (col && LP && !w.y) { style += `--gx:${rgba(col, 0.5)};`; cls.push('gx'); }
@@ -12327,6 +12487,7 @@ function renderPlate() {
   }
   if (hasM) parts.push(...PA.margins);
   el.classList.toggle('stack', !!LP);
+  el.classList.toggle('plain', !tint);
   el.classList.toggle('mrow', mg.nL > 0);
   el.classList.toggle('frall', !!LP && lvOf(ds).allFr && otherFramed(ds));
   el.classList.remove('nm-2', 'nm-1', 'nm-0', 'sqe', 'sqsm', 'sq-0', 'sq-1', 'sq-2', 'sq-3', 'sq-4', 'sq-5');
@@ -12341,10 +12502,11 @@ function renderPlate() {
   if (hk) {
     const ramp = heatRamp(dark).join(',');
     const palOpts = Object.entries(HEAT_PALETTES).map(([k, p]) => `<option value="${k}"${(S.view.heatPal || 'blue') === k ? ' selected' : ''}>${esc(L(p.name))}</option>`).join('');
+    const when = hk === 'at' && ds.t && ds.t.length ? `<span class="at-when" translate="no"><input id="atTime" type="text" inputmode="decimal" autocomplete="off" size="${atText(ds).length}" value="${esc(atText(ds))}" aria-label="${esc(L('Time shown on the plate'))}" title="${esc(L('Time shown on the plate'))}"> ${TU()}</span>` : '';
     const heatCtl = `<span class="heat-ctl"><select id="heatPal" aria-label="${esc(L('Color scale'))}" title="${esc(L('Color scale'))}">${palOpts}</select><button class="btn ghost" id="heatRev" type="button" title="${esc(L('Reverse color scale'))}">${esc(L('Reverse'))}${S.view.heatRev ? ' ✓' : ''}</button></span>`;
     foot.innerHTML = isFinite(hmin)
-      ? `<span>${esc(plabel(hk))}</span><span class="mono">${esc(fmtAuto(hmin, PARAMS[hk].kind))}</span><span class="ramp" style="background:linear-gradient(90deg,${ramp})"></span><span class="mono">${esc(fmtAuto(hmax, PARAMS[hk].kind))}</span>${heatCtl}<span>“—” = no value (negative or excluded)</span>${hdiv > 1 ? `<span class="inwells">${L('In the wells: value ÷ {0}', hdiv === 1e3 ? '1000' : hdiv === 1e6 ? '10⁶' : '10⁹')}</span>` : hdiv < 1 ? `<span class="inwells">${L('In the wells: value × {0}', hdiv === 1e-3 ? '1000' : '10⁶')}</span>` : ''}`
-      : `<span>${L('{~0}: no values to show', esc(plabel(hk)))}</span>${heatCtl}`;
+      ? `${when}<span>${esc(heatLabel(hk))}</span><span class="mono">${esc(heatFmt(hmin, hk))}</span><span class="ramp" style="background:linear-gradient(90deg,${ramp})"></span><span class="mono">${esc(heatFmt(hmax, hk))}</span>${heatCtl}${hk === 'at' ? '' : '<span>“—” = no value (negative or excluded)</span>'}${hdiv > 1 ? `<span class="inwells">${L('In the wells: value ÷ {0}', hdiv === 1e3 ? '1000' : hdiv === 1e6 ? '10⁶' : '10⁹')}</span>` : hdiv < 1 ? `<span class="inwells">${L('In the wells: value × {0}', hdiv === 1e-3 ? '1000' : '10⁶')}</span>` : ''}`
+      : `<span>${L('{~0}: no values to show', esc(heatLabel(hk)))}</span>${heatCtl}`;
   } else if (pv) {
     const pos = dataWells(ds).filter(w => previewPos(ds, w.id, res[w.id], st)).length;
     foot.innerHTML = `<span class="tbf"><b style="color:${posC}">+</b> ${esc(tbFootText(pos, nData))}</span><span>Calling rules: Analysis settings → Threshold &amp; positive call</span>`;
@@ -12354,8 +12516,10 @@ function renderPlate() {
   } else {
     foot.innerHTML = isFinite(gmin) ? `<span>Thumbnails share one y-axis</span><span class="mono">${esc(compact(gmin))} – ${esc(compact(gmax))}</span><span>Drag to select · Ctrl/⌘ to add · Shift for a range · click or drag row/column headers · right-click for frames · press 1–9 to put the selection in a group</span>` : '';
   }
-  if (LP) { foot.innerHTML = layerKeyHtml(ds, LP, STACK_FIT) + (mode === 'spark' ? '' : foot.innerHTML) + layerFootHtml(ds); fitStack(); }
+  if (LP) { if (tint) foot.innerHTML = layerKeyHtml(ds, LP, STACK_FIT) + (mode === 'spark' ? '' : foot.innerHTML) + layerFootHtml(ds); fitStack(); }
   tbPlateMarks(true);
+  const pin = $('#atPin');
+  if (pin && (hk === 'at' || !pin.hidden)) scheduleScrubView();          // (the line on the chart comes and goes with the display)
 }
 /** The switches under the plate: "Skip empty wells" and "Data range only" - shown while some wells have data and some
     have none (a plate layout has none: every well is for its layout). */
@@ -12524,6 +12688,7 @@ function wellTip(ds, w) {
     kv.push(['Call', r.positive ? `<b style="color:var(--pos)">+ Positive</b>` : '− Negative']);
     for (const k of ['lag', 't50', 'Fmax', 'tPlateau', 'maxSlope', 'auc']) kv.push([PARAMS[k].label, esc(fmtAuto(pval(r, k), PARAMS[k].kind)) + (punit(k) && PARAMS[k].kind === 'T' ? ' ' + punit(k) : '')]);
   }
+  if (w.y && atShown(ds)) { const v = heatVal(ds, w.id, 'at'); kv.unshift([esc(tbTime(ds.t[atIndex(ds)])), `<b>${esc(isFinite(v) ? heatFmt(v, 'at') : '—')}</b>`]); }
   if (w.ovf) kv.push(['Overflow readings', w.ovf]);
   return `<div class="th">${w.id}${w.name ? ` · <span translate="no">${esc(w.name)}</span>` : ''}</div><div class="kv">${kv.map(([a, b]) => `<span>${a}</span><span>${b}</span>`).join('')}</div>`;
 }
@@ -13914,13 +14079,40 @@ function toastUndo(msg, undo, ms) {
   setTimeout(() => el.remove(), ms || 6000);
   return el;
 }
-const START_ICONS = { file: iconSvg('documentPage'), pin: iconSvg('pin'), open: iconSvg('folderOpen'), layout: iconSvg('table'), demo: iconSvg('dataTrending') };
+const START_ICONS = { file: iconSvg('documentPage'), pin: iconSvg('pin'), imp: iconSvg('arrowImport'), open: iconSvg('folderOpen'), layout: iconSvg('table'), demo: iconSvg('dataTrending'), tour: iconSvg('play'), groups: iconSvg('chartLine'), keys: iconSvg('keyboard'), help: iconSvg('help'), settings: iconSvg('settings') };
 /** When a file was opened, in words ("today 14:05", "30.11.2026"). */
 function recentWhen(at) {
   if (!at) return '';
   const d = new Date(at), now = new Date();
   return d.toDateString() === now.toDateString() ? L('today {0}', fmtWhen(d, { date: false, hour: '2-digit', minute: '2-digit' })) : fmtWhen(d, { time: false });
 }
+/** The picture of the cover: a plate with a curve in every well, and its curves together (drawn, no data). The colours are
+    the page's, blue, orange, green, violet, pink (told apart in every theme), a grey control that does not rise. */
+function startPicture() {
+  const COL = ['var(--s1)', 'var(--s2)', 'var(--s3)', 'var(--s7)', 'var(--s5)', 'var(--muted)'], f = v => v.toFixed(1);
+  const rise = (t, t50, k) => 1 / (1 + Math.exp(-(t - t50) * k));
+  const line = (n, x, y) => 'M' + Array.from({ length: n + 1 }, (_, i) => f(x(i / n)) + ' ' + f(y(i / n))).join('L');
+  let wells = '';
+  for (let R = 0; R < 8; R++) for (let c = 0; c < 12; c++) {
+    const g = c >> 1, x = 46 + c * 29, y = 44 + R * 29, off = ((R * 5 + c * 3) % 7 - 3) * 0.012;
+    const t50 = 0.24 + g * 0.11 + (R > 3 ? 0.1 : 0) + off, top = g === 5 ? 0.03 : 0.98 - g * 0.05;
+    wells += `<circle cx="${x}" cy="${y}" r="11.5" fill="${COL[g]}" fill-opacity="0.13" stroke="${COL[g]}" stroke-opacity="0.4"/>`
+      + `<path d="${line(10, t => x - 7.5 + t * 15, t => y + 5.5 - top * rise(t, t50, 15) * 11)}" fill="none" stroke="${COL[g]}" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/>`;
+  }
+  const heads = Array.from({ length: 12 }, (_, c) => `<text x="${46 + c * 29}" y="23" text-anchor="middle">${c + 1}</text>`).join('')
+    + [...'ABCDEFGH'].map((l, R) => `<text x="20" y="${47.5 + R * 29}" text-anchor="middle">${l}</text>`).join('');
+  let curves = '';
+  for (let g = 5; g >= 0; g--) {
+    const top = g === 5 ? 0.02 : 0.96 - g * 0.06, t50 = 0.18 + g * 0.13, y = k => t => 118 - (0.05 + top * k * rise(t, t50, 17)) * 104, X = t => 14 + t * 238;
+    const band = line(36, X, y(1.07)) + line(36, t => X(1 - t), t => y(0.93)(1 - t)).replace('M', 'L') + 'Z';
+    curves += `<path d="${band}" fill="${COL[g]}" fill-opacity="0.13"/><path d="${line(36, X, y(1))}" fill="none" stroke="${COL[g]}" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>`;
+  }
+  const grid = [14, 48.7, 83.3].map(y => `<line x1="14" x2="252" y1="${y}" y2="${y}" stroke="var(--grid)"/>`).join('');
+  const ticks = [0, 12, 24, 36, 48].map((t, i) => `<text x="${14 + i * 59.5}" y="133" text-anchor="${i ? (i < 4 ? 'middle' : 'end') : 'start'}">${t}${i === 4 ? ' h' : ''}</text>`).join('');
+  return `<div class="start-art" aria-hidden="true"><svg class="art-plate" viewBox="0 0 392 276">${heads}${wells}</svg>`
+    + `<svg class="art-chart" viewBox="0 0 266 140">${grid}<line x1="14" x2="252" y1="118" y2="118" stroke="var(--axis)"/>${curves}${ticks}</svg></div>`;
+}
+const START_ART = { html: '' };
 function renderEmpty() {
   $('#workspace').hidden = true;
   let e = $('#emptyState');
@@ -13951,7 +14143,9 @@ function renderEmpty() {
   }
   const home = homeOn(), rows = recentRows(), H = HISTORY[0], prog = sideShell();
   if (home) { const nt = $('#notice'); if (nt) nt.hidden = true; }             // (the note of the dataset in front waits with it)
-  const plate = `<svg class="es-plate" viewBox="0 0 120 80" aria-hidden="true">${Array.from({ length: 24 }, (_, i) => `<circle cx="${12 + (i % 6) * 19}" cy="${14 + Math.floor(i / 6) * 17.5}" r="6.2" fill="${[3, 8, 15, 20].includes(i) ? 'var(--accent)' : 'currentColor'}" fill-opacity="${[3, 8, 15, 20].includes(i) ? 0.8 : 0.13}"/>`).join('')}</svg>`;
+  const opt = (attr, icon, title, hint, main) => `<button class="start-opt${main ? ' main' : ''}" type="button" ${attr}><span class="start-ic">${icon}</span><span class="start-opt-txt"><b>${esc(title)}</b><span>${esc(hint)}</span></span></button>`;
+  const row = (attr, icon, title, end) => `<li><button class="start-row" type="button" ${attr}>${icon}<span>${esc(title)}</span>${end}</button></li>`;
+  START_ART.html = START_ART.html || startPicture();
   const cont = home ? `<section class="start-card start-continue" aria-labelledby="stCont"><div><h3 id="stCont">${esc(L('Continue where you left off'))}</h3>
       <p class="hint" translate="no">${esc(L('{0:dataset} open: {1}', S.ds.length, S.ds.slice(0, 4).map(d => d.name).join(', ') + (S.ds.length > 4 ? ' …' : '')))}</p></div>
       <button class="btn primary" type="button" data-st="continue">${esc(L('Continue'))}</button></section>` : '';
@@ -13959,24 +14153,25 @@ function renderEmpty() {
       <button class="rc-main" type="button" data-st="rc-open" data-i="${i}" title="${esc(r.missing ? L('Not found: moved, renamed or deleted') : r.where)}">${START_ICONS.file}<span class="rc-txt"><span class="rc-name" translate="no">${esc(r.name)}</span><span class="rc-where" translate="no">${esc(r.missing ? L('Not found: moved, renamed or deleted') : r.where)}</span></span><span class="rc-when" translate="no">${esc(recentWhen(r.at))}</span></button>
       <button class="btn icon ghost sm rc-pin" type="button" data-st="rc-pin" data-i="${i}" aria-pressed="${r.pinned}" aria-label="${esc(L(r.pinned ? 'Unpin “{0}”' : 'Pin “{0}” to the top', r.name))}" title="${esc(L(r.pinned ? 'Unpin' : 'Pin to the top'))}">${START_ICONS.pin}</button>
       <button class="btn icon ghost sm rc-del" type="button" data-st="rc-del" data-i="${i}" aria-label="${esc(L('Take “{0}” off the list', r.name))}" title="${esc(L('Take off the list (the file is not touched)'))}">${ICON.x}</button></li>`).join('')}</ul>`
-    : `<p class="hint start-none">${esc(L('The files you open or save appear here. Pin the ones you use often to keep them on top.'))}</p>`;
+    : `<button class="start-drop" type="button" data-imp>${START_ICONS.imp}<b>${esc(L('Drop data files here'))}</b><span>${esc(L('or click to choose them'))}</span></button>
+      <p class="hint start-none">${esc(L('The files you open or save appear here. Pin the ones you use often to keep them on top.'))}</p>`;
   e.innerHTML = `<div class="start" translate="no">${cont}
-    <section class="start-hero" aria-labelledby="stHello">${plate}<div class="start-hero-txt">
+    <section class="start-hero" aria-labelledby="stHello"><div class="start-hero-txt">
       <h2 id="stHello">${esc(L('Import plate-reader data to start'))}</h2>
-      <p>${esc(L('Time-course data from 96- or 384-well plates (fluorescence, absorbance or luminescence). Reads native QPS / QPSX / PCRD / RUC files, Excel workbooks of every kind, CSV and TXT: drag files into the window or paste from Excel.'))}</p>
-      <p class="start-act"><button class="btn primary" type="button" data-imp>${START_ICONS.file}${esc(L('Import data'))}</button><button class="btn" type="button" data-st="open">${START_ICONS.open}${esc(L('Open…'))}</button><button class="btn" type="button" data-newlay>${START_ICONS.layout}${esc(L('New plate layout'))}</button><button class="btn" type="button" data-demo>${START_ICONS.demo}${esc(L('Try the example data'))}</button></p></div></section>
-    <div class="start-cols">
+      <p class="start-lead">${esc(L('Time-course data from 96- or 384-well plates: fluorescence, absorbance or luminescence.'))}</p>
+      <div class="start-act">${opt('data-imp', START_ICONS.imp, L('Import data'), L('Choose files, or paste a table from Excel'), true)}${opt('data-st="open"', START_ICONS.open, L('Open…'), L('A project or an experiment file (.pkd)'))}${opt('data-newlay', START_ICONS.layout, L('New plate layout'), L('Name and group the wells first'))}${opt('data-demo', START_ICONS.demo, L('Try the example data'), L('Made-up numbers to try it out'))}</div>
+      <p class="start-fmts">${['QPS / QPSX', 'PCRD', 'RUC', 'Excel', 'CSV', 'TXT'].map(t => `<span>${t}</span>`).join('')}</p></div>${START_ART.html}</section>
+    <div class="start-cols${rows.length ? ' files' : ''}">
       <section class="start-card start-recent" aria-labelledby="stRecent"><h3 id="stRecent">${esc(L('Recent files'))}</h3>${recent}</section>
-      <div class="start-side">
-        <section class="start-card" aria-labelledby="stFirst"><h3 id="stFirst">${esc(L('Getting started'))}</h3><ul class="start-links">
-          <li><button class="lnk" type="button" data-st="tour">${esc(L('Show the tour again'))}</button> <span class="hint">${esc(L('four steps, one minute'))}</span></li>
-          <li><button class="lnk" type="button" data-demo-groups>${esc(L('The example with groups'))}</button></li>
-          <li><button class="lnk" type="button" data-st="keys">${esc(L('Keyboard shortcuts'))}</button> <kbd>${esc(keyText(keyFor('keys')))}</kbd></li>
-          <li><button class="lnk" type="button" data-st="help">${esc(L('Help'))}</button> <kbd>${esc(keyText(keyFor('help')))}</kbd></li>
-          <li><button class="lnk" type="button" data-st="settings">${esc(L('Settings'))}</button> <kbd>${esc(keyText(keyFor('settings')))}</kbd></li></ul></section>
-        ${H ? `<section class="start-card" aria-labelledby="stNew"><h3 id="stNew">${esc(L('What is new in {0}', 'v' + H.v))}</h3><ul class="start-news">${H.items.slice(0, 4).map(t => `<li>${esc(L(t))}</li>`).join('')}</ul>
-          <button class="lnk" type="button" data-st="news">${esc(L('All versions…'))}</button></section>` : ''}
-      </div></div>
+      <section class="start-card" aria-labelledby="stFirst"><h3 id="stFirst">${esc(L('Getting started'))}</h3><ul class="start-links">
+        ${row('data-st="tour"', START_ICONS.tour, L('Show the tour again'), `<span class="hint">${esc(L('four steps, one minute'))}</span>`)}
+        ${row('data-demo-groups', START_ICONS.groups, L('The example with groups'), '')}
+        ${row('data-st="keys"', START_ICONS.keys, L('Keyboard shortcuts'), `<kbd>${esc(keyText(keyFor('keys')))}</kbd>`)}
+        ${row('data-st="help"', START_ICONS.help, L('Help'), `<kbd>${esc(keyText(keyFor('help')))}</kbd>`)}
+        ${row('data-st="settings"', START_ICONS.settings, L('Settings'), `<kbd>${esc(keyText(keyFor('settings')))}</kbd>`)}</ul></section>
+      ${H ? `<section class="start-card" aria-labelledby="stNew"><h3 id="stNew">${esc(L('What is new in {0}', 'v' + H.v))}</h3><ul class="start-news">${H.items.slice(0, 4).map(t => `<li>${esc(L(t))}</li>`).join('')}</ul>
+        <button class="lnk" type="button" data-st="news">${esc(L('All versions…'))}</button></section>` : ''}
+    </div>
     <p class="hint start-foot">${COLLAB.active ? L('This is a shared room. Imported data is temporarily saved on the server and synchronized with participants.') : prog ? '' : L('Ordinary analysis stays in your browser. Only the selected data is temporarily saved on the server when you create a shared room.')}${deskHost() || prog ? '' : ` <button class="btn sm ghost" type="button" data-about>${ICON.dl}${esc(L('Download the app for offline use (one HTML file)'))}</button>`}</p></div>`;
   e.hidden = false;
 }
@@ -15010,11 +15205,62 @@ function updateScrubView() {
     if (isFinite(lev)) { yb.setAttribute('aria-valuenow', String(lev)); yb.setAttribute('aria-valuetext', thrText(lev)); }
     else { yb.removeAttribute('aria-valuenow'); yb.removeAttribute('aria-valuetext'); }
     if (!$('#tbHint').hidden) { if (c) tbHideHint(false); else tbPlaceHint(); }
+    atPin(ds, g, f);
   } else {
-    for (const id of ['tagX', 'tagXg', 'tagY', 'tagYg', 'tbPill', 'tbHint', 'cutLine', 'thrLine']) { const el = $('#' + id); if (el) el.hidden = true; }
+    for (const id of ['atPin', 'tagX', 'tagXg', 'tagY', 'tagYg', 'tbPill', 'tbHint', 'cutLine', 'thrLine']) { const el = $('#' + id); if (el) el.hidden = true; }
     tbFade(null);
   }
   tbPlate(ds, t, c, diff, pv);
+}
+/** The line of the time the plate shows ("value at a time"): its place on the chart, its time under the axis. */
+function atPin(ds, g, f) {
+  const el = $('#atPin');
+  if (!el) return;
+  const t = atShown(ds) ? ds.t[atIndex(ds)] : NaN, x = isFinite(t) ? g.sx(t * TF()) : NaN;
+  if (!(x >= g.m.l - 0.5 && x <= g.m.l + g.pw + 0.5)) { el.hidden = true; return; }       // (or outside the axis as it is set)
+  el.style.cssText = `left:${(f.ox + x * f.k).toFixed(1)}px;top:${f.T.toFixed(1)}px;height:${(f.B - f.T).toFixed(1)}px`;
+  const tag = el.firstChild;
+  el.hidden = false;
+  tag.textContent = tbTime(t);
+  const X = f.ox + x * f.k, half = tag.offsetWidth / 2;
+  tag.style.marginLeft = (half ? clamp(X, f.ox + half + 2, f.ox + f.W - half - 2) - X : 0).toFixed(1) + 'px';
+  el.title = L('Drag: the time the plate shows');
+  el.setAttribute('aria-label', L('Time shown on the plate'));
+  el.setAttribute('aria-valuemin', String(+(ds.t[0] * TF()).toFixed(4)));
+  el.setAttribute('aria-valuemax', String(+(ds.t[ds.t.length - 1] * TF()).toFixed(4)));
+  el.setAttribute('aria-valuenow', String(+(t * TF()).toFixed(4)));
+  el.setAttribute('aria-valuetext', tbTime(t));
+}
+/** One reading to the left or right, ten, the first, the last (the keys, on the line and in the box under the plate). */
+function atKey(key) {
+  const ds = curDS();
+  if (!atShown(ds)) return false;
+  const n = ds.t.length, i = atIndex(ds), j = { ArrowLeft: i - 1, ArrowDown: i - 1, ArrowRight: i + 1, ArrowUp: i + 1, PageDown: i - 10, PageUp: i + 10, Home: 0, End: n - 1 }[key];
+  if (j == null) return false;
+  if (TB.play) stopReplay();
+  atSet(ds.t[clamp(j, 0, n - 1)]);
+  return true;
+}
+function wireAtPin(el) {
+  el.addEventListener('pointerdown', e => {
+    if (e.button !== 0) return;
+    e.preventDefault();
+    if (TB.play) stopReplay();
+    AT.drag = e.pointerId;
+    el.classList.add('held');
+    try { el.setPointerCapture(e.pointerId); } catch (err) { /* ignore */ }
+  });
+  el.addEventListener('pointermove', e => { if (AT.drag === e.pointerId) { const v = tbAxisValue('x', e); if (v != null) atSet(v); } });
+  const up = e => { if (AT.drag !== e.pointerId) return; AT.drag = null; el.classList.remove('held'); inv('plate'); };
+  el.addEventListener('pointerup', up);
+  el.addEventListener('pointercancel', up);
+  el.addEventListener('lostpointercapture', up);
+  el.addEventListener('keydown', e => {
+    if (e.altKey || e.ctrlKey || e.metaKey) return;
+    if (e.key === ' ') { if (TB.play) stopReplay(); else startReplay(); } else if (!atKey(e.key)) return;
+    e.preventDefault();
+    e.stopPropagation();
+  });
 }
 /** The two lines over the chart (in the overlay, never in exports) and their handles, with their labels. */
 function tbLines(ds, g, f, lv) {
@@ -15229,14 +15475,19 @@ function startReplay() {
   TB.msg = null;
   clearTimeout(TB.msgT);
   TB.refRes = null;
-  TB.last = 'x';
-  TB.xOn = true;
-  TB.xv = a;
+  const at = atShown(ds);                    // the plate shows the value at a time: that time goes through the run, not the cut-off
+  if (!at) {
+    TB.last = 'x';
+    TB.xOn = true;
+    TB.xv = a;
+  }
   setPlayIcon(true);
   const step = now => {
     const p = Math.min(1, (now - start) / 9000);
-    if (p >= 1) { stopReplay(); return; }
+    if (at && (curDS() !== ds || !atShown(ds))) { stopReplay(); return; }
+    if (p >= 1) { if (at) atSet(b); stopReplay(); return; }
     const v = t[nearestIdx(t, a + p * (b - a))], next = v >= b ? null : v;
+    if (at) { atSet(v); TB.play = requestAnimationFrame(step); return; }
     if (next !== TB.xv) { TB.xv = next; scheduleScrubView(); }
     TB.play = requestAnimationFrame(step);
   };
@@ -15308,6 +15559,7 @@ function setupTimeBar() {
   layer.setAttribute('translate', 'no');                  // every text here is put in the language in use by L()
   layer.innerHTML = '<div class="tax" id="timeAxis" tabindex="0" role="slider" aria-orientation="horizontal"></div>'
     + '<div class="tax ty" id="thrAxis" tabindex="0" role="slider" aria-orientation="vertical"></div>'
+    + '<div class="at-pin" id="atPin" tabindex="0" role="slider" aria-orientation="horizontal" hidden><span></span></div>'
     + '<div class="tbl v" id="cutLine" hidden></div><div class="tbl h" id="thrLine" hidden></div>'
     + '<div class="tb-tag" id="tagX" hidden></div><div class="tb-tag" id="tagXg" hidden></div>'
     + '<div class="tb-tag" id="tagY" hidden></div><div class="tb-tag" id="tagYg" hidden></div>'
@@ -15320,6 +15572,7 @@ function setupTimeBar() {
   wireDrag($('#thrAxis'), 'y', true);
   wireDrag($('#cutLine'), 'x', false);
   wireDrag($('#thrLine'), 'y', false);
+  wireAtPin($('#atPin'));
   const pill = $('#tbPill');
   pill.addEventListener('click', e => {
     const b = e.target.closest('button');
@@ -17455,13 +17708,11 @@ function fitSvgText(text, maxPx, fs) {
 function renderPlateSvgBlock(ds, cfg) {
   const { rows, cols } = ds.plate, big = cols > 12, res = ds.res || {};
   const mini = !!cfg.mini, showMarks = cfg.showMarks !== false, compact = !!cfg.compact;
-  const hk = cfg.heatKey && PARAMS[cfg.heatKey] ? cfg.heatKey : null;
-  let hmin = Infinity, hmax = -Infinity;
-  if (hk) { for (const id of ds.order) { const v = pval(res[id], hk); if (isFinite(v)) { if (v < hmin) hmin = v; if (v > hmax) hmax = v; } } }
+  const hk = heatKnown(cfg.heatKey) ? cfg.heatKey : null;
+  const [hmin, hmax] = hk ? heatRange(ds, hk) : [Infinity, -Infinity];
   // 384 wells: the values are written short in the wells, divided or multiplied as on the screen (renderPlate), which
   // the note beside the colour bar says
-  const hbig = big && hk ? Math.max(Math.abs(hmin), Math.abs(hmax)) : NaN;
-  const hdiv = !isFinite(hbig) || hbig === 0 ? 1 : hbig >= 9999.5 ? (hbig < 999.5e3 ? 1e3 : hbig < 999.5e6 ? 1e6 : 1e9) : hbig < 0.0995 ? (hbig >= 0.0995e-3 ? 1e-3 : 1e-6) : 1;
+  const hdiv = heatDiv(hmin, hmax, big && !!hk);
   const cw = mini ? (big ? 17 : 36) : (big ? 30 : 62);
   const ch = mini ? (big ? 13 : 23) : (big ? 21 : 42);
   const gap = mini ? (big ? 1.5 : 2.5) : (big ? 2.5 : 4.5);
@@ -17573,7 +17824,7 @@ function renderPlateSvgBlock(ds, cfg) {
     const g = primaryM && activeShown ? primaryM.of.get(id) : null;
     const col = w.color ? resolveColor(w.color, false) : g ? resolveColor(g.color, false) : null;
     const mk = !w.color && g ? markOf(g.color) : null;
-    const hv = hk ? pval(res[id], hk) : NaN;
+    const hv = hk ? heatVal(ds, id, hk) : NaN;
     const hFill = hk && isFinite(hv) ? heatColor(hv, hmin, hmax, false) : null;
     const fill = !w.y ? '#fafbfc' : hk ? (hFill || '#f7f8f9') : col ? (mk ? '#ffffff' : rgba(col, 0.16)) : '#ffffff';
     const stroke = !w.y ? '#d4dadc' : hk ? (hFill || '#d8dee0') : col ? rgba(col, 0.45) : '#d5dbdd';
@@ -17613,7 +17864,7 @@ function renderPlateSvgBlock(ds, cfg) {
     if (hk && w.y) {
       if (hFill) {
         const ink = inkOn(hFill);
-        const valTxt = big && typeof short === 'function' ? short(hv / hdiv) : hk === 'fold' ? hv.toFixed(1) : PARAMS[hk].kind === 'T' ? hv.toFixed(S.view.timeUnit === 'min' ? 0 : 1) : fmtAuto(hv, PARAMS[hk].kind);
+        const valTxt = hk === 'at' ? heatCell(hv, hk, big, hdiv) : big && typeof short === 'function' ? short(hv / hdiv) : hk === 'fold' ? hv.toFixed(1) : PARAMS[hk].kind === 'T' ? hv.toFixed(S.view.timeUnit === 'min' ? 0 : 1) : fmtAuto(hv, PARAMS[hk].kind);
         if (!mini && !big) p.push(`<text x="${n1(x + 4)}" y="${n1(y + barH + 11.5)}" font-size="7.8" fill="${ink}" fill-opacity="0.72">${id}</text>`);
         p.push(`<text x="${n1(x + cw / 2)}" y="${n1(y + ch - (mini ? 5 : 7))}" text-anchor="middle" font-size="${mini ? 7.5 : big ? 7.5 : 10}" font-weight="700" fill="${ink}">${esc(valTxt)}</text>`);
       } else {
@@ -17718,7 +17969,7 @@ function plateLayoutSvg(ds, opt) {
   const showLegend = opt.legend != null ? !!opt.legend : PLATE_EXP.legend;
   const showTitle = opt.title !== false, compact = !!opt.compact;
   // (the panels of "Split" are drawn by their groups, never as a heat map: no colour bar under them either)
-  const heatKey = mode === 'split' && multi ? null : opt.heatKey != null ? opt.heatKey : (S.view.plateMode && S.view.plateMode.startsWith('heat:') ? S.view.plateMode.slice(5) : null);
+  const heatKey = mode === 'split' && multi ? null : opt.heatKey != null ? opt.heatKey : atShown(ds) || S.view.plateMode !== 'at' ? heatKeyOf(S.view.plateMode) : null;
   const titleH = showTitle ? 44 : 0, footH = (opt.footer !== false ? 26 : 0) + (heatKey ? 24 : 0);
   const modeLabel = mode === 'stack' ? L('Stack') : mode === 'split' ? L('Split') : (multi ? ds.sets[ds.gs].name : '');
   const titleText = `${ds.name} · ${L('Plate layout')}${modeLabel ? ' (' + modeLabel + ')' : ''}`;
@@ -17784,12 +18035,11 @@ function plateLayoutSvg(ds, opt) {
     parts.push(`<text x="16" y="40" font-size="10.5" fill="#636d70">${esc(sub)}</text>`);
   }
   parts.push(content);
-  if (heatKey && PARAMS[heatKey]) {
-    let hlo = Infinity, hhi = -Infinity;
-    for (const id of ds.order) { const v = pval((ds.res || {})[id], heatKey); if (isFinite(v)) { if (v < hlo) hlo = v; if (v > hhi) hhi = v; } }
+  if (heatKnown(heatKey)) {
+    const [hlo, hhi] = heatRange(ds, heatKey);
     if (isFinite(hlo)) {
       const hy = H - (opt.footer !== false ? 34 : 18), bx = compact ? 4 : 16;
-      const lbl = plabel(heatKey), loT = fmtAuto(hlo, PARAMS[heatKey].kind), hiT = fmtAuto(hhi, PARAMS[heatKey].kind);
+      const lbl = heatKey === 'at' ? tbTime(ds.t[atIndex(ds)]) + ' · ' + tr(yAxisLabel()) : plabel(heatKey), loT = heatFmt(hlo, heatKey), hiT = heatFmt(hhi, heatKey);
       parts.push(`<text x="${bx}" y="${hy + 10}" font-size="10" font-weight="600" fill="#3a4346">${esc(lbl)}</text>`);
       const xBar = bx + Math.max(80, textUnits(lbl) * 6.5 + 14);
       parts.push(`<text x="${xBar - 6}" y="${hy + 10}" text-anchor="end" font-size="9.5" fill="#555f62">${esc(loT)}</text>`);
@@ -17803,7 +18053,7 @@ function plateLayoutSvg(ds, opt) {
     parts.push(`<text x="16" y="${H - 9}" font-size="9.5" fill="#7c8588">${esc(provenanceText(ds))}</text>`);
   }
   parts.push('</svg>');
-  return { svg: parts.join(''), W, H, heatKey: heatKey && PARAMS[heatKey] ? heatKey : null };
+  return { svg: parts.join(''), W, H, heatKey: heatKnown(heatKey) ? heatKey : null };
 }
 /** Build one Excel grid with merged-cell outer bracket lines (left/right/top/bottom tracks) + frames + legend.
     Returns { rows, widths, merges }. */
@@ -18622,7 +18872,8 @@ function buildReport(ds, o) {
     const pFig = typeof plateLayoutSvg === 'function' ? plateLayoutSvg(ds, { title: false, footer: false, compact: true, marks: true, legend: true }) : null;
     const pHtml = pFig ? `<figure class="plate-fig">${pFig.svg}</figure>` : reportPlate(ds);
     // (the figure follows the plate of the screen: drawn as a heat map there, it is one here, and the note says so)
-    const pNote = pFig && pFig.heatKey ? L('Cells are coloured by {0} (the scale is under the plate); “—” = no value (negative or excluded).', tr(PARAMS[pFig.heatKey].label))
+    const pNote = pFig && pFig.heatKey === 'at' ? L('Cells show the value at {0} and are coloured by it (the scale is under the plate).', tbTime(ds.t[atIndex(ds)]))
+      : pFig && pFig.heatKey ? L('Cells are coloured by {0} (the scale is under the plate); “—” = no value (negative or excluded).', tr(PARAMS[pFig.heatKey].label))
       : L('Cells are tinted with the colour of the well or its group; “+” marks positive wells; struck-out wells are excluded from the analysis.');
     out.push(section(L('Plate layout'), pHtml + `<p class="note">${esc(pNote)}</p>`));
   }
@@ -20442,7 +20693,7 @@ function appendProject(o, told) {
 const PROJ = { timer: 0, busy: false, sig: '', noApi: false, hinted: false, room: false, dirty: false, unsaved: new Set() };
 // (dirty: the file of the dataset in front has changes that are not in it - the marker; unsaved: the ids of the datasets
 // whose row shows "●"; both made by projCheck / projShow)
-const PROJ_VIEW_SKIP = ['tab', 'onlySel', 'source', 'plateMode', 'viewVer', 'colsVer'];
+const PROJ_VIEW_SKIP = ['tab', 'onlySel', 'source', 'plateMode', 'plateT', 'viewVer', 'colsVer'];
 const PROJ_TYPES = open => [{ description: L('Plate Kinetics file'), accept: open ? { 'application/octet-stream': ['.pkd'], 'application/json': ['.json', '.pkproj'] } : { 'application/octet-stream': ['.pkd'] } }];      // (to open: the project files of before too; to save: .pkd)
 /* ---------- the files that are open: one per document (3.22.0) ----------
    Every dataset belongs to at most one file: the project file it was opened from or saved into, or the experiment file
@@ -21468,7 +21719,7 @@ function makeDemoDataset(grouped) {
   ds.ver++;
   return ds;
 }
-/** The small example that opened by itself, not touched: no work of anybody's (never saved, makes way for anything). */
+/** The small example, not touched: no work of anybody's (never saved, makes way for anything). */
 const homeExample = d => d.demoGrouped === 'simple' && !dsEdited(d) && !d.notes;
 function loadDemo(grouped) {
   const ds = makeDemoDataset(grouped);
@@ -21481,7 +21732,7 @@ function loadDemo(grouped) {
 
 /* ===================== this browser: theme, autosave, help ===================== */
 /* Choices that belong to the browser rather than to a project, so they are kept out of S.view and of project files. */
-const UI = { theme: 'auto', contrast: false, tourDone: false, autosave: true, told: false, themeApplied: false, autoGroup: false, frameColor: FRAME_DEFAULT, frameWidth: 'medium', chartShape: 'wide', dsNames: 'file', settingsOpen: false, side: 'auto', skipEmpty: false, plateCrop: false,
+const UI = { theme: 'auto', contrast: false, tourDone: false, autosave: true, told: false, themeApplied: false, autoGroup: false, frameColor: FRAME_DEFAULT, frameWidth: 'medium', chartShape: 'wide', dsNames: 'file', settingsOpen: false, side: 'auto', skipEmpty: false, plateCrop: false, plateTint: true,
   // (the settings center: P 4.3)
   zoom: 1, density: 'standard', accent: 'system', motion: 'system', textFollow: true, keepPrev: true, groupNums: true, autosaveEvery: 0, recentMax: 10, saveStart: '', decimals: 'auto', dateFmt: 'auto', startWith: 'last', recentPins: [], recentGone: [], newData: 'last', anaDef: null, exp: Object.assign({}, EXP_DEF), keys: {} };
 /** The preferences as the page comes (the "Default" of every setting kept here). */
@@ -21525,12 +21776,13 @@ function loadUi() {
     if (['auto', 'open', 'closed'].includes(o.side)) UI.side = o.side;
     if (typeof o.skipWells === 'boolean') UI.skipEmpty = o.skipWells;       // (kept as "skipEmpty" while it was on by itself: not a choice)
     if (typeof o.plateCrop === 'boolean') UI.plateCrop = o.plateCrop;
+    if (typeof o.plateTint === 'boolean') UI.plateTint = o.plateTint;
     UI.told = !!o.told;
     for (const k of Object.keys(UI_MORE)) if (Object.prototype.hasOwnProperty.call(o, k)) { const v = UI_MORE[k](o[k]); if (v !== undefined) UI[k] = v; }
   } catch (e) { /* storage unavailable */ }
 }
 function saveUi() {
-  const o = { theme: UI.theme, contrast: UI.contrast, tourDone: UI.tourDone, autosave: UI.autosave, told: UI.told, autoGroup: UI.autoGroup, frameColor: UI.frameColor, frameWidth: UI.frameWidth, chartShape: UI.chartShape, dsNames: UI.dsNames, settingsOpen: UI.settingsOpen, side: UI.side, skipWells: UI.skipEmpty, plateCrop: UI.plateCrop };
+  const o = { theme: UI.theme, contrast: UI.contrast, tourDone: UI.tourDone, autosave: UI.autosave, told: UI.told, autoGroup: UI.autoGroup, frameColor: UI.frameColor, frameWidth: UI.frameWidth, chartShape: UI.chartShape, dsNames: UI.dsNames, settingsOpen: UI.settingsOpen, side: UI.side, skipWells: UI.skipEmpty, plateCrop: UI.plateCrop, plateTint: UI.plateTint };
   for (const k of Object.keys(UI_MORE)) o[k] = UI[k];
   try { localStorage.setItem('pk.ui.v1', JSON.stringify(o)); } catch (e) { /* storage unavailable */ }
 }
@@ -21697,7 +21949,7 @@ const AUTOSAVE = (() => {
   /** The small description of the session, without the timestamp (so that two equal sessions compare equal). */
   function describe() { const o = projectObj(true); delete o.saved; return JSON.stringify(o); }
   // an empty page must not erase a saved session it never loaded (first paint, or a restore that failed)
-  const nothingToDo = () => !a.started || !enabled() || (!S.ds.some(d => !(d.demoGrouped === 'simple' && !dsEdited(d) && !d.notes)) && !a.live);      // (the home page's own example, not touched, is not saved)
+  const nothingToDo = () => !a.started || !enabled() || (!S.ds.some(d => !(d.demoGrouped === 'simple' && !dsEdited(d) && !d.notes)) && !a.live);      // (the small example, not touched, is not saved)
   function touch() {
     if (a.timer || nothingToDo()) return;
     // half a second after a change, or as often as the settings say (closing the page writes what is pending: flushNow)
@@ -22009,7 +22261,8 @@ function pageSections() {
       viewItem('display.lineW', 'lineW', 'Line width of the curves', 'In the chart and in exported figures (0.5–6).', { type: 'number', min: 0.5, max: 6, step: 0.1, unit: 'px', words: 'line width thickness 曲线 粗细 线宽' }),
       viewItem('display.logY', 'logY', 'Signal axis', 'Linear, or logarithmic for signals that span several powers of ten.', { type: 'choice', options: [[false, 'Linear'], [true, 'Logarithmic']], words: 'log scale axis 对数 坐标 线性' }),
       uiItem('display.skipEmpty', 'skipEmpty', 'Skip empty wells', 'Dragging, a whole row or column, Shift and “Select all” take only the wells with data.', { type: 'toggle', set: v => { UI.skipEmpty = v; saveUi(); inv('plate'); }, words: 'empty wells 空孔' }),
-      uiItem('display.plateCrop', 'plateCrop', 'Plate: data range only', 'Shows only the rows and columns that have data, with bigger wells. The screen only: the data and exports keep the whole plate.', { type: 'toggle', set: v => { UI.plateCrop = v; saveUi(); cropSel(curDS()); inv('plate', 'sel'); }, words: 'crop range plate 范围 孔板' })
+      uiItem('display.plateCrop', 'plateCrop', 'Plate: data range only', 'Shows only the rows and columns that have data, with bigger wells. The screen only: the data and exports keep the whole plate.', { type: 'toggle', set: v => { UI.plateCrop = v; saveUi(); cropSel(curDS()); inv('plate', 'sel'); }, words: 'crop range plate 范围 孔板' }),
+      uiItem('display.plateTint', 'plateTint', 'Plate: group colours', 'Colours the wells and the curves in them by group. Off: a white plate with grey curves. The screen only: the groups, the chart and the exports keep their colours.', { type: 'toggle', set: v => { UI.plateTint = v; saveUi(); inv('plate'); }, words: 'white plate group colours 白板 分组颜色 孔板' })
     ] },
     { id: 'analysis', order: 50, title: 'Analysis defaults', icon: 'flask', note: 'What “Reset to defaults” of the analysis settings goes back to, and what new data starts with when you choose so.', items: [
       uiItem('analysis.newData', 'newData', 'New data starts with', 'When data is imported into an empty page: the analysis settings used last, or the defaults below.', { type: 'choice', options: [['last', 'The settings used last'], ['defaults', 'These defaults']], words: 'new data import 新数据 导入' }),
@@ -23295,7 +23548,7 @@ function paletteCommands() {
     ['Language: Chinese', '', 'zh', S.lang !== 'zh' && C.LOCALES.zh && (() => setLang('zh'))],
     ['Language: English', '', 'en', S.lang !== 'en' && (() => setLang('en'))],
     ['Language: as the system', '', 'language system', S.langSet && (() => setLangSystem())],
-    ['Try the example data', '', 'demo example', !S.ds.some(d => d.isDemo) && (() => loadDemo())],
+    ['Try the example data', '', 'demo example', !S.ds.some(d => d.isDemo) && (() => loadDemo('simple'))],
     ['Start page', '', 'home start recent files welcome', !sideShell() && !homeOn() && (() => openHome())],
     ['Recovered work…', '', 'recover autosave crash restore', recoveredOpen().length > 0 && (() => openRecovered())],
     ['Show the tour again', '', 'getting started first steps guide introduction', () => openTour(0, true)]
@@ -23775,7 +24028,7 @@ const PKCollabCore = (() => {
 })();
 
 const COLLAB = (() => {
-  const K = PKCollabCore, BUILD = 'pk-v3-24-0-09030a440c34', API = '/api/collab/rooms';
+  const K = PKCollabCore, BUILD = 'pk-v3-24-1-94a433ca9967', API = '/api/collab/rooms';
   const route = /^\/share\/([A-Za-z0-9_-]{20,128})\/?$/.exec(typeof location === 'undefined' ? '' : location.pathname);
   const c = { active: !!route, roomId: route ? route[1] : null, state: null, connected: false, closed: false,
     intents: [], conflicts: [], inFlight: null, undoStack: [], redoStack: [], seen: new Set(), deferred: [],
@@ -24494,7 +24747,7 @@ function init() {
     else if (e.target.closest('[data-newlay]')) openNewLayout();
     else if (e.target.closest('[data-clear-example]')) { S.ds = S.ds.filter(d => !d.isDemo); S.cur = Math.max(0, S.ds.length - 1); S.zoom = null; invAll(); }
     else if (e.target.closest('[data-demo-groups]')) loadDemo(true);
-    else if (e.target.closest('[data-demo]')) loadDemo();
+    else if (e.target.closest('[data-demo]')) loadDemo('simple');
     else if (e.target.closest('[data-about]')) { closePop(); openAbout(); }
     else if (e.target.closest('[data-dismiss]')) { const ds = curDS(); if (ds) noticeDismissed.add(ds.id); inv('notice'); }
     else if (e.target.closest('#notice [data-unit]')) {
@@ -24510,6 +24763,13 @@ function init() {
   const pFoot = $('#plateFoot');
   if (pFoot) {
     pFoot.addEventListener('change', e => { if (e.target && e.target.id === 'heatPal') { S.view.heatPal = e.target.value; inv('plate'); } });
+    pFoot.addEventListener('keydown', e => { if (e.target && e.target.id === 'atTime' && (e.key === 'ArrowUp' || e.key === 'ArrowDown') && atKey(e.key)) { e.preventDefault(); e.target.value = atText(curDS()); } });
+    pFoot.addEventListener('change', e => {
+      if (!e.target || e.target.id !== 'atTime') return;
+      const v = parseFloat(String(e.target.value).replace(',', '.'));
+      if (isFinite(v)) atSet(v / TF());
+      if (curDS() && curDS().t) { e.target.value = atText(curDS()); e.target.size = e.target.value.length; }
+    });
     pFoot.addEventListener('click', e => { if (e.target && e.target.closest('#heatRev')) { S.view.heatRev = !S.view.heatRev; inv('plate'); } });
   }
   $('#btnUndo').addEventListener('click', undo);
@@ -24545,7 +24805,7 @@ function init() {
   $('#btnQuickGroup').addEventListener('click', openQuickGroup);
 
   $('#srcSeg').addEventListener('click', e => { const b = e.target.closest('button'); if (!b || COLLAB.active) return; S.view.source = b.dataset.v; S.zoom = null; inv('chart'); });
-  const viewToggle = (id, key, resetZoom) => $(id).addEventListener('change', e => { S.view[key] = e.target.type === 'checkbox' ? e.target.checked : e.target.value; if (resetZoom) S.zoom = null; inv('chart'); });
+  const viewToggle = (id, key, resetZoom) => $(id).addEventListener('change', e => { S.view[key] = e.target.type === 'checkbox' ? e.target.checked : e.target.value; if (resetZoom) S.zoom = null; inv('chart'); if (S.view.plateMode === 'at') inv('plate'); });
   viewToggle('#yMode', 'yMode', true);
   viewToggle('#logY', 'logY', true);
   viewToggle('#showSmooth', 'smooth');
@@ -25202,8 +25462,6 @@ const DESK = {
   /** What the window hands over (files to open, its copy of the session) waits here until the page's own session is
       back (boot: S.restoring / S.restorePending), and is then taken one after the other: a file that came first would
       take the place of the session without the Add / Replace question, and the session would be thrown away. */
-  /** The desktop program opened for the first time (no recent files, nothing that came back): the small example. */
-  firstTime() { if (!S.ds.length && !HOME.on && !COLLAB.active && !DESK.recent.length) loadDemo('simple'); },
   later(fn) {
     DESK.pending.push(fn);
     if (!DESK.draining) DESK.drain();
@@ -25310,13 +25568,7 @@ const DESK = {
     window.chrome.webview.addEventListener('message', e => {
       const m = e && e.data;
       if (!m || typeof m !== 'object') return;
-      if (m.cmd === 'recentFiles' && Array.isArray(m.items)) {
-        DESK.recent = m.items.slice(0, 50);
-        const st = $('#emptyState');
-        if (st && !st.hidden) renderEmpty();
-        // the desktop program with no recent files yet: the small example, as on the website (the page's own session first)
-        if (!DESK.recentSeen) { DESK.recentSeen = true; if (!DESK.recent.length && h.standalone && !window.SAAShell) DESK.later(DESK.firstTime); }
-      }
+      if (m.cmd === 'recentFiles' && Array.isArray(m.items)) { DESK.recent = m.items.slice(0, 50); const st = $('#emptyState'); if (st && !st.hidden) renderEmpty(); }
       // a recent file (or the project file F5 reads again) that the window could not open: said; F5 waits no more
       else if (m.cmd === 'openRecentFailed') {
         if (typeof REREAD !== 'undefined' && DESK.samePath(REREAD.path, String(m.path || ''))) REREAD.path = '';
@@ -25365,10 +25617,7 @@ function boot() {
   if (UI.startWith === 'start' && !window.SAAShell) { HOME.on = true; HOME.ids = ''; }      // (the settings: the start page first)
   DESK.init();
   COLLAB.init();
-  // the website's home page (<html data-home="example">, never an instrument program or the desktop program) with nothing
-  // to come back to: the small example
-  const example = () => { if (document.documentElement.dataset.home === 'example' && !window.SAAShell && !deskHost() && !S.ds.length && !HOME.on && !COLLAB.active) loadDemo('simple'); };
-  if (!AUTOSAVE.enabled()) { invAll(); AUTOSAVE.start(); example(); }
+  if (!AUTOSAVE.enabled()) { invAll(); AUTOSAVE.start(); }
   else {
     // One look into the saved session before the first paint, so the empty state does not flash by.
     // Storage that does not answer in time is not waited for: the page shows itself, and the session is taken when
@@ -25395,7 +25644,6 @@ function boot() {
         if (Array.isArray(r.parts) && r.parts.length) { RECOVERED.parts = r.parts; recoveredOffer(); }
       }
       AUTOSAVE.start();
-      example();
     };
     AUTOSAVE.restore().then(go, () => go(false));
     setTimeout(show, 1500);

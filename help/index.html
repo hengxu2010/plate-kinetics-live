@@ -594,7 +594,7 @@ Experiments\2026-11\2026-11-20 14-05-32 Plate 7 - FLUOstar Omega 415-0123.xlsx</
 <h3 id="zh-settings-files">文件和保存</h3>
 <p><b>“另存为”从哪个文件夹开始</b>；<b>自动保存</b>（在这台电脑上留一份工作副本，防崩溃、防误关窗口，下次打开会找回来，不会动你的文件；关掉时会先问，并删掉这份副本）和<b>自动保存的间隔</b>；<b>最近打开的文件</b>最多记几个（5–50）、<b>清除最近文件</b>（固定的文件会留下；文件本身不受影响）；<b>打开文件时数据集的名称</b>：用文件名，还是用文件里保存的名称；<b>保留上一版</b>（桌面分析程序）。</p>
 <h3 id="zh-settings-display">显示和图表</h3>
-<p><b>时间单位</b>（小时或分钟）、<b>小数位数</b>（“自动”时小的数多留几位）、<b>日期和时间</b>的写法、<b>分组和曲线的配色</b>、<b>曲线粗细</b>（0.5–6）、<b>信号坐标轴</b>（线性或对数）、<b>跳过空孔</b>、<b>孔板只显示有数据的范围</b>（只影响屏幕，数据和导出仍是整块孔板）、<b>孔板上显示分组编号</b>。</p>
+<p><b>时间单位</b>（小时或分钟）、<b>小数位数</b>（“自动”时小的数多留几位）、<b>日期和时间</b>的写法、<b>分组和曲线的配色</b>、<b>曲线粗细</b>（0.5–6）、<b>信号坐标轴</b>（线性或对数）、<b>跳过空孔</b>、<b>孔板只显示有数据的范围</b>（只影响屏幕，数据和导出仍是整块孔板）、<b>孔板显示分组颜色</b>（关掉就是白板，只影响屏幕）、<b>孔板上显示分组编号</b>。</p>
 <h3 id="zh-settings-analysis">分析默认值</h3>
 <p>分析设置里“恢复默认”恢复成什么，以及新数据从什么开始：<b>新数据用什么分析设置</b>（上次的，或这里的默认值）、起峰时间的算法、阈值和 k（× SD）、基线点数、平滑和平滑窗口、持续点数、分组阳性的比例、只报告阳性孔的时间；<b>现在用的分析设置</b>一键设为默认值；<b>新数据按名称自动分组</b>。已经打开的数据集用它自己的“分析设置”（分析页面第 6 节）。</p>
 <h3 id="zh-settings-export">导出</h3>
@@ -720,7 +720,7 @@ Experiments\2026-11\2026-11-20 14-05-32 Plate 7 - FLUOstar Omega 415-0123.xlsx</
 <p>页面从左到右：<b>数据集列表</b>（打开的每组数据一行）→ <b>孔板</b>和<b>分组</b> → <b>动力学曲线</b> → <b>分析结果</b>；<b>分析设置</b>在曲线上方展开。第一次打开时有 4 步<b>入门引导</b>（导入、选孔、看结果、保存），以后在“快捷键与操作说明”里点“再看一遍入门引导”。按 <kbd>F1</kbd> 打开这份说明书里当前部分的章节，<kbd>Ctrl</kbd>+<kbd>K</kbd> 打开命令面板：输入几个字（中文、英文都行）就能找到任何命令。</p>
 
 <h3 id="zh-analysis-start">开始页</h3>
-<p>网站和桌面分析程序里没有打开数据时显示开始页：导入、打开、新建孔板布局、打开示例数据（不用真实实验就能练习）、最近打开的文件（可以固定、删除；不在了的灰显）、入门引导、这个版本的新功能。在“设置 → 常规 → 打开时显示”里可以让它每次先出来，上次的工作在“继续”下面。Live 里不显示开始页：总览就是开始。网站主页，以及还没有最近文件的桌面分析程序，打开时先显示一个小示例（数字是模拟的）；导入数据就换掉它，或点“清除示例”回到开始页。</p>
+<p>网站和桌面分析程序里没有打开数据时显示开始页：导入、打开、新建孔板布局、打开示例数据（不用真实实验就能练习）、最近打开的文件（可以固定、删除；不在了的灰显）、入门引导、这个版本的新功能。在“设置 → 常规 → 打开时显示”里可以让它每次先出来，上次的工作在“继续”下面。Live 里不显示开始页：总览就是开始。“先看示例数据”打开一个小示例（数字是模拟的）；导入数据就换掉它，或点“清除示例”回到开始页。</p>
 
 <h2 id="zh-analysis-import">1. 导入数据和数据集</h2>
 <ul>
@@ -740,6 +740,8 @@ Experiments\2026-11\2026-11-20 14-05-32 Plate 7 - FLUOstar Omega 415-0123.xlsx</
 <li>先点一下孔板，就能用方向键移动，<kbd>Shift</kbd>+方向键扩大选区，空格选中或取消当前孔，<kbd>Esc</kbd> 清除选择。</li>
 <li>选中的孔可以命名（样品名称）、放进分组、改显示颜色、<b>排除</b>（不参加分析，数据还在）、清除名称和分组。</li>
 <li>“跳过空孔”（一开始不勾，选过以后会记住）：选一片孔时只取有数据的孔。“只显示有数据的范围”：孔板只画从第一个到最后一个有数据的行和列。</li>
+<li><b>白板</b>：孔板上方不勾“分组颜色”，孔是白的、曲线是灰的，阳性孔更容易看出来。只影响屏幕，分组、曲线图和导出的颜色不变。</li>
+<li><b>某一时间的数值</b>：孔板右上的菜单选“孔内：某一时间的数值”，每个孔写出那一刻的数值并上色，数值按曲线图的纵轴。拖曲线图上的竖线选时间，或在孔板下面直接输入；“回放”让时间自动走一遍。</li>
 <li><b>查找</b>（<kbd>Ctrl</kbd>+<kbd>F</kbd>）：孔板上方出现一个小框，输入孔位（A1、B12）、样品名称或分组名称；回车选中找到的全部孔，点一个只选它，<kbd>Esc</kbd> 关闭。</li>
 <li><b>右键菜单</b>：孔板、曲线、数据集列表都有右键菜单，菜单项旁写着快捷键；用键盘时按菜单键或 <kbd>Shift</kbd>+<kbd>F10</kbd> 打开焦点所在处的菜单。右键孔板也可以加<b>框线</b>：把选中的孔用粗线围起来，选颜色和粗细；可以删除一个或全部框线。</li>
 <li>“清除标注”（选中孔的名称、分组、颜色）直接做，提示里有“撤销”。</li>
@@ -1527,7 +1529,7 @@ Experiments\2026-11\2026-11-20 14-05-32 Plate 7 - FLUOstar Omega 415-0123.xlsx</
 <h3 id="en-settings-files">Files and saving</h3>
 <p><b>Save as… starts in</b>; <b>Autosave</b> (a copy of your work on this computer for a crash or a closed window, back at the next start, never touching your files; turning it off asks first and deletes that copy) and <b>Autosave how often</b>; how many <b>Recent files</b> to keep (5–50), <b>Clear the recent files</b> (pinned files stay; the files themselves are not touched); <b>Dataset name when opening a file</b>: the file's name or the name saved in it; <b>Keep the version before</b> (desktop analysis program).</p>
 <h3 id="en-settings-display">Display and charts</h3>
-<p><b>Time unit</b> (hours or minutes), <b>Decimal places</b> (Automatic gives small numbers more), <b>Date and time</b>, <b>Colours of groups and curves</b>, <b>Line width of the curves</b> (0.5–6), <b>Signal axis</b> (linear or logarithmic), <b>Skip empty wells</b>, <b>Plate: data range only</b> (the screen only; the data and the exports keep the whole plate), <b>Group numbers on the plate</b>.</p>
+<p><b>Time unit</b> (hours or minutes), <b>Decimal places</b> (Automatic gives small numbers more), <b>Date and time</b>, <b>Colours of groups and curves</b>, <b>Line width of the curves</b> (0.5–6), <b>Signal axis</b> (linear or logarithmic), <b>Skip empty wells</b>, <b>Plate: data range only</b> (the screen only; the data and the exports keep the whole plate), <b>Plate: group colours</b> (off: a white plate; the screen only), <b>Group numbers on the plate</b>.</p>
 <h3 id="en-settings-analysis">Analysis defaults</h3>
 <p>What Reset to defaults of the analysis settings goes back to, and what new data starts with: <b>New data starts with</b> (the settings used last, or these defaults), the lag time method, the threshold and k (× SD), baseline points, smoothing and its window, sustained points, the share that makes a group positive, times of positive wells only; <b>The analysis settings in use</b> made the defaults in one click; <b>Group new data by name</b>. A dataset that is open keeps its own analysis settings (analysis page, section 6).</p>
 <h3 id="en-settings-export">Export</h3>
@@ -1653,7 +1655,7 @@ Experiments\2026-11\2026-11-20 14-05-32 Plate 7 - FLUOstar Omega 415-0123.xlsx</
 <p>From left to right: the <b>list of datasets</b> (one row per set of data that is open) → the <b>plate</b> and the <b>groups</b> → the <b>kinetic curves</b> → the <b>results</b>; the <b>analysis settings</b> open above the curves. The first time, a 4-step <b>tour</b> shows the way (import, select wells, the results, save); see it again under Shortcuts and tips, Show the tour again. <kbd>F1</kbd> opens the chapter of this manual for the part you are in; <kbd>Ctrl</kbd>+<kbd>K</kbd> opens the command palette: type a few letters (English or Chinese) to find any command.</p>
 
 <h3 id="en-analysis-start">Start page</h3>
-<p>In the website and the desktop analysis program, the start page shows while no data is open: import, open, a new plate layout, the example data (to practise without a real run), the recent files (pin or remove them; one that is gone is greyed), first steps, and what is new in this version. Settings &gt; General &gt; When the page opens can show it first every time; the work of last time is under Continue. Live has no start page: the overview is its start. The website, and the desktop analysis program while it has no recent files, open with a small example (made-up numbers): importing data takes its place, Clear example shows the start page.</p>
+<p>In the website and the desktop analysis program, the start page shows while no data is open: import, open, a new plate layout, the example data (to practise without a real run), the recent files (pin or remove them; one that is gone is greyed), first steps, and what is new in this version. Settings &gt; General &gt; When the page opens can show it first every time; the work of last time is under Continue. Live has no start page: the overview is its start. Try the example data opens a small example (made-up numbers): importing data takes its place, Clear example shows the start page again.</p>
 
 <h2 id="en-analysis-import">1. Importing data, datasets</h2>
 <ul>
@@ -1673,6 +1675,8 @@ Experiments\2026-11\2026-11-20 14-05-32 Plate 7 - FLUOstar Omega 415-0123.xlsx</
 <li>Click the plate once, then the arrow keys move the cursor, <kbd>Shift</kbd>+arrows extend the selection, Space toggles the current well and <kbd>Esc</kbd> clears the selection.</li>
 <li>Selected wells can be named (sample name), put into a group, given a display colour, <b>excluded</b> (left out of the analysis, the data stay), or have their names and groups cleared.</li>
 <li>Skip empty wells (off at first; your choice is kept): a block selection takes only the wells with data. Data range only: the plate shows only the rows and columns from the first to the last with data.</li>
+<li><b>White plate</b>: without Group colours (over the plate) the wells are white and their curves grey, so that the positive wells stand out. The screen only: groups, chart and exports keep their colours.</li>
+<li><b>Value at a time</b>: choose Wells: value at a time in the menu of the plate; every well shows its value at that time, coloured by it, on the y-axis of the chart. Drag the line on the chart, or type the time under the plate; Replay runs the time through the run.</li>
 <li><b>Find</b> (<kbd>Ctrl</kbd>+<kbd>F</kbd>): a small box over the plate; type a well (A1, B12), a sample name or a group's name; Enter selects every well found, a click on one selects it alone, <kbd>Esc</kbd> closes it.</li>
 <li><b>Right-click menus</b>: the plate, the curves and the list of datasets have them, with the keys beside each item; from the keyboard, the menu key or <kbd>Shift</kbd>+<kbd>F10</kbd> opens the menu of what has the focus. Right-click the plate for <b>frames</b> too: a thick line around the selected wells, with its colour and thickness; delete one or all.</li>
 <li>Clear labels (the names, groups and colours of the selected wells) is done at once; the message has Undo.</li>
