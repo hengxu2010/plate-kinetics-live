@@ -516,6 +516,7 @@ table.data td .sqs .vq { width: 9px; height: 9px; }
   border-radius: var(--r-card); background: var(--surface); color: var(--ink-2);
 }
 .notice b { color: var(--ink); font-weight: var(--fw-strong); }
+.notice.example { padding: 12px 16px; border-color: var(--accent); border-left-width: 1px; background: var(--accent-wash); color: var(--ink); }
 .notice.warn { border-left-color: var(--warn-mark); background: var(--warn-wash); }
 
 /* ---------- layout ---------- */
@@ -1474,12 +1475,12 @@ html.setc-on, html.setc-on body { overflow: hidden; }
     <button class="btn icon" id="btnUndo" type="button" title="Undo the last action (Ctrl+Z)" aria-label="Undo"><svg data-icon="arrowUndo" viewBox="0 0 16 16" aria-hidden="true"></svg></button>
     <button class="btn icon" id="btnRedo" type="button" title="Redo (Ctrl+Shift+Z)" aria-label="Redo"><svg data-icon="arrowRedo" viewBox="0 0 16 16" aria-hidden="true"></svg></button>
     <span class="top-sep"></span>
-    <button class="btn" id="btnImport" type="button">
+    <button class="btn primary" id="btnImport" type="button">
       <svg data-icon="arrowImport" viewBox="0 0 16 16" aria-hidden="true"></svg>Import data</button>
     <button class="btn" id="btnOpen" type="button" title="Open a saved project or experiment file (.pkd)"><span class="l-narrow">Open</span><span class="l-wide">Open project</span></button>
     <span class="save-split"><button class="btn" id="btnSave" type="button" title="Save this dataset into its file (Ctrl+S); the arrow: Save as…, Save all"><span class="l-narrow">Save</span><span class="l-wide">Save</span><span class="l-saved">Saved ✓</span></button><button class="btn save-more" id="btnSaveMore" type="button" title="Save as…, Save all, Save all in one project file…" aria-label="More ways to save" aria-haspopup="menu"><svg data-icon="chevronDown" viewBox="0 0 16 16" aria-hidden="true"></svg></button></span>
     <button class="btn" id="btnShare" type="button">Share</button>
-    <button class="btn primary" id="btnExport" type="button">Export data…</button>
+    <button class="btn" id="btnExport" type="button">Export data…</button>
     <button class="btn fold" id="btnOffline" type="button" title="Download the whole app (one HTML file) for offline use" aria-label="Download app" aria-haspopup="dialog"><svg data-icon="appDownload" viewBox="0 0 16 16" aria-hidden="true"></svg><span class="l-wide">Download app</span></button>
     <button class="btn set-toggle" id="btnSettings" type="button" aria-pressed="false" aria-controls="settingsCard" title="Threshold, lag time, plateau and the other settings of the analysis">Analysis settings</button>
     <button class="btn icon" id="btnMenu" type="button" title="Settings, keyboard shortcuts, help" aria-label="Settings and help" aria-haspopup="menu"><svg data-icon="options" viewBox="0 0 16 16" aria-hidden="true"></svg></button>
@@ -4191,10 +4192,13 @@ const LOCALES = {
       'Room content': '房间当前内容',
       'Use the room content': '采用房间内容',
       'Keep my change and check again': '保留我的修改并重新校验',
-      'This is simulated': '这是模拟的',
       'example data': '示例数据',
-      ': try out the features, then close this tab or import your own file to replace it.': '，可以先试试各项功能；关闭这个标签页或导入你的文件即可替换。',
       'Import my data': '导入我的数据',
+      'You are looking at an example.': '你现在看到的是示例。',
+      'The numbers are made up. Import your own data and it takes the place of the example.': '里面的数字是模拟的，不是真实实验。导入你的数据，就会替换掉它。',
+      'Clear example': '清除示例',
+      'By condition': '按条件',
+      'Condition {0}': '条件 {0}',
       '. The means of lag time, time to plateau and T50 use only the wells that rose; (n=…) is their number. To count the wells that did not rise as well, see “Median” or 1/lag time (0 for a well that did not rise). Group call: positive when ≥ {0}% of its replicates are positive. ': '；起峰时间、达到平台期时间和 T50 的均值只统计起峰的孔，(n=…) 为有数值的孔数；要把没有起峰的孔也算进去，请看“中位数”或 1/起峰时间（没有起峰记为 0）。组判定：组内 ≥ {0}% 复孔阳性即为阳性。',
       '. Wells that did not rise have no lag time, T50 or time to plateau; the median counts them as later than the end of their run and reads “> end time” when half of the wells or more did not rise, with (n = wells that rose / all wells). Group call: positive when ≥ {0}% of its replicates are positive. ': '；没有起峰的孔没有起峰时间、T50 和达到平台期时间，中位数把它们按“晚于观察终点”计入：过半的孔没有起峰时写作“> 终点时间”，(n=起峰孔数/全部孔数)。组判定：组内 ≥ {0}% 复孔阳性即为阳性。',
       'Reads QPS, QPSX, Bio-Rad PCRD and BMG RUC native data, plus XLSX, XLSM, XLSB, legacy XLS, ODS and text tables. Locates wells, channels and time; select each channel separately. Ordinary analysis stays in your browser. Data is temporarily saved on the server only when creating or editing a shared room.': '直接读取 QPS、QPSX、Bio-Rad PCRD 和 BMG RUC 原始数据；兼容 XLSX、XLSM、XLSB、旧版 XLS、ODS 和文本表格。自动查找孔位、通道与时间；不同通道分别选择。普通分析在本机处理；创建或编辑共享房间时，相关数据会临时保存到服务器。',
@@ -10899,7 +10903,7 @@ function setupLayers() {
         selectIds(pickWells(ds, ds.order.filter(id => ds.wells[id][axis] === idx)), add);
         return;
       }
-      const cell = e.target.closest('.mp-well');
+      const cell = e.target.closest('.mp-well') || (e.target.querySelector(':scope > .mp-well') ? nearCell(e.target, '.mp-well', e.clientX, e.clientY, true) : null);
       if (!cell) return;
       e.preventDefault();
       const id = cell.dataset.w;
@@ -10910,7 +10914,7 @@ function setupLayers() {
         afterSel();
         return;
       }
-      mpDrag = { start: id, base: add ? new Set(ds.sel) : new Set(), moved: false, last: id, toggleOff: add && ds.sel.has(id) };
+      mpDrag = { grid: cell.parentElement, start: id, base: add ? new Set(ds.sel) : new Set(), moved: false, last: id, toggleOff: add && ds.sel.has(id) };
       ds.anchor = id; ds.cursor = id;
       const next = new Set(mpDrag.base); next.add(id); ds.sel = next;
       updatePlateSel(); renderSelInfo();
@@ -10921,7 +10925,7 @@ function setupLayers() {
       const ds = curDS();
       if (!ds) return;
       if (mpDrag) {
-        const n = document.elementFromPoint(e.clientX, e.clientY), cell = n && n.closest ? n.closest('.mp-well') : null;
+        const n = document.elementFromPoint(e.clientX, e.clientY), cell = (n && n.closest ? n.closest('.mp-well') : null) || (mpDrag.grid && mpDrag.grid.isConnected ? nearCell(mpDrag.grid, '.mp-well', e.clientX, e.clientY) : null);
         if (cell && cell.dataset.w !== mpDrag.last) {
           mpDrag.last = cell.dataset.w; mpDrag.moved = true;
           const next = new Set(mpDrag.base), rect = rectIds(ds, mpDrag.start, mpDrag.last);
@@ -12438,6 +12442,19 @@ function winFrameLines(fl, W) {
   const on = (key, h) => { const [r, c] = key.split(':').map(Number); return h ? r >= W.r0 && r <= W.r1 + 1 && c >= W.c0 && c <= W.c1 : r >= W.r0 && r <= W.r1 && c >= W.c0 && c <= W.c1 + 1; };
   return Object.assign({}, fl, { h: new Map([...fl.h].filter(([k]) => on(k, true))), v: new Map([...fl.v].filter(([k]) => on(k, false))) });
 }
+/** The cell of a plate nearest to a point of the window: a gap between two wells (a drag may start, pass or end in one)
+    counts as the well beside it. inside: only for a point on the wells' own field; null for another one. */
+function nearCell(grid, sel, x, y, inside) {
+  let best = null, dist = Infinity, l = Infinity, t = Infinity, r = -Infinity, b = -Infinity;
+  for (const c of grid.querySelectorAll(sel)) {
+    const k = c.getBoundingClientRect();
+    if (!k.width) continue;
+    l = Math.min(l, k.left); t = Math.min(t, k.top); r = Math.max(r, k.right); b = Math.max(b, k.bottom);
+    const dx = Math.max(k.left - x, 0, x - k.right), dy = Math.max(k.top - y, 0, y - k.bottom), d = dx * dx + dy * dy;
+    if (d < dist) { dist = d; best = c; }
+  }
+  return inside && (x < l - 3 || x > r + 3 || y < t - 3 || y > b + 3) ? null : best;
+}
 function rectIds(ds, a, b) {
   const A = ds.wells[a], B = ds.wells[b];
   if (!A || !B) return [];
@@ -12547,7 +12564,7 @@ function setupPlate() {
       hideTip();
       return;
     }
-    const cell = e.target.closest('.well');
+    const cell = e.target.closest('.well') || (e.target === el ? nearCell(el, '.well', e.clientX, e.clientY, true) : null);
     if (!cell) return;
     e.preventDefault();
     try { el.focus({ preventScroll: true }); } catch (err) { /* ignore */ }
@@ -12583,19 +12600,20 @@ function setupPlate() {
     renderSelInfo();
   }
   el.addEventListener('pointermove', e => {
+    if ((drag || hdrag) && e.buttons === 0) { end(); return; }       // (let go where the page did not hear of it)
     if (hdrag) {
-      const n = document.elementFromPoint(e.clientX, e.clientY), t = n && n.closest ? n.closest('.hd, .well') : null, ds = curDS();
+      const n = document.elementFromPoint(e.clientX, e.clientY), t = (n && n.closest ? n.closest('.hd, .well') : null) || nearCell(el, '.well', e.clientX, e.clientY), ds = curDS();
       const k = !t || !ds ? null : t.classList.contains('well') ? (ds.wells[t.dataset.w] || {})[hdrag.axis] : hdrag.axis === 'r' ? t.dataset.row : t.dataset.col;
       if (k != null && +k !== hdrag.to) { hdrag.to = +k; applyHd(); }
       return;
     }
     if (drag) {
       const n = document.elementFromPoint(e.clientX, e.clientY);
-      const cell = n && n.closest ? n.closest('.well') : null;
+      const cell = (n && n.closest ? n.closest('.well') : null) || nearCell(el, '.well', e.clientX, e.clientY);
       if (cell && cell.dataset.w !== drag.last) { drag.last = cell.dataset.w; drag.moved = true; applyDrag(drag.last); }
       return;
     }
-    const cell = e.target.closest('.well');
+    const cell = e.target.closest('.well') || (e.target === el && plateHover ? nearCell(el, '.well', e.clientX, e.clientY, true) : null);
     const id = cell ? cell.dataset.w : null;
     if (id !== plateHover) setPlateHover(id, e);
     else if (id) showTip(tipEl().innerHTML, e.clientX, e.clientY);
@@ -13715,12 +13733,12 @@ function renderNotice() {
   const el = $('#notice');
   const ds = curDS();
   if (ds && ds.isDemo) {
-    el.className = 'notice';
+    el.className = 'notice example';
     // the example starts ungrouped, like imported data; while it is untouched its ready-made groups can be added
     const offer = !ds.demoGrouped && !ds.loaded && !dsEdited(ds) && !hasAssignedGroups(ds) && !COLLAB.active;
-    el.innerHTML = '<span>This is simulated <b>example data</b>: try out the features, then close this tab or import your own file to replace it.</span><span class="spacer"></span>' +
+    el.innerHTML = `<span><b>${esc(L('You are looking at an example.'))}</b> ${esc(L('The numbers are made up. Import your own data and it takes the place of the example.'))}</span><span class="spacer"></span>` +
       (offer ? `<button class="btn sm" type="button" data-demo-groups title="${L('Groups the wells by sample name and adds a second grouping layer “By type”')}">${L('Add example groups')}</button>` : '') +
-      '<button class="btn sm primary" type="button" data-imp>Import my data</button>';
+      '<button class="btn sm" type="button" data-imp>Import my data</button>' + `<button class="btn sm ghost" type="button" data-clear-example>${esc(L('Clear example'))}</button>`;
     el.hidden = false;
     return;
   }
@@ -20343,7 +20361,7 @@ function loadProject(o, keepPrefs) {
 function appendProject(o, told) {
   const list = projectDatasets(o);
   if (!list.length) throw new Error('The project contains no datasets');
-  S.ds = S.ds.filter(d => !(d.isDemo && !dsEdited(d) && !d.notes && !hasAssignedGroups(d)));
+  S.ds = S.ds.filter(d => !(d.isDemo && !dsEdited(d) && !d.notes && (d.demoGrouped === 'simple' || !hasAssignedGroups(d))));
   const usedIds = new Set(S.ds.map(d => d.id));
   const idMap = new Map();
   for (const d of list) {
@@ -21160,7 +21178,7 @@ async function openProjectFile(f, handle, desk, how) {
       confirmBox('Replace the shared data', 'Opening a project replaces every dataset in the room and is synchronized to the other participants. If changes are still unsynchronized, save the draft on this page first.', 'Open and synchronize', goReplace);
       return;
     }
-    const hasOpen = S.ds.some(d => !d.isDemo || dsEdited(d) || !!d.notes || hasAssignedGroups(d));
+    const hasOpen = S.ds.some(d => !d.isDemo || dsEdited(d) || !!d.notes || (d.demoGrouped !== 'simple' && hasAssignedGroups(d)));
     if (!hasOpen) { goReplace(); return; }
     // the project that is open already (its file, or every one of its datasets on the page): said so, Replace first
     let again = incoming.every(d => S.ds.some(x => x.id === d.id)), againDoc = null;
@@ -21381,6 +21399,13 @@ function applyDatasetAnalysis(id, a, opt) {
 /* ---------- demo ---------- */
 function makeDemoDataset(grouped) {
   const d = C.makeDemo();
+  if (grouped === 'simple') {                  // four samples and two controls, four wells each: a column each; the wells of C and D rise 3 h later
+    const keep = ['Sample 1', 'Sample 3', 'Sample 5', 'Sample 7', 'Positive control', 'Negative control'], at = {};
+    d.wells = d.wells.filter(w => keep.includes(w.name)).map(w => {
+      const c = keep.indexOf(w.name), r = at[c] = (at[c] === undefined ? 0 : at[c] + 1);
+      return { ...w, id: C.wellId(r, c), r, c, name: c < 4 ? 'Sample ' + (c + 1) : w.name, y: r > 1 ? w.y.map((v, i) => (i < 12 ? v : w.y[i - 12])) : w.y };
+    });
+  }
   const ex = {
     t: d.t, series: d.wells.map(w => ({ id: w.id, r: w.r, c: w.c, y: w.y, ovf: 0 })),
     names: Object.fromEntries(d.wells.map(w => [w.id, w.name])), channel: '',
@@ -21393,13 +21418,27 @@ function makeDemoDataset(grouped) {
     english.set(shown, n); ex.names[id] = shown;
   }
   const ds = newDataset(ex, { name: L('Example data'), file: L('simulated data'), isDemo: true });
-  ds.demoGrouped = !!grouped;
+  ds.demoGrouped = grouped || false;           // (false, true or 'simple')
   if (!grouped) return ds;                       // by default nothing is grouped: wells carry their sample names only
   autoGroup(ds, true, true);
   const ctl = n => (/control|blank/i.test(english.get(n) || n) ? 1 : 0);
   // (the Chinese collation sorts Latin names as usual and Chinese names by their reading: it serves both)
   ds.groups.sort((a, b) => ctl(a.name) - ctl(b.name) || a.name.localeCompare(b.name, 'zh', { numeric: true }));
   ds.groups.forEach((g, i) => { g.color = slotSpec(i); });
+  if (grouped === 'simple') {                  // the second layer goes along the rows: its marks stand beside the row letters
+    ds.sets[0].name = L('By sample');
+    stashSet(ds);
+    const rows = newSet(L('By condition'));
+    ['slot:10', 'slot:8'].forEach((color, q) => {
+      const g = { id: uid('g'), name: L('Condition {0}', q + 1), color, visible: true };
+      rows.groups.push(g);
+      for (const id of ds.order) { const w = ds.wells[id]; if (w.y && w.r >> 1 === q) rows.assign[id] = g.id; }
+    });
+    ds.sets.push(rows);
+    lvOf(ds).mode = 'stack';
+    ds.ver++;
+    return ds;
+  }
   // second grouping set: all samples pooled vs. each control
   ds.sets[0].name = L('By sample');
   stashSet(ds);
@@ -21430,7 +21469,7 @@ function loadDemo(grouped) {
 
 /* ===================== this browser: theme, autosave, help ===================== */
 /* Choices that belong to the browser rather than to a project, so they are kept out of S.view and of project files. */
-const UI = { theme: 'auto', contrast: false, tourDone: false, autosave: true, told: false, themeApplied: false, autoGroup: false, frameColor: FRAME_DEFAULT, frameWidth: 'medium', chartShape: 'wide', dsNames: 'file', settingsOpen: false, side: 'auto', skipEmpty: true, plateCrop: false,
+const UI = { theme: 'auto', contrast: false, tourDone: false, autosave: true, told: false, themeApplied: false, autoGroup: false, frameColor: FRAME_DEFAULT, frameWidth: 'medium', chartShape: 'wide', dsNames: 'file', settingsOpen: false, side: 'auto', skipEmpty: false, plateCrop: false,
   // (the settings center: P 4.3)
   zoom: 1, density: 'standard', accent: 'system', motion: 'system', textFollow: true, keepPrev: true, groupNums: true, autosaveEvery: 0, recentMax: 10, saveStart: '', decimals: 'auto', dateFmt: 'auto', startWith: 'last', recentPins: [], recentGone: [], newData: 'last', anaDef: null, exp: Object.assign({}, EXP_DEF), keys: {} };
 /** The preferences as the page comes (the "Default" of every setting kept here). */
@@ -21472,14 +21511,14 @@ function loadUi() {
     if (typeof o.settingsOpen === 'boolean') UI.settingsOpen = o.settingsOpen;
     if (o.dsNames === 'inner' || o.dsNames === 'file') UI.dsNames = o.dsNames;
     if (['auto', 'open', 'closed'].includes(o.side)) UI.side = o.side;
-    if (typeof o.skipEmpty === 'boolean') UI.skipEmpty = o.skipEmpty;
+    if (typeof o.skipWells === 'boolean') UI.skipEmpty = o.skipWells;       // (kept as "skipEmpty" while it was on by itself: not a choice)
     if (typeof o.plateCrop === 'boolean') UI.plateCrop = o.plateCrop;
     UI.told = !!o.told;
     for (const k of Object.keys(UI_MORE)) if (Object.prototype.hasOwnProperty.call(o, k)) { const v = UI_MORE[k](o[k]); if (v !== undefined) UI[k] = v; }
   } catch (e) { /* storage unavailable */ }
 }
 function saveUi() {
-  const o = { theme: UI.theme, contrast: UI.contrast, tourDone: UI.tourDone, autosave: UI.autosave, told: UI.told, autoGroup: UI.autoGroup, frameColor: UI.frameColor, frameWidth: UI.frameWidth, chartShape: UI.chartShape, dsNames: UI.dsNames, settingsOpen: UI.settingsOpen, side: UI.side, skipEmpty: UI.skipEmpty, plateCrop: UI.plateCrop };
+  const o = { theme: UI.theme, contrast: UI.contrast, tourDone: UI.tourDone, autosave: UI.autosave, told: UI.told, autoGroup: UI.autoGroup, frameColor: UI.frameColor, frameWidth: UI.frameWidth, chartShape: UI.chartShape, dsNames: UI.dsNames, settingsOpen: UI.settingsOpen, side: UI.side, skipWells: UI.skipEmpty, plateCrop: UI.plateCrop };
   for (const k of Object.keys(UI_MORE)) o[k] = UI[k];
   try { localStorage.setItem('pk.ui.v1', JSON.stringify(o)); } catch (e) { /* storage unavailable */ }
 }
@@ -21646,7 +21685,7 @@ const AUTOSAVE = (() => {
   /** The small description of the session, without the timestamp (so that two equal sessions compare equal). */
   function describe() { const o = projectObj(true); delete o.saved; return JSON.stringify(o); }
   // an empty page must not erase a saved session it never loaded (first paint, or a restore that failed)
-  const nothingToDo = () => !a.started || !enabled() || (!S.ds.length && !a.live);
+  const nothingToDo = () => !a.started || !enabled() || (!S.ds.some(d => !(d.demoGrouped === 'simple' && !dsEdited(d) && !d.notes)) && !a.live);      // (the home page's own example, not touched, is not saved)
   function touch() {
     if (a.timer || nothingToDo()) return;
     // half a second after a change, or as often as the settings say (closing the page writes what is pending: flushNow)
@@ -23403,7 +23442,7 @@ function tourSteps() {
 }
 /** After a drawing: the tour, the first time the page is in view in this browser. */
 function tourMaybe() {
-  if (UI.tourDone || TOUR.el || TOUR.timer || COLLAB.active) return;
+  if (UI.tourDone || TOUR.el || TOUR.timer || COLLAB.active || S.ds.some(d => d.demoGrouped === 'simple')) return;
   TOUR.timer = setTimeout(() => {
     TOUR.timer = 0;
     if (UI.tourDone || TOUR.el || COLLAB.active || document.documentElement.classList.contains('saa-view-only') || $('.modal-back') || !pageInView()) return;
@@ -24384,6 +24423,7 @@ function setPlateFormat(n) {
   invAll();
 }
 function init() {
+  if (window.SAAShell) { $('#btnImport').classList.remove('primary'); $('#btnExport').classList.add('primary'); }     // (its data come by themselves)
   paintIcons();                                   // (the icons of the markup, from the one set)
   // one button per language pack, then English
   $('#langSeg').innerHTML = Object.entries(C.LOCALES).map(([k, p]) => `<button type="button" data-lang="${esc(k)}" lang="${esc(p.lang)}">${esc(p.name)}</button>`).join('') + '<button type="button" data-lang="en" lang="en">EN</button>';
@@ -24440,6 +24480,7 @@ function init() {
   document.addEventListener('click', e => {
     if (e.target.closest('[data-imp]')) openImport();
     else if (e.target.closest('[data-newlay]')) openNewLayout();
+    else if (e.target.closest('[data-clear-example]')) { S.ds = S.ds.filter(d => !d.isDemo); S.cur = Math.max(0, S.ds.length - 1); S.zoom = null; invAll(); }
     else if (e.target.closest('[data-demo-groups]')) loadDemo(true);
     else if (e.target.closest('[data-demo]')) loadDemo();
     else if (e.target.closest('[data-about]')) { closePop(); openAbout(); }
@@ -25303,7 +25344,10 @@ function boot() {
   if (UI.startWith === 'start' && !window.SAAShell) { HOME.on = true; HOME.ids = ''; }      // (the settings: the start page first)
   DESK.init();
   COLLAB.init();
-  if (!AUTOSAVE.enabled()) { invAll(); AUTOSAVE.start(); }
+  // the website's home page (<html data-home="example">, never an instrument program or the desktop program) with nothing
+  // to come back to: the small example
+  const example = () => { if (document.documentElement.dataset.home === 'example' && !window.SAAShell && !deskHost() && !S.ds.length && !HOME.on && !COLLAB.active) loadDemo('simple'); };
+  if (!AUTOSAVE.enabled()) { invAll(); AUTOSAVE.start(); example(); }
   else {
     // One look into the saved session before the first paint, so the empty state does not flash by.
     // Storage that does not answer in time is not waited for: the page shows itself, and the session is taken when
@@ -25330,6 +25374,7 @@ function boot() {
         if (Array.isArray(r.parts) && r.parts.length) { RECOVERED.parts = r.parts; recoveredOffer(); }
       }
       AUTOSAVE.start();
+      example();
     };
     AUTOSAVE.restore().then(go, () => go(false));
     setTimeout(show, 1500);
