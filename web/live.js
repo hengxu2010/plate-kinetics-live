@@ -863,7 +863,7 @@ const PROGRAMS = {
 const ME = PROGRAMS[PROGRAM] || PROGRAMS.bmg;
 /** The program an instrument belongs to, by its key ("Omega2" a BMG reader, "Archimed" and "CFX" the PCRs); this
     program's own for any other key. */
-const kindOf = key => (/^Archimed/i.test(key || '') ? PROGRAMS.archimed : /^CFX/i.test(key || '') ? PROGRAMS.cfx
+const kindOf = key => (/^(Archimed|PCR\d)/i.test(key || '') ? PROGRAMS.archimed : /^CFX/i.test(key || '') ? PROGRAMS.cfx
   : /^Omega/i.test(key || '') ? PROGRAMS.bmg : ME);
 /** The software that runs an instrument: what the server says (inst.software), else the program's. */
 const softwareOf = inst => (inst && inst.software) || kindOf(inst && inst.key).software;

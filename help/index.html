@@ -197,7 +197,7 @@ footer { max-width: 1200px; margin: 0 auto; padding: 0 20px 36px; color: var(--m
       <circle cx="7" cy="17" r="2.6" fill="currentColor" fill-opacity=".22"/><circle cx="13" cy="17" r="2.6" fill="var(--accent)" fill-opacity=".55"/><circle cx="19" cy="17" r="2.6" fill="currentColor" fill-opacity=".22"/>
     </svg>
     <div>
-      <div class="brand-name"><span>Plate Kinetics Live</span><span class="lang-zh">说明书</span><span class="lang-en">Manual</span><span class="badge">3.23</span></div>
+      <div class="brand-name"><span>Plate Kinetics Live</span><span class="lang-zh">说明书</span><span class="lang-en">Manual</span><span class="badge">3.24</span></div>
       <div class="brand-sub">BMG OMEGA · ROCGENE ARCHIMED · BIO-RAD CFX</div>
     </div>
   </div>
@@ -720,7 +720,7 @@ Experiments\2026-11\2026-11-20 14-05-32 Plate 7 - FLUOstar Omega 415-0123.xlsx</
 <p>页面从左到右：<b>数据集列表</b>（打开的每组数据一行）→ <b>孔板</b>和<b>分组</b> → <b>动力学曲线</b> → <b>分析结果</b>；<b>分析设置</b>在曲线上方展开。第一次打开时有 4 步<b>入门引导</b>（导入、选孔、看结果、保存），以后在“快捷键与操作说明”里点“再看一遍入门引导”。按 <kbd>F1</kbd> 打开这份说明书里当前部分的章节，<kbd>Ctrl</kbd>+<kbd>K</kbd> 打开命令面板：输入几个字（中文、英文都行）就能找到任何命令。</p>
 
 <h3 id="zh-analysis-start">开始页</h3>
-<p>网站和桌面分析程序里没有打开数据时显示开始页：导入、打开、新建孔板布局、打开示例数据（不用真实实验就能练习）、最近打开的文件（可以固定、删除；不在了的灰显）、入门引导、这个版本的新功能。在“设置 → 常规 → 打开时显示”里可以让它每次先出来，上次的工作在“继续”下面。Live 里不显示开始页：总览就是开始。</p>
+<p>网站和桌面分析程序里没有打开数据时显示开始页：导入、打开、新建孔板布局、打开示例数据（不用真实实验就能练习）、最近打开的文件（可以固定、删除；不在了的灰显）、入门引导、这个版本的新功能。在“设置 → 常规 → 打开时显示”里可以让它每次先出来，上次的工作在“继续”下面。Live 里不显示开始页：总览就是开始。网站主页，以及还没有最近文件的桌面分析程序，打开时先显示一个小示例（数字是模拟的）；导入数据就换掉它，或点“清除示例”回到开始页。</p>
 
 <h2 id="zh-analysis-import">1. 导入数据和数据集</h2>
 <ul>
@@ -739,7 +739,7 @@ Experiments\2026-11\2026-11-20 14-05-32 Plate 7 - FLUOstar Omega 415-0123.xlsx</
 <li>拖动框选一块孔；按住 <kbd>Ctrl</kbd> 点击加上或去掉一个孔；按住 <kbd>Shift</kbd> 点击从上一次点的孔连选到这里；点行号、列号选整行整列，点左上角全选。</li>
 <li>先点一下孔板，就能用方向键移动，<kbd>Shift</kbd>+方向键扩大选区，空格选中或取消当前孔，<kbd>Esc</kbd> 清除选择。</li>
 <li>选中的孔可以命名（样品名称）、放进分组、改显示颜色、<b>排除</b>（不参加分析，数据还在）、清除名称和分组。</li>
-<li>“跳过空孔”：选一片孔时只取有数据的孔。“只显示有数据的范围”：孔板只画从第一个到最后一个有数据的行和列。</li>
+<li>“跳过空孔”（一开始不勾，选过以后会记住）：选一片孔时只取有数据的孔。“只显示有数据的范围”：孔板只画从第一个到最后一个有数据的行和列。</li>
 <li><b>查找</b>（<kbd>Ctrl</kbd>+<kbd>F</kbd>）：孔板上方出现一个小框，输入孔位（A1、B12）、样品名称或分组名称；回车选中找到的全部孔，点一个只选它，<kbd>Esc</kbd> 关闭。</li>
 <li><b>右键菜单</b>：孔板、曲线、数据集列表都有右键菜单，菜单项旁写着快捷键；用键盘时按菜单键或 <kbd>Shift</kbd>+<kbd>F10</kbd> 打开焦点所在处的菜单。右键孔板也可以加<b>框线</b>：把选中的孔用粗线围起来，选颜色和粗细；可以删除一个或全部框线。</li>
 <li>“清除标注”（选中孔的名称、分组、颜色）直接做，提示里有“撤销”。</li>
@@ -1653,7 +1653,7 @@ Experiments\2026-11\2026-11-20 14-05-32 Plate 7 - FLUOstar Omega 415-0123.xlsx</
 <p>From left to right: the <b>list of datasets</b> (one row per set of data that is open) → the <b>plate</b> and the <b>groups</b> → the <b>kinetic curves</b> → the <b>results</b>; the <b>analysis settings</b> open above the curves. The first time, a 4-step <b>tour</b> shows the way (import, select wells, the results, save); see it again under Shortcuts and tips, Show the tour again. <kbd>F1</kbd> opens the chapter of this manual for the part you are in; <kbd>Ctrl</kbd>+<kbd>K</kbd> opens the command palette: type a few letters (English or Chinese) to find any command.</p>
 
 <h3 id="en-analysis-start">Start page</h3>
-<p>In the website and the desktop analysis program, the start page shows while no data is open: import, open, a new plate layout, the example data (to practise without a real run), the recent files (pin or remove them; one that is gone is greyed), first steps, and what is new in this version. Settings &gt; General &gt; When the page opens can show it first every time; the work of last time is under Continue. Live has no start page: the overview is its start.</p>
+<p>In the website and the desktop analysis program, the start page shows while no data is open: import, open, a new plate layout, the example data (to practise without a real run), the recent files (pin or remove them; one that is gone is greyed), first steps, and what is new in this version. Settings &gt; General &gt; When the page opens can show it first every time; the work of last time is under Continue. Live has no start page: the overview is its start. The website, and the desktop analysis program while it has no recent files, open with a small example (made-up numbers): importing data takes its place, Clear example shows the start page.</p>
 
 <h2 id="en-analysis-import">1. Importing data, datasets</h2>
 <ul>
@@ -1672,7 +1672,7 @@ Experiments\2026-11\2026-11-20 14-05-32 Plate 7 - FLUOstar Omega 415-0123.xlsx</
 <li>Drag to select a block of wells; <kbd>Ctrl</kbd>-click adds or removes a well; <kbd>Shift</kbd>-click selects the range from the well clicked last; click a row or column header for the whole row or column, the corner for all.</li>
 <li>Click the plate once, then the arrow keys move the cursor, <kbd>Shift</kbd>+arrows extend the selection, Space toggles the current well and <kbd>Esc</kbd> clears the selection.</li>
 <li>Selected wells can be named (sample name), put into a group, given a display colour, <b>excluded</b> (left out of the analysis, the data stay), or have their names and groups cleared.</li>
-<li>Skip empty wells: a block selection takes only the wells with data. Data range only: the plate shows only the rows and columns from the first to the last with data.</li>
+<li>Skip empty wells (off at first; your choice is kept): a block selection takes only the wells with data. Data range only: the plate shows only the rows and columns from the first to the last with data.</li>
 <li><b>Find</b> (<kbd>Ctrl</kbd>+<kbd>F</kbd>): a small box over the plate; type a well (A1, B12), a sample name or a group's name; Enter selects every well found, a click on one selects it alone, <kbd>Esc</kbd> closes it.</li>
 <li><b>Right-click menus</b>: the plate, the curves and the list of datasets have them, with the keys beside each item; from the keyboard, the menu key or <kbd>Shift</kbd>+<kbd>F10</kbd> opens the menu of what has the focus. Right-click the plate for <b>frames</b> too: a thick line around the selected wells, with its colour and thickness; delete one or all.</li>
 <li>Clear labels (the names, groups and colours of the selected wells) is done at once; the message has Undo.</li>

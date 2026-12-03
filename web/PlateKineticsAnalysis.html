@@ -27,7 +27,7 @@
 <meta name="description" content="Plate Kinetics Analysis: kinetic curves from 96- and 384-well plates. Import with automatic layout recognition, grouping, curve parameters, statistics, figures and reports. Runs in the browser, online or offline.">
 <meta name="author" content="hx_mao">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 26 26'%3E%3Crect width='26' height='26' rx='6' fill='%23077682'/%3E%3Cg fill='%23fff'%3E%3Ccircle cx='7' cy='9' r='2.7' fill-opacity='.45'/%3E%3Ccircle cx='13' cy='9' r='2.7' fill-opacity='.45'/%3E%3Ccircle cx='19' cy='9' r='2.7'/%3E%3Ccircle cx='7' cy='17' r='2.7' fill-opacity='.45'/%3E%3Ccircle cx='13' cy='17' r='2.7'/%3E%3Ccircle cx='19' cy='17' r='2.7' fill-opacity='.45'/%3E%3C/g%3E%3C/svg%3E">
-<title>孔板动力学分析 · v3.23.1</title>
+<title>孔板动力学分析 · v3.24.0</title>
 <script>
 /* A light / dark choice made in this browser is applied before the first paint (the rest lives at the end of the page). */
 try { var pkUi = JSON.parse(localStorage.getItem('pk.ui.v1') || 'null'); if (pkUi && (pkUi.theme === 'light' || pkUi.theme === 'dark')) document.documentElement.setAttribute('data-theme', pkUi.theme); } catch (e) { /* storage unavailable */ }
@@ -51,8 +51,8 @@ try { if (pkUi && (pkUi.density === 'compact' || pkUi.density === 'comfortable')
   setTimeout(function () { root.className = root.className.replace(/\s*\bpk-wait\b/, ''); }, 3000);
 })();
 </script>
-<meta name="application-version" content="v3.23.1">
-<meta name="application-build" content="pk-v3-23-1-8430f3aeb084">
+<meta name="application-version" content="v3.24.0">
+<meta name="application-build" content="pk-v3-24-0-09030a440c34">
 <style>
 :root {
   /* Layout idea: inputs on the left (plate, groups, settings), outputs on the right (curves, results).
@@ -1466,7 +1466,7 @@ html.setc-on, html.setc-on body { overflow: hidden; }
       <circle cx="7" cy="17" r="2.6" fill="currentColor" fill-opacity=".22"/><circle cx="13" cy="17" r="2.6" fill="var(--accent)" fill-opacity=".55"/><circle cx="19" cy="17" r="2.6" fill="currentColor" fill-opacity=".22"/>
     </svg>
     <div class="brand-copy">
-      <div class="brand-name"><span>Plate Kinetics Analysis</span><span class="brand-author" translate="no">by hx_mao</span><span class="brand-version" id="brandVersion" role="button" tabindex="0" translate="no" aria-label="Version v3.23.1">v3.23.1</span></div>
+      <div class="brand-name"><span>Plate Kinetics Analysis</span><span class="brand-author" translate="no">by hx_mao</span><span class="brand-version" id="brandVersion" role="button" tabindex="0" translate="no" aria-label="Version v3.24.0">v3.24.0</span></div>
       <div class="brand-sub">PLATE KINETICS · 96 / 384</div>
     </div>
   </div>
@@ -5006,6 +5006,10 @@ const LOCALES = {
       'cmd|High contrast: off': '高对比度 外观',
       // About: what changed, by version
       'What is new: the versions': '更新历史（按版本）',
+      'A drag over the wells no longer gets stuck in the gaps between them': '在孔板上拖动选孔，经过孔之间的缝时不再卡住',
+      '“Skip empty wells” is off at first; your choice is kept': '“跳过空孔”一开始不勾选；你选了以后会记住',
+      '“Import data” is the main button; the example says in one line that it is one, with “Clear example”': '“导入数据”是主要按钮；示例会用一句话说明这是示例，旁边有“清除示例”',
+      'The desktop program opens with a small example while there are no recent files': '桌面分析软件还没有最近文件时，打开先显示一个小示例',
       'In a narrow window (a laptop at 200 %) the list of datasets stays a narrow strip and opens over the page: the plate and the curves stay side by side': '窗口较窄时（如笔记本 200% 缩放），数据集列表收成左边一条窄边，点开时浮在页面上面：孔板和曲线保持左右并排',
       'A well with fewer than 3 readings in the time window has no result ("Too few readings"): it no longer counts as negative': '时间窗口内不到 3 个读数的孔没有结果（"读数太少"），不再算作阴性',
       'Saving asks first where data would be left out (a closed dataset of a project, another channel of an experiment file); an edit made while saving stays unsaved': '会漏掉数据的保存先问（关闭的项目数据集、实验文件的其他通道）；保存过程中的修改仍算未保存',
@@ -11583,6 +11587,12 @@ const appFileName = version => 'PlateKineticsAnalysis' + (version ? '_' + versio
 /** What changed, by version (newest first; dates as YYYY-MM-DD): shown in About (a program the page is in may show
     it in its own About: S.history). A new version adds its entry at the top. */
 const HISTORY = [
+  { v: '3.24.0', date: '2026-12-03', items: [
+    'A drag over the wells no longer gets stuck in the gaps between them',
+    '“Skip empty wells” is off at first; your choice is kept',
+    '“Import data” is the main button; the example says in one line that it is one, with “Clear example”',
+    'The desktop program opens with a small example while there are no recent files'
+  ] },
   { v: '3.23.1', date: '2026-12-01', items: [
     'In a narrow window (a laptop at 200 %) the list of datasets stays a narrow strip and opens over the page: the plate and the curves stay side by side',
     'A well with fewer than 3 readings in the time window has no result ("Too few readings"): it no longer counts as negative',
@@ -21458,6 +21468,8 @@ function makeDemoDataset(grouped) {
   ds.ver++;
   return ds;
 }
+/** The small example that opened by itself, not touched: no work of anybody's (never saved, makes way for anything). */
+const homeExample = d => d.demoGrouped === 'simple' && !dsEdited(d) && !d.notes;
 function loadDemo(grouped) {
   const ds = makeDemoDataset(grouped);
   S.ds = S.ds.filter(d => !d.isDemo);
@@ -23763,7 +23775,7 @@ const PKCollabCore = (() => {
 })();
 
 const COLLAB = (() => {
-  const K = PKCollabCore, BUILD = 'pk-v3-23-1-8430f3aeb084', API = '/api/collab/rooms';
+  const K = PKCollabCore, BUILD = 'pk-v3-24-0-09030a440c34', API = '/api/collab/rooms';
   const route = /^\/share\/([A-Za-z0-9_-]{20,128})\/?$/.exec(typeof location === 'undefined' ? '' : location.pathname);
   const c = { active: !!route, roomId: route ? route[1] : null, state: null, connected: false, closed: false,
     intents: [], conflicts: [], inFlight: null, undoStack: [], redoStack: [], seen: new Set(), deferred: [],
@@ -25190,6 +25202,8 @@ const DESK = {
   /** What the window hands over (files to open, its copy of the session) waits here until the page's own session is
       back (boot: S.restoring / S.restorePending), and is then taken one after the other: a file that came first would
       take the place of the session without the Add / Replace question, and the session would be thrown away. */
+  /** The desktop program opened for the first time (no recent files, nothing that came back): the small example. */
+  firstTime() { if (!S.ds.length && !HOME.on && !COLLAB.active && !DESK.recent.length) loadDemo('simple'); },
   later(fn) {
     DESK.pending.push(fn);
     if (!DESK.draining) DESK.drain();
@@ -25218,6 +25232,7 @@ const DESK = {
     // a moment ago (the autosave has not saved that yet). A page that never had any writes nothing: its empty copy
     // would take the place of the one the window has, which was never read.
     if (!DESK.mirrorDue && !(leaving && (S.ds.length || AUTOSAVE.status().count))) return;
+    if (S.ds.length && S.ds.every(homeExample)) return;            // (the example is nobody's work)
     clearTimeout(DESK.mirrorTimer); DESK.mirrorTimer = 0; DESK.mirrorDue = false;
     let fp;
     try { fp = projFp(); } catch (e) { return; }
@@ -25235,7 +25250,7 @@ const DESK = {
       either shape of the datasets); its name and the "●" follow as for a restored session (it is in no file the page
       knows of: Save asks where). */
   restoreMirror(json) {
-    if (S.ds.length || !AUTOSAVE.enabled()) return;
+    if (!S.ds.every(homeExample) || !AUTOSAVE.enabled()) return;
     try {
       loadProject(JSON.parse(json));
       if (HOME.on) HOME.ids = homeIds();             // (the start page stays, as with the browser's own copy)
@@ -25295,7 +25310,13 @@ const DESK = {
     window.chrome.webview.addEventListener('message', e => {
       const m = e && e.data;
       if (!m || typeof m !== 'object') return;
-      if (m.cmd === 'recentFiles' && Array.isArray(m.items)) { DESK.recent = m.items.slice(0, 50); const st = $('#emptyState'); if (st && !st.hidden) renderEmpty(); }
+      if (m.cmd === 'recentFiles' && Array.isArray(m.items)) {
+        DESK.recent = m.items.slice(0, 50);
+        const st = $('#emptyState');
+        if (st && !st.hidden) renderEmpty();
+        // the desktop program with no recent files yet: the small example, as on the website (the page's own session first)
+        if (!DESK.recentSeen) { DESK.recentSeen = true; if (!DESK.recent.length && h.standalone && !window.SAAShell) DESK.later(DESK.firstTime); }
+      }
       // a recent file (or the project file F5 reads again) that the window could not open: said; F5 waits no more
       else if (m.cmd === 'openRecentFailed') {
         if (typeof REREAD !== 'undefined' && DESK.samePath(REREAD.path, String(m.path || ''))) REREAD.path = '';
