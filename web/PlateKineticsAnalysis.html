@@ -27,7 +27,7 @@
 <meta name="description" content="Plate Kinetics Analysis: kinetic curves from 96- and 384-well plates. Import with automatic layout recognition, grouping, curve parameters, statistics, figures and reports. Runs in the browser, online or offline.">
 <meta name="author" content="hx_mao">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 26 26'%3E%3Crect width='26' height='26' rx='6' fill='%23077682'/%3E%3Cg fill='%23fff'%3E%3Ccircle cx='7' cy='9' r='2.7' fill-opacity='.45'/%3E%3Ccircle cx='13' cy='9' r='2.7' fill-opacity='.45'/%3E%3Ccircle cx='19' cy='9' r='2.7'/%3E%3Ccircle cx='7' cy='17' r='2.7' fill-opacity='.45'/%3E%3Ccircle cx='13' cy='17' r='2.7'/%3E%3Ccircle cx='19' cy='17' r='2.7' fill-opacity='.45'/%3E%3C/g%3E%3C/svg%3E">
-<title>孔板动力学分析 · v3.24.2</title>
+<title>孔板动力学分析 · v3.24.3</title>
 <script>
 /* A light / dark choice made in this browser is applied before the first paint (the rest lives at the end of the page). */
 try { var pkUi = JSON.parse(localStorage.getItem('pk.ui.v1') || 'null'); if (pkUi && (pkUi.theme === 'light' || pkUi.theme === 'dark')) document.documentElement.setAttribute('data-theme', pkUi.theme); } catch (e) { /* storage unavailable */ }
@@ -51,8 +51,8 @@ try { if (pkUi && (pkUi.density === 'compact' || pkUi.density === 'comfortable')
   setTimeout(function () { root.className = root.className.replace(/\s*\bpk-wait\b/, ''); }, 3000);
 })();
 </script>
-<meta name="application-version" content="v3.24.2">
-<meta name="application-build" content="pk-v3-24-2-159c9b399a5c">
+<meta name="application-version" content="v3.24.3">
+<meta name="application-build" content="pk-v3-24-3-868a9181e2a4">
 <style>
 :root {
   /* Layout idea: inputs on the left (plate, groups, settings), outputs on the right (curves, results).
@@ -730,8 +730,11 @@ input[type="checkbox"], input[type="radio"] { accent-color: var(--accent); margi
 .plate.p384 .well.gc::before { height: 3px; }
 .well .wid { position: absolute; top: 6px; left: 4px; font: 400 9px/1.2 var(--font-mono); color: var(--wink, var(--muted)); }
 .well.hv .wid { opacity: .7; }
+/* 3.24.3: a low well (a small window, layers stacked): the number alone, in the middle (fitPlate) */
+.plate.tight .well .wid { display: none; }
+.plate.tight .well .wv { inset: 0; }
 .well .wn { position: absolute; left: 4px; right: 3px; bottom: 1px; font-size: 9.5px; line-height: 1.25; color: var(--ink-2); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.well .wv { position: absolute; inset: 14px 0 0; display: grid; place-items: center; font: 400 var(--fs-1) var(--font-mono); color: var(--wink, var(--muted)); }
+.well .wv { position: absolute; inset: 14px 0 0; display: grid; place-items: center; font: 400 var(--wv96, var(--fs-1))/1 var(--font-mono); color: var(--wink, var(--muted)); }
 .well .wcall { position: absolute; right: 3px; top: 0; font: 600 10px var(--font-mono); color: var(--pos); }
 .well .wgn { position: absolute; top: 6px; right: 4px; z-index: 2; font-size: 9px; font-weight: var(--fw-strong); line-height: 1; color: var(--wink, var(--ink-2)); font-variant-numeric: tabular-nums; pointer-events: none; }
 .well .wcall ~ .wgn { right: 14px; }
@@ -1519,7 +1522,7 @@ html.setc-on, html.setc-on body { overflow: hidden; }
       <circle cx="7" cy="17" r="2.6" fill="currentColor" fill-opacity=".22"/><circle cx="13" cy="17" r="2.6" fill="var(--accent)" fill-opacity=".55"/><circle cx="19" cy="17" r="2.6" fill="currentColor" fill-opacity=".22"/>
     </svg>
     <div class="brand-copy">
-      <div class="brand-name"><span>Plate Kinetics Analysis</span><span class="brand-author" translate="no">by hx_mao</span><span class="brand-version" id="brandVersion" role="button" tabindex="0" translate="no" aria-label="Version v3.24.2">v3.24.2</span></div>
+      <div class="brand-name"><span>Plate Kinetics Analysis</span><span class="brand-author" translate="no">by hx_mao</span><span class="brand-version" id="brandVersion" role="button" tabindex="0" translate="no" aria-label="Version v3.24.3">v3.24.3</span></div>
       <div class="brand-sub">PLATE KINETICS · 96 / 384</div>
     </div>
   </div>
@@ -5078,6 +5081,12 @@ const LOCALES = {
       'What is new: the versions': '更新历史（按版本）',
       'A drag over the wells no longer gets stuck in the gaps between them; “Skip empty wells” is off at first': '在孔板上拖动选孔，经过孔之间的缝时不再卡住；“跳过空孔”一开始不勾选',
       '“Import data” is the main button; the example says in one line that it is one, with “Clear example”': '“导入数据”是主要按钮；示例会用一句话说明这是示例，旁边有“清除示例”',
+      'Numbers in small wells are no longer cut off: they fit the well, and a low well shows the number alone': '孔较小时数字不再被切掉：数字按孔的大小调整，孔很矮时只显示数字',
+      'A time set by typing, the arrow keys or Replay is kept, as a drag of the line was': '用输入、方向键或回放改的时间也会记住（以前只有拖动那条线才记住）',
+      'The white plate with stacked layers keeps the switch for the frames of every layer': '白板加叠加时，“显示所有分组层的框线”开关照常显示',
+      'Full screen shows how to leave it, and the program no longer starts in full screen': '进入全屏时会提示怎么退出，程序启动时也不再自动全屏',
+      'Full screen.': '已全屏。',
+      'Leave full screen (F11)': '退出全屏（F11）',
       'The website has a new address: kinetics.synsaa.com (the old one keeps working)': '网站换了新网址：kinetics.synsaa.com（旧网址照常能用）',
       'A new cover: four ways to start, and a place to drop files; the example opens only when you choose it': '新的封面：四种开始方式，还有拖放文件的地方；示例只在你选它时打开',
       'In a narrow window (a laptop at 200 %) the list of datasets stays a narrow strip and opens over the page: the plate and the curves stay side by side': '窗口较窄时（如笔记本 200% 缩放），数据集列表收成左边一条窄边，点开时浮在页面上面：孔板和曲线保持左右并排',
@@ -8947,7 +8956,7 @@ function atIndex(ds) {
 }
 /** The wells' values on the chart's y-axis at every reading, and their range over the whole run (of the wells that are
     not excluded): a colour means the same at every time. Kept until the data, the settings or the axis change. */
-const AT = { key: '', ds: null, val: new Map(), lo: NaN, hi: NaN, drag: null, raf: 0 };
+const AT = { key: '', ds: null, val: new Map(), lo: NaN, hi: NaN, drag: null, raf: 0, save: 0 };
 function atData(ds) {
   const key = [ds.id, ds.ver, ds.t.length, S.setVer, ds.resKey, S.view.yMode, !!S.view.smooth].join('|');
   if (AT.ds === ds && AT.key === key) return AT;
@@ -9006,6 +9015,9 @@ function atSet(h) {
   if (t === S.view.plateT) return;
   S.view.plateT = t;
   if (!AT.raf) AT.raf = requestAnimationFrame(() => { AT.raf = 0; atPaint(); updateScrubView(); });
+  // (3.24.3) kept in the preferences half a second after the last move, however it was moved
+  clearTimeout(AT.save);
+  AT.save = setTimeout(() => { AT.save = 0; savePrefs(); }, 500);
 }
 /** As the time moves: the numbers and the colours of the wells as they are drawn, and the time under the plate. */
 function atPaint() {
@@ -11749,6 +11761,12 @@ const appFileName = version => 'PlateKineticsAnalysis' + (version ? '_' + versio
 /** What changed, by version (newest first; dates as YYYY-MM-DD): shown in About (a program the page is in may show
     it in its own About: S.history). A new version adds its entry at the top. */
 const HISTORY = [
+  { v: '3.24.3', date: '2026-12-04', items: [
+    'Numbers in small wells are no longer cut off: they fit the well, and a low well shows the number alone',
+    'A time set by typing, the arrow keys or Replay is kept, as a drag of the line was',
+    'The white plate with stacked layers keeps the switch for the frames of every layer',
+    'Full screen shows how to leave it, and the program no longer starts in full screen'
+  ] },
   { v: '3.24.2', date: '2026-12-04', items: [
     'The website has a new address: kinetics.synsaa.com (the old one keeps working)'
   ] },
@@ -12042,6 +12060,21 @@ function fitPlate() {
   el.classList.toggle('vals', size >= 6.5);
   $('#plateFoot').classList.toggle('vals', size >= 6.5);
   if (size >= 6.5) el.style.setProperty('--wv', size.toFixed(2) + 'px');
+  // 3.24.3, 96 wells and fewer: the number of a heat map fits its well; in a low well (under 34 px: a laptop's window,
+  // layers stacked) the well's name gives way and the number stands in the middle
+  const v96 = el.classList.contains('p384') ? [] : $$('.well .wv', el);
+  let tight = false;
+  if (v96.length) {
+    const r = v96[0].parentElement.getBoundingClientRect();
+    tight = r.height > 0 && r.height < 34;
+    plateInk = plateInk || document.createElement('canvas').getContext('2d');
+    plateInk.font = '400 10px ' + getComputedStyle(v96[0]).fontFamily;
+    let widest = 1;
+    for (const t of new Set(v96.map(v => v.textContent).concat(S.view.plateMode === 'at' ? ['−0.00'] : []))) widest = Math.max(widest, plateInk.measureText(t).width);
+    const fit = r.width > 0 ? Math.min(11, 10 * (r.width - 4) / widest, (tight ? r.height : r.height - 14) * 0.75) : 11;
+    el.style.setProperty('--wv96', Math.max(7, fit).toFixed(2) + 'px');
+  } else el.style.removeProperty('--wv96');
+  el.classList.toggle('tight', tight);
   fitStack();
   fitExpand(el);
   fitHeads();
@@ -12520,7 +12553,7 @@ function renderPlate() {
   } else {
     foot.innerHTML = isFinite(gmin) ? `<span>Thumbnails share one y-axis</span><span class="mono">${esc(compact(gmin))} – ${esc(compact(gmax))}</span><span>Drag to select · Ctrl/⌘ to add · Shift for a range · click or drag row/column headers · right-click for frames · press 1–9 to put the selection in a group</span>` : '';
   }
-  if (LP) { if (tint) foot.innerHTML = layerKeyHtml(ds, LP, STACK_FIT) + (mode === 'spark' ? '' : foot.innerHTML) + layerFootHtml(ds); fitStack(); }
+  if (LP) { foot.innerHTML = (tint ? layerKeyHtml(ds, LP, STACK_FIT) + (mode === 'spark' ? '' : foot.innerHTML) : foot.innerHTML) + layerFootHtml(ds); fitStack(); }
   tbPlateMarks(true);
   const pin = $('#atPin');
   if (pin && (hk === 'at' || !pin.hidden)) scheduleScrubView();          // (the line on the chart comes and goes with the display)
@@ -24032,7 +24065,7 @@ const PKCollabCore = (() => {
 })();
 
 const COLLAB = (() => {
-  const K = PKCollabCore, BUILD = 'pk-v3-24-2-159c9b399a5c', API = '/api/collab/rooms';
+  const K = PKCollabCore, BUILD = 'pk-v3-24-3-868a9181e2a4', API = '/api/collab/rooms';
   const route = /^\/share\/([A-Za-z0-9_-]{20,128})\/?$/.exec(typeof location === 'undefined' ? '' : location.pathname);
   const c = { active: !!route, roomId: route ? route[1] : null, state: null, connected: false, closed: false,
     intents: [], conflicts: [], inFlight: null, undoStack: [], redoStack: [], seen: new Set(), deferred: [],
@@ -25578,6 +25611,7 @@ const DESK = {
         if (typeof REREAD !== 'undefined' && DESK.samePath(REREAD.path, String(m.path || ''))) REREAD.path = '';
         toastStay(L('Cannot open: {~0}', String((/^zh/.test(S.lang) && m.errorZh) || m.errorEn || m.error || '')));
       }
+      else if (m.cmd === 'fullscreenChanged') { if (m.on === true) toastButton(L('Full screen.'), L('Leave full screen (F11)'), () => DESK.post({ cmd: 'toggleFullscreen' }), 8000); }
       else if (m.cmd === 'zoomChanged' && typeof m.zoom === 'number' && isFinite(m.zoom)) { UI.zoom = Math.min(2, Math.max(0.8, Math.round(m.zoom * 100) / 100)); saveUi(); setcRefresh(); }
       // (files: once the page's own session is back, one after the other - see later)
       else if (m.cmd === 'openLocalFile') DESK.later(() => DESK.openIncomingFile(m));

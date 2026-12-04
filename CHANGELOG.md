@@ -7,6 +7,16 @@ the desktop analysis program (Plate Kinetics Analysis) and the analysis page sha
 the programs counted 2.x and the page 3.x (both are given below). Downloads: the
 [Releases](https://github.com/hengxu2010/plate-kinetics-live/releases) page, each with its `SHA256SUMS.txt`.
 
+## 3.24.3 - 2026-12-04
+
+- **Numbers in small wells**: in a heat map or "Wells: value at a time" on a 96-well plate the number fits its well;
+  a low well (a laptop's window, layers stacked) shows the number alone, without the well's name above it.
+- **The value at a time is kept** also when the time was typed, moved with the arrow keys or set by Replay (before:
+  only a drag of the line was kept after a reload).
+- **The white plate with stacked layers** keeps the switch "frames of every layer" under the plate.
+- **Full screen** (F11 in the programs): a note with "Leave full screen (F11)" shows when it begins, and the program
+  no longer starts in full screen because it was closed in it.
+
 ## 3.24.2 - 2026-12-04
 
 - **The website has a new address**: https://kinetics.synsaa.com/ (and the home page https://synsaa.com/). The old
@@ -162,6 +172,14 @@ Versions before 2.2.1 were named SAAControl and not published.
 ## 更新记录
 
 每个发布版本的主要变化，新的在前。从 3.21.1 起，记录程序（Plate Kinetics Live）、桌面分析程序（Plate Kinetics Analysis）和分析页面用**同一个版本号**；以前程序是 2.x、页面是 3.x（下面两个都写）。下载：[Releases](https://github.com/hengxu2010/plate-kinetics-live/releases) 页面，每个版本附 `SHA256SUMS.txt`。
+
+### 3.24.3 - 2026-12-04
+
+- **孔较小时的数字**：96 孔板的热图和“某一时间的数值”，数字按孔的大小调整；孔很矮时（笔记本窗口、分组层叠加）只显示数字，
+  不再显示上面的孔名，也不会被切掉。
+- **某一时间的数值会记住**：用输入、方向键或回放改的时间，刷新后也还在（以前只有拖动那条线才记住）。
+- **白板加叠加**：孔板下面“显示所有分组层的框线”开关照常显示。
+- **全屏**（程序里按 F11）：进入全屏时会提示，并有“退出全屏（F11）”按钮；程序启动时也不再因为上次是全屏而自动全屏。
 
 ### 3.24.2 - 2026-12-04
 

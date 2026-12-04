@@ -141,7 +141,6 @@ namespace SAAControl
         /// <summary>The window's process before this one did not end cleanly: the page is told once it is there.</summary>
         public bool LastRunUnclean { get; set; }
 
-        bool restoreFullscreen;                // the window was full screen last time
         bool closeChoiceAsked;                 // the user chose what closing does just now (no second note)
         StartupPanel startupPanel;             // why the page is not there, instead of a blank window
         int loadFailures;                      // loads of the page in a row that failed
@@ -172,7 +171,8 @@ namespace SAAControl
             StartPosition = FormStartPosition.CenterScreen;
             MinimumSize = WindowPlacement.Minimum(DeviceDpi, area);
             RestorePlacement();
-            Shown += (s, e) => { if (restoreFullscreen && !isFullscreen) ToggleFullscreen(); };
+            // (3.24.3) full screen is never restored: nothing on the screen said how to leave it; a window that was in full
+            // screen opens maximized (RestorePlacement)
             view = NewView();
             Controls.Add(view);
             Load += async (s, e) => await StartAsync();
@@ -1430,7 +1430,6 @@ namespace SAAControl
                 StartPosition = FormStartPosition.Manual;
                 Bounds = fitted;
                 if (placement.Maximized || placement.Fullscreen) WindowState = FormWindowState.Maximized;
-                restoreFullscreen = placement.Fullscreen;
                 savedZoom = placement.Zoom;
                 return;
             }
@@ -2244,6 +2243,8 @@ namespace SAAControl
                 WindowState = FormWindowState.Maximized;
                 isFullscreen = true;
                 LayoutCaption();
+                // (3.24.3) the page shows a way out ("Leave full screen (F11)")
+                if (pageReady) Post(new Dictionary<string, object> { ["cmd"] = "fullscreenChanged", ["on"] = true });
             }
             else
             {
@@ -2252,6 +2253,7 @@ namespace SAAControl
                 if (prevWindowState == FormWindowState.Normal && prevBounds.Width > 0) Bounds = prevBounds;
                 isFullscreen = false;
                 LayoutCaption();
+                if (pageReady) Post(new Dictionary<string, object> { ["cmd"] = "fullscreenChanged", ["on"] = false });
             }
         }
 
