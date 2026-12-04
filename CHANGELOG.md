@@ -7,6 +7,12 @@ the desktop analysis program (Plate Kinetics Analysis) and the analysis page sha
 the programs counted 2.x and the page 3.x (both are given below). Downloads: the
 [Releases](https://github.com/hengxu2010/plate-kinetics-live/releases) page, each with its `SHA256SUMS.txt`.
 
+## 3.24.2 - 2026-12-04
+
+- **The website has a new address**: https://kinetics.synsaa.com/ (and the home page https://synsaa.com/). The old
+  address https://tools.fow.mobi/kinetics/ keeps working. The links in the programs, the manual and exported files point
+  to the new one.
+
 ## 3.24.1 - 2026-12-04
 
 (3.24.0 was on the website only, for a few hours; what it changed is part of this version.)
@@ -156,6 +162,11 @@ Versions before 2.2.1 were named SAAControl and not published.
 ## 更新记录
 
 每个发布版本的主要变化，新的在前。从 3.21.1 起，记录程序（Plate Kinetics Live）、桌面分析程序（Plate Kinetics Analysis）和分析页面用**同一个版本号**；以前程序是 2.x、页面是 3.x（下面两个都写）。下载：[Releases](https://github.com/hengxu2010/plate-kinetics-live/releases) 页面，每个版本附 `SHA256SUMS.txt`。
+
+### 3.24.2 - 2026-12-04
+
+- **网站换了新网址**：https://kinetics.synsaa.com/（总页面 https://synsaa.com/）。旧网址 https://tools.fow.mobi/kinetics/ 照常能用。
+  程序、说明书和导出文件里的链接都改成了新网址。
 
 ### 3.24.1 - 2026-12-04
 

@@ -3263,7 +3263,7 @@ async function renderAbout(fetch) {
         h('li', null, 'Microsoft .NET Framework 4.8', ' - ', say('part of Windows')))),
     card(en('The analysis page on the web'),
       h('p', null, en('The same analysis, without the instruments, for files from anywhere:')),
-      h('p', null, h('a', { href: 'https://tools.fow.mobi/kinetics/', target: '_blank', rel: 'noopener noreferrer', translate: 'no' }, 'https://tools.fow.mobi/kinetics/')))].filter(Boolean));
+      h('p', null, h('a', { href: 'https://kinetics.synsaa.com/', target: '_blank', rel: 'noopener noreferrer', translate: 'no' }, 'https://kinetics.synsaa.com/')))].filter(Boolean));
 }
 
 /* ===================== updates of the program: its window only, never online ===================== */

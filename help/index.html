@@ -317,7 +317,7 @@ footer { max-width: 1200px; margin: 0 auto; padding: 0 20px 36px; color: var(--m
 <tr><td>Plate Kinetics Live (CFX)</td><td class="wrap-ok">Bio-Rad CFX96 实时荧光定量 PCR 仪，用 CFX Manager 控制。已验证：CFX Manager 3.1。</td><td class="wrap-ok">CFX Manager 正在运行的实验文件夹（<code>C:\ProgramData\Bio-Rad\CFX\Instrument\CFX\&lt;序列号&gt;\rip</code>）里每次读板的文件；只读</td></tr>
 </table></div>
 <p>三个程序可以装在同一台电脑上，各用各的端口（47815、47825、47826）和数据文件夹，互不影响。CFX 程序按读板的编号检查有没有漏掉的读数：读不到的会写进实验文件、Excel 和卡片（“缺第几轮读数”）。</p>
-<p>安装时可以选<b>完整安装</b>（记录仪器并分析，本手册讲的就是它）或<b>仅安装分析软件</b>：没有后台服务、托盘和数据文件夹，只用来打开 .pkd 实验文件和 .pkproj 项目文件做分析，适合不接仪器的办公电脑。另有单独的 <b>Plate Kinetics Analysis</b>：只有分析页面的桌面程序，和网站 tools.fow.mobi/kinetics 是同一个页面，数据都留在本机。</p>
+<p>安装时可以选<b>完整安装</b>（记录仪器并分析，本手册讲的就是它）或<b>仅安装分析软件</b>：没有后台服务、托盘和数据文件夹，只用来打开 .pkd 实验文件和 .pkproj 项目文件做分析，适合不接仪器的办公电脑。另有单独的 <b>Plate Kinetics Analysis</b>：只有分析页面的桌面程序，和网站 kinetics.synsaa.com 是同一个页面，数据都留在本机。</p>
 
 <h3>安装版和便携版</h3>
 <div class="tw"><table>
@@ -710,7 +710,7 @@ Experiments\2026-11\2026-11-20 14-05-32 Plate 7 - FLUOstar Omega 415-0123.xlsx</
 <section class="part" id="zh-analysis">
 <p class="kicker">分析页面</p>
 <h1>分析页面（Plate Kinetics Analysis）</h1>
-<p class="lead">看曲线、给孔命名和分组、算起峰时间、判阳性、出图和导出，都在分析页面里做。同一个页面用在三个地方，用法完全一样：Live 窗口左边的“分析”、桌面分析程序 Plate Kinetics Analysis、网站 <a href="https://tools.fow.mobi/kinetics/">tools.fow.mobi/kinetics</a>。</p>
+<p class="lead">看曲线、给孔命名和分组、算起峰时间、判阳性、出图和导出，都在分析页面里做。同一个页面用在三个地方，用法完全一样：Live 窗口左边的“分析”、桌面分析程序 Plate Kinetics Analysis、网站 <a href="https://kinetics.synsaa.com/">kinetics.synsaa.com</a>。</p>
 <div class="tw"><table>
 <tr><th>在哪里</th><th>打开什么</th><th>存到哪里</th></tr>
 <tr><td>Live 窗口</td><td class="wrap-ok">这台电脑记录的实验（实时更新），也可以导入别的文件</td><td class="wrap-ok">仪器的实验由程序自动存进它的 .pkd（第 5 节）；导入的表格存成项目文件</td></tr>
@@ -1111,7 +1111,7 @@ sc start PlateKineticsLive</pre>
 <li><b>不收集任何东西</b>：没有使用统计，没有崩溃自动上传，不向仪器发送命令。</li>
 <li><b>只有一件事会联网</b>：检查更新。你在“关于”里点“检查更新”，或打开了“自动检查更新”时，程序向 GitHub 问一下最新的版本号；点“立即更新”时从 GitHub 下载安装程序，核对 SHA-256 后才运行。不发送任何实验数据、电脑名或用户名。打开“离线模式”后，连这一件也不做。</li>
 <li><b>Live 的本机网页服务只对这台电脑开放</b>（127.0.0.1，还要口令），别的电脑连不上。实验室另外装的在线查看服务经过实验室自己的服务器读取，由实验室管理。</li>
-<li><b>网站</b>（tools.fow.mobi/kinetics）：页面在你的浏览器里运行，数据留在你的电脑上，不上传；只有“共享协作”会把这个房间的数据放到网站的服务器上，让房间里的人一起看。</li>
+<li><b>网站</b>（kinetics.synsaa.com）：页面在你的浏览器里运行，数据留在你的电脑上，不上传；只有“共享协作”会把这个房间的数据放到网站的服务器上，让房间里的人一起看。</li>
 <li><b>存在本机的东西</b>：实验文件和程序的记录在数据文件夹；页面的设置、自动保存的副本、最近打开的文件在这台电脑的这个用户下。</li>
 <li><b>怎么删</b>：设置中心的“隐私”里可以清除最近打开的文件、缓存和自动保存的副本；实验文件按普通文件删除（进回收站）。</li>
 <li><b>支持文件</b>：只有你自己保存并发出去才会离开这台电脑。不勾选“包括实验文件”时，实验名、操作人、用户名和仪器序列号都换成了记号。</li>
@@ -1138,7 +1138,7 @@ sc start PlateKineticsLive</pre>
 <li><b>与 BMG LABTECH、RocGene 无关</b>，也没有得到它们的认可或支持。文中提到的产品和公司名称属于各自的所有者，只用来说明程序读取哪些软件的文件。</li>
 <li><b>隐私</b>：程序不向任何地方发送数据。</li>
 <li><b>第三方组件</b>：Microsoft Edge WebView2 SDK 和运行时、Microsoft .NET Framework 4.8，以及分析页面里的 SheetJS Community Edition，见 <a href="THIRD-PARTY-NOTICES.txt">THIRD-PARTY-NOTICES.txt</a>。</li>
-<li>分析页面 Plate Kinetics Analysis 另有网站版，可在任何电脑上分析导出的数据文件（不打开 .pkd）：<a href="https://tools.fow.mobi/kinetics/">https://tools.fow.mobi/kinetics/</a></li>
+<li>分析页面 Plate Kinetics Analysis 另有网站版，可在任何电脑上分析导出的数据文件（不打开 .pkd）：<a href="https://kinetics.synsaa.com/">https://kinetics.synsaa.com/</a></li>
 </ul>
 <p class="files">完整文本：<a href="LICENSE.txt">LICENSE.txt</a> · <a href="NOTICE.txt">NOTICE.txt</a> · <a href="THIRD-PARTY-NOTICES.txt">THIRD-PARTY-NOTICES.txt</a></p>
 </section>
@@ -1252,7 +1252,7 @@ sc start PlateKineticsLive</pre>
 <tr><td>Plate Kinetics Live (CFX)</td><td class="wrap-ok">Bio-Rad CFX96 real-time PCR instrument run by CFX Manager. Verified: CFX Manager 3.1.</td><td class="wrap-ok">The files of every plate read in CFX Manager's folder of the run in progress (<code>C:\ProgramData\Bio-Rad\CFX\Instrument\CFX\&lt;serial&gt;\rip</code>); read only</td></tr>
 </table></div>
 <p>The three programs can be installed on the same PC; each has its own port (47815, 47825, 47826) and data folder. The CFX program checks the plate reads by their numbers: a reading it could not read is named in the experiment file, its workbook and on the card (“readings missing”).</p>
-<p>The installer offers a <b>full installation</b> (recording and analysis: what this manual describes) or <b>analysis only</b>: no background service, no tray and no data folder, just the window that opens .pkd experiment files and .pkproj project files, for office PCs without an instrument. There is also the separate <b>Plate Kinetics Analysis</b>: a desktop program with the analysis page alone, the same page as the website tools.fow.mobi/kinetics; all data stay on the PC.</p>
+<p>The installer offers a <b>full installation</b> (recording and analysis: what this manual describes) or <b>analysis only</b>: no background service, no tray and no data folder, just the window that opens .pkd experiment files and .pkproj project files, for office PCs without an instrument. There is also the separate <b>Plate Kinetics Analysis</b>: a desktop program with the analysis page alone, the same page as the website kinetics.synsaa.com; all data stay on the PC.</p>
 
 <h3>Installed and portable edition</h3>
 <div class="tw"><table>
@@ -1645,7 +1645,7 @@ Experiments\2026-11\2026-11-20 14-05-32 Plate 7 - FLUOstar Omega 415-0123.xlsx</
 <section class="part" id="en-analysis">
 <p class="kicker">The analysis page</p>
 <h1>The analysis page (Plate Kinetics Analysis)</h1>
-<p class="lead">Curves, well names and groups, lag times, positive calls, figures and exports are all done in the analysis page. The same page is used in three places and works the same in each: Analysis in the left bar of the Live window, the desktop program Plate Kinetics Analysis, and the website <a href="https://tools.fow.mobi/kinetics/">tools.fow.mobi/kinetics</a>.</p>
+<p class="lead">Curves, well names and groups, lag times, positive calls, figures and exports are all done in the analysis page. The same page is used in three places and works the same in each: Analysis in the left bar of the Live window, the desktop program Plate Kinetics Analysis, and the website <a href="https://kinetics.synsaa.com/">kinetics.synsaa.com</a>.</p>
 <div class="tw"><table>
 <tr><th>Where</th><th>What it opens</th><th>Where it saves</th></tr>
 <tr><td>Live window</td><td class="wrap-ok">The experiments this PC records (live), and any other file you import</td><td class="wrap-ok">An instrument's experiment is saved into its .pkd by the program (user guide, section 5); imported tables go into project files</td></tr>
@@ -2046,7 +2046,7 @@ sc start PlateKineticsLive</pre>
 <li><b>Nothing is collected</b>: no usage statistics, no automatic crash upload, no command ever sent to an instrument.</li>
 <li><b>One thing goes online</b>: the check for updates. When you click Check for updates in About, or have turned on automatic checks, the program asks GitHub for the latest version number; Update now downloads the installer from GitHub and runs it only when its SHA-256 matches. No experiment data, PC name or user name is sent. With offline mode on, not even that.</li>
 <li><b>Live's local web server is open to this PC only</b> (127.0.0.1, with a token); other PCs cannot reach it. An online view, where a lab has one, is a separate service that reads through the lab's own server, managed by the lab.</li>
-<li><b>The website</b> (tools.fow.mobi/kinetics): the page runs in your browser and the data stay on your computer; only a shared room puts that room's data on the website's server, for the people in the room.</li>
+<li><b>The website</b> (kinetics.synsaa.com): the page runs in your browser and the data stay on your computer; only a shared room puts that room's data on the website's server, for the people in the room.</li>
 <li><b>What is kept on this computer</b>: experiment files and the program's records in the data folder; the page's settings, the autosave copy and the recent files under this user on this computer.</li>
 <li><b>How to delete it</b>: the settings, Privacy, clear the recent files, the cache and the autosave copy; experiment files are deleted as any file (to the Recycle Bin).</li>
 <li><b>Support file</b>: it leaves this PC only when you save it and send it yourself. Without Include experiment files, the experiments' names, the operators, the users' names and the serial numbers are replaced by marks.</li>
@@ -2073,7 +2073,7 @@ sc start PlateKineticsLive</pre>
 <li><b>Not affiliated with BMG LABTECH or RocGene</b>, nor endorsed or supported by them. Product and company names belong to their owners and are used only to say whose software's files the program reads.</li>
 <li><b>Privacy</b>: the program sends no data anywhere.</li>
 <li><b>Third-party components</b>: the Microsoft Edge WebView2 SDK and Runtime, the Microsoft .NET Framework 4.8 and, in the analysis page, SheetJS Community Edition; see <a href="THIRD-PARTY-NOTICES.txt">THIRD-PARTY-NOTICES.txt</a>.</li>
-<li>The analysis page, Plate Kinetics Analysis, is also a website for analysing exported data files on any computer (it does not open .pkd files): <a href="https://tools.fow.mobi/kinetics/">https://tools.fow.mobi/kinetics/</a></li>
+<li>The analysis page, Plate Kinetics Analysis, is also a website for analysing exported data files on any computer (it does not open .pkd files): <a href="https://kinetics.synsaa.com/">https://kinetics.synsaa.com/</a></li>
 </ul>
 <p class="files">Full texts: <a href="LICENSE.txt">LICENSE.txt</a> · <a href="NOTICE.txt">NOTICE.txt</a> · <a href="THIRD-PARTY-NOTICES.txt">THIRD-PARTY-NOTICES.txt</a></p>
 </section>

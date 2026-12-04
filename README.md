@@ -5,7 +5,7 @@
 Plate Kinetics Live is a Windows program for BMG LABTECH plate readers run by the Omega control software (verified:
 FLUOstar Omega with Omega 6.20 and 6.40). While the reader measures, it **reads** (never writes or locks) the files the
 Omega software writes, draws each well's kinetic curve live, and saves every run as a record (`.pkd`) and an Excel
-workbook. The analysis page is the same as the website [Plate Kinetics Analysis](https://tools.fow.mobi/kinetics/).
+workbook. The analysis page is the same as the website [Plate Kinetics Analysis](https://kinetics.synsaa.com/).
 
 ![Overview: three readers, one measuring, live curves and positive wells](docs/images/overview.png)
 

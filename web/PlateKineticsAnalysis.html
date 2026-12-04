@@ -27,7 +27,7 @@
 <meta name="description" content="Plate Kinetics Analysis: kinetic curves from 96- and 384-well plates. Import with automatic layout recognition, grouping, curve parameters, statistics, figures and reports. Runs in the browser, online or offline.">
 <meta name="author" content="hx_mao">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 26 26'%3E%3Crect width='26' height='26' rx='6' fill='%23077682'/%3E%3Cg fill='%23fff'%3E%3Ccircle cx='7' cy='9' r='2.7' fill-opacity='.45'/%3E%3Ccircle cx='13' cy='9' r='2.7' fill-opacity='.45'/%3E%3Ccircle cx='19' cy='9' r='2.7'/%3E%3Ccircle cx='7' cy='17' r='2.7' fill-opacity='.45'/%3E%3Ccircle cx='13' cy='17' r='2.7'/%3E%3Ccircle cx='19' cy='17' r='2.7' fill-opacity='.45'/%3E%3C/g%3E%3C/svg%3E">
-<title>孔板动力学分析 · v3.24.1</title>
+<title>孔板动力学分析 · v3.24.2</title>
 <script>
 /* A light / dark choice made in this browser is applied before the first paint (the rest lives at the end of the page). */
 try { var pkUi = JSON.parse(localStorage.getItem('pk.ui.v1') || 'null'); if (pkUi && (pkUi.theme === 'light' || pkUi.theme === 'dark')) document.documentElement.setAttribute('data-theme', pkUi.theme); } catch (e) { /* storage unavailable */ }
@@ -51,8 +51,8 @@ try { if (pkUi && (pkUi.density === 'compact' || pkUi.density === 'comfortable')
   setTimeout(function () { root.className = root.className.replace(/\s*\bpk-wait\b/, ''); }, 3000);
 })();
 </script>
-<meta name="application-version" content="v3.24.1">
-<meta name="application-build" content="pk-v3-24-1-94a433ca9967">
+<meta name="application-version" content="v3.24.2">
+<meta name="application-build" content="pk-v3-24-2-159c9b399a5c">
 <style>
 :root {
   /* Layout idea: inputs on the left (plate, groups, settings), outputs on the right (curves, results).
@@ -1519,7 +1519,7 @@ html.setc-on, html.setc-on body { overflow: hidden; }
       <circle cx="7" cy="17" r="2.6" fill="currentColor" fill-opacity=".22"/><circle cx="13" cy="17" r="2.6" fill="var(--accent)" fill-opacity=".55"/><circle cx="19" cy="17" r="2.6" fill="currentColor" fill-opacity=".22"/>
     </svg>
     <div class="brand-copy">
-      <div class="brand-name"><span>Plate Kinetics Analysis</span><span class="brand-author" translate="no">by hx_mao</span><span class="brand-version" id="brandVersion" role="button" tabindex="0" translate="no" aria-label="Version v3.24.1">v3.24.1</span></div>
+      <div class="brand-name"><span>Plate Kinetics Analysis</span><span class="brand-author" translate="no">by hx_mao</span><span class="brand-version" id="brandVersion" role="button" tabindex="0" translate="no" aria-label="Version v3.24.2">v3.24.2</span></div>
       <div class="brand-sub">PLATE KINETICS · 96 / 384</div>
     </div>
   </div>
@@ -5078,6 +5078,7 @@ const LOCALES = {
       'What is new: the versions': '更新历史（按版本）',
       'A drag over the wells no longer gets stuck in the gaps between them; “Skip empty wells” is off at first': '在孔板上拖动选孔，经过孔之间的缝时不再卡住；“跳过空孔”一开始不勾选',
       '“Import data” is the main button; the example says in one line that it is one, with “Clear example”': '“导入数据”是主要按钮；示例会用一句话说明这是示例，旁边有“清除示例”',
+      'The website has a new address: kinetics.synsaa.com (the old one keeps working)': '网站换了新网址：kinetics.synsaa.com（旧网址照常能用）',
       'A new cover: four ways to start, and a place to drop files; the example opens only when you choose it': '新的封面：四种开始方式，还有拖放文件的地方；示例只在你选它时打开',
       'In a narrow window (a laptop at 200 %) the list of datasets stays a narrow strip and opens over the page: the plate and the curves stay side by side': '窗口较窄时（如笔记本 200% 缩放），数据集列表收成左边一条窄边，点开时浮在页面上面：孔板和曲线保持左右并排',
       'A well with fewer than 3 readings in the time window has no result ("Too few readings"): it no longer counts as negative': '时间窗口内不到 3 个读数的孔没有结果（"读数太少"），不再算作阴性',
@@ -11748,6 +11749,9 @@ const appFileName = version => 'PlateKineticsAnalysis' + (version ? '_' + versio
 /** What changed, by version (newest first; dates as YYYY-MM-DD): shown in About (a program the page is in may show
     it in its own About: S.history). A new version adds its entry at the top. */
 const HISTORY = [
+  { v: '3.24.2', date: '2026-12-04', items: [
+    'The website has a new address: kinetics.synsaa.com (the old one keeps working)'
+  ] },
   { v: '3.24.1', date: '2026-12-04', items: [
     'A new cover: four ways to start, and a place to drop files; the example opens only when you choose it',
     'The plate shows each well\'s value at a time (“Wells: value at a time”): drag the line on the chart, or Replay',
@@ -24028,7 +24032,7 @@ const PKCollabCore = (() => {
 })();
 
 const COLLAB = (() => {
-  const K = PKCollabCore, BUILD = 'pk-v3-24-1-94a433ca9967', API = '/api/collab/rooms';
+  const K = PKCollabCore, BUILD = 'pk-v3-24-2-159c9b399a5c', API = '/api/collab/rooms';
   const route = /^\/share\/([A-Za-z0-9_-]{20,128})\/?$/.exec(typeof location === 'undefined' ? '' : location.pathname);
   const c = { active: !!route, roomId: route ? route[1] : null, state: null, connected: false, closed: false,
     intents: [], conflicts: [], inFlight: null, undoStack: [], redoStack: [], seen: new Set(), deferred: [],
@@ -25097,12 +25101,12 @@ function projectPk(json, count) {
     'Plate Kinetics 项目文件（.pkd）', '',
     '这个文件由孔板动力学分析（Plate Kinetics Analysis ' + APP.version + '）于 ' + at + ' 保存，是一个分析项目：',
     count + ' 个数据集的数据，以及命名、分组、分析设置和备注。',
-    '用孔板动力学分析打开：网页版 https://tools.fow.mobi/kinetics/ ，或 Windows 桌面版（双击即可）。',
+    '用孔板动力学分析打开：网页版 https://kinetics.synsaa.com/ ，或 Windows 桌面版（双击即可）。',
     '它是一个普通的 zip 压缩包，project.json 是项目内容。', '',
     'Plate Kinetics project file (.pkd)', '',
     'Saved by Plate Kinetics Analysis ' + APP.version + ' on ' + at + ': an analysis project - the data of ' + count + ' dataset(s)',
     'with their names, groups, analysis settings and notes.',
-    'Open it with Plate Kinetics Analysis: https://tools.fow.mobi/kinetics/ or the Windows desktop program (double-click).',
+    'Open it with Plate Kinetics Analysis: https://kinetics.synsaa.com/ or the Windows desktop program (double-click).',
     'It is a plain zip; project.json holds the project.', ''].join('\r\n');
   return C.zipDeflate([{ name: 'README.txt', data: '\ufeff' + readme }, { name: PK_PROJECT, data: json }]);
 }
