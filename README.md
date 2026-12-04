@@ -5,7 +5,18 @@
 Plate Kinetics Live is a Windows program for BMG LABTECH plate readers run by the Omega control software (verified:
 FLUOstar Omega with Omega 6.20 and 6.40). While the reader measures, it **reads** (never writes or locks) the files the
 Omega software writes, draws each well's kinetic curve live, and saves every run as a record (`.pkd`) and an Excel
-workbook. The analysis page is the same as the website [Plate Kinetics Analysis](https://kinetics.synsaa.com/).
+workbook. The analysis page is the same as the website Plate Kinetics Analysis (link below).
+
+## Links
+
+| What | Address |
+| --- | --- |
+| Download the latest version (installer and portable zip) | https://github.com/hengxu2010/plate-kinetics-live/releases/latest |
+| All versions and what changed | https://github.com/hengxu2010/plate-kinetics-live/releases |
+| Report a problem or ask a question | https://github.com/hengxu2010/plate-kinetics-live/issues |
+| The analysis website (the same analysis page, in the browser) | https://kinetics.synsaa.com/ |
+| Plate Kinetics Analysis: the analysis page and its Windows desktop program | https://github.com/hengxu2010/plate-kinetics-analysis |
+| Project home page | https://synsaa.com/ |
 
 ![Overview: three readers, one measuring, live curves and positive wells](docs/images/overview.png)
 
@@ -89,6 +100,17 @@ MIT, see [LICENSE](LICENSE). Third-party components (Microsoft WebView2 SDK, She
 Plate Kinetics Live 是 Windows 程序，给用 Omega 控制软件的 BMG LABTECH 读板仪用（已验证 FLUOstar Omega，Omega 6.20 和 6.40）。
 测量时它**只读** Omega 写下的数据文件，实时画出每个孔的动力学曲线，并把每次实验自动存成 `.pkd` 记录和 Excel 表。
 界面有中文和英文。
+
+### 链接
+
+| 是什么 | 网址 |
+| --- | --- |
+| 下载最新版（安装版和便携版） | https://github.com/hengxu2010/plate-kinetics-live/releases/latest |
+| 所有版本和每版改了什么 | https://github.com/hengxu2010/plate-kinetics-live/releases |
+| 报告问题、提问 | https://github.com/hengxu2010/plate-kinetics-live/issues |
+| 分析网站（同一个分析页面，在浏览器里用） | https://kinetics.synsaa.com/ |
+| Plate Kinetics Analysis：分析页面和它的 Windows 桌面程序 | https://github.com/hengxu2010/plate-kinetics-analysis |
+| 项目总页面 | https://synsaa.com/ |
 
 ![总览（中文界面）](docs/images/overview-zh.png)
 
