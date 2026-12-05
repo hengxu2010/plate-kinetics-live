@@ -18,9 +18,9 @@ workbook. The analysis page is the same as the website Plate Kinetics Analysis (
 | Plate Kinetics Analysis: the analysis page and its Windows desktop program | https://github.com/hengxu2010/plate-kinetics-analysis |
 | Project home page | https://synsaa.com/ |
 
-![Overview: three readers, one measuring, live curves and positive wells](docs/images/overview.png)
+![Overview: three readers - one measuring, one idle, one interrupted by a restart of the PC - with live curves and positive wells](docs/images/overview.png)
 
-![Analysis of a run: plate, kinetic curves and per-well parameters](docs/images/analysis.png)
+![Analysis of a run: plate with curve thumbnails, kinetic curves and per-well parameters](docs/images/analysis.png)
 
 <sub>Screenshots with simulated data.</sub>
 
@@ -112,7 +112,7 @@ Plate Kinetics Live 是 Windows 程序，给用 Omega 控制软件的 BMG LABTEC
 | Plate Kinetics Analysis：分析页面和它的 Windows 桌面程序 | https://github.com/hengxu2010/plate-kinetics-analysis |
 | 项目总页面 | https://synsaa.com/ |
 
-![总览（中文界面）](docs/images/overview-zh.png)
+![总览（中文界面）：三台读板仪，一台测量中、一台空闲、一台因电脑重启而中断，实时曲线和阳性孔](docs/images/overview-zh.png)
 
 <sub>截图为模拟数据。</sub>
 

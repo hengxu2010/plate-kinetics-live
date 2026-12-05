@@ -20,8 +20,8 @@ the programs counted 2.x and the page 3.x (both are given below). Downloads: the
 ## 3.24.2 - 2026-12-04
 
 - **The website has a new address**: https://kinetics.synsaa.com/ (and the home page https://synsaa.com/). The old
-  address https://tools.fow.mobi/kinetics/ keeps working. The links in the programs, the manual and exported files point
-  to the new one.
+  address (tools.fow.mobi/kinetics/) was switched off the same day. The links in the programs, the manual and exported
+  files point to the new one.
 
 ## 3.24.1 - 2026-12-04
 
@@ -183,7 +183,7 @@ Versions before 2.2.1 were named SAAControl and not published.
 
 ### 3.24.2 - 2026-12-04
 
-- **网站换了新网址**：https://kinetics.synsaa.com/（总页面 https://synsaa.com/）。旧网址 https://tools.fow.mobi/kinetics/ 照常能用。
+- **网站换了新网址**：https://kinetics.synsaa.com/（总页面 https://synsaa.com/）。旧网址（tools.fow.mobi/kinetics/）当天已停用。
   程序、说明书和导出文件里的链接都改成了新网址。
 
 ### 3.24.1 - 2026-12-04

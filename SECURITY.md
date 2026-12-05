@@ -10,7 +10,7 @@ Please report it **privately**, not in a public issue:
 - if that is not offered, open an issue that only says you have a security report and asks for a private way to send
   it - no details, no files.
 
-Please tell us the program and version (About shows it, e.g. 3.22.0), what an attacker can do, and the steps to see
+Please tell us the program and version (About shows it, e.g. 3.24.3), what an attacker can do, and the steps to see
 it. **Do not attach real measurement data, sample names, instrument serial numbers or a support file** of a real lab:
 a made-up example is enough. We answer as soon as we can; problems that can lose or change recorded data, or run code
 on an instrument PC, come first. Once a fix is released, the release notes say what was fixed.
@@ -19,7 +19,7 @@ on an instrument PC, come first. Once a fix is released, the release notes say w
 
 | Version | Security fixes |
 |---|---|
-| the latest release (3.22.x) | yes |
+| the latest release (3.24.x) | yes |
 | anything older | no: update to the latest release (the installer keeps the data folder and every experiment file) |
 
 The programs, the desktop analysis program and the analysis page share one version number since 3.21.1.
@@ -36,8 +36,8 @@ The programs, the desktop analysis program and the analysis page share one versi
   when you click "Check for updates" (or turn the automatic check on); the desktop analysis program checks at its start
   unless you turn that off.
 - **Nothing else**: no usage statistics, no crash upload, no account. A support file is saved on the PC; you decide
-  whom to give it to. Up to 3.22.0 a support file without its experiments still lists them (names, operators) and the
-  instruments' serial numbers; the next release replaces those by marks.
+  whom to give it to. Since 3.23.0 a support file without its experiments shows marks instead of the experiments'
+  names, operators, users and the instruments' serial numbers (up to 3.22.0 it still listed them).
 - The programs **never control the instrument** and only read the instrument software's files (shared, read-only).
 
 ## Known limits
@@ -62,13 +62,13 @@ The programs, the desktop analysis program and the analysis page share one versi
 - 在 GitHub 上：本仓库的 **Security** 页 → **Report a vulnerability**（私下报告漏洞）；
 - 如果没有这个入口，开一个 issue，只写"有一个安全问题要报告，请给一个私下联系的方式"，不写细节、不附文件。
 
-请写明程序和版本（"关于"里有，比如 3.22.0）、别人能利用它做什么、怎么重现。**不要附真实的测量数据、样品名、仪器序列号或真实实验室的支持文件**，编一个例子就够了。我们会尽快回复；可能丢失或改动已记录数据、或者能在仪器电脑上运行代码的问题最先处理。修好发布后，发布说明里会写修了什么。
+请写明程序和版本（"关于"里有，比如 3.24.3）、别人能利用它做什么、怎么重现。**不要附真实的测量数据、样品名、仪器序列号或真实实验室的支持文件**，编一个例子就够了。我们会尽快回复；可能丢失或改动已记录数据、或者能在仪器电脑上运行代码的问题最先处理。修好发布后，发布说明里会写修了什么。
 
 ### 支持哪些版本
 
 | 版本 | 修安全问题 |
 |---|---|
-| 最新发布的版本（3.22.x） | 修 |
+| 最新发布的版本（3.24.x） | 修 |
 | 更早的 | 不修：请更新到最新版（安装程序保留数据文件夹和所有实验文件） |
 
 从 3.21.1 起，记录程序、桌面分析程序和分析页面用同一个版本号。
@@ -77,7 +77,7 @@ The programs, the desktop analysis program and the analysis page share one versi
 
 - **本机网页服务**：Plate Kinetics Live 的网页服务只开在 `127.0.0.1`（端口 47815；用这份代码做的其他版本用自己的端口），不对网络开放；检查 `Host`，每个数据请求都要这台安装自己的口令。Plate Kinetics Analysis（桌面分析程序）不开任何端口。
 - **检查更新**是唯一的外连：向 `api.github.com` 查询本程序仓库的最新版本（https，固定的程序标识，不发送任何关于你、你的电脑或数据的信息）。更新只从那个发布下载（只认 github.com 和 GitHub 的下载服务器），SHA-256 和发布里公布的（`SHA256SUMS.txt`）一致才运行。装在仪器电脑上的 Plate Kinetics Live 只在你点"检查更新"（或自己打开自动检查）时才查；桌面分析程序默认启动时查，可以关掉。
-- **别的都不做**：没有使用统计，不上传崩溃信息，不要账号。支持文件存在本机，给谁由你决定。到 3.22.0 为止，不含实验的支持文件里仍有实验列表（名字、操作人）和仪器序列号；下一版起换成记号。
+- **别的都不做**：没有使用统计，不上传崩溃信息，不要账号。支持文件存在本机，给谁由你决定。从 3.23.0 起，不含实验的支持文件里，实验名、操作人、用户和仪器序列号都换成了记号（到 3.22.0 为止还列着）。
 - 程序**从不控制仪器**，对仪器软件的文件只读（共享方式打开）。
 
 ### 已知的限制
