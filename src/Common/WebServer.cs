@@ -14,7 +14,7 @@
 // another revision now: see Experiments.SaveAnalysis), POST /api/analysis/revert|xlsx?runId=, /api/export-xlsx, /api/download?runId=&kind=
 // (the complete .pkd or .xlsx: the online view's downloads), POST /api/experiments/rename|regenerate-xlsx|recycle|restore
 // (Experiments.cs); /api/settings (GET, POST),
-// /api/layouts (GET, POST), POST /api/layouts/delete|import-xlsx (Settings.cs); /api/health, /api/support-bundle,
+// /api/layouts (GET, POST), POST /api/layouts/delete|import-xlsx, /api/presets (GET, POST) (Settings.cs); /api/health, /api/support-bundle,
 // POST /api/open, /api/pk-file?id=, /api/open-help (Support.cs); the program's own routes (BMG: /api/bmg/history,
 // /api/bmg/run?key=, POST /api/bmg/save?key=) through IWatcher.Api.
 using System;
@@ -146,7 +146,7 @@ namespace SAAControl
             ["/api/experiments/rename"] = new[] { "POST" }, ["/api/experiments/regenerate-xlsx"] = new[] { "POST" },
             ["/api/experiments/recycle"] = new[] { "POST" }, ["/api/experiments/restore"] = new[] { "POST" },
             ["/api/settings"] = new[] { "GET", "POST" }, ["/api/layouts"] = new[] { "GET", "POST" },
-            ["/api/layouts/delete"] = new[] { "POST" }, ["/api/layouts/import-xlsx"] = new[] { "POST" },
+            ["/api/layouts/delete"] = new[] { "POST" }, ["/api/layouts/import-xlsx"] = new[] { "POST" }, ["/api/presets"] = new[] { "GET", "POST" },
             ["/api/support-bundle"] = new[] { "GET" }, ["/api/health"] = new[] { "GET" }, ["/api/open"] = new[] { "POST" },
             ["/api/pk-file"] = new[] { "GET" }, ["/api/open-help"] = new[] { "GET" },
             ["/api/backup"] = new[] { "GET" }, ["/api/backup/list"] = new[] { "GET" }, ["/api/backup/run"] = new[] { "POST" },
@@ -303,6 +303,8 @@ namespace SAAControl
                 case "/api/layouts/import-xlsx":
                     if (body == null || body.Length == 0) throw new ApiError(400, "send the workbook (.xlsx) as the body");
                     return new Dictionary<string, object> { ["layout"] = LayoutStore.ImportXlsx(body) };
+                case "/api/presets":
+                    return method == "GET" ? experiments.Presets.Get() : experiments.Presets.Save(Body(body));
                 case "/api/support-bundle":
                     return Health.Bundle(experiments, () => watcher != null ? State(watcher, experiments) : new Dictionary<string, object> { ["starting"] = true },
                                          First(query, "data") == "1");

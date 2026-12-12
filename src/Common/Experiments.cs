@@ -285,6 +285,7 @@ namespace SAAControl
         public readonly StorageStatus Storage;
         public readonly SettingsStore Settings;
         public readonly LayoutStore Layouts;
+        public readonly PresetStore Presets;
         readonly string programName, version, madeList;
         readonly object gate = new object();
         Dictionary<string, string> index;              // run id -> full path of its .pkd
@@ -315,6 +316,7 @@ namespace SAAControl
             Storage = new StorageStatus(Folder);
             Settings = new SettingsStore(layout.Settings);
             Layouts = new LayoutStore(layout.Layouts);
+            Presets = new PresetStore(layout.Presets);
             Settings.LayoutExists = Layouts.Exists;
             Settings.BackupFolderProblem = folder => BackupJob.FolderProblem(folder, layout.Root);
             this.programName = programName;

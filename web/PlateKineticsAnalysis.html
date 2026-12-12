@@ -5340,7 +5340,12 @@ const LOCALES = {
       'Preset': '预设',
       'Named sets of analysis settings: apply one, or save the settings as they are now': '起了名字的几套分析设置：套用其中一套，或把现在的设置存成一套',
       'This browser cannot keep presets: they last until the page is closed. “Export settings…” (Settings) puts them into a file.': '这个浏览器不能保存预设：关闭页面后就没有了。用“设置”里的“导出设置…”可以把它们存进文件。',
-      'Presets are kept on this PC; “Export settings…” (Settings) takes them to another one.': '预设保存在这台电脑上；用“设置”里的“导出设置…”可以带到另一台电脑。',
+      'Presets are kept on this PC for this Windows user; “Export settings…” (Settings) takes them to another PC or user.': '预设保存在这台电脑上，只给当前的 Windows 用户用；用“设置”里的“导出设置…”可以带到另一台电脑或另一个用户。',
+      'Presets are kept in this program, for everyone who uses it on this PC; “Export settings…” (Settings) takes them to another PC.': '预设保存在本程序里，这台电脑上用本程序的人都能用；用“设置”里的“导出设置…”可以带到另一台电脑。',
+      'Reading the presets of this program…': '正在读取本程序的预设…',
+      'The presets of this program could not be read ({0}). Open “Presets” again to try again.': '本程序的预设没能读取（{0}）。请再次打开“预设”重试。',
+      'The presets of this program could not be read yet, so nothing was changed. Open “Presets” again to try again.': '本程序的预设还没能读取，所以没有做任何改动。请再次打开“预设”重试。',
+      'The presets could not be saved in the program ({0}): the change was not kept. Try again in a moment.': '预设没能保存到程序里（{0}）：这次改动没有保存。请稍后再试。',
       'Presets are kept in this browser; “Export settings…” (Settings) takes them to another one.': '预设保存在这个浏览器里；用“设置”里的“导出设置…”可以带到另一个浏览器。',
       'The analysis settings are those of this preset, value for value': '现在的分析设置和这个预设完全一样',
       'The analysis settings are those of “{0}” already': '现在的分析设置已经和“{0}”一样了',
@@ -13686,12 +13691,14 @@ function setupSettings() {
    a click applies one to the settings in view (one step to undo, as "Reset to defaults" is; no question: the message
    has Undo), Rename and Delete beside each (Delete with Undo; it changes no analysis), and "Save the current settings
    as a preset…" (a preset of the same name is replaced: said before, Undo after). The button names the preset whose
-   settings are in use, value for value, until one differs. Kept in this browser (localStorage "pk.anaPresets.v1"; a
-   browser that keeps nothing: until the page is closed), in the settings file (the setting "analysis.presets": an
+   settings are in use, value for value, until one differs. Kept in the program the page is in (S.presetStore, set by
+   the shell of Plate Kinetics Live: its presets, /api/presets, shared by everyone who uses it on that PC; read when
+   first needed and again when the menu opens, the whole list sent at each change), else in this browser (localStorage
+   "pk.anaPresets.v1"; one that cannot be read or written: until the page is closed), in the settings file (the setting "analysis.presets": an
    import adds the file's presets to those here) and, by name, in the notes of an export (infoRows). */
 const PRESET_KEY = 'pk.anaPresets.v1';
 const PRESET_MAX = 50;                  // how many are kept at most
-const PRESETS = { mem: null };          // the presets of a browser that keeps nothing (this page only)
+const PRESETS = { mem: null, host: null, reading: null, err: '' };   // mem: the presets of a browser that keeps nothing (this page only); host: those of the program, as last read (null: not read yet)
 const presetName = v => (typeof v === 'string' ? v.replace(/[\u0000-\u001f\u007f]/g, ' ').trim().slice(0, 60) : '');
 const presetSameName = (a, b) => a.toLowerCase() === b.toLowerCase();
 /** Presets made safe: a name (each once, whatever its capitals), every setting of the right type; by name. */
@@ -13703,26 +13710,57 @@ function cleanPresets(v) {
   }
   return out.sort((a, b) => a.name.localeCompare(b.name, 'zh', { numeric: true, sensitivity: 'base' }));
 }
-function presetList() {
-  if (PRESETS.mem) return PRESETS.mem;
-  try { const o = JSON.parse(localStorage.getItem(PRESET_KEY) || 'null'); return cleanPresets(isObj(o) ? o.presets : null); }
-  catch (e) { return (PRESETS.mem = []); }
+/** The store of the program the page is in (S.presetStore: { list, save }, the shell of Plate Kinetics Live), or null. */
+function presetHost() { const h = S.presetStore; return h && typeof h === 'object' && typeof h.list === 'function' && typeof h.save === 'function' ? h : null; }
+/** Reads the presets of the program (one reading at a time) and draws again what shows them; done() after it. */
+function presetRead(done) {
+  const h = presetHost();
+  if (!h) return;
+  if (!PRESETS.reading) {
+    PRESETS.reading = Promise.resolve().then(() => h.list())
+      .then(v => { PRESETS.host = cleanPresets(v); PRESETS.err = ''; }, e => { PRESETS.err = String((e && e.message) || e || '?'); })
+      .then(() => { PRESETS.reading = null; presetShow(); setcRefresh(); });
+  }
+  if (done) PRESETS.reading.then(done);
 }
-/** Keeps the presets (the whole list) and draws again what shows them. */
+function presetList() {
+  if (presetHost()) { if (!PRESETS.host && !PRESETS.err) presetRead(); return PRESETS.host || []; }
+  if (PRESETS.mem) return PRESETS.mem;
+  let text;
+  try { text = localStorage.getItem(PRESET_KEY); } catch (e) { return (PRESETS.mem = []); }          // a browser that keeps nothing
+  try { const o = JSON.parse(text || 'null'); return cleanPresets(isObj(o) ? o.presets : null); }
+  catch (e) { return []; }          // a value that cannot be read: none, and the next change writes over it
+}
+/** Keeps the presets (the whole list) and draws again what shows them. false: nothing was changed (the presets of the
+    program are not read yet: said). */
 function presetsKeep(list) {
   list = cleanPresets(list);
-  if (PRESETS.mem) PRESETS.mem = list;
+  const h = presetHost();
+  if (h) {
+    if (!PRESETS.host) { toastStay(L('The presets of this program could not be read yet, so nothing was changed. Open “Presets” again to try again.')); return false; }
+    PRESETS.host = list;
+    Promise.resolve().then(() => h.save(list)).catch(e => {
+      toastStay(L('The presets could not be saved in the program ({0}): the change was not kept. Try again in a moment.', String((e && e.message) || e || '?')));
+      presetRead();          // what the program keeps, in view again
+    });
+  }
+  else if (PRESETS.mem) PRESETS.mem = list;
   else {
     try { localStorage.setItem(PRESET_KEY, JSON.stringify({ v: 1, presets: list })); }
     catch (e) { PRESETS.mem = list; toastStay(L('This browser cannot keep presets: they last until the page is closed. “Export settings…” (Settings) puts them into a file.')); }
   }
   if (curDS()) inv('settings');
   setcRefresh();
+  return true;
 }
 /** Where the presets are kept, in words. */
 function presetWhere() {
+  if (presetHost()) {
+    if (PRESETS.err) return L('The presets of this program could not be read ({0}). Open “Presets” again to try again.', PRESETS.err);
+    return PRESETS.host ? L('Presets are kept in this program, for everyone who uses it on this PC; “Export settings…” (Settings) takes them to another PC.') : L('Reading the presets of this program…');
+  }
   if (PRESETS.mem) return L('This browser cannot keep presets: they last until the page is closed. “Export settings…” (Settings) puts them into a file.');
-  return inProgramWindow() ? L('Presets are kept on this PC; “Export settings…” (Settings) takes them to another one.') : L('Presets are kept in this browser; “Export settings…” (Settings) takes them to another one.');
+  return inProgramWindow() ? L('Presets are kept on this PC for this Windows user; “Export settings…” (Settings) takes them to another PC or user.') : L('Presets are kept in this browser; “Export settings…” (Settings) takes them to another one.');
 }
 /** The preset whose settings are these, value for value; null: none. */
 function presetOf(set) {
@@ -13764,7 +13802,7 @@ function presetSave(name, set) {
   const list = presetList().slice(), i = list.findIndex(p => presetSameName(p.name, name)), was = i >= 0 ? list[i] : null, p = { name, set: cleanSettings(set) };
   if (!was && list.length >= PRESET_MAX) { toast(L('{0} presets are kept at most: delete one first', PRESET_MAX), 5000); return false; }
   if (was) list[i] = p; else list.push(p);
-  presetsKeep(list);
+  if (!presetsKeep(list)) return false;
   if (was && !setcSame(was.set, p.set)) toastUndo(L('Preset “{0}” now holds the current settings', name), () => { presetPut(was); toast(L('The preset “{0}” is as it was', was.name)); }, 10000);
   else toast(L('Preset “{0}” saved', name));
   return true;
@@ -13783,7 +13821,7 @@ function presetRename(old, name) {
 function presetDelete(name) {
   const list = presetList(), p = list.find(x => x.name === name);
   if (!p) return;
-  presetsKeep(list.filter(x => x !== p));
+  if (!presetsKeep(list.filter(x => x !== p))) return;
   toastUndo(L('Preset “{0}” deleted (no analysis changed)', name), () => { presetPut(p); toast(L('The preset “{0}” is back', p.name)); }, 10000);
 }
 /** The presets of a settings file with those here: the file's are added, one of the same name takes its place. */
@@ -13850,6 +13888,7 @@ function presetMenu(anchor) {
   el.addEventListener('input', e => { if (e.target.id === 'presetNameIn') sync(); });
   el.addEventListener('keydown', e => { if (e.key === 'Enter' && e.target.id === 'presetNameIn') { e.preventDefault(); go(); } });
   setTimeout(() => { const f = el && $('.mi', el); if (f && popEl === el && !naming) f.focus(); }, 0);
+  presetRead(() => { if (popEl === el && !naming) draw(); });          // the presets of the program as they are now (another user may have changed them)
 }
 
 /* ---------- dataset tabs, notice, empty state ---------- */

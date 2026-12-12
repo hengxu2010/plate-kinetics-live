@@ -416,6 +416,12 @@ function mount(pkApp) {
       list: () => api('/api/layouts', { seconds: 30 }),
       save: l => api('/api/layouts', { method: 'POST', body: { layout: l }, seconds: 30 }).then(a => { layoutsChanged(); return a && a.id; }),
       remove: id => api('/api/layouts/delete?id=' + enc(id), { method: 'POST', seconds: 30 }).then(() => { layoutsChanged(); }) };
+  // the analysis presets the page saves and applies (its menu "Presets"): the program's (/api/presets, beside the plate
+  // layouts), shared by everyone who uses the program on this PC; the online view does not reach them: the page keeps
+  // them in the browser
+  if (app && app.S && !online) app.S.presetStore = {
+    list: () => api('/api/presets', { seconds: 30 }).then(a => (a && Array.isArray(a.presets) ? a.presets : [])),
+    save: list => api('/api/presets', { method: 'POST', body: { presets: list }, seconds: 30 }) };
   // datasets the page changed that may not be in view (a grouping set copied into them): saved into their experiments
   // as a change of the one in view is (web/live.js createSync().touch)
   if (app && app.S) app.S.datasetsEdited = ids => {

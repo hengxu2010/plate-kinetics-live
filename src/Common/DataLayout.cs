@@ -47,6 +47,7 @@ namespace SAAControl
         public string Recovery => Path.Combine(SystemDir, "recovery");
         public string Analysis => Path.Combine(SystemDir, "analysis");
         public string Layouts => Path.Combine(SystemDir, "layouts");
+        public string Presets => Path.Combine(SystemDir, "analysis-presets.json");
         public string Users => Path.Combine(SystemDir, "users");
         public string OldCache => Path.Combine(SystemDir, "old-cache");
         public string Settings => Path.Combine(SystemDir, "settings.json");
