@@ -144,14 +144,20 @@ namespace SAAControl
         }
 
         /// <summary>The note of a going back (System\rolled-back.json, went-back.json) once, as the page shows a problem; the
-        /// note goes. One the user asked for (why: ByHand) is told as such; one the program made by itself is a warning.</summary>
-        public static void ShowNote(string systemDir)
+        /// note goes. One the user asked for (why: ByHand) is told as such; one the program made by itself is a warning.
+        /// Only when the version running now (runningVersion) is the one put back ("to"): a note left by a version that
+        /// does not read it (3.24 leaves went-back.json alone) is stale by the next update and goes without a word. A note without "to" (the kept version's number could not be read)
+        /// is shown, as before.</summary>
+        public static void ShowNote(string systemDir, string runningVersion)
         {
+            string running = CommandLine.ShortVersion(runningVersion);
             foreach (string name in new[] { NoteName, ByHandNoteName })
                 try
                 {
                     string path = Path.Combine(systemDir, name);
-                    if (File.Exists(path) && Json.Parse(File.ReadAllText(path, Encoding.UTF8)) is Dictionary<string, object> note) Show(note);
+                    if (File.Exists(path) && Json.Parse(File.ReadAllText(path, Encoding.UTF8)) is Dictionary<string, object> note &&
+                        (!note.TryGetValue("to", out object to) || string.IsNullOrEmpty(to as string) || CommandLine.ShortVersion(to as string) == running))
+                        Show(note);
                     if (File.Exists(path)) File.Delete(path);
                 }
                 catch (Exception) { }

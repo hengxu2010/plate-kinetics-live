@@ -1224,8 +1224,9 @@ namespace SAAControl.Setup
 
         /// <summary>Whether this installation keeps the whole version installed now (ProgramSnapshot) before it changes
         /// anything: every update does - the recorder's, an analysis-only installation's and the desktop analysis
-        /// program's -, so that a copying that stops half way is put back and About can go back to it.</summary>
-        public static bool KeepsWhole(InstallResult result) => result.Updated;
+        /// program's -, so that a copying that stops half way is put back and About can go back to it. The kind of program
+        /// (settings) makes no difference.</summary>
+        public static bool KeepsWhole(SetupSettings settings, InstallResult result) => result.Updated;
 
         /// <summary>"Analysis only" where the recorder's service is registered removes that service - which would end a
         /// run in progress for good (nothing reads the instrument any more). The refusal while these instruments measure.</summary>
@@ -1336,7 +1337,7 @@ namespace SAAControl.Setup
                 // the whole version installed now, kept before anything of it changes: should the new one not run, or the
                 // copying stop half way, all of it goes back (RestoreService); without it nothing is changed. Every
                 // update keeps it, the desktop analysis program's too (its About offers "Go back to version ...")
-                if (KeepsWhole(result))
+                if (KeepsWhole(settings, result))
                 {
                     Tell(Steps.Keeping);
                     try { result.Kept = ProgramSnapshot.Save(folder, settings.Name, payload.Files.Select(f => f.Path)); }
@@ -2628,7 +2629,7 @@ namespace SAAControl.Setup
                 bool started = host.StartService(source.Service, 60);
                 string ready = started ? host.WaitReady(settings, source.Folder, options.BackSeconds, source.Service) : "it does not start";
                 oldRuns = started && ready == null;
-                if (!oldRuns) notes.Add(source.Service + ": " + ready);
+                if (!oldRuns) notes.Add("the service " + source.Service + ": " + ready);
             }
             string extra = notes.Count > 0 ? " (" + string.Join("; ", notes.Where(n => !string.IsNullOrEmpty(n))) + ")" : "";
             string extraZh = notes.Count > 0 ? "\uff08" + string.Join("\uff1b", notes.Where(n => !string.IsNullOrEmpty(n)).Select(n => T.DetailZh(n))) + "\uff09" : "";
@@ -3719,6 +3720,7 @@ namespace SAAControl.Setup
             new[] { "{0} registered again for {1}", "{0} \u5df2\u4e3a {1} \u91cd\u65b0\u6ce8\u518c" },
             new[] { "pointing {0} at {1} failed (sc exit {2})", "\u6ca1\u80fd\u8ba9 {0} \u6539\u7528 {1}\uff08sc \u9000\u51fa\u7801 {2}\uff09" },
             new[] { "{0} now runs {1}", "{0} \u73b0\u5728\u8fd0\u884c {1}" },
+            new[] { "the service {0}: {1}", "\u540e\u53f0\u670d\u52a1 {0}\uff1a{1}" },
         };
 
         /// <summary>The Chinese of an English detail (Details), as it is when unknown.</summary>

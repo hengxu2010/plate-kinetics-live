@@ -575,7 +575,7 @@ namespace SAAControl
             }
             service.Watcher = watcher;                 // from now on the page gets answers
             // a version an update brought confirms itself after 60 s of recording (else its crashes put the one before back)
-            Rollback.ShowNote(layout.SystemDir);
+            Rollback.ShowNote(layout.SystemDir, Experiments.ProgramVersion());
             if (asService && Rollback.Unconfirmed(Files.ProgramDir, Experiments.ProgramVersion()))
                 new Thread(() => { if (!stop.WaitOne(Rollback.ConfirmAfter)) Rollback.Confirm(Files.ProgramDir, Experiments.ProgramVersion()); }) { IsBackground = true, Name = "confirm" }.Start();
             // turning off the recording of an instrument that measures needs the user's yes (the settings refuse it otherwise)
