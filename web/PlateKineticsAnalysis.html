@@ -824,6 +824,13 @@ input[type="checkbox"], input[type="radio"] { accent-color: var(--accent); margi
 
 /* ---------- chart ---------- */
 .chart-tools { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 14px; padding: 9px 14px; border-bottom: 1px solid var(--hair); }
+/* the y axis gives way first, so that the source, the y axis and "Display options" share one row in a narrow card */
+.chart-tools .ysel { flex: 1 1 190px; min-width: 0; max-width: max-content; }
+.chart-tools .ysel select { flex: 1 1 auto; min-width: 0; }
+/* "Display options": the chart's other controls in a panel of the look of a popover (.pop, while it is open) */
+.pop.co-pop { width: 270px; }
+.co-pop .mk-list > * { justify-self: start; }
+#btnChartOpts .co-n { line-height: 15px; }
 .chart-box { position: relative; padding: 4px 6px 0 2px; min-height: 260px; }
 .chart-box svg { display: block; width: 100%; }
 .chart-box .empty, .res-body .empty { display: grid; place-items: center; min-height: 300px; color: var(--muted); text-align: center; padding: 20px; }
@@ -944,6 +951,7 @@ svg.chart:not(.chart-ov) .tb-neg { opacity: .28; }
 .lg.off { opacity: 0.45; }
 .lg.off .k { border-top-color: var(--hair-2); }
 .lg-note { color: var(--muted); font-size: var(--fs-2); padding: 2px 5px; }
+.lg-br { flex-basis: 100%; height: 0; }
 
 /* ---------- results ---------- */
 .tabs { display: flex; align-items: center; gap: 2px; padding: 0 10px 0 6px; border-bottom: 1px solid var(--hair); flex-wrap: wrap; min-height: 46px; }
@@ -1754,20 +1762,25 @@ html.setc-on, html.setc-on body { overflow: hidden; }
         <div class="seg" id="srcSeg" role="group" aria-label="Curve source">
           <button type="button" data-v="selected">Selected wells</button><button type="button" data-v="all">All wells</button><button type="button" data-v="groups">Group means</button>
         </div>
-        <label class="lbl" for="yMode">Y axis <select id="yMode">
+        <label class="lbl ysel" for="yMode">Y axis <select id="yMode">
           <option value="sig" data-i18n="ymode">Signal</option>
           <option value="base">Baseline-subtracted F − F0</option>
           <option value="norm">Normalized % (F0→Fmax)</option>
           <option value="fold">Fold F / F0</option>
         </select></label>
-        <label class="chk"><input type="checkbox" id="logY"> Log Y axis</label>
-        <label class="chk"><input type="checkbox" id="showSmooth"> Show smoothed curves</label>
-        <button class="btn sm" id="btnMarkers" type="button" aria-haspopup="true"><span>Parameter markers</span><span class="mk-n" translate="no"></span> ▾</button>
-        <label class="chk" id="spliceJoinWrap" hidden title="Show or hide dashed vertical lines at splice points on the chart"><input type="checkbox" id="showJoins"> Splice points</label>
-        <label class="lbl" for="labelMode">Curve names <select id="labelMode"><option value="end">At curve ends</option><option value="below">Legend</option><option value="none">Hidden</option></select></label>
-        <div class="lbl" id="chartShapeBox" title="Shape of the plot: wide, or square (1 : 1) with the legend at its right; exported images are arranged the same way">Shape <div class="seg sm" id="chartShape" role="group" aria-label="Chart shape"><button type="button" data-v="wide"><i style="width:14px;height:8px"></i>Wide</button><button type="button" data-v="square"><i style="width:10px;height:10px"></i>Square</button></div></div>
-        <span class="lbl grp-only">Error band <select id="bandMode"><option value="sd">± SD</option><option value="sem">± SEM</option><option value="none" data-i18n="band">None</option></select></span>
-        <label class="chk grp-only"><input type="checkbox" id="showReps"> Overlay wells</label>
+        <button class="btn sm" id="btnChartOpts" type="button" aria-haspopup="true" aria-expanded="false" aria-controls="chartOpts" title="How the curves are drawn: log axis, smoothed curves, parameter markers, curve names, shape, error band"><span>Display options</span><span class="tag role co-n" translate="no" hidden></span> ▾</button>
+        <div class="co-pop" id="chartOpts" role="group" aria-label="Display options" hidden>
+          <div class="mk-list">
+            <label class="chk"><input type="checkbox" id="logY"> Log Y axis</label>
+            <label class="chk"><input type="checkbox" id="showSmooth"> Show smoothed curves</label>
+            <label class="chk" id="spliceJoinWrap" hidden title="Show or hide dashed vertical lines at splice points on the chart"><input type="checkbox" id="showJoins"> Splice points</label>
+            <button class="btn sm" id="btnMarkers" type="button" aria-haspopup="true"><span>Parameter markers</span><span class="mk-n" translate="no"></span> ▾</button>
+            <label class="lbl" for="labelMode">Curve names <select id="labelMode"><option value="end">At curve ends</option><option value="below">Legend</option><option value="none">Hidden</option></select></label>
+            <div class="lbl" id="chartShapeBox" title="Shape of the plot: wide, or square (1 : 1) with the legend at its right; exported images are arranged the same way">Shape <div class="seg sm" id="chartShape" role="group" aria-label="Chart shape"><button type="button" data-v="wide"><i style="width:14px;height:8px"></i>Wide</button><button type="button" data-v="square"><i style="width:10px;height:10px"></i>Square</button></div></div>
+            <span class="lbl grp-only">Error band <select id="bandMode"><option value="sd">± SD</option><option value="sem">± SEM</option><option value="none" data-i18n="band">None</option></select></span>
+            <label class="chk grp-only"><input type="checkbox" id="showReps"> Overlay wells</label>
+          </div>
+        </div>
       </div>
       <div class="ly-tools" id="lyTools" hidden></div>
       <div class="chart-fig" id="chartFig">
@@ -3121,6 +3134,9 @@ const LOCALES = {
       'Log Y axis': '对数纵轴',
       'Show smoothed curves': '显示平滑后曲线',
       'Parameter markers': '参数标注',
+      'Display options': '显示选项',
+      'How the curves are drawn: log axis, smoothed curves, parameter markers, curve names, shape, error band': '曲线怎么画：对数纵轴、平滑后曲线、参数标注、曲线名称、形状、误差带',
+      '{0:option} changed from the default': '有 {0} 项不是默认设置',
       'Curve names': '曲线名称',
       'At curve ends': '标在曲线末端',
       'Legend': '图例',
@@ -4360,7 +4376,13 @@ const LOCALES = {
       'Chart height': '屏幕图高',
       'px, empty = automatic': 'px，留空 = 自动',
       'Export size': '导出尺寸',
-      'px (PNG at {0}×)': 'px（PNG 再放大 {0} 倍）',
+      'Unit of the export size': '导出尺寸的单位',
+      '= {0} × {1} mm (PNG at {2}×)': '= {0} × {1} mm（PNG 再放大 {2} 倍）',
+      '= {0} × {1} px (PNG at {2}×)': '= {0} × {1} px（PNG 再放大 {2} 倍）',
+      'Text size': '文字大小',
+      'pt in the exported figure (its axis numbers; the other texts and the lines follow), empty = 11.25': 'pt，导出图片里坐标轴数字的大小（其他文字和线条跟着变），留空 = 11.25',
+      'Title in the exported figure': '导出图片带标题',
+      'Empty: the name of the data and “group means ± SD” for group means, no title for the curves of wells': '留空：分组均值的图用实验名称和“分组均值 ± SD”作标题，单孔曲线的图没有标题',
       'Clear axis settings': '清除坐标轴设置',
       'Range': '范围',
       'Selected wells ({0})': '选中的 {0} 孔',
@@ -9043,9 +9065,10 @@ function fmt(v, dec) {
   if (dec <= 0) return nf0.format(Math.round(v));
   return v.toFixed(dec);
 }
-function decFor(maxAbs, kind) {
-  // (a number of places chosen in the settings: for every value of the tables)
-  if (typeof UI !== 'undefined' && Number.isInteger(UI.decimals)) return UI.decimals;
+function decFor(maxAbs, kind, own) {
+  // (a number of places chosen in the settings: for every value of the tables; own: a number on a chart, which
+  // keeps the places its size asks for)
+  if (!own && typeof UI !== 'undefined' && Number.isInteger(UI.decimals)) return UI.decimals;
   if (kind === 'T') return S.view.timeUnit === 'min' ? 1 : 2;
   if (!isFinite(maxAbs)) return 2;
   if (maxAbs >= 1000) return 0;
@@ -9127,6 +9150,9 @@ const VIEW_VER = 3;
 const DEFAULT_VIEW = {
   viewVer: VIEW_VER, palette: 'sci', grid: false, symbols: false, labels: 'end', lineW: 1.8, chartH: null,
   axes: { x: { min: null, max: null, step: null }, y: {} }, exportW: 1000, exportH: 680,
+  // the exported chart ("Axes…"): the unit its size is typed in, the size of its text in points (null: as it is drawn,
+  // 11.25 pt), its title (on; a text of the user's own, or '' for the one the page makes)
+  exportUnit: 'px', exportPt: null, exportTitle: true, exportTitleText: '',
   source: 'selected', yMode: 'sig', logY: false, smooth: false, markers: true, band: 'sd', reps: false, winShade: true, joins: true,
   plateMode: 'spark', plateT: null, heatPal: 'blue', heatRev: false, showName: false, timeUnit: 'h', sigLabel: 'Fluorescence (RFU)', tab: 'wells', onlySel: true, cmpParam: 'lag',
   cols: ['lag', 't50', 'Fmax', 'tPlateau', 'maxSlope', 'tMaxSlope', 'sMaxSlope', 'auc'], xcols: ['lag'], colsVer: COLS_VER,
@@ -9135,9 +9161,14 @@ const DEFAULT_VIEW = {
 };
 const VIEW_ENUMS = {
   source: ['selected', 'all', 'groups'], yMode: ['sig', 'base', 'norm', 'fold'], band: ['sd', 'sem', 'none'],
-  labels: ['end', 'below', 'none'], timeUnit: ['h', 'min'], tab: ['wells', 'groups', 'compare', 'raw'], gstat: ['sd', 'sem', 'cv', 'median']
+  labels: ['end', 'below', 'none'], timeUnit: ['h', 'min'], tab: ['wells', 'groups', 'compare', 'raw'], gstat: ['sd', 'sem', 'cv', 'median'],
+  exportUnit: ['px', 'cm']
 };
-const VIEW_FLAGS = ['grid', 'symbols', 'logY', 'smooth', 'markers', 'reps', 'onlySel', 'winShade', 'heatRev', 'showName', 'joins'];
+const VIEW_FLAGS = ['grid', 'symbols', 'logY', 'smooth', 'markers', 'reps', 'onlySel', 'winShade', 'heatRev', 'showName', 'exportTitle', 'joins'];
+/** The exported chart: its width and height in pixels (96 to the inch), the size of its text in points. */
+const EXPORT_PX = { w: [300, 4000], h: [200, 4000] }, EXPORT_PT = [5, 24];
+/** The units the size is typed in: how many pixels one is, the step of its boxes, the decimals shown. */
+const EXPORT_UNITS = { px: { px: 1, step: 10, dec: 0 }, cm: { px: 96 / 2.54, step: 'any', dec: 2 } };
 const STAT_ENUMS = { mode: ['none', 'ctrl', 'pairs'], test: ['welch', 'mwu', 'fisher'], adjust: ['holm', 'bonferroni', 'none'] };
 /** View preferences come from localStorage or from a project file that somebody else may have made,
     and several of them end up in markup: keep only well-formed values, fall back to the default otherwise. */
@@ -9157,8 +9188,10 @@ function migrateView(v) {
   out.xcols = Array.isArray(out.xcols) ? [...new Set(out.xcols.filter(isParam))] : DEFAULT_VIEW.xcols.slice();
   const numIn = (x, lo, hi, d) => (typeof x === 'number' && isFinite(x) ? clamp(x, lo, hi) : d);
   out.lineW = numIn(out.lineW, 0.5, 6, DEFAULT_VIEW.lineW);
-  out.exportW = numIn(out.exportW, 300, 4000, DEFAULT_VIEW.exportW);
-  out.exportH = numIn(out.exportH, 200, 4000, DEFAULT_VIEW.exportH);
+  out.exportW = numIn(out.exportW, EXPORT_PX.w[0], EXPORT_PX.w[1], DEFAULT_VIEW.exportW);
+  out.exportH = numIn(out.exportH, EXPORT_PX.h[0], EXPORT_PX.h[1], DEFAULT_VIEW.exportH);
+  out.exportPt = numIn(out.exportPt, EXPORT_PT[0], EXPORT_PT[1], null);
+  out.exportTitleText = typeof out.exportTitleText === 'string' ? out.exportTitleText.slice(0, 120) : '';
   out.chartH = numIn(out.chartH, 200, 1200, null);
   out.plateT = numIn(out.plateT, 0, 1e6, null);
   out.sigLabel = typeof out.sigLabel === 'string' ? out.sigLabel.slice(0, 80) : DEFAULT_VIEW.sigLabel;
@@ -10752,17 +10785,19 @@ function layerFacets(ds, data, fig, box) {
   const dom = chartDomain({ t: data.t, series: data.series, bands: data.bands, reps: data.reps }, ph - 92, pw - 100);
   box.innerHTML = `<div class="facets" style="--fc:${fc}">` + data.panels.map(p => drawChart({ W: pw, H: ph, data: p, col, markers: false, ds, title: p.title, dom, noEnds: true, aria: p.title }).svg).join('') + '</div>';
   CH.geo = null; CH.svg = null; CH.ovSvg = null; CH.hlSvg = null;
-  $('#legend').innerHTML = layerLegendItems(data).concat((data.lnotes || []).map(x => `<span class="lg-note" translate="no">${esc(x)}</span>`)).join('');
+  $('#legend').innerHTML = legendWithNotes(layerLegendItems(data), (data.lnotes || []).map(x => `<span class="lg-note" translate="no">${esc(x)}</span>`)).join('');
   $('#legendNotes').innerHTML = '';
   const ng = new Set(data.series.filter(s => !s.faint).map(s => s.id)).size;
   chartInfoSet(L('{0:group} × {1:chart}', ng, n) + (data.note ? ' · ' + tr(data.note) : ''));
   renderTimeBar(null);
 }
-/** Small charts as one picture (export, report): two across, the same axes, the legend below them. */
-function layerFacetsExport(ds, data, col) {
+/** Small charts as one picture (export, report): two across, the same axes, the legend below them. z: the size and the
+    scale of an exported chart (exportFigSize; the report draws them as they are). */
+function layerFacetsExport(ds, data, col, z) {
   col = col || chartColors(true);
-  const W = Math.round(S.view.exportW) || 1000, n = data.panels.length, fc = n > 1 ? 2 : 1, rows = Math.ceil(n / fc);
-  const pw = Math.floor(W / fc), ph = Math.max(260, Math.round((Math.round(S.view.exportH) || 680) / Math.min(rows, 2)));
+  const k = z ? z.k : 1;
+  const W = z ? z.w : Math.round(S.view.exportW) || 1000, n = data.panels.length, fc = n > 1 ? 2 : 1, rows = Math.ceil(n / fc);
+  const pw = Math.floor(W / fc), ph = Math.max(260, Math.round((z ? z.h : Math.round(S.view.exportH) || 680) / Math.min(rows, 2)));
   const dom = chartDomain({ t: data.t, series: data.series, bands: data.bands, reps: data.reps }, ph - 140, pw - 140);
   const parts = data.panels.map((p, i) => `<g transform="translate(${(i % fc) * pw} ${Math.floor(i / fc) * ph})">${drawChart({ W: pw, H: ph, data: p, col, markers: false, ds, forExport: true, title: p.title, dom, noEnds: true, noLeg: true }).svg}</g>`);
   const seen = new Map();
@@ -10770,7 +10805,7 @@ function layerFacetsExport(ds, data, col) {
   const items = [...seen.values()], per = Math.max(1, Math.floor(W / 220)), top = rows * ph + 18;
   const leg = items.map((s, k) => { const x = 40 + (k % per) * 220, y = top + Math.floor(k / per) * 24; return `<line x1="${x}" x2="${x + 24}" y1="${y}" y2="${y}" stroke="${s.color}" stroke-width="3"${s.dash ? ` stroke-dasharray="${s.dash === '7 4' ? '5 3' : s.dash}"` : ''}/><text x="${x + 30}" y="${y + 5}" font-size="14" fill="${col.ink}" translate="no">${esc(s.label)}</text>`; }).join('');
   const H = top + Math.ceil(items.length / per) * 24 + 10;
-  return { svg: `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${W} ${H}" width="${W}" height="${H}" font-family='${EXPORT_FONT}'><rect width="${W}" height="${H}" fill="${col.surface}"/>${parts.join('')}${leg}</svg>`, W, H };
+  return { svg: `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${W} ${H}" width="${Math.round(W * k)}" height="${Math.round(H * k)}" font-family='${EXPORT_FONT}'><rect width="${W}" height="${H}" fill="${col.surface}"/>${parts.join('')}${leg}</svg>`, W: Math.round(W * k), H: Math.round(H * k) };
 }
 /** The tools of the chart for stacked layers (with "Group means"): what the curves are by, the layer to split by or the
     layers of the combinations, a filter per other layer. */
@@ -11617,8 +11652,18 @@ function hideTip() { tipEl().hidden = true; }
 
 let popEl = null;
 function closePop() { if (popEl) { popEl.remove(); popEl = null; } }
+/** A popover under its anchor (above it where there is no room below), inside the window. */
+function popPlace(el, anchor) {
+  const r = anchor.getBoundingClientRect(), pr = el.getBoundingClientRect();
+  let x = r.left, y = r.bottom + 6;
+  if (x + pr.width > innerWidth - 8) x = innerWidth - pr.width - 8;
+  if (y + pr.height > innerHeight - 8) y = r.top - pr.height - 6;
+  el.style.left = Math.max(8, x) + 'px';
+  el.style.top = Math.max(8, y) + 'px';
+}
 function openPop(anchor, html, onReady) {
   closePop();
+  if (!(anchor && anchor.closest && anchor.closest('#chartOpts'))) chartOptsClose(false);      // (the chart's "Display options": only its own menu opens over it)
   popEl = document.createElement('div');
   popEl.className = 'pop';
   popEl.innerHTML = html;
@@ -11626,12 +11671,7 @@ function openPop(anchor, html, onReady) {
   document.body.appendChild(popEl);
   const el = popEl;
   if (onReady) onReady(el); // may widen the popover, so position afterwards
-  const r = anchor.getBoundingClientRect(), pr = el.getBoundingClientRect();
-  let x = r.left, y = r.bottom + 6;
-  if (x + pr.width > innerWidth - 8) x = innerWidth - pr.width - 8;
-  if (y + pr.height > innerHeight - 8) y = r.top - pr.height - 6;
-  el.style.left = Math.max(8, x) + 'px';
-  el.style.top = Math.max(8, y) + 'px';
+  popPlace(el, anchor);
   setTimeout(() => {
     const off = e => {
       // a popover that was closed some other way (a pick, Escape, a newer popover) only needs to unhook
@@ -14381,12 +14421,22 @@ function logTicks(a, b) {
   if (major.length < 2) for (const v of minor) if (/^[25]/.test(v.toPrecision(1))) major.push(v);
   return { ticks: major.sort((x, y) => x - y), minor };
 }
+/** How the numbers of an axis are written: every tick of an axis the same way, with the decimals its step needs (the
+    tables' "Decimal places" is not asked: these are no values of a table). Up to 9,999 plain numbers; from 10,000 on
+    all in thousands (K), from a million on all in millions (M): never "8,000" beside "10K" or "800K" beside "1M". A
+    log axis runs through the decades, so each of its ticks takes its own unit (1K, 10K, 100K, 1M) from 10,000 on. */
 function tickFmt(ticks, step, log) {
   const mx = Math.max(...ticks.map(Math.abs));
-  if (log || mx >= 10000) return v => compact(v);
-  let dec = 0;                         // the decimals the step itself needs (0.25 and 2.5 as well as 0.2 and 5)
-  while (dec < 6 && Math.abs(step * 10 ** dec - Math.round(step * 10 ** dec)) > 1e-9 * Math.max(1, step * 10 ** dec)) dec++;
-  return v => (dec ? v.toFixed(dec) : nf0.format(v));
+  if (log) {
+    const units = mx >= 10000, plain = x => String(+x.toPrecision(12));
+    return v => { const a = Math.abs(v); return units && a >= 1e6 ? plain(v / 1e6) + 'M' : units && a >= 1e3 ? plain(v / 1e3) + 'K' : a >= 1000 ? nf0.format(v) : plain(v); };
+  }
+  // the decimals a step needs (0.25 and 2.5 as well as 0.2 and 5)
+  const decOf = s => { let d = 0; while (d < 6 && Math.abs(s * 10 ** d - Math.round(s * 10 ** d)) > 1e-9 * Math.max(1, s * 10 ** d)) d++; return d; };
+  const unit = mx >= 1e6 ? 1e6 : mx >= 10000 ? 1e3 : 1, dec = decOf(step / unit);
+  if (unit > 1 && dec <= 2) { const u = unit === 1e6 ? 'M' : 'K'; return v => (v === 0 ? '0' : (v < 0 ? '−' : '') + (Math.abs(v) / unit).toFixed(dec) + u); }
+  const d1 = unit > 1 ? decOf(step) : dec;                // (zoomed in so far that K or M would need a third decimal: plain numbers)
+  return v => (d1 ? v.toFixed(d1) : nf0.format(v));
 }
 /** Fixed axis settings in display units (x stored in hours, y per y-axis mode). */
 function axisFixed() {
@@ -14527,12 +14577,14 @@ function markerSvg(ds, s, sx, sy, logY, col, opts) {
 function textUnits(s) { let n = 0; for (const ch of String(s)) n += ch.charCodeAt(0) > 255 ? 2 : 1; return n; }
 const showEndLabels = data => S.view.labels === 'end' && data.series.length > 0 && data.series.length <= 24;
 
+/** The axis numbers of an exported chart as drawChart writes them, in px (96 to the inch: 11.25 pt). */
+const EXPORT_TICK_PX = 15;
 /** The whole chart as SVG (screen and PNG/SVG export share this). */
 function drawChart(o) {
   const { data, col, ds } = o;
   let { W, H } = o;                 // (with o.shape: the room for the drawing; it is then made as large as it needs to be)
   const big = !!o.forExport;
-  const fsTick = big ? 15 : 12, fsTitle = big ? 17 : 13, fsLab = big ? 14 : 12;
+  const fsTick = big ? EXPORT_TICK_PX : 12, fsTitle = big ? 17 : 13, fsLab = big ? 14 : 12;
   const log = S.view.logY;
   /** Margins, legend and scales of the chart, with or without names at the curve ends. */
   const layout = labels => {
@@ -14590,7 +14642,9 @@ function drawChart(o) {
   const cid = 'clip' + Math.random().toString(36).slice(2, 8);
   const ff = big ? ` font-family='${EXPORT_FONT}'` : '';
   const mono = big ? '' : ' style="font-family:var(--font-mono)"';
-  const P = [`<svg xmlns="http://www.w3.org/2000/svg" class="chart" viewBox="0 0 ${W} ${H}" width="${W}" height="${H}"${ff} role="img" aria-label="${esc(tr(o.aria || 'Kinetic curves'))}">`];
+  // (o.scale: an exported chart shown larger or smaller than it is drawn - texts, lines and margins with it)
+  const sc = o.scale > 0 ? o.scale : 1;
+  const P = [`<svg xmlns="http://www.w3.org/2000/svg" class="chart" viewBox="0 0 ${W} ${H}" width="${Math.round(W * sc)}" height="${Math.round(H * sc)}"${ff} role="img" aria-label="${esc(tr(o.aria || 'Kinetic curves'))}">`];
   if (big) P.push(`<rect width="${W}" height="${H}" fill="${col.surface}"/>`);
   P.push(`<defs><clipPath id="${cid}"><rect x="${m.l}" y="${m.t - 2}" width="${pw + 2}" height="${ph + 4}"/></clipPath></defs>`);
   if (o.title) P.push(`<text x="${m.l}" y="${big ? 30 : 24}" font-size="${big ? 18 : 14}" font-weight="700" fill="${col.ink}" translate="no">${esc(o.title)}</text>`);
@@ -14709,6 +14763,7 @@ function renderChart() {
   $('#showSmooth').disabled = S.set.smooth === 'none';
   $('#btnZoomReset').hidden = !S.zoom;
   $$('#chartShape button').forEach(b => { const on = b.dataset.v === curShape(); b.classList.toggle('on', on); b.setAttribute('aria-pressed', on); });
+  chartOptsButton();
   const fig = $('#chartFig'), leg = $('#legend');
   fig.classList.remove('side', 'fit');
   box.style.width = leg.style.maxWidth = leg.style.maxHeight = leg.style.paddingTop = '';
@@ -14878,7 +14933,8 @@ function thrText(v) { const m = yThr(); return methodText({ thrMode: m.mode, [m.
 /** A level as a short value of the y-axis. */
 function tagText(v) {
   const m = S.view.yMode;
-  return m === 'fold' ? '×' + String(+v.toFixed(3)) : m === 'norm' ? String(+v.toFixed(2)) + '%' : fmtAuto(v);
+  // (a number of the axis, like its ticks: not by the tables' "Decimal places")
+  return m === 'fold' ? '×' + String(+v.toFixed(3)) : m === 'norm' ? String(+v.toFixed(2)) + '%' : v === 0 ? '0' : fmt(v, decFor(Math.abs(v), '', true));
 }
 function tbNiceStep(x) {
   if (!(x > 0)) return 1;
@@ -15306,6 +15362,12 @@ function tbLines(ds, g, f, lv) {
   const col = CH.col, tf = TF(), top = g.m.t, bot = g.m.t + g.ph, x0 = g.m.l, x1 = g.m.l + g.pw, k = f.k, px = v => v.toFixed(1) + 'px';
   const Y = v => { if (v == null || !isFinite(v) || (S.view.logY && !(v > 0))) return NaN; const y = g.sy(v); return y >= top - 0.5 && y <= bot + 0.5 ? y : NaN; };
   const hx = !!(TB.hover && TB.hover.axis === 'x'), hy = !!(TB.hover && TB.hover.axis === 'y');
+  // the label of a line stands on a plate in the colour of the surface: the curves under it do not show through
+  // (its width is an estimate here; tbLabelPlates() gives it the true one of its text)
+  const label = (x, y, end, text) => {
+    const w = textUnits(text) * 5.9 + 6;
+    return `<rect class="tbp" x="${(end ? x - w + 3 : x - 3).toFixed(1)}" y="${(y - 11).toFixed(1)}" width="${w.toFixed(1)}" height="15" rx="3" fill="${col.surface}"/><text x="${x.toFixed(1)}" y="${y.toFixed(1)}"${end ? ' text-anchor="end"' : ''} font-size="11" fill="${col.muted}">${esc(text)}</text>`;
+  };
   let o = '';
   // the cut-off: the line moving, or the one in force (at the end of the run while there is none)
   const end = ds.t[ds.t.length - 1], cut = TB.xOn ? TB.xv : S.set.cutoff, xRaw = g.sx((cut == null ? end : cut) * tf), xl = $('#cutLine');
@@ -15313,8 +15375,9 @@ function tbLines(ds, g, f, lv) {
     const x = clamp(xRaw, x0, x1), moving = TB.xOn, faint = cut == null && !moving;
     if (moving && cut != null) o += `<rect x="${x.toFixed(1)}" y="${top}" width="${Math.max(0, x1 - x).toFixed(1)}" height="${g.ph}" fill="${col.surface}" fill-opacity="0.6"/>`;
     o += `<line x1="${x.toFixed(1)}" x2="${x.toFixed(1)}" y1="${top}" y2="${bot}" stroke="${col.muted}" stroke-width="${moving || hx ? 1.5 : 1}"${moving ? '' : ' stroke-dasharray="6 4"'}${faint ? ' stroke-opacity="0.45"' : ''}/>`;
-    const lab = L('Cut-off') + ' ' + cutText(cut), left = x > x1 - 90;
-    o += `<text x="${(left ? x - 4 : x + 4).toFixed(1)}" y="${top + 12}"${left ? ' text-anchor="end"' : ''} font-size="11" fill="${col.muted}"${faint ? ' fill-opacity="0.8"' : ''}>${esc(lab)}</text>`;
+    // "Cut-off none" is no value to read off the chart: it is written only while the pointer is on the line or on
+    // the time axis, or the axis has the keyboard (a cut-off that is set always has its label)
+    if (!faint || hx || TB.focus === 'x') { const left = x > x1 - 90; o += label(left ? x - 5 : x + 5, top + 13, left, L('Cut-off') + ' ' + cutText(cut)); }
     xl.style.cssText = `left:${px(f.ox + x * k - 5)};top:${px(f.T)};width:10px;height:${px(f.B - f.T)}`;
     xl.hidden = false;
   } else xl.hidden = true;
@@ -15329,7 +15392,7 @@ function tbLines(ds, g, f, lv) {
     if (isFinite(y)) {
       o += `<line x1="${x0}" x2="${x1}" y1="${y.toFixed(1)}" y2="${y.toFixed(1)}" stroke="${col.muted}" stroke-width="${moving || hy ? 1.5 : 1}" stroke-dasharray="${moving ? '5 3' : exact ? '6 4' : '2 3'}"${exact ? '' : ' stroke-opacity="0.7"'}/>`;
       const lab = L('Threshold') + ' ' + (exact ? tagText(lev) : L('≈ {0} (differs per well)', tagText(lev))), below = y < top + 16;
-      o += `<text x="${x1 - 6}" y="${(below ? y + 13 : y - 5).toFixed(1)}" text-anchor="end" font-size="11" fill="${col.muted}" stroke="${col.surface}" stroke-width="3" stroke-linejoin="round" paint-order="stroke">${esc(lab)}</text>`;
+      o += label(x1 - 6, below ? y + 14 : y - 6, true, lab);
       yl.style.cssText = `left:${px(f.L)};top:${px(f.oy + y * k - 5)};width:${px(f.R - f.L)};height:10px`;
       yl.hidden = false;
     } else yl.hidden = true;
@@ -15340,6 +15403,13 @@ function tbLines(ds, g, f, lv) {
     else if (tbYOk()) { const y = Y(tbRoundLevel(TB.hoverV)); if (isFinite(y)) o += `<line x1="${x0}" x2="${x1}" y1="${y.toFixed(1)}" y2="${y.toFixed(1)}" stroke="${col.muted}" stroke-width="1" stroke-opacity="0.3"/>`; }
   }
   lay.innerHTML = o;
+  tbLabelPlates(lay);
+}
+/** The plates of the lines' labels take the true width of their texts (where the browser can measure them). */
+function tbLabelPlates(lay) {
+  for (const r of $$('rect.tbp', lay)) {
+    try { const b = r.nextElementSibling.getBBox(); if (b.width > 0) { r.setAttribute('x', (b.x - 3).toFixed(1)); r.setAttribute('width', (b.width + 6).toFixed(1)); } } catch (e) { /* the estimate stays */ }
+  }
 }
 /** Value tags on the axes: where a line moves, and (fainter) where a press would bring it. */
 function tbTags(ds, g, f, lv, c) {
@@ -15692,6 +15762,60 @@ function mkButton() {
   const n = MK_KEYS.filter(mkOn).length, c = $('.mk-n', b);
   if (c) c.textContent = n === MK_KEYS.length ? '' : ` ${n}/${MK_KEYS.length}`;
 }
+/* ---------- "Display options" of the chart ----------
+   Above the chart stand the source of the curves and the y axis; how the curves are drawn is gathered in one panel
+   that "Display options" opens: log axis, smoothed curves, splice points, parameter markers, curve names, shape,
+   error band, overlay wells. The controls are the page's own (their ids, what they do, what is kept of them: as
+   before); the panel is part of the page, not built when it opens. It stays open while its options are changed (the
+   menu of the markers opens over it) and closes with its button, Esc or a click elsewhere. While it is open it has
+   the look of a popover (.pop) - and only then: an open popover holds the program's live updates (web/shell.js). The
+   button counts the options that are not as they come. */
+/** How many of the options shown in the panel are not at their default. */
+function chartOptsChanged() {
+  const v = S.view, d = DEFAULT_VIEW, grp = v.source === 'groups';
+  return [v.logY !== d.logY, v.smooth !== d.smooth, !MK_KEYS.every(mkOn), v.labels !== d.labels, curShape() !== 'wide',
+    !!spliceOf(curDS()) && v.joins === false, grp && v.band !== d.band, grp && v.reps !== d.reps].filter(Boolean).length;
+}
+function chartOptsButton() {
+  const b = $('#btnChartOpts'), c = b && $('.co-n', b);
+  if (!c) return;
+  const n = chartOptsChanged();
+  c.hidden = !n;
+  c.textContent = n ? String(n) : '';
+  if (n) { const t = L('{0:option} changed from the default', n); c.title = t; c.setAttribute('aria-label', t); }
+}
+const chartOptsShown = () => { const p = $('#chartOpts'); return !!p && !p.hidden; };
+function chartOptsOpen() {
+  const p = $('#chartOpts'), b = $('#btnChartOpts');
+  if (!p || !b) return;
+  closePop();
+  p.classList.add('pop');
+  p.hidden = false;
+  b.setAttribute('aria-expanded', 'true');
+  popPlace(p, b);
+}
+/** focus: back to the button (closed with the keyboard). */
+function chartOptsClose(focus) {
+  const p = $('#chartOpts'), b = $('#btnChartOpts');
+  if (!p || p.hidden) return;
+  if (popEl && popEl.classList.contains('mk-pop')) closePop();        // (the menu of the markers, opened from the panel)
+  p.hidden = true;
+  p.classList.remove('pop');
+  b.setAttribute('aria-expanded', 'false');
+  if (focus) b.focus();
+}
+function setupChartOpts() {
+  const b = $('#btnChartOpts'), p = $('#chartOpts');
+  if (!b || !p) return;
+  b.addEventListener('click', () => { if (chartOptsShown()) chartOptsClose(false); else chartOptsOpen(); });
+  // a press elsewhere closes it (not one in the panel, on its button, or in the menu opened from it)
+  document.addEventListener('pointerdown', e => {
+    if (!chartOptsShown()) return;
+    const t = e.target;
+    if (p.contains(t) || b.contains(t) || (popEl && popEl.contains(t))) return;
+    chartOptsClose(false);
+  }, true);
+}
 function openMarkers(anchor) {
   if (popEl && popEl.classList.contains('mk-pop')) { closePop(); return; }
   const ds = curDS(), isSpl = !!spliceOf(ds);
@@ -15986,11 +16110,14 @@ function legendParts(ds, data, chart) {
   if (data.kind === 'well' && mkn && data.series.length <= 12) notes.push(`<span class="lg-note" translate="no">${esc(mkn)}</span>`);
   return { entries, notes, real: !ends && !none && entries.length > 0 };
 }
+/** The entries of a legend and its notes in one strip: the notes begin a line of their own under the entries (a note
+    is no entry: it does not follow the last one in its line). */
+function legendWithNotes(entries, notes) { return entries.concat(entries.length && notes.length ? ['<span class="lg-br"></span>'] : [], notes); }
 /** The strip below the chart: the legend and the notes. side: the legend stands at the right of a square or tall
     plot, and only the notes are below. */
 function renderLegend(ds, data, chart, side) {
   const p = legendParts(ds, data, chart);
-  $('#legend').innerHTML = (side ? p.entries : p.entries.concat(p.notes)).join('');
+  $('#legend').innerHTML = (side ? p.entries : legendWithNotes(p.entries, p.notes)).join('');
   $('#legendNotes').innerHTML = side ? p.notes.join('') : '';
 }
 /** Emphasise one curve (thicker, on top); the others stay as they are.
@@ -16196,12 +16323,60 @@ function openAxisPop(anchor) {
     <div class="row" style="margin-bottom:6px"><label class="chk"><input type="checkbox" data-opt="winShade"${S.view.winShade !== false ? ' checked' : ''}> Time window shading</label>${spliceOf(curDS()) ? `<label class="chk"><input type="checkbox" data-opt="joins"${S.view.joins !== false ? ' checked' : ''}> Splice points (dashed lines)</label>` : ''}</div>
     <div class="row" style="margin-bottom:6px"><span class="lbl">Palette</span>${paletteSelect('axPal')}<span class="palprev" id="axPalPrev">${palettePreview()}</span></div>
     <div class="row" style="margin-bottom:6px"><span class="lbl">Chart height</span><input type="number" min="200" max="1200" step="10" data-opt="chartH" value="${S.view.chartH > 0 ? S.view.chartH : ''}" placeholder="auto" style="width:70px"> <span class="hint">px, empty = automatic</span></div>
-    <div class="row" style="margin-bottom:8px"><span class="lbl">Export size</span><input type="number" min="300" max="4000" step="10" data-opt="exportW" value="${S.view.exportW}" style="width:70px"> × <input type="number" min="200" max="4000" step="10" data-opt="exportH" value="${S.view.exportH}" style="width:70px"> <span class="hint">${esc(L('px (PNG at {0}×)', +pngScale().toFixed(2)))}</span>${CHART_SHAPES[curShape()] ? `<span class="hint">${L('A square chart is fitted into this size')}</span>` : ''}</div>
+    <div class="row" style="margin-bottom:6px"><span class="lbl">Export size</span><input type="number" data-exp="w" style="width:70px"> × <input type="number" data-exp="h" style="width:70px"> <select data-exp="unit" aria-label="${esc(L('Unit of the export size'))}" translate="no">${VIEW_ENUMS.exportUnit.map(u => `<option${u === S.view.exportUnit ? ' selected' : ''}>${u}</option>`).join('')}</select> <span class="hint" data-exp="note" translate="no"></span>${CHART_SHAPES[curShape()] ? `<span class="hint">${L('A square chart is fitted into this size')}</span>` : ''}</div>
+    <div class="row" style="margin-bottom:6px"><span class="lbl">Text size</span><input type="number" min="${EXPORT_PT[0]}" max="${EXPORT_PT[1]}" step="0.5" data-exp="pt" value="${S.view.exportPt > 0 ? S.view.exportPt : ''}" placeholder="11.25" style="width:70px"> <span class="hint">pt in the exported figure (its axis numbers; the other texts and the lines follow), empty = 11.25</span></div>
+    <div class="row" style="margin-bottom:8px"><label class="chk"><input type="checkbox" data-opt="exportTitle"${S.view.exportTitle !== false ? ' checked' : ''}> Title in the exported figure</label><input type="text" data-exp="title" maxlength="120" value="${esc(S.view.exportTitleText || '')}" placeholder="auto" aria-label="Title in the exported figure" title="Empty: the name of the data and “group means ± SD” for group means, no title for the curves of wells" style="flex:1 1 150px;min-width:0"></div>
     <button class="btn sm" type="button" data-axreset>Clear axis settings</button>`;
   openPop(anchor, html, p => {
     p.classList.add('wide');
     let tmr = 0;
-    const apply = () => {
+    const ex = k => $(`[data-exp="${k}"]`, p);
+    // the size of the exported chart: kept in pixels, typed and shown in the unit chosen
+    const unit = () => EXPORT_UNITS[S.view.exportUnit] || EXPORT_UNITS.px;
+    const sizeShown = px => +(px / unit().px).toFixed(unit().dec);
+    const sizeFill = () => {
+      const u = unit(), r = 10 ** u.dec;
+      for (const [k, key] of [['w', 'exportW'], ['h', 'exportH']]) {
+        const b = ex(k);
+        b.min = Math.ceil(EXPORT_PX[k][0] / u.px * r) / r; b.max = Math.floor(EXPORT_PX[k][1] / u.px * r) / r; b.step = u.step;
+        b.value = clamp(sizeShown(S.view[key]), +b.min, +b.max);
+      }
+    };
+    /** What the size typed is in the other measure, and the largest text it has room for. */
+    const sizeNote = final => {
+      let z = exportFigSize();
+      if (final && S.view.exportPt > z.ptMax) { S.view.exportPt = ex('pt').value = z.ptMax; z = exportFigSize(); }
+      ex('pt').max = z.ptMax;
+      ex('note').textContent = S.view.exportUnit === 'cm' ? L('= {0} × {1} px (PNG at {2}×)', z.W, z.H, +pngScale().toFixed(2))
+        : L('= {0} × {1} mm (PNG at {2}×)', Math.round(z.W * 25.4 / 96), Math.round(z.H * 25.4 / 96), +pngScale().toFixed(2));
+    };
+    /** final: a box was left (a value outside what a box takes becomes the nearest it takes, and the box shows it);
+        while typing such a value waits. */
+    const applyExport = final => {
+      for (const [k, key] of [['w', 'exportW'], ['h', 'exportH']]) {
+        const b = ex(k), n = parseFloat(b.value), [lo, hi] = EXPORT_PX[k];
+        if (!isFinite(n)) { if (final) b.value = sizeShown(S.view[key]); continue; }          // (emptied: the size in use stays)
+        if (n === sizeShown(S.view[key])) continue;                                            // (as it was: nothing is rounded into it)
+        const px = n * unit().px;
+        if (px >= lo && px <= hi) S.view[key] = px;
+        else if (final) { S.view[key] = clamp(px, lo, hi); b.value = clamp(n, +b.min, +b.max); }
+      }
+      const pb = ex('pt'), pt = parseFloat(pb.value);
+      if (!isFinite(pt)) S.view.exportPt = null;                                               // (empty: the text as it is drawn)
+      else if (pt >= EXPORT_PT[0] && pt <= EXPORT_PT[1]) S.view.exportPt = pt;
+      else if (final) { S.view.exportPt = clamp(pt, EXPORT_PT[0], EXPORT_PT[1]); pb.value = S.view.exportPt; }
+      S.view.exportTitleText = ex('title').value.slice(0, 120);
+      sizeNote(final);
+    };
+    sizeFill();
+    sizeNote(false);
+    const apply = e => {
+      if (e && e.target === ex('unit')) {                  // another unit: the same size, written in it
+        S.view.exportUnit = VIEW_ENUMS.exportUnit.includes(e.target.value) ? e.target.value : 'px';
+        sizeFill(); sizeNote(false); savePrefs();
+        return;
+      }
+      applyExport(!!e);
       $$('[data-ax]', p).forEach(inp => {
         const [axis, key] = inp.dataset.ax.split('.');
         const raw = inp.value.trim(), num = raw === '' ? null : parseFloat(raw);
@@ -16246,13 +16421,32 @@ function exportChartSvgString() {
   const ds = curDS();
   const data = buildChartData(ds, false);
   if (!data.series.length) return null;
-  if (data.panels) return layerFacetsExport(ds, data);
-  const W = Math.round(S.view.exportW) || 1000, H = Math.round(S.view.exportH) || 680;
-  const title = data.kind !== 'well' ? ds.name + L(' · group means') + (S.view.band !== 'none' ? (S.view.band === 'sem' ? ' ± SEM' : ' ± SD') : '') : '';
+  const z = exportFigSize();
+  if (data.panels) return layerFacetsExport(ds, data, null, z);
+  const title = exportTitleOf(ds, data);
   // a square or tall plot is fitted into the export size: the image is then as large as the plot, its axes and the
   // legend at its right need
-  const g = drawChart({ W, H, shape: CHART_SHAPES[curShape()], data, col: chartColors(true), markers: S.view.markers, ds, forExport: true, title });
-  return { svg: g.svg, W: g.W, H: g.H };
+  const g = drawChart({ W: z.w, H: z.h, shape: CHART_SHAPES[curShape()], data, col: chartColors(true), markers: S.view.markers, ds, forExport: true, title, scale: z.k });
+  return { svg: g.svg, W: Math.round(g.W * z.k), H: Math.round(g.H * z.k) };
+}
+/** The size of the exported chart ("Axes…"): W × H in pixels (96 to the inch, which is what its size on paper follows),
+    and how it is drawn: its axis numbers have a fixed size (EXPORT_TICK_PX), so for a text size in points the chart
+    is drawn k times smaller (w × h) and shown k times larger - texts, lines and margins together. No text size asked:
+    k = 1, the chart as it always was. Never drawn smaller than the smallest size the boxes take (ptMax: the largest
+    text this size has room for). */
+function exportFigSize() {
+  const W = Math.round(S.view.exportW) || 1000, H = Math.round(S.view.exportH) || 680, own = EXPORT_TICK_PX * 72 / 96;
+  const ptMax = Math.min(EXPORT_PT[1], Math.floor(own * Math.min(W / EXPORT_PX.w[0], H / EXPORT_PX.h[0]) * 2 + 1e-9) / 2);
+  const pt = S.view.exportPt > 0 ? Math.min(S.view.exportPt, ptMax) : null, k = pt ? pt / own : 1;
+  return { W, H, k, w: Math.round(W / k), h: Math.round(H / k), pt, ptMax };
+}
+/** The title of the exported chart: none when it is switched off ("Axes…"); the text typed there; else the one the
+    page makes - the name of the data and what the curves are for group means, none for the curves of wells. */
+function exportTitleOf(ds, data) {
+  if (S.view.exportTitle === false) return '';
+  const own = String(S.view.exportTitleText || '').trim();
+  if (own) return own;
+  return data.kind !== 'well' ? ds.name + L(' · group means') + (S.view.band !== 'none' ? (S.view.band === 'sem' ? ' ± SEM' : ' ± SD') : '') : '';
 }
 async function exportChart(fmtType) {
   const ds = curDS();
@@ -24848,6 +25042,7 @@ function init() {
   viewToggle('#showSmooth', 'smooth');
   viewToggle('#showJoins', 'joins');
   $('#btnMarkers').addEventListener('click', e => openMarkers(e.currentTarget));
+  setupChartOpts();
   viewToggle('#bandMode', 'band');
   viewToggle('#showReps', 'reps');
   viewToggle('#labelMode', 'labels');
@@ -24935,6 +25130,7 @@ function init() {
       else if (ds.groups[n - 1]) { e.preventDefault(); addToGroup(ds.groups[n - 1].id); }
     }
     else if (e.key === 'Escape' && popEl && (!typing || popEl.contains(e.target))) closePop();    // also from a field inside the popover
+    else if (e.key === 'Escape' && chartOptsShown() && (!typing || $('#chartOpts').contains(e.target))) { e.preventDefault(); chartOptsClose(true); }   // (the chart's "Display options")
     else if (e.key === 'Escape' && SIDE.float && !typing) { e.preventDefault(); closeFloat(true); }    // the list over the page (a narrow window)
     else if (e.key === 'Escape' && !typing) { const ds = curDS(); if (ds && ds.sel.size) selectIds([], false); }
   });
