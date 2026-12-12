@@ -2622,7 +2622,11 @@ const UNIT_TO_H = { s: 1 / 3600, min: 1 / 60, h: 1, ms: 1 / 3600000, d: 24 };
 
 /**
  * Convert parsed time cells to hours.
- * opt.unit: 'auto' | 's' | 'min' | 'h' | 'interval'; opt.interval (hours) for 'interval' mode.
+ * opt.unit: 'auto' | 's' | 'min' | 'h' | 'd' | 'ms' (a column of plain numbers) | 'h:mm' | 'mm:ss' (clock times of two
+ * parts, "0:30") | 'interval'; opt.interval (hours) for 'interval' mode. A unit that does not fit the column changes
+ * nothing and is not said to be applied. info.numeric / info.twoPart say which of them fit; info.unitBy says how the
+ * unit was decided: 'chosen', 'header', 'inferred' (plain numbers without a unit) or 'assumed' (clock times of two
+ * parts that nothing explains: read as hours:minutes); info.clock is how such clock times were read.
  */
 function convertTimes(cells, labels, opt) {
   opt = opt || {};
@@ -2638,6 +2642,10 @@ function convertTimes(cells, labels, opt) {
   const interval = Number(opt.interval), hasInterval = Number.isFinite(interval) && interval > 0;
   const startOffset = Number.isFinite(Number(opt.start)) ? Number(opt.start) : 0;
   const info = { unit: null, guessed: false, needsInterval: false, absolute: false, wrapped: false, sourceKind, sourceStart, sourceEnd, interval: null, startOffset };
+  const numVals = cells.filter(c => c && c.kind === 'num').map(c => c.v), clocks = cells.filter(c => c && c.kind === 'hms');
+  const twoPart = clocks.length > 0 && clocks.every(c => c.two);
+  if (numVals.length) info.numeric = true;
+  if (twoPart) info.twoPart = true;
   if (opt.unit === 'interval' || sourceKind === 'cycle' || sourceKind === 'idx') {
     const useInterval = hasInterval && (opt.unit === 'interval' || sourceKind !== 'time');
     for (let i = 0; i < n; i++) {
@@ -2649,18 +2657,27 @@ function convertTimes(cells, labels, opt) {
     if (useInterval) info.interval = interval;
     return { t: out, info };
   }
-  const numVals = cells.filter(c => c && c.kind === 'num').map(c => c.v);
-  let unit = opt.unit && opt.unit !== 'auto' ? opt.unit : null;
+  // (a unit that was chosen is for plain numbers: clock times, dates and "0 h 15 min" say their own)
+  let unit = numVals.length && typeof UNIT_TO_H[opt.unit] === 'number' ? opt.unit : null;
+  if (unit) info.unitBy = 'chosen';
   if (!unit && numVals.length) {
     unit = unitFromLabel(labels);
+    if (unit) info.unitBy = 'header';
     // MARS writes times without a unit and picks the unit by the length of the run (seconds up to 5 min, minutes up
     // to 5 h, hours above); its hours have two decimals ("0.25", "1.00"), and above 300 only hours fit the rule
     if (!unit && opt.mars) { unit = opt.hoursLike || Math.max(...numVals) > 300 ? 'h' : guessUnit(numVals); info.guessed = true; info.mars = true; }
     if (!unit) { unit = guessUnit(numVals); info.guessed = true; }
+    if (info.guessed) info.unitBy = 'inferred';
   }
   let hasHms = false, hasDt = false;
-  // "12:30" is 12 h 30 min unless the label says minutes and seconds ("Time [mm:ss]")
-  const minSec = /(?:^|[^a-z:])(?:m{1,2}|min)\s*:\s*(?:s{1,2}|sec)(?![a-z])/i.test(labels || '') && cells.every(c => !c || c.kind !== 'hms' || c.two);
+  // "12:30" is 12 h 30 min unless the label says minutes and seconds ("Time [mm:ss]") or that was chosen (opt.unit
+  // 'mm:ss'; 'h:mm': hours and minutes whatever the label says). Neither a label nor a choice: read as hours and
+  // minutes, and said so (unitBy 'assumed': the import asks to have it checked)
+  const saysMinSec = /(?:^|[^a-z:])(?:m{1,2}|min)\s*:\s*(?:s{1,2}|sec)(?![a-z])/i.test(labels || '');
+  const saysHourMin = /(?:^|[^a-z:])(?:h{1,2}|hr?s?)\s*:\s*(?:m{1,2}|min)(?![a-z:])/i.test(labels || '');
+  const picked = opt.unit === 'mm:ss' || opt.unit === 'h:mm';
+  const minSec = twoPart && (picked ? opt.unit === 'mm:ss' : saysMinSec);
+  if (twoPart) { info.clock = minSec ? 'mm:ss' : 'h:mm'; info.unitBy = picked ? 'chosen' : saysMinSec || saysHourMin ? 'header' : 'assumed'; }
   for (let i = 0; i < n; i++) {
     const c = cells[i];
     if (!c) { out[i] = NaN; continue; }
@@ -3181,6 +3198,7 @@ const LOCALES = {
       'Plain table (rows mapped to wells in order)': '普通表格（按行顺序映射到孔位）',
       'Plain table (columns mapped to wells in order)': '普通表格（按列顺序映射到孔位）',
       'Time values were not increasing and have been sorted': '时间不是递增顺序，已按时间排序',
+      'The times have two parts (like 0:30) and the file does not say whether they are hours:minutes or minutes:seconds; they were read as hours:minutes': '时间只有两段（如 0:30），文件没有说明是“时:分”还是“分:秒”；已按“时:分”读取',
       'The blank group has no usable wells, so no blank was subtracted': '空白组没有可用的孔，未扣除空白',
       'Split ZIP archives are not supported: merge the parts first': '不支持分卷 ZIP，请先合并文件',
       'target': '靶标',
@@ -3295,6 +3313,10 @@ const LOCALES = {
       'Time points': '时间点',
       'Dataset': '数据集',
       'Source file': '源文件',
+      'Source file last changed': '源文件修改时间',
+      'Source file size': '源文件大小',
+      '{0} ({1} bytes)': '{0}（{1} 字节）',
+      'Time of import': '导入时间',
       'Negative wells': '阴性孔',
       'Plate layout': '孔板布局',
       'Synchronized': '已同步',
@@ -3378,6 +3400,8 @@ const LOCALES = {
       '✓ recognized': '✓ 已识别',
       ' (not recognized)': '（未识别）',
       'h:mm:ss': '时:分:秒',
+      'hours:minutes': '时:分',
+      'minutes:seconds': '分:秒',
       'text with units': '带单位文本',
       'Wells with data': '有数据的孔',
       'Negative-control group': '阴性对照组',
@@ -3667,6 +3691,11 @@ const LOCALES = {
       'Cleared the names of {0:well}': '已清除 {0} 孔的名称',
       'Error extracting the data: {~0}': '提取数据时出错：{~0}',
       'Source axis': '原始横轴',
+      'Time unit of the source': '原始时间单位',
+      'chosen at the import': '导入时选定',
+      'from the heading of the time column': '来自时间列的标题',
+      'inferred: the file gives no unit': '推断得出：文件没有标注单位',
+      'assumed: the file does not say which': '按默认读取：文件没有说明是哪一种',
       'time points': '个时间点',
       'All samples': '全部样品',
       'Well names and data are kept; the wells are just no longer grouped. You can undo this.': '孔的名称和数据会保留，只是不再分组。可以撤销。',
@@ -4002,6 +4031,7 @@ const LOCALES = {
       ' Copied and exported tables always contain mean, SD, SEM and n.': '复制和导出的表格始终包含均值、SD、SEM 和 n。',
       'Well, time / cycle, and signal must be three distinct columns.': '孔位、时间 / 循环、信号值须选择三个不同的列。',
       'I have checked the wells, signal values and time meaning in the preview': '已核对预览中的孔位、信号值和时间含义',
+      'If the times are read wrongly, choose the right reading under “Time unit” above.': '如果时间读得不对，请在上面的“时间单位”里选择正确的读法。',
       'No groups yet. Select wells on the plate and click any coloured “+” below it to make a group; or use “Quick groups…” to build them all from the replicate layout, or “Group by name” when the wells already have names.': '还没有分组。在孔板上框选孔，再点孔板下方任意一个彩色“+”就建好一组；也可以点“快速分组…”按复孔排布一次建好，孔已有名称时点“按名称分组”。',
       '{0} · {1} (mean ± SD)': '{0} · {1}（均值 ± SD）',
       'Create room link': '创建协作链接',
@@ -4063,6 +4093,11 @@ const LOCALES = {
       'Questions, suggestions, a file the import cannot read, or a paper that used this app: you are welcome to write.': '有问题或建议、遇到识别不了的文件，或者在论文里用到了本程序，欢迎来信。',
       'Choose the private owner-key file downloaded when the room was created. The file is read on this device only; the key never becomes part of the public room link.': '选择创建房间时下载的私有管理凭据文件。文件只在本机读取；凭据不会加入公开协作链接。',
       'Import notes': '导入说明',
+      'Import notes…': '导入说明…',
+      'Import notes of “{0}”': '“{0}”的导入说明',
+      'The export notes and the report list them too.': '导出说明和报告里也会列出这些内容。',
+      'The notes stay with the dataset: “Import notes” in its menu shows them again, and the export notes list them.': '导入说明会随数据集保留：在数据集的菜单里点“导入说明”可以再看，导出说明里也会列出。',
+      'If the times were read wrongly: with this dataset in front, import the file again, choose the right reading under “Time unit” and tick “Apply the plate layout of …” (it keeps the names, groups, colours and excluded wells); then close this dataset.': '如果时间读得不对：让这个数据集保持为当前数据集，重新导入该文件，在“时间单位”里选择正确的读法，并勾选“套用当前数据集…的孔板布局”（名称、分组、颜色和排除的孔都会保留）；然后关闭这个数据集。',
       ': {~0}': '：{~0}',
       '{0} of {1} wells did not rise; the median counts them as later than the end of their run': '{1} 孔中 {0} 孔没有起峰，按晚于观察终点计入中位数',
       'Create groups': '建立分组',
@@ -4253,6 +4288,8 @@ const LOCALES = {
       'Time column in hours': '时间列是 小时',
       'Time column in days': '时间列是 天',
       'Time column in milliseconds': '时间列是 毫秒',
+      'Time column in hours:minutes (0:30 = 30 min)': '时间列是 时:分（0:30 = 30 分钟）',
+      'Time column in minutes:seconds (0:30 = 30 s)': '时间列是 分:秒（0:30 = 30 秒）',
       'Restoring updates the whole room and every participant is notified; the expiry time of the room does not change. Download the current project to keep it locally for longer.': '恢复会更新整个协作房间，所有参与者都会收到通知；房间原定到期时间不变。下载当前项目可在本地长期保留。',
       'One record per row, with columns for the well, the time or cycle, and the value (most qPCR instrument exports). A channel, dye or target column gives one data block each; wells may be numbered 1–96; when every well carries its own reading times, the readings are lined up by their order': '孔、时间或循环数、数值各占一列，每行一条记录（多数 qPCR 仪器的导出）。有通道、染料或靶标列时各成一个数据块；孔位写成 1–96 的编号也可以；每个孔各有读数时间时按读数次序对齐',
       'My draft': '我的草稿',
@@ -5637,12 +5674,12 @@ const LOCALES = {
       ['Duplicate record for the same well and cycle: {0}, {1} (row {#2}). Import each stage, step or channel separately; different records are never merged over one another.', '发现重复的孔位与循环记录：{0}，{1}（第 {2} 行）。请按阶段、步骤或通道分别导入，不能将不同记录覆盖合并。'],
       ['Duplicate record for the same well and time: {0}, {1} (row {#2}). Import each stage, step or channel separately; different records are never merged over one another.', '发现重复的孔位与时间记录：{0}，{1}（第 {2} 行）。请按阶段、步骤或通道分别导入，不能将不同记录覆盖合并。'],
       ['The well header contains duplicate well IDs: {~0}. Check the channels, or use manual mapping to select a range without duplicates; duplicate wells are never dropped silently.', '孔位表头存在重复编号：{0}。请核对通道或使用手动映射选择不重复的数据范围，不能静默丢弃重复孔。'],
-      ['The time column has no unit; “{~0}” was inferred from the spacing (change it if wrong)', '时间列没有标注单位，已按数值间隔推断为“{0}”，如不正确请修改'],
+      ['The time column has no unit; “{~0}” was inferred from the spacing', '时间列没有标注单位，已按数值间隔推断为“{0}”'],
       ['Data column(s) {~0}: signal values without a valid well or time, with normal readings after them. Correct these records or define the data range with manual mapping; data is never truncated or skipped.', '数据区第 {0} 列有信号值但缺少有效孔位或时间，后面仍有正常读数。请修正这些记录或用手动映射明确数据范围，不能截断或跳过数据。'],
       ['Data row(s) {~0}: signal values without a valid well or time, with normal readings after them. Correct these records or define the data range with manual mapping; data is never truncated or skipped.', '数据区第 {0} 行有信号值但缺少有效孔位或时间，后面仍有正常读数。请修正这些记录或用手动映射明确数据范围，不能截断或跳过数据。'],
       ['no run of this file has curves: {0}', '这个文件里没有动力学曲线：{0}'],
       ['A plate of {#0} wells ({#1} × {#2}): its wells are shown at A1–{3} of a 96-well plate.', '{0} 孔板（{1} × {2}）：这些孔显示在 96 孔板的 A1–{3}。'],
-      ['MARS writes the times without a unit (seconds for runs up to 5 min, minutes up to 5 h, hours for longer runs); they were read as “{~0}” (change it if wrong)', 'MARS 导出的时间没有单位（运行不超过 5 分钟写秒，不超过 5 小时写分钟，更长写小时）；已按“{0}”读取，如不正确请修改']
+      ['MARS writes the times without a unit (seconds for runs up to 5 min, minutes up to 5 h, hours for longer runs); they were read as “{~0}”', 'MARS 导出的时间没有单位（运行不超过 5 分钟写秒，不超过 5 小时写分钟，更长写小时）；已按“{0}”读取']
     ],
     html: {
       defs: '<dt>F0 基线</dt><dd>时间窗内前 N 个读数的平均值（已扣除空白）。SD 为这 N 个读数的标准差。</dd>' +
@@ -7839,7 +7876,10 @@ function extractBlock(rows, block, TT, opt) {
   (block.notes || []).forEach(x => { if (x) warnings.push(x); });
   if (block.inferred && block.orient === 'long') warnings.push('This block was inferred from repeated wells and a shared time axis; no complete standard header was found. Check the well, time and signal columns, and use manual mapping if needed.');
   const unitName = { s: 'seconds', min: 'minutes', h: 'hours', ms: 'milliseconds', d: 'days' }[conv.info.unit] || conv.info.unit;
-  if (conv.info.guessed) warnings.push(conv.info.mars ? `MARS writes the times without a unit (seconds for runs up to 5 min, minutes up to 5 h, hours for longer runs); they were read as “${unitName}” (change it if wrong)` : `The time column has no unit; “${unitName}” was inferred from the spacing (change it if wrong)`);
+  // (what was done, as it is kept with the dataset and printed by the exports; how to change it is said where it is
+  // shown: by the import dialog, and after the import: timeUnitHint)
+  if (conv.info.guessed) warnings.push(conv.info.mars ? `MARS writes the times without a unit (seconds for runs up to 5 min, minutes up to 5 h, hours for longer runs); they were read as “${unitName}”` : `The time column has no unit; “${unitName}” was inferred from the spacing`);
+  if (conv.info.unitBy === 'assumed') warnings.push('The times have two parts (like 0:30) and the file does not say whether they are hours:minutes or minutes:seconds; they were read as hours:minutes');
   // data that MARS calculated: they must not be corrected or averaged a second time
   const kindOf = String(block.node || block.channel || block.tag || '');
   if (/blank\s*corrected/i.test(kindOf)) warnings.push('These values were blank-corrected in MARS already: do not set a blank group for them as well, or the blank is subtracted twice.');
@@ -13941,6 +13981,21 @@ function setupTabs() {
   });
 }
 let noticeDismissed = new Set(), unitHintOff = new Set();
+/** How times that were read wrongly are put right after the import, for a dataset whose time unit was inferred or
+    assumed ('' for any other): nothing changes the times of a dataset, so its file is imported again - with the
+    layout of this one, which keeps the work done on it. */
+function timeUnitHint(ds) {
+  const ti = ds && ds.timeInfo;
+  return ti && (ti.guessed || ti.unitBy === 'assumed') ? L('If the times were read wrongly: with this dataset in front, import the file again, choose the right reading under “Time unit” and tick “Apply the plate layout of …” (it keeps the names, groups, colours and excluded wells); then close this dataset.') : '';
+}
+/** The import notes of a dataset once more (its menu): what the import assumed or changed. */
+function showImportNotes(ds) {
+  const hint = timeUnitHint(ds);
+  const m = openModal({ title: L('Import notes of “{0}”', ds.name),
+    body: `<ul class="warnlist">${ds.warnings.map(w => `<li>${esc(tr(w))}</li>`).join('')}</ul>${hint ? `<p class="hint">${esc(hint)}</p>` : ''}<p class="hint">${esc(L('The export notes and the report list them too.'))}</p>`,
+    foot: `<button class="btn primary" type="button" data-cancel>${esc(L('Close'))}</button>` });
+  $('[data-cancel]', m.el).onclick = m.close;
+}
 function renderNotice() {
   const el = $('#notice');
   const ds = curDS();
@@ -13954,9 +14009,12 @@ function renderNotice() {
     el.hidden = false;
     return;
   }
-  if (ds && ds.warnings && ds.warnings.length && !noticeDismissed.has(ds.id)) {
+  // what the import assumed or changed: said once after the import (not again for a dataset that was opened from a
+  // file). The notes stay with the dataset: its menu shows them again (showImportNotes), the exports print them
+  if (ds && ds.warnings && ds.warnings.length && !ds.loaded && !noticeDismissed.has(ds.id)) {
+    const hint = timeUnitHint(ds);
     el.className = 'notice warn';
-    el.innerHTML = `<span><b>Import notes</b>${L(': {~0}', ds.warnings.map(esc).join(L('; ')))}</span><span class="spacer"></span><button class="btn sm ghost" type="button" data-dismiss>Got it</button>`;
+    el.innerHTML = `<span><b>Import notes</b>${L(': {~0}', ds.warnings.map(w => esc(tr(w))).join(L('; ')))}${hint ? ' ' + esc(hint) : ''}</span><span class="spacer"></span><button class="btn sm ghost" type="button" data-dismiss title="${esc(L('The notes stay with the dataset: “Import notes” in its menu shows them again, and the export notes list them.'))}">Got it</button>`;
     el.hidden = false;
     return;
   }
@@ -17025,6 +17083,12 @@ function fmtHours(h) {
   if (Math.abs(h) < 1 && h !== 0) return +(h * 60).toFixed(2) + ' min';
   return +h.toFixed(3) + ' h';
 }
+/** The two ends of a time range in one unit, that of the larger end: ['0', '29 min'], ['0.25', '9.75 h']. */
+function fmtHoursRange(a, b) {
+  if (!isFinite(a) || !isFinite(b)) return [fmtHours(a), fmtHours(b)];
+  const big = Math.max(Math.abs(a), Math.abs(b)), min = big < 1 && big !== 0;
+  return min ? [String(+(a * 60).toFixed(2)), +(b * 60).toFixed(2) + ' min'] : [String(+a.toFixed(3)), +b.toFixed(3) + ' h'];
+}
 /* Manual import fallback. Depends only on C (PKCore), L() and esc(). */
 function manualColName(i) {
   let s = '';
@@ -17233,10 +17297,28 @@ function extractEntry(e) {
       e.ex.sourceInfo = Object.assign({}, e.ex.sourceInfo, { native: sh.nativeMeta });
     }
   }
-  e.requiresReview = !!(e.ex && (e.ex.timeInfo.guessed || (!b.manual && (b.inferred || b.quality === 'low' || b.orient === 'generic'))));
+  // (to be checked before the import: a unit that was inferred, clock times like "0:30" that nothing explains - a
+  // choice under "Time unit" settles either -, a block that was guessed)
+  e.requiresReview = !!(e.ex && (e.ex.timeInfo.guessed || e.ex.timeInfo.unitBy === 'assumed' || (!b.manual && (b.inferred || b.quality === 'low' || b.orient === 'generic'))));
 }
 function importReady(e) {
   return !!(e.ex && !e.loading && !e.error && !e.validation && !e.manualOpen && (!e.requiresReview || e.reviewed) && !e.ex.timeInfo.needsInterval && e.ex.t.length >= 2);
+}
+/** The choices of "Time unit" after "Auto-detect", for what the time column holds (its timeInfo): a unit for plain
+    numbers; hours:minutes or minutes:seconds for clock times of two parts ("0:30"); a fixed interval for any. A clock
+    time with seconds, a date and "0 h 15 min" say their own unit: no choice that would change nothing. */
+function timeUnitChoices(ti) {
+  const counted = ti.sourceKind === 'cycle' || ti.sourceKind === 'idx';
+  return [].concat(
+    ti.numeric && !counted ? [['s', 'Time column in seconds'], ['min', 'Time column in minutes'], ['h', 'Time column in hours'], ['d', 'Time column in days'], ['ms', 'Time column in milliseconds']] : [],
+    ti.twoPart ? [['h:mm', 'Time column in hours:minutes (0:30 = 30 min)'], ['mm:ss', 'Time column in minutes:seconds (0:30 = 30 s)']] : [],
+    [['interval', 'Fixed reading interval']]);
+}
+/** How the times of a dataset were read (its timeInfo), in the words of the import dialog. */
+function timeUnitNow(ti) {
+  const words = { s: 'seconds', min: 'minutes', h: 'hours', ms: 'milliseconds', d: 'days', hms: 'h:mm:ss', units: 'text with units', dt: 'date-time', cycle: 'Cycle', idx: 'reading number', interval: 'reading number' };
+  return ti.unit === 'hms' && ti.clock === 'mm:ss' ? 'minutes:seconds' : ti.unit === 'hms' && ti.clock === 'h:mm' ? 'hours:minutes'
+    : Object.prototype.hasOwnProperty.call(words, ti.unit) ? words[ti.unit] : '—';
 }
 /** The run a sheet of an instrument database belongs to ('' for any other sheet). */
 const runOf = sh => (sh && sh.nativeMeta && typeof sh.nativeMeta.run === 'string' ? sh.nativeMeta.run : '');
@@ -17318,7 +17400,7 @@ function openImport(files, sorted) {
   };
   async function add(fs) {
     for (const f of fs) {
-      const e = { name: f.name, loading: true };
+      const e = { name: f.name, fileModified: f.lastModified, fileSize: f.size, loading: true };          // (its date and size: the record of the source)
       st.list.push(e);
       if (!st.picked) st.focus = st.list.length - 1;            // (an entry the user picked, or is filling in, keeps the focus)
       render(true);
@@ -17346,7 +17428,7 @@ function openImport(files, sorted) {
     if (e.error) return '';
     const x = noChannel ? Object.assign({}, e.ex, { channel: '' }) : e.ex, ti = x.timeInfo;
     if (ti.needsInterval) return (ti.sourceKind === 'cycle' ? Lc('cycles', '{0} wells × {1} readings{2} · Reading interval required', x.series.length, x.t.length, x.channel ? ' · ' + x.channel : '') : L('{0} wells × {1} readings{2} · Reading interval required', x.series.length, x.t.length, x.channel ? ' · ' + x.channel : ''));
-    return L('{0:well} × {1} time points · {2} – {3}{4}{5}', x.series.length, x.t.length, fmtHours(ti.start), fmtHours(ti.end), isFinite(ti.step) ? L(' · interval {0}', fmtHours(ti.step)) : '', x.channel ? ' · ' + x.channel : '');
+    return L('{0:well} × {1} time points · {2} – {3}{4}{5}', x.series.length, x.t.length, ...fmtHoursRange(ti.start, ti.end), isFinite(ti.step) ? L(' · interval {0}', fmtHours(ti.step)) : '', x.channel ? ' · ' + x.channel : '');
   }
   function render(soft) {
     // soft: drawn because a file was read - a field of the panel being filled in is not drawn again (the list only)
@@ -17372,7 +17454,6 @@ function openImport(files, sorted) {
       // automatic grouping and the content codes are replaced by it (shown so, unticked)
       const lay = !!(x && prev && !prev.isDemo && prev.plate.rows === x.plate.rows && prev.plate.cols === x.plate.cols), byLay = lay && st.applyLayout;
       const ti = x ? x.timeInfo : {};
-      const indexAxis = ti.sourceKind === 'cycle' || ti.sourceKind === 'idx' || ti.unit === 'cycle' || ti.needsInterval;
       const intervalBox = e.unit === 'interval' || ti.needsInterval;
       const sib = siblings(e), chans = sib.length > 0 && new Set(sib.map(b => b.channel).concat(x.channel || '')).size === sib.length + 1;
       if (sh.nativeMeta) html += `<div class="hint" style="margin:10px 0;padding:10px;border:1px solid var(--line);border-radius:8px"><b>${esc(sh.nativeMeta.format || '')}</b>${(sh.nativeMeta.notes || []).map(n => `<div style="margin-top:4px">${esc(n)}</div>`).join('')}${e.sheets.length > 1 ? `<div style="margin-top:4px">${L('Choose the channel below. Add the same file again to import another channel.')}</div>` : ''}</div>`;
@@ -17381,15 +17462,15 @@ function openImport(files, sorted) {
         <span class="lab">Data block</span><div class="inline"><select id="impBlock" style="flex:1 1 260px;width:auto;min-width:0">${det.blocks.map((b, i) => `<option value="${i}"${i === e.blockIdx ? ' selected' : ''} translate="no">${b.channel ? esc(b.channel) + ' · ' : ''}${esc(tr(C.describeBlock(b)))}</option>`).join('')}</select>${sib.length ? `<button class="btn sm" type="button" id="impAll" title="${esc(L('The other blocks of this file with the same wells and number of readings (other channels, for example): ') + sib.map(x => x.channel).join(L(', ')))}">${sib.length === 1 ? (chans ? L('+ Add the other channel') : L('+ Add the other block')) : chans ? L('+ Add the other {0} channels', sib.length) : L('+ Add the other {0} blocks', sib.length)}</button>` : ''}</div>
         ${x ? `
         <span class="lab">Time unit</span><div class="inline"><select id="impUnit" style="width:auto">
-          <option value="auto"${e.unit === 'auto' ? ' selected' : ''}>${L('Auto-detect (now: {~0})', esc({ s: 'seconds', min: 'minutes', h: 'hours', ms: 'milliseconds', d: 'days', hms: 'h:mm:ss', units: 'text with units', dt: 'date-time', cycle: L('Cycle'), interval: 'reading number' }[ti.unit] || ti.unit || '—'))}</option>
-          ${indexAxis ? '' : `<option value="s"${e.unit === 's' ? ' selected' : ''}>Time column in seconds</option><option value="min"${e.unit === 'min' ? ' selected' : ''}>Time column in minutes</option><option value="h"${e.unit === 'h' ? ' selected' : ''}>Time column in hours</option><option value="d"${e.unit === 'd' ? ' selected' : ''}>Time column in days</option><option value="ms"${e.unit === 'ms' ? ' selected' : ''}>Time column in milliseconds</option>`}<option value="interval"${e.unit === 'interval' ? ' selected' : ''}>Fixed reading interval</option></select>
+          <option value="auto"${e.unit === 'auto' ? ' selected' : ''}>${L('Auto-detect (now: {~0})', esc(timeUnitNow(ti)))}</option>
+          ${timeUnitChoices(ti).map(([v, text]) => `<option value="${v}"${e.unit === v ? ' selected' : ''}>${text}</option>`).join('')}</select>
           <span id="impIntBox"${intervalBox ? '' : ' hidden'}>${L('One reading every {0} {1}', `<input type="number" id="impInt" value="${esc(e.interval)}" placeholder="${L('Actual interval')}" min="0" step="any">`, `<select id="impIntU" style="width:auto"><option value="s"${e.intUnit === 's' ? ' selected' : ''}>seconds</option><option value="min"${e.intUnit === 'min' ? ' selected' : ''}>minutes</option><option value="h"${e.intUnit === 'h' ? ' selected' : ''}>hours</option></select>`)}</span></div>
           ${intervalBox ? `<span class="lab">${L('First reading time')}</span><div><input type="number" id="impStart" value="${esc(e.start)}" min="0" step="any"> ${esc(e.intUnit)}<p class="hint">${L('The first reading is time zero by default; enter its actual elapsed time if known.')}</p></div>` : ''}` : ''}
       </div>`;
       if (x) html += `
-      <div class="kvline"><span>Wells <b>${x.series.length}</b></span><span>${ti.needsInterval ? L('Readings') : L('Time points')} <b>${x.t.length}</b></span>${ti.needsInterval ? `<span>${ti.sourceKind === 'cycle' ? L('Cycle') : L('Reading number')} <b>${esc(ti.start)} – ${esc(ti.end)}</b></span>` : `<span>Time <b>${esc(fmtHours(ti.start))} – ${esc(fmtHours(ti.end))}</b></span>${isFinite(ti.step) ? `<span>Interval <b>${esc(fmtHours(ti.step))}</b></span>` : ''}`}<span>Plate format <b>${x.plate.rows * x.plate.cols}</b></span>${named ? `<span>Named <b>${named}</b> wells</span>` : ''}</div>
+      <div class="kvline"><span>Wells <b>${x.series.length}</b></span><span>${ti.needsInterval ? L('Readings') : L('Time points')} <b>${x.t.length}</b></span>${ti.needsInterval ? `<span>${ti.sourceKind === 'cycle' ? L('Cycle') : L('Reading number')} <b>${esc(ti.start)} – ${esc(ti.end)}</b></span>` : `<span>Time <b>${esc(fmtHoursRange(ti.start, ti.end).join(' – '))}</b></span>${isFinite(ti.step) ? `<span>Interval <b>${esc(fmtHours(ti.step))}</b></span>` : ''}`}<span>Plate format <b>${x.plate.rows * x.plate.cols}</b></span>${named ? `<span>Named <b>${named}</b> wells</span>` : ''}</div>
       ${e.validation ? `<p class="err">${esc(e.validation)}</p>` : ''}
-      ${x.warnings.length ? `<ul class="warnlist">${x.warnings.map(w => `<li>${esc(w)}</li>`).join('')}</ul>` : ''}
+      ${x.warnings.length ? `<ul class="warnlist">${x.warnings.map(w => `<li>${esc(w)}</li>`).join('')}${ti.guessed || ti.unitBy === 'assumed' ? `<li>${esc(L('If the times are read wrongly, choose the right reading under “Time unit” above.'))}</li>` : ''}</ul>` : ''}
       ${e.requiresReview ? `<label class="chk"><input type="checkbox" id="impReview"${e.reviewed ? ' checked' : ''}> ${L('I have checked the wells, signal values and time meaning in the preview')}</label>` : ''}
       ${previewTable(x)}
       <div class="opts"><label class="chk"><input type="checkbox" id="impAuto"${st.autoGroup && !byLay ? ' checked' : ''}${named && !byLay ? '' : ' disabled'}> ${L('Group automatically by the sample names in the file{~0}', byLay ? L(' (replaced by the layout)') : named ? '' : L(' (the file has no names)'))}</label>
@@ -17422,7 +17503,7 @@ function openImport(files, sorted) {
     if (ev.target.closest('#impAll') && focused) {
       // each further channel becomes an entry of its own, read with the time settings chosen for this one
       const more = siblings(focused).map(({ si, bi }) => {
-        const x = { name: focused.name, sheets: focused.sheets, sheetIdx: si, blockIdx: bi, unit: focused.unit, interval: focused.interval, intUnit: focused.intUnit, start: focused.start, reviewed: focused.reviewed };
+        const x = { name: focused.name, fileModified: focused.fileModified, fileSize: focused.fileSize, sheets: focused.sheets, sheetIdx: si, blockIdx: bi, unit: focused.unit, interval: focused.interval, intUnit: focused.intUnit, start: focused.start, reviewed: focused.reviewed };
         extractEntry(x);
         return x;
       });
@@ -17474,7 +17555,7 @@ function copyLayout(src, dst, keepNames) {
   dst.ver++;
 }
 function doImport(st, prev) {
-  const created = [];
+  const created = [], now = Date.now();
   const taken = new Set(S.ds.filter(d => !(d.isDemo && !dsEdited(d) && !d.notes)).map(d => d.name));      // (an untouched example makes way for the import)
   for (const e of st.list) {
     if (!importReady(e)) continue;
@@ -17486,7 +17567,12 @@ function doImport(st, prev) {
     let name = nm;
     for (let k = 2; taken.has(name); k++) name = nm + ' (' + k + ')';       // the same data twice: tell the tabs apart
     taken.add(name);
-    const ds = newDataset(e.ex, { name, file: e.name, sheet: sh.name });
+    // the record of the source, printed by the exports: when it was imported, the file's date and size (a pasted
+    // table has neither)
+    const rec = { importedAt: now };
+    if (Number.isFinite(e.fileModified)) rec.fileModified = e.fileModified;
+    if (Number.isFinite(e.fileSize)) rec.fileSize = e.fileSize;
+    const ds = newDataset(Object.assign({}, e.ex, { sourceInfo: Object.assign({}, e.ex.sourceInfo, rec) }), { name, file: e.name, sheet: sh.name });
     // (the layout of the dataset before: onto a plate of the same format only)
     const layout = st.applyLayout && prev && !prev.isDemo && prev.plate.rows === ds.plate.rows && prev.plate.cols === ds.plate.cols;
     if (layout) copyLayout(prev, ds, true);
@@ -18485,6 +18571,15 @@ function openPlateExportPop(anchor) {
   });
 }
 
+/** How the times of a dataset were read and how that was decided, for the export notes: "minutes (inferred: the file
+    gives no unit)"; '' when nothing says it (an example, a plate layout) or the reading interval was entered (said by
+    its own rows). */
+function timeUnitText(ti) {
+  if (!isObj(ti) || ti.unit === 'interval' || timeUnitNow(ti) === '—') return '';
+  const by = { chosen: 'chosen at the import', header: 'from the heading of the time column', inferred: 'inferred: the file gives no unit', assumed: 'assumed: the file does not say which' };
+  const how = Object.prototype.hasOwnProperty.call(by, ti.unitBy) ? by[ti.unitBy] : ti.guessed ? by.inferred : '';
+  return tr(timeUnitNow(ti)) + (how ? L(' ({0})', L(how)) : '');
+}
 function infoRows(ds, scope, noNotes) {       // noNotes: the report gives the notes their own section
   scope = scope || null;                  // exports never follow the on-screen "Selected only": they are given their range
   const s = S.set, tf = TF(), tu = TU();
@@ -18502,11 +18597,16 @@ function infoRows(ds, scope, noNotes) {       // noNotes: the report gives the n
     ['Dataset', ud(ds.name)],
     ...(ds.notes && !noNotes ? (ds.notes.length <= 30000 ? [[L('Experiment notes'), ud(ds.notes)]] : Array.from({ length: Math.ceil(ds.notes.length / 30000) }, (_, k) => [L('Experiment notes (part {0})', k + 1), ud(ds.notes.slice(k * 30000, (k + 1) * 30000))])) : []),
     ['Source file', ud(ds.file + (ds.sheet ? ' / ' + ds.sheet : ''))],
+    // which copy of the file it was, and when it was read (kept at the import: sourceInfo)
+    ...(ds.sourceInfo && Number.isFinite(ds.sourceInfo.fileModified) ? [[L('Source file last changed'), ud(fmtWhen(ds.sourceInfo.fileModified))]] : []),
+    ...(ds.sourceInfo && Number.isFinite(ds.sourceInfo.fileSize) ? [[L('Source file size'), ud(L('{0} ({1} bytes)', bytesText(ds.sourceInfo.fileSize), ds.sourceInfo.fileSize))]] : []),
+    ...(ds.sourceInfo && Number.isFinite(ds.sourceInfo.importedAt) ? [[L('Time of import'), ud(fmtWhen(ds.sourceInfo.importedAt))]] : []),
     [Lc('report', 'Channel'), ud(ds.channel || '')],
     ...(ds.sourceInfo ? [
       [L('Import layout'), ds.sourceInfo.layout || ''],
       [ds.sourceInfo.layout === 'rows' ? L('Source data column numbers (A=1)') : L('Source data rows'), `${ds.sourceInfo.dataStartRow || '—'} – ${ds.sourceInfo.dataEndRow || '—'}`],
       [L('Source axis'), ud(ds.sourceInfo.timeLabel || ds.timeInfo.sourceKind || '')],
+      ...(timeUnitText(ds.timeInfo) ? [[L('Time unit of the source'), ud(timeUnitText(ds.timeInfo))]] : []),
       ...(ds.timeInfo.sourceKind === 'cycle' ? [[L('Source cycle range'), `${ds.timeInfo.sourceStart} – ${ds.timeInfo.sourceEnd}`]] : []),
       ...(ds.timeInfo.unit === 'interval' ? [
         [L('Specified reading interval (h)'), ds.timeInfo.interval || ds.sourceInfo.intervalHours || ''],
@@ -18515,6 +18615,8 @@ function infoRows(ds, scope, noNotes) {       // noNotes: the report gives the n
       ...(isObj(ds.sourceInfo.native) ? [[L('Native file format'), okText(ds.sourceInfo.native.format, '')], [L('Native data notes'), (Array.isArray(ds.sourceInfo.native.notes) ? ds.sourceInfo.native.notes : []).filter(n => typeof n === 'string').map(tr).join(' ')]] : []),
       ...(Array.isArray(ds.sourceInfo.groups) ? ds.sourceInfo.groups : []).filter(isObj).map(g => [ud(okText(g.label, '')), ud(okText(g.value, ''))])
     ] : []),
+    // what the import assumed or changed (kept with the dataset): one row each, in the language in use
+    ...(Array.isArray(ds.warnings) ? ds.warnings : []).map((w, k) => [k ? '' : L('Import notes'), ud(tr(w))]),
     ['Plate format', L('{0:well}', ds.plate.rows * ds.plate.cols)],
     ['Wells with data', dataWells(ds).length],
     ['Excluded wells', dataWells(ds).filter(w => w.excluded).map(w => w.id).join(', ') || L('none')],
@@ -20337,7 +20439,7 @@ function setupSplice() {
     dsMenu(t, +t.dataset.i);
   });
 }
-/** A dataset's menu: Splice…, Rename. */
+/** A dataset's menu: Splice…, Rename, Save a copy, Save, its import notes (when it has any), Close. */
 function dsMenu(anchor, i) {
   const ds = S.ds[i];
   if (!ds) return;
@@ -20349,6 +20451,7 @@ function dsMenu(anchor, i) {
     `<button class="mi" type="button" role="menuitem" data-act="rename"><span>${esc(L('Rename'))}</span><span class="kb">${esc(L('Double-click'))}</span></button>` +
     `<button class="mi" type="button" role="menuitem" data-act="saveone">${esc(L('Save a copy of this dataset…'))}</button>` +
     (ds === curDS() ? `<button class="mi" type="button" role="menuitem" data-act="save"><span>${esc(L('Save'))}</span><span class="kb">${esc(keyText(keyFor('save')))}</span></button>` : '') +
+    (ds.warnings && ds.warnings.length ? `<button class="mi" type="button" role="menuitem" data-act="impnotes">${esc(L('Import notes…'))}</button>` : '') +
     `<button class="mi" type="button" role="menuitem" data-act="close"><span>${esc(L('Close'))}</span><span class="kb">${ds === curDS() ? esc(keyText(keyFor('closeDs'))) : ''}</span></button>` +
     (r ? `<p class="hint mi-note" translate="no">${esc(L('Spliced from “{0}” and “{1}”', r.parts[0].name, r.parts[1].name))}</p>` : '');
   const el = openPop(anchor, html, p => { p.classList.add('ds-menu'); p.dataset.i = String(i); p.setAttribute('role', 'menu'); });
@@ -20361,6 +20464,7 @@ function dsMenu(anchor, i) {
     if (b.dataset.act === 'splice') openSplice(j);
     else if (b.dataset.act === 'saveone') saveDatasetFile(ds);
     else if (b.dataset.act === 'save') saveProject();
+    else if (b.dataset.act === 'impnotes') showImportNotes(ds);
     else if (b.dataset.act === 'close') closeMany([ds]);
     else { const t = $(`#dsTabs .ds-tab[data-i="${j}"]`); if (t) t.dispatchEvent(new MouseEvent('dblclick', { bubbles: true })); }
   });
@@ -20481,7 +20585,7 @@ function projectObj(light) {
     if (z && z.groups[g.id]) z.groups[g.id].name = '';
   }
   return Object.assign(out, { saved: legacy.saved, appBuildId: COLLAB.buildId, appVersion: APP.version, view: PKCollabCore.clone(S.view), cur: S.cur,
-    activeSets: Object.fromEntries(S.ds.map(ds => [ds.id, ds.sets[ds.gs] && ds.sets[ds.gs].id])), notes: Object.fromEntries(S.ds.filter(ds => ds.notes).map(ds => [ds.id, ds.notes])), layouts: S.ds.some(ds => ds.layout) ? S.ds.filter(ds => ds.layout).map(ds => ds.id) : undefined, datasetNames: S.ds.some(ds => ds.names) ? Object.fromEntries(S.ds.filter(ds => ds.names).map(ds => [ds.id, ds.names])) : undefined, settingsPerDataset: S.each ? true : undefined, datasetSettings: S.each ? Object.fromEntries(S.ds.map(ds => [ds.id, ds.set || S.set])) : undefined,
+    activeSets: Object.fromEntries(S.ds.map(ds => [ds.id, ds.sets[ds.gs] && ds.sets[ds.gs].id])), notes: Object.fromEntries(S.ds.filter(ds => ds.notes).map(ds => [ds.id, ds.notes])), importNotes: (m => (Object.keys(m).length ? m : undefined))(Object.fromEntries(S.ds.filter(ds => Array.isArray(ds.warnings) && ds.warnings.length).map(ds => [ds.id, ds.warnings.slice()]))), layouts: S.ds.some(ds => ds.layout) ? S.ds.filter(ds => ds.layout).map(ds => ds.id) : undefined, datasetNames: S.ds.some(ds => ds.names) ? Object.fromEntries(S.ds.filter(ds => ds.names).map(ds => [ds.id, ds.names])) : undefined, settingsPerDataset: S.each ? true : undefined, datasetSettings: S.each ? Object.fromEntries(S.ds.map(ds => [ds.id, ds.set || S.set])) : undefined,
     frames: S.ds.some(hasFrames) ? Object.fromEntries(S.ds.filter(hasFrames).map(ds => [ds.id, frameData(ds)])) : undefined,
     // each grouping layer's own frames, for the datasets whose layers differ in them (then every layer says its own,
     // null for none; where every layer has those of the active one the file says them once, as it always did: frames),
@@ -20518,8 +20622,8 @@ const isObj = v => v !== null && typeof v === 'object' && !Array.isArray(v);
 function cleanTimeInfo(o) {
   const out = {};
   if (!isObj(o)) return out;
-  for (const k of ['unit', 'sourceKind']) if (typeof o[k] === 'string') out[k] = o[k].slice(0, 40);
-  for (const k of ['guessed', 'needsInterval', 'absolute', 'wrapped', 'mars']) if (typeof o[k] === 'boolean') out[k] = o[k];
+  for (const k of ['unit', 'sourceKind', 'clock', 'unitBy']) if (typeof o[k] === 'string') out[k] = o[k].slice(0, 40);
+  for (const k of ['guessed', 'needsInterval', 'absolute', 'wrapped', 'mars', 'numeric', 'twoPart']) if (typeof o[k] === 'boolean') out[k] = o[k];
   for (const k of ['sourceStart', 'sourceEnd', 'interval', 'startOffset', 'startMs', 'start', 'end', 'step', 'n']) if (typeof o[k] === 'number' && isFinite(o[k])) out[k] = o[k];
   return out;
 }
@@ -20527,7 +20631,7 @@ function cleanSourceInfo(o) {
   if (!isObj(o)) return null;
   const out = {}, num = v => typeof v === 'number' && isFinite(v);
   for (const k of ['coordinateSystem', 'layout', 'quality', 'timeLabel', 'channel', 'timeSourceKind', 'source', 'provenance']) if (typeof o[k] === 'string') out[k] = o[k].slice(0, 4000);
-  for (const k of ['headerRow', 'dataStartRow', 'dataEndRow', 'wellColumn', 'timeColumn', 'valueColumn', 'sourceStart', 'sourceEnd', 'intervalHours', 'startOffsetHours']) if (num(o[k])) out[k] = o[k];
+  for (const k of ['headerRow', 'dataStartRow', 'dataEndRow', 'wellColumn', 'timeColumn', 'valueColumn', 'sourceStart', 'sourceEnd', 'intervalHours', 'startOffsetHours', 'fileModified', 'fileSize', 'importedAt']) if (num(o[k])) out[k] = o[k];
   if (Array.isArray(o.groups)) out.groups = o.groups.filter(isObj).slice(0, 200).map(g => Object.assign(num(g.column) ? { column: g.column } : {}, { label: okText(g.label, '').slice(0, 500), value: okText(g.value, '').slice(0, 4000) }));
   if (isObj(o.native)) {
     const n = o.native, nat = out.native = { format: okText(n.format, '').slice(0, 500), notes: (Array.isArray(n.notes) ? n.notes : []).filter(x => typeof x === 'string').slice(0, 100).map(x => x.slice(0, 4000)) };
@@ -20560,7 +20664,11 @@ function projectDatasets(o) {
       id: datasetId, name: okText(d.name, '') || 'Data', file: okText(d.file, ''), sheet: okText(d.sheet, ''), channel: okText(d.channel, ''),
       plate: big ? { rows: 16, cols: 24 } : { rows: 8, cols: 12 },
       t: Float64Array.from(Array.isArray(d.t) || ArrayBuffer.isView(d.t) ? d.t : [], v => (v == null ? NaN : v)), wells: {}, order: [], groups: [], roles: { blank: null, neg: null },
-      sel: new Set(), anchor: null, cursor: null, undo: [], redo: [], ver: 1, res: null, resKey: '', ctx: null, warnings: [], loaded: true,
+      sel: new Set(), anchor: null, cursor: null, undo: [], redo: [], ver: 1, res: null, resKey: '', ctx: null, loaded: true,
+      // what the import assumed or changed, as the file kept it (importNotes, by dataset like the experiment notes):
+      // texts only, of a sensible number and length. The bar after an import is not shown again for them: the
+      // dataset's menu shows the notes, the exports print them
+      warnings: (isObj(o.importNotes) && Array.isArray(o.importNotes[d.id]) ? o.importNotes[d.id] : []).filter(x => typeof x === 'string' && x.trim()).slice(0, 100).map(x => x.slice(0, 4000)),
       timeInfo: typeof cleanTimeInfo === 'function' ? cleanTimeInfo(d.timeInfo) : isObj(d.timeInfo) ? d.timeInfo : {},
       sourceInfo: typeof cleanSourceInfo === 'function' ? cleanSourceInfo(d.sourceInfo) : isObj(d.sourceInfo) ? d.sourceInfo : null, isDemo: !!d.isDemo,
       layout: Array.isArray(o.layouts) && o.layouts.includes(d.id),          // (a plate layout: no measurement data)
