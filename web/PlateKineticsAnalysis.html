@@ -14014,7 +14014,7 @@ function renderNotice() {
   if (ds && ds.warnings && ds.warnings.length && !ds.loaded && !noticeDismissed.has(ds.id)) {
     const hint = timeUnitHint(ds);
     el.className = 'notice warn';
-    el.innerHTML = `<span><b>Import notes</b>${L(': {~0}', ds.warnings.map(w => esc(tr(w))).join(L('; ')))}${hint ? ' ' + esc(hint) : ''}</span><span class="spacer"></span><button class="btn sm ghost" type="button" data-dismiss title="${esc(L('The notes stay with the dataset: “Import notes” in its menu shows them again, and the export notes list them.'))}">Got it</button>`;
+    el.innerHTML = `<span><b>Import notes</b>${L(': {~0}', ds.warnings.map(w => esc(tr(w))).join(L('; ')))}${hint ? '<br>' + esc(hint) : ''}</span><span class="spacer"></span><button class="btn sm ghost" type="button" data-dismiss title="${esc(L('The notes stay with the dataset: “Import notes” in its menu shows them again, and the export notes list them.'))}">Got it</button>`;
     el.hidden = false;
     return;
   }
@@ -17345,6 +17345,13 @@ function codeRoles(names) {
   const blank = pick('B'), neg = pick('N');
   return { blank: blank.length === 1 ? blank[0] : '', neg: neg.length === 1 ? neg[0] : '' };
 }
+/** The import dialog's entry of a file: its name and, for the record of the source, its size and date. No date for a
+    file whose own date is not known (hostDataFile): the moment the page made it is not the date of the source. */
+function fileEntry(f) {
+  const e = { name: f.name, fileSize: f.size, loading: true };
+  if (!f.dateUnknown) e.fileModified = f.lastModified;
+  return e;
+}
 function openImport(files, sorted) {
   // files that are no tables (a project file, an experiment file of Plate Kinetics Live) are opened as what they are
   // first (takeOwnFiles); the dialog gets the others (sorted: that has been done)
@@ -17400,7 +17407,7 @@ function openImport(files, sorted) {
   };
   async function add(fs) {
     for (const f of fs) {
-      const e = { name: f.name, fileModified: f.lastModified, fileSize: f.size, loading: true };          // (its date and size: the record of the source)
+      const e = fileEntry(f);                                   // (with its date and size: the record of the source)
       st.list.push(e);
       if (!st.picked) st.focus = st.list.length - 1;            // (an entry the user picked, or is filling in, keeps the focus)
       render(true);
@@ -25408,6 +25415,18 @@ async function takeOwnFiles(files) {
   }
   return rest;
 }
+/** A table file the program's window read from the disk and hands over (msg: dataBase64, and modified = the file's
+    date in milliseconds since 1970), as a File. A File made of bytes carries the moment it was made as its date: it
+    gets the date the window sent, and without one it says that the date is not known (dateUnknown: the import then
+    records none, fileEntry). */
+function hostDataFile(msg, name) {
+  const bin = atob(msg.dataBase64), bytes = new Uint8Array(bin.length);
+  for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
+  const known = typeof msg.modified === 'number' && Number.isFinite(msg.modified) && msg.modified > 0;
+  const f = known ? new File([bytes], name, { lastModified: Math.round(msg.modified) }) : new File([bytes], name);
+  if (!known) f.dateUnknown = true;
+  return f;
+}
 
 /* ---------- desktop app bridge (WebView2 standalone Plate Kinetics Analysis & Plate Kinetics Live) ---------- */
 const DESK = {
@@ -25521,12 +25540,7 @@ const DESK = {
         await openProjectFile(new File([typeof msg.text === 'string' ? msg.text : ''], name, { type: 'application/json' }), null, { path, name });
         return;
       }
-      if (typeof msg.dataBase64 === 'string') {
-        const bin = atob(msg.dataBase64), bytes = new Uint8Array(bin.length);
-        for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
-        const f = new File([bytes], name);
-        openImport([f]);
-      }
+      if (typeof msg.dataBase64 === 'string') openImport([hostDataFile(msg, name)]);
     } catch (e) { toast(L('Cannot open: {~0}', e && e.message ? e.message : String(e)), 6000); }
   },
   async openIncomingBatch(files) {
@@ -25537,11 +25551,7 @@ const DESK = {
       if (kind === 'oldpk') { oldPkHint(name); continue; }
       if (kind === 'pk' || kind === 'project' || /\.(pkd|pkproj|pka|json)$/i.test(name)) {
         await DESK.openIncomingFile(msg);
-      } else if (typeof msg.dataBase64 === 'string') {
-        const bin = atob(msg.dataBase64), bytes = new Uint8Array(bin.length);
-        for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
-        dataFiles.push(new File([bytes], name));
-      }
+      } else if (typeof msg.dataBase64 === 'string') dataFiles.push(hostDataFile(msg, name));
     }
     if (dataFiles.length) openImport(dataFiles);
   },
