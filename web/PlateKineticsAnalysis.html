@@ -27,7 +27,7 @@
 <meta name="description" content="Plate Kinetics Analysis: kinetic curves from 96- and 384-well plates. Import with automatic layout recognition, grouping, curve parameters, statistics, figures and reports. Runs in the browser, online or offline.">
 <meta name="author" content="hx_mao">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 26 26'%3E%3Crect width='26' height='26' rx='6' fill='%23077682'/%3E%3Cg fill='%23fff'%3E%3Ccircle cx='7' cy='9' r='2.7' fill-opacity='.45'/%3E%3Ccircle cx='13' cy='9' r='2.7' fill-opacity='.45'/%3E%3Ccircle cx='19' cy='9' r='2.7'/%3E%3Ccircle cx='7' cy='17' r='2.7' fill-opacity='.45'/%3E%3Ccircle cx='13' cy='17' r='2.7'/%3E%3Ccircle cx='19' cy='17' r='2.7' fill-opacity='.45'/%3E%3C/g%3E%3C/svg%3E">
-<title>孔板动力学分析 · v3.24.3</title>
+<title>孔板动力学分析 · v3.25.0</title>
 <script>
 /* A light / dark choice made in this browser is applied before the first paint (the rest lives at the end of the page). */
 try { var pkUi = JSON.parse(localStorage.getItem('pk.ui.v1') || 'null'); if (pkUi && (pkUi.theme === 'light' || pkUi.theme === 'dark')) document.documentElement.setAttribute('data-theme', pkUi.theme); } catch (e) { /* storage unavailable */ }
@@ -51,8 +51,8 @@ try { if (pkUi && (pkUi.density === 'compact' || pkUi.density === 'comfortable')
   setTimeout(function () { root.className = root.className.replace(/\s*\bpk-wait\b/, ''); }, 3000);
 })();
 </script>
-<meta name="application-version" content="v3.24.3">
-<meta name="application-build" content="pk-v3-24-3-868a9181e2a4">
+<meta name="application-version" content="v3.25.0">
+<meta name="application-build" content="pk-v3-25-0-a13af20eb715">
 <style>
 :root {
   /* Layout idea: inputs on the left (plate, groups, settings), outputs on the right (curves, results).
@@ -1603,7 +1603,7 @@ html.setc-on, html.setc-on body { overflow: hidden; }
       <circle cx="7" cy="17" r="2.6" fill="currentColor" fill-opacity=".22"/><circle cx="13" cy="17" r="2.6" fill="var(--accent)" fill-opacity=".55"/><circle cx="19" cy="17" r="2.6" fill="currentColor" fill-opacity=".22"/>
     </svg>
     <div class="brand-copy">
-      <div class="brand-name"><span>Plate Kinetics Analysis</span><span class="brand-author" translate="no">by hx_mao</span><span class="brand-version" id="brandVersion" role="button" tabindex="0" translate="no" aria-label="Version v3.24.3">v3.24.3</span></div>
+      <div class="brand-name"><span>Plate Kinetics Analysis</span><span class="brand-author" translate="no">by hx_mao</span><span class="brand-version" id="brandVersion" role="button" tabindex="0" translate="no" aria-label="Version v3.25.0">v3.25.0</span></div>
       <div class="brand-sub">PLATE KINETICS · 96 / 384</div>
     </div>
   </div>
@@ -5458,6 +5458,11 @@ const LOCALES = {
       'What is new: the versions': '更新说明（按版本）',
       'A drag over the wells no longer gets stuck in the gaps between them; “Skip empty wells” is off at first': '在孔板上拖动选孔，经过孔之间的缝时不再卡住；“跳过空孔”一开始不勾选',
       '“Import data” is the main button; the example says in one line that it is one, with “Clear example”': '“导入数据”是主要按钮；示例会用一句话说明这是示例，旁边有“清除示例”',
+      'Analysis: no call for a well above the threshold from its first reading, T50 on the rise, “!” on numbers to read with care, controls with a run check, an optional Inconclusive call, analysis presets': '分析：从第一个读数起就高于阈值的孔不再给判定，T50 取在上升段，需要留意的数值标“!”，可设阴性和阳性对照并检查，可选“不确定”组判定，新增分析预设',
+      'Statistics: “n too small” instead of “ns” where a test cannot reach 0.05, the 95% confidence interval of Welch’s t-test, the comparison plot with SD, SEM or median and “Copy values”, the log SD50 of a dilution series': '统计：检验无论如何达不到 0.05 时写“复孔太少”而不是“ns”，Welch t 检验给出 95% 置信区间，参数对比图可选 SD、SEM 或中位数并可“复制数值”，稀释系列可算 log SD50',
+      'Import and plate: clock times like 0:30 are checked, import notes stay with the data, a list of wells can be pasted, quick groups name dilution series, and most changes can be undone from their message': '导入和孔板：会核对“0:30”这样的时间，导入说明随数据保留，可以粘贴孔的列表，快速分组可按稀释梯度命名，大多数改动之后都能在提示里撤销',
+      'Charts, exports and reports: one “Display options” button, figure sizes in cm and text in pt, all datasets in one table, page numbers and the name of your laboratory in reports, how to cite the program in About': '图、导出和报告：一个“显示选项”按钮，图片尺寸可用 cm、文字按 pt，多个数据集可合成一张表，报告有页码和单位名称，“关于”里有引用格式',
+      'The programs: Plate Kinetics Live shows the last and the next reading, backups cover the archived months and are checked every week, failures are said in plain words, installing speaks one language': '程序：Plate Kinetics Live 显示上次和下次读数，备份包括已归档的月份并每周核对，出错时用平常话说明，安装程序只用一种语言',
       'Numbers in small wells are no longer cut off: they fit the well, and a low well shows the number alone': '孔较小时数字不再被切掉：数字按孔的大小调整，孔很矮时只显示数字',
       'A time set by typing, the arrow keys or Replay is kept, as a drag of the line was': '用输入、方向键或回放改的时间也会记住（以前只有拖动那条线才记住）',
       'The white plate with stacked layers keeps the switch for the frames of every layer': '白板加叠加时，“显示所有分组层的框线”开关照常显示',
@@ -12661,6 +12666,13 @@ const appFileName = version => 'PlateKineticsAnalysis' + (version ? '_' + versio
 /** What changed, by version (newest first; dates as YYYY-MM-DD): shown in About (a program the page is in may show
     it in its own About: S.history). A new version adds its entry at the top. */
 const HISTORY = [
+  { v: '3.25.0', date: '2026-12-13', items: [
+    'Analysis: no call for a well above the threshold from its first reading, T50 on the rise, “!” on numbers to read with care, controls with a run check, an optional Inconclusive call, analysis presets',
+    'Statistics: “n too small” instead of “ns” where a test cannot reach 0.05, the 95% confidence interval of Welch’s t-test, the comparison plot with SD, SEM or median and “Copy values”, the log SD50 of a dilution series',
+    'Import and plate: clock times like 0:30 are checked, import notes stay with the data, a list of wells can be pasted, quick groups name dilution series, and most changes can be undone from their message',
+    'Charts, exports and reports: one “Display options” button, figure sizes in cm and text in pt, all datasets in one table, page numbers and the name of your laboratory in reports, how to cite the program in About',
+    'The programs: Plate Kinetics Live shows the last and the next reading, backups cover the archived months and are checked every week, failures are said in plain words, installing speaks one language'
+  ] },
   { v: '3.24.3', date: '2026-12-04', items: [
     'Numbers in small wells are no longer cut off: they fit the well, and a low well shows the number alone',
     'A time set by typing, the arrow keys or Replay is kept, as a drag of the line was',
@@ -26389,7 +26401,7 @@ const PKCollabCore = (() => {
 })();
 
 const COLLAB = (() => {
-  const K = PKCollabCore, BUILD = 'pk-v3-24-3-868a9181e2a4', API = '/api/collab/rooms';
+  const K = PKCollabCore, BUILD = 'pk-v3-25-0-a13af20eb715', API = '/api/collab/rooms';
   const route = /^\/share\/([A-Za-z0-9_-]{20,128})\/?$/.exec(typeof location === 'undefined' ? '' : location.pathname);
   const c = { active: !!route, roomId: route ? route[1] : null, state: null, connected: false, closed: false,
     intents: [], conflicts: [], inFlight: null, undoStack: [], redoStack: [], seen: new Set(), deferred: [],
