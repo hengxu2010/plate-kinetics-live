@@ -488,6 +488,10 @@ table.data.xt th .u { display: block; font: 400 var(--fs-1)/1.3 var(--font-sans)
 .xc-s { display: flex; justify-content: center; align-items: center; gap: 4px; font: var(--fs-1)/1.5 var(--font-mono); color: var(--ink-2); white-space: nowrap; margin-top: 2px; }
 .xc-s .vq { width: 8px; height: 8px; }
 .xc-s .r { font-family: var(--font-sans); color: var(--muted); }
+/* the log SD50 of a dilution series in the cross table: its column or row set apart; why there is no value, in words that wrap */
+table.data.xt td.xsd, table.data.xt tbody tr:hover td.xsd { background: var(--surface-2); vertical-align: middle; }
+.xc-w { max-width: 190px; margin: 0 auto; font: var(--fs-1)/1.4 var(--font-sans); color: var(--muted); white-space: normal; }
+.xc-w.wide { max-width: none; text-align: left; }
 table.data td .sqs { margin-right: 7px; vertical-align: -1px; }
 table.data td .sqs .vq { width: 9px; height: 9px; }
 .tip .kv .vq { width: 9px; height: 9px; margin-right: 5px; vertical-align: -1px; }
@@ -1719,6 +1723,7 @@ html.setc-on, html.setc-on body { overflow: hidden; }
             <dt>Time to plateau</dt><dd>Time the curve enters its plateau. Default = first sustained time at <code>F0 + 90%·ΔF</code>; tangent = the max-slope tangent meeting <code>F = Fmax</code>, <code>t = t_ms + (Fmax − F_ms) / k_max</code>; fit = t½ + 2τ, not reported when it lies after the last reading (the plateau was not observed). The instant of the maximum reading jumps around on a noisy plateau and does not mark plateau entry; it is hidden by default (tick it under “Columns…”).</dd>
             <dt>Max slope</dt><dd>dF/dt from a sliding linear regression over w points of the smoothed curve; the maximum is reported with its time and signal.</dd>
             <dt>Group positive</dt><dd>A group (sample) is positive when the share of positive replicates is ≥ the setting (default 50%, e.g. ≥ 2 of 4 wells).</dd>
+            <dt>log SD50 (Spearman–Kärber)</dt><dd>The end-point titre of a dilution series, in the cross table of two grouping layers: one layer has the samples, the groups of the other are named by their dilution (<code>1e-3</code>, <code>10^-4</code>, <code>10⁻⁵</code>, <code>1:1000</code>). Tick “log SD50” above the cross table; every dilution is shown as it was read from its name. With x1 the log10 of the least diluted step, d the log10 step between dilutions, p the share of positive wells at a dilution and n its valid wells: <code>log10 SD50 = −(x1 + d/2 − d·Σp)</code>, standard error <code>d·√Σ(p(1−p)/(n−1))</code>. The value is the log10 of the number of 50 % seeding doses in the volume of undiluted sample that one well takes; converting it to a volume or a weight of your own is left to you. A value is given only when the dilutions are in equal steps, each has the same number of valid wells (two or more), all wells are positive at the least diluted step and none at the most diluted one; otherwise the table says which of these is not met. Excluded wells do not count, and a dilution whose wells are all excluded is no part of the series.</dd>
             <dt>AUC</dt><dd>Trapezoidal integral over the time window; with baseline removal it integrates F − F0. Units: signal × time.</dd>
             <dt>Tests between groups</dt><dd>Chosen under Significance tests… in the Comparison plot (none until you choose): each group against a control, or all pairs of groups. The current parameter is compared between the replicate wells of two groups; every test is <b>two-sided</b>.<ul><li><b>Welch's t-test</b> (unequal variances), as R's <code>t.test</code>: each group needs two or more values; when the values of each group are all the same (10, 10, 10 against 12, 12, 12, say), neither group has any spread and there is no test, as with R's <code>t.test</code> (which then says “data are essentially constant”). The 95% confidence interval of the difference of the means is <code>difference ± t(0.975, df) × SE</code>, for that one comparison (not adjusted for the number of comparisons).</li><li><b>Mann–Whitney U test</b> (Wilcoxon rank-sum test), as R's <code>wilcox.test</code>: without equal values (ties) and with fewer than 50 values in each group, the p-value is exact (from the distribution of U). With ties it is exact too while the two groups have 20 values or fewer together: every way of dividing the mid-ranks between the groups is counted (R's <code>wilcox.test</code> turns to the normal approximation here, so its p-value is not quite the same). Otherwise the normal approximation with the tie and continuity corrections; the table then says “(normal approx.)”. Wells that did not rise are ranked last, together; a well watched for a shorter time than the latest value (its readings stop early, or a cut-off time ends them) cannot be ranked and is left out.</li><li><b>Fisher's exact test</b>, as R's <code>fisher.test</code>: compares the numbers of positive wells among the valid wells of two groups (a 2 × 2 table); the p-value is the sum of the probabilities of all tables with the same row and column totals that are no more likely than the one observed.</li></ul></dd>
             <dt>Test across all groups</dt><dd>With more than two groups an overall test is given under the table as well: Welch's ANOVA with the t-test (as R's <code>oneway.test</code>, variances not assumed equal; a group with fewer than two values is left out, and it cannot be computed when the values of a group are all the same), the Kruskal–Wallis test with the U test (as R's <code>kruskal.test</code>: corrected for ties, the p-value from the chi-squared distribution with groups − 1 degrees of freedom). There is none with Fisher's exact test. Its p-value is not adjusted.</dd>
@@ -5074,6 +5079,27 @@ const LOCALES = {
       'A cell: positive wells / valid wells, and the chosen columns ({0}){1}; the darker, the higher the positive rate; excluded wells do not count': '格子 = 阳性孔 / 有效孔，及所选参数列（{0}）{1}；底色越深，阳性率越高；排除的孔不计',
       ' · copy/CSV exports mean and SD separately': ' · 复制与导出 CSV 会把均值和 SD 拆成独立列',
       '; below it by “{0}”': '；下面按“{0}”分开写',
+      'log SD50': 'log SD50',
+      'log SD50 (Spearman–Kärber)': 'log SD50（Spearman–Kärber 法）',
+      'The end-point titre of the dilution series “{0}” for every group of “{1}”: log SD50 by Spearman–Kärber, from the positive wells at each dilution': '稀释系列“{0}”的终点滴度，“{1}”的每个分组一个值：用 Spearman–Kärber 法由各稀释度的阳性孔数算出 log SD50',
+      'The dilution as it was read from the name of the group': '程序从分组名里读出的稀释度',
+      'log10 of the number of 50 % seeding doses (SD50) in the volume of undiluted sample that one well takes, ± its standard error; by Spearman–Kärber from the positive wells at each dilution. The formula and its conditions are under “Definitions” in the analysis settings.': '每孔所加体积的未稀释样品里所含 50% 种子剂量（SD50）个数的 log10，± 标准误；用 Spearman–Kärber 法由各稀释度的阳性孔数算出。公式和适用条件见分析设置里的“参数定义”。',
+      '{0}: log10 SD50 = {1} ± {2} (standard error); half of the wells are positive at a dilution of 10^−{1}; {3} dilutions × {4} wells': '{0}：log10 SD50 = {1} ± {2}（标准误）；稀释到 10^−{1} 时一半的孔阳性；{3} 个稀释度 × {4} 孔',
+      'log SD50 (Spearman–Kärber): from the positive wells at each dilution of “{0}”, read from the names of its groups as shown with them; log10 of the 50 % seeding doses per volume of undiluted sample that one well takes, ± its standard error. “—”: no value, with the reason.': 'log SD50（Spearman–Kärber 法）：由“{0}”各稀释度的阳性孔数算出，稀释度读自分组名，读出的值写在分组名旁边；是每孔所加体积的未稀释样品里 50% 种子剂量个数的 log10，± 标准误。“—”：没有数值，并写明原因。',
+      'Not read as a dilution in “{1}”: {0}. Name every group of this layer by its dilution (for example 1e-3, 10^-4 or 1:1000); wells that are no part of the series stay ungrouped in it.': '“{1}”里这些分组读不出稀释度：{0}。请把这个分组层的每个分组都用稀释度命名（例如 1e-3、10^-4、1:1000）；不属于稀释系列的孔在这个分组层里不要分组。',
+      '{0} and {1} of “{2}” both read as {3}: every dilution needs one group of its own.': '“{2}”里的 {0} 和 {1} 都读成 {3}：每个稀释度只能有一个分组。',
+      'Fewer than two dilutions with valid wells': '有有效孔的稀释度不到两个',
+      'The dilutions with valid wells are not in equal steps (one is missing, or all its wells are excluded)': '有有效孔的稀释度不是等步长的（缺了一个稀释度，或者那个稀释度的孔全被排除了）',
+      'The dilutions do not have the same number of valid wells ({0})': '各稀释度的有效孔数不一样（{0}）',
+      'One valid well per dilution: two or more are needed': '每个稀释度只有 1 个有效孔：至少要 2 个',
+      'Not every well is positive at {0}: the series does not start at 100 %': '{0} 的孔没有全部阳性：这个系列不是从 100% 开始的',
+      'Wells are still positive at {0}: the end point lies beyond the series': '{0} 还有阳性孔：终点在这个系列之外',
+      'Dilutions as read from the group names of “{0}”: {1}. ': '稀释度读自“{0}”的分组名：{1}。',
+      'Spearman–Kärber: log10 SD50 = −(x1 + d/2 − d·Σp), standard error = d·√Σ(p(1−p)/(n−1)); x1 is the log10 of the least diluted step, d the log10 step between dilutions, p the share of positive wells at a dilution and n its valid wells. A value is given only when the dilutions are in equal steps, each has the same number of valid wells (two or more), all wells are positive at the least diluted step and none at the most diluted one. Unit: 50 % seeding doses (SD50) per volume of undiluted sample that one well takes.': 'Spearman–Kärber 法：log10 SD50 = −(x1 + d/2 − d·Σp)，标准误 = d·√Σ(p(1−p)/(n−1))；x1 为稀释倍数最小那一级的 log10，d 为相邻稀释度之间的 log10 步长，p 为某个稀释度的阳性孔比例，n 为它的有效孔数。只有稀释度等步长、各稀释度有效孔数相同（至少 2 孔）、稀释倍数最小的一级全部阳性、最大的一级全部阴性时才给出数值。单位：每孔所加体积的未稀释样品里 50% 种子剂量（SD50）的个数。',
+      'Standard error': '标准误',
+      'Number of dilutions': '稀释度个数',
+      'Valid wells per dilution': '每个稀释度的有效孔数',
+      'Why there is no value': '没有数值的原因',
       'Excluded: left out of every layer': '已排除：所有分组层都不计',
       'No colour: filled, hollow, half filled, dotted (for replicates and batches)': '不用颜色：实心、空心、半实心、圆点（用于复孔、批次）',
       'The colouring chosen for all groups is also the palette of the layer “{0}”: its new groups follow it.': '给全部分组选的配色也是分组层“{0}”的默认色板：以后新建的分组都按它。',
@@ -6008,6 +6034,7 @@ const LOCALES = {
         '<dt>达到平台期时间</dt><dd>曲线进入平台期的时间。默认 = 首次持续达到 <code>F0 + 90%·ΔF</code> 的时间；切线法 = 最大斜率切线与 <code>F = Fmax</code> 的交点，<code>t = t_ms + (Fmax − F_ms) / k_max</code>；拟合法 = t½ + 2τ，如果落在最后一个读数之后（平台期没有被测到）则不报告。Fmax 出现的时刻在平台期有噪声时会前后跳动，不代表进入平台期，默认不显示（可在“显示列…”中勾选）。</dd>' +
         '<dt>最大斜率</dt><dd>在平滑后曲线上以 w 个点做滑动线性回归得到 dF/dt，取最大值，同时给出该点的时间和荧光值。</dd>' +
         '<dt>分组阳性</dt><dd>组内阳性复孔比例 ≥ 设定值（默认 50%，如 4 孔中 ≥ 2 孔）即判该组（样品）阳性。</dd>' +
+        '<dt>log SD50（Spearman–Kärber 法）</dt><dd>稀释系列的终点滴度，在两个分组层的交叉表里给出：一个分组层是样品，另一个分组层的分组用稀释度命名（<code>1e-3</code>、<code>10^-4</code>、<code>10⁻⁵</code>、<code>1:1000</code>）。在交叉表上方勾选“log SD50”；每个稀释度旁边都写着程序从名字里读出的值。记 x1 为稀释倍数最小那一级的 log10，d 为相邻稀释度之间的 log10 步长，p 为某个稀释度的阳性孔比例，n 为它的有效孔数：<code>log10 SD50 = −(x1 + d/2 − d·Σp)</code>，标准误 <code>d·√Σ(p(1−p)/(n−1))</code>。这个值是每孔所加体积的未稀释样品里所含 50% 种子剂量（SD50）个数的 log10；要换算成按体积或按重量计，请自行换算。只有稀释度等步长、各稀释度有效孔数相同（至少 2 孔）、稀释倍数最小的一级全部阳性、最大的一级全部阴性时才给出数值；否则表里会写明哪一条不满足。排除的孔不计；某个稀释度的孔全部被排除时，这个稀释度不算在系列里。</dd>' +
         '<dt>AUC</dt><dd>时间窗内梯形法积分；扣除基线时积分 F − F0。单位为 信号 × 时间。</dd>' +
         '<dt>组间检验</dt><dd>在“参数对比图”的“显著性检验…”里选（不选就不做）：各组与对照组比较，或所有分组两两比较。比较的是两组复孔的当前参数，都是<b>双侧</b>检验。<ul><li><b>Welch t 检验</b>（不假定等方差），同 R 的 <code>t.test</code>：每组至少要有 2 个数值；两组的数值如果各自全都一样（例如 10、10、10 对 12、12、12），两组都没有离散，无法检验，和 R 的 <code>t.test</code> 一样（它这时报“数据基本是常数”）。均值差的 95% 置信区间为 <code>差值 ± t(0.975, df) × SE</code>，只针对这一次比较（不按比较次数校正）。</li><li><b>Mann–Whitney U 检验</b>（Wilcoxon 秩和检验），同 R 的 <code>wilcox.test</code>：没有相同的数值、两组都不到 50 个数值时，p 值是精确的（按 U 的分布）。有相同的数值、两组合计不超过 20 个数值时也是精确的：把平均秩在两组之间的所有分法都算一遍（R 的 <code>wilcox.test</code> 这时改用正态近似，所以 p 值不完全一样）。其余情况用正态近似，带并列校正和连续性校正，表里注明“（正态近似）”。没有起峰的孔排在最后一起比较；观察时间比最晚的那个数值还短的孔（读数结束得早，或被截止时间截短）排不了名次，不参加。</li><li><b>Fisher 精确检验</b>，同 R 的 <code>fisher.test</code>：比较两组有效孔里的阳性孔数（2 × 2 表），p 值是行列合计相同、出现概率不大于实际这张表的所有表的概率之和。</li></ul></dd>' +
         '<dt>所有分组的总体检验</dt><dd>分组多于两组时，表格下面还给出一个总体检验：用 t 检验时是 Welch 方差分析（同 R 的 <code>oneway.test</code>，不假定等方差；不足 2 个数值的组不参加，有一组的数值全都一样时算不出），用 U 检验时是 Kruskal–Wallis 检验（同 R 的 <code>kruskal.test</code>，带并列校正，p 值按自由度为 组数 − 1 的卡方分布）。Fisher 精确检验没有总体检验。总体检验的 p 值不做多重校正。</dd>' +
@@ -9620,6 +9647,8 @@ const DEFAULT_VIEW = {
   source: 'selected', yMode: 'sig', logY: false, smooth: false, markers: true, band: 'sd', reps: false, winShade: true, joins: true,
   plateMode: 'spark', plateT: null, heatPal: 'blue', heatRev: false, showName: false, timeUnit: 'h', sigLabel: 'Fluorescence (RFU)', tab: 'wells', onlySel: true, cmpParam: 'lag',
   cols: ['lag', 't50', 'Fmax', 'tPlateau', 'maxSlope', 'tMaxSlope', 'sMaxSlope', 'auc'], xcols: ['lag'], colsVer: COLS_VER,
+  // cross table: the log SD50 of a dilution series (Spearman–Kärber), off until it is ticked there
+  xsd50: false,
   // group table: which spread to show beside the mean; comparison plot: what its line and bars show, significance testing
   gstat: 'sd', cmpStat: 'sd', stat: { mode: 'none', test: 'welch', adjust: 'holm', ctrl: '' }
 };
@@ -9650,6 +9679,7 @@ function migrateView(v) {
   if (out.plateMode !== 'spark' && out.plateMode !== 'call' && out.plateMode !== 'at' && !(typeof out.plateMode === 'string' && out.plateMode.startsWith('heat:') && isParam(out.plateMode.slice(5)))) out.plateMode = 'spark';
   out.cols = Array.isArray(out.cols) ? [...new Set(out.cols.filter(isParam))] : DEFAULT_VIEW.cols.slice();
   out.xcols = Array.isArray(out.xcols) ? [...new Set(out.xcols.filter(isParam))] : DEFAULT_VIEW.xcols.slice();
+  out.xsd50 = out.xsd50 === true;
   const numIn = (x, lo, hi, d) => (typeof x === 'number' && isFinite(x) ? clamp(x, lo, hi) : d);
   out.lineW = numIn(out.lineW, 0.5, 6, DEFAULT_VIEW.lineW);
   out.exportW = numIn(out.exportW, EXPORT_PX.w[0], EXPORT_PX.w[1], DEFAULT_VIEW.exportW);
@@ -11366,6 +11396,9 @@ function layerStatTools(ds) {
   const oth = maps.filter(M => M.si !== ds.gs && layerValues(ds, M).length), ex = dataWells(ds).filter(w => w.excluded).length;
   let h = `<div class="seg sm" role="group" aria-label="${esc(L('How the group statistics are shown'))}"><button type="button" data-lsv="list"${cross ? '' : ' class="on"'}>${esc(L('List'))}</button><button type="button" data-lsv="cross"${cross ? ' class="on"' : ''}${oth.length ? '' : ' disabled'} title="${esc(L('One layer down, the active layer across: positive wells and the chosen parameters in every cell'))}">${esc(L('Cross table'))}</button></div>`;
   if (x && oth.length > 1) h += `<label class="lbl">${esc(L('Rows:'))} <select data-lxr>${oth.map(M => `<option value="${esc(M.s.id)}"${M.si === x.ri ? ' selected' : ''} translate="no">${esc(M.name)}</option>`).join('')}</select></label>`;
+  // the log SD50 of a dilution series: offered while one of the two layers of the table is named by dilutions, off until it is ticked
+  const sd = x ? crossSd50(ds, x) : null;
+  if (sd) h += `<label class="chk" title="${esc(L('The end-point titre of the dilution series “{0}” for every group of “{1}”: log SD50 by Spearman–Kärber, from the positive wells at each dilution', sd.M.name, sd.O.name))}"><input type="checkbox" data-lxsd${S.view.xsd50 ? ' checked' : ''}> <span translate="no">${esc(L('log SD50'))}</span></label>`;
   return h + `<span class="hint" translate="no">${esc(L('by “{0}”', x ? x.R.name + ' × ' + x.A.name : layerStatNames(ds)) + (ex ? L(' · {0:well} excluded, not counted', ex) : ''))}</span>`;
 }
 /** The cross table of stacked layers: rows the groups of a layer R (the one chosen, else the one the charts are split
@@ -11454,17 +11487,24 @@ function crossTableHtml(ds, opt) {
       : `${main}${sp ? ' ' + sp : ''}${uTail}${ntxt ? ' ' + ntxt : ''}`;
   };
   const cornerSub = keys.length === 1 ? `${tr(PARAMS[keys[0]].label)} · ${tr(subLabel)}` : keys.length > 1 ? tr(subLabel) : '';
+  // the log SD50 of a dilution series, when it is ticked: a last column (the dilutions across) or a last row (the
+  // dilutions down), a value per sample; every dilution with how its name was read
+  const sd = S.view.xsd50 ? crossSd50(ds, x) : null, sdCol = !!sd && sd.across, sdRow = !!sd && !sd.across;
   // the corner, the head of every column and the cells of every row apart: one table of all columns, or - opt.fit, the
-  // reports - one of every block of columns that fits the paper, each with the row heads again
+  // reports - one of every block of columns that fits the paper, each with the row heads again (the log SD50's column
+  // with the last block, its row in every block)
   const fit = opt && opt.fit > 0 ? opt.fit : 0, wide = x.cols.map(() => 0);
   const units = html => Math.max(0, ...String(html).split('</div>').map(line => textUnits(line.replace(/<[^>]*>/g, '').replace(/&[a-z]+;/g, '&'))));
   const colName = c => (c ? layerGName(ds, ds.gs, c) : L('not grouped in “{0}”', x.A.name)), rowName = g => (g ? layerGName(ds, x.ri, g) : L('not grouped in “{0}”', x.R.name));
   const corner = `<th class="txt" translate="no">${esc(x.R.name)} ↓ &nbsp;${esc(x.A.name)} →${cornerSub ? `<span class="u">${esc(cornerSub)}</span>` : ''}</th>`;
-  const heads = x.cols.map(c => (c ? `<th translate="no"><span class="sw" style="--c:${resolveColor(c.color, dark)}"></span>${esc(colName(c))}</th>` : `<th translate="no"><span class="dim">${esc(colName(c))}</span></th>`));
+  const heads = x.cols.map(c => (c ? `<th translate="no"><span class="sw" style="--c:${resolveColor(c.color, dark)}"></span>${esc(colName(c))}${sdCol ? sd50ReadHtml(sd, c, 'u') : ''}</th>` : `<th translate="no"><span class="dim">${esc(colName(c))}</span></th>`));
+  const sdHead = sdCol ? `<th translate="no" title="${esc(sd50Tip())}">${esc(L('log SD50'))}<span class="u">Spearman–Kärber</span></th>` : '';
   const lines = [];
   for (const row of x.rows) {
     const tds = [];
-    lines.push({ rh: `<td class="txt rh" translate="no">${row.g ? vqHtml(row.g.color, dark) + ' ' + esc(rowName(row.g)) : `<span class="dim">${esc(rowName(row.g))}</span>`}</td>`, tds });
+    // (a layer that is no series: one greyed cell down the whole column that says why)
+    const sdTd = !sdCol ? '' : sd.why ? (row === x.rows[0] ? `<td class="na xsd" rowspan="${x.rows.length}"><div class="xc-w">${esc(sd.why)}</div></td>` : '') : sd50CellHtml(sd, row.g, row.g ? layerGName(ds, x.ri, row.g) : '');
+    lines.push({ rh: `<td class="txt rh" translate="no">${row.g ? vqHtml(row.g.color, dark) + ' ' + esc(rowName(row.g)) + (sdRow ? ' ' + sd50ReadHtml(sd, row.g, 'dim') : '') : `<span class="dim">${esc(rowName(row.g))}</span>`}</td>`, tds, sd: sdTd });
     row.cells.forEach((s, ci) => {
       if (!s) { tds.push('<td class="na">—</td>'); return; }
       const p0 = keys.length ? keys[0] : null;
@@ -11486,18 +11526,20 @@ function crossTableHtml(ds, opt) {
       tds.push(`<td data-ids="${s.ids.join(' ')}" style="--r:${s.nd ? (s.pos / s.nd).toFixed(2) : 0}" title="${esc(tipParts.join(' · '))}" translate="no">${inner}</td>`);
     });
   }
-  const table = cis => `<table class="data xt"><thead><tr>${corner}${cis.map(i => heads[i]).join('')}</tr></thead><tbody>${lines.map(l => `<tr>${l.rh}${cis.map(i => l.tds[i]).join('')}</tr>`).join('')}</tbody></table>`;
+  const sdLine = cis => (!sdRow ? '' : `<tr><td class="txt rh" translate="no" title="${esc(sd50Tip())}">${esc(L('log SD50'))} <span class="dim">Spearman–Kärber</span></td>${sd.why ? `<td class="na xsd" colspan="${cis.length}"><div class="xc-w wide">${esc(sd.why)}</div></td>` : cis.map(i => sd50CellHtml(sd, x.cols[i], x.cols[i] ? layerGName(ds, ds.gs, x.cols[i]) : '')).join('')}</tr>`);
+  const table = (cis, last) => `<table class="data xt"><thead><tr>${corner}${cis.map(i => heads[i]).join('')}${last ? sdHead : ''}</tr></thead><tbody>${lines.map(l => `<tr>${l.rh}${cis.map(i => l.tds[i]).join('')}${last ? l.sd : ''}</tr>`).join('')}${sdLine(cis)}</tbody></table>`;
   const all = x.cols.map((c, i) => i);
-  let h = table(all);
+  let h = table(all, true);
   if (fit) {
     // every column as wide as the widest (the lines of a cell do not wrap; a head does, beyond 18 letters), the row
     // heads 16 to 30 letters; the blocks get the same number of columns, as near as can be
     const colW = 6 + Math.max(...x.cols.map((c, i) => Math.max(wide[i], Math.min(18, textUnits(colName(c)) + 3))));
     const rowW = Math.min(30, Math.max(16, 4 + Math.max(...x.rows.map(r => textUnits(rowName(r.g))))));
-    const n = Math.ceil(all.length / Math.max(1, Math.floor((fit - rowW) / colW))), size = Math.ceil(all.length / n);
-    h = Array.from({ length: n }, (_, k) => `<div class="xt-block">${table(all.slice(k * size, (k + 1) * size))}</div>`).join('');
+    const n = Math.ceil((all.length + (sdCol ? 1 : 0)) / Math.max(1, Math.floor((fit - rowW) / colW))), size = Math.ceil(all.length / n);
+    h = Array.from({ length: n }, (_, k) => `<div class="xt-block">${table(all.slice(k * size, (k + 1) * size), k === n - 1)}</div>`).join('');
   }
-  return `<div class="table-wrap">${h}</div><div class="res-foot" translate="no">${x.scope ? esc(L('Selected wells only ({0}). ', scopeCount(ds, x.scope))) : ''}${x.filt.length ? esc(L('Filtered: {0}. ', x.filt.join(L(', ')))) : ''}${esc(L('A cell: positive wells / valid wells, and the chosen columns ({0}){1}; the darker, the higher the positive rate; excluded wells do not count', tr(subLabel), x.I ? L('; below it by “{0}”', x.I.name) : ''))}${esc(L(' · copy/CSV exports mean, SD and n separately'))}</div>`;
+  const sdNote = sd && !sd.why ? '<br>' + esc(L('log SD50 (Spearman–Kärber): from the positive wells at each dilution of “{0}”, read from the names of its groups as shown with them; log10 of the 50 % seeding doses per volume of undiluted sample that one well takes, ± its standard error. “—”: no value, with the reason.', sd.M.name)) : '';
+  return `<div class="table-wrap">${h}</div><div class="res-foot" translate="no">${x.scope ? esc(L('Selected wells only ({0}). ', scopeCount(ds, x.scope))) : ''}${x.filt.length ? esc(L('Filtered: {0}. ', x.filt.join(L(', ')))) : ''}${esc(L('A cell: positive wells / valid wells, and the chosen columns ({0}){1}; the darker, the higher the positive rate; excluded wells do not count', tr(subLabel), x.I ? L('; below it by “{0}”', x.I.name) : ''))}${esc(L(' · copy/CSV exports mean, SD and n separately'))}${sdNote}</div>`;
 }
 /** The cross table as rows to copy or save as CSV, as it is shown: a row per group of the layer down (and under it a
     row per group of the third layer); for each group of the active layer: positive wells, valid wells, and mean + SD
@@ -11532,6 +11574,138 @@ function crossTableRows(ds, keys, opt) {
     line(name, row.cells);
     if (x.I) for (const g of layerValues(ds, x.I)) if (row.cells.some(s => s && s.sub.some(z => z.g === g))) line(name + ' · ' + nm(x.ii, g), row.cells.map(s => (s && s.sub.find(z => z.g === g)) || null));
   }
+  // the log SD50 of a dilution series, when it is ticked: a small table under the rows
+  const sd = S.view.xsd50 ? crossSd50(ds, x) : null;
+  if (sd) sd50Rows(ds, x, sd).forEach(r => rows.push(r));
+  return rows;
+}
+
+/* the end-point titre of a dilution series in the cross table: log SD50 by Spearman–Kärber (S.view.xsd50, off until it
+   is ticked). One of the two layers of the table is the series - its groups are named by their dilution -, the other
+   one has the samples: a value per sample, from the positive and the valid wells of its cells. */
+/** The dilution a group's name states, as its log10: −3 for "1e-3", "10^-3", "10⁻³", "1×10^-3", "1:1000", "1/1000" and
+    "0.001" (full-width digits and signs too). Words around it are let through ("BH 10^-3"); a name with another number
+    in it ("Rep 2 1:10"), a value above 1 ("10^3") or no dilution at all is not read: null. */
+function dilutionLog(name) {
+  const SUP = '⁰¹²³⁴⁵⁶⁷⁸⁹';
+  const s = String(name == null ? '' : name)
+    .replace(/[！-～]/g, c => String.fromCharCode(c.charCodeAt(0) - 0xfee0))          // (full-width digits and signs)
+    .replace(/[‐-―−﹣]/g, '-').replace(/∶/g, ':').replace(/[×✕]/g, 'x')
+    .replace(/([⁺⁻]?)([⁰¹²³⁴-⁹]+)/g, (m, sg, d) => '^' + (sg === '⁻' ? '-' : '') + Array.from(d, c => SUP.indexOf(c)).join(''));
+  const N = '\\d+(?:\\.\\d+)?';
+  // a power of ten with or without a factor (10^-3, 5x10^-4) | E notation (1e-3, 1.00E-03) | one in so many (1:1000, 1/1000, 1:10^3, 1:1e3)
+  // (it begins after a character that is no letter, digit or point - no look-behind: older browsers do not know it)
+  const re = new RegExp('(?:^|[^\\w.^])(?:(?:(' + N + ') ?[x*] ?)?10 ?\\^ ?\\(? ?([-+]?' + N + ') ?\\)?|(' + N + ')e([-+]?\\d+)|1 ?[:/] ?(?:10 ?\\^ ?\\+?(' + N + ')|(' + N + ')e\\+?(\\d+)|(\\d{1,3}(?:,\\d{3})+|' + N + ')))(?![\\w.^])', 'gi');
+  const ms = [...s.matchAll(re)];
+  let v = null;
+  if (ms.length === 1) {
+    const m = ms[0];
+    if (/\d/.test(s.slice(0, m.index) + s.slice(m.index + m[0].length))) return null;
+    if (m[2] != null) v = Math.log10(m[1] != null ? +m[1] : 1) + +m[2];
+    else if (m[3] != null) v = Math.log10(+m[3]) + +m[4];
+    else if (m[5] != null) v = -m[5];
+    else if (m[6] != null) v = -(Math.log10(+m[6]) + +m[7]);
+    else v = -Math.log10(+m[8].replace(/,/g, ''));
+  } else if (!ms.length && /^\s*0?\.\d+\s*$/.test(s)) v = Math.log10(+s);
+  if (v == null || !isFinite(v)) return null;
+  v = Math.round(v * 1e9) / 1e9 || 0;
+  return v <= 0 && v >= -30 ? v : null;
+}
+/** A dilution (its log10) as it is shown: 10⁻³ for a whole power of ten, 1:4 for one in a whole number, else 10^−3.5. */
+function dilText(x) {
+  const r = Math.round(x), f = Math.pow(10, -x);
+  if (Math.abs(x - r) < 1e-6) return '10' + (r < 0 ? '⁻' : '') + String(Math.abs(r)).replace(/\d/g, d => '⁰¹²³⁴⁵⁶⁷⁸⁹'[d]);
+  if (f < 1e6 && Math.abs(f - Math.round(f)) < 1e-6 * f) return '1:' + Math.round(f);
+  return '10^' + (x < 0 ? '−' : '') + (+Math.abs(x).toFixed(2));
+}
+/** The log SD50 of one sample by Spearman–Kärber, from the dilutions it was tested at: pts = [{ x: the log10 of the
+    dilution, n: its valid wells, pos: its positive wells }] (a dilution without valid wells is no part of the series).
+    -> { v: log10 SD50 = −(x1 + d/2 − d·Σp), the 50 % seeding doses in the volume of undiluted sample that a well
+    takes (x1: the least diluted step, d: the step, p = pos / n); se: its standard error d·√Σ(p(1−p)/(n−1)); d; k
+    dilutions of n wells }, or { why } when the series does not allow a value: 'few' less than two dilutions, 'step'
+    not in equal steps (2 % of the step is let through: 1:3162 for 10^-3.5), 'n' unequal numbers of wells (ns), 'n1' one
+    well each, 'top' not all positive at the least diluted step (at), 'end' still positive at the most diluted (at). */
+function spearmanKarber(pts) {
+  pts = pts.filter(p => p.n > 0).sort((a, b) => b.x - a.x);
+  if (pts.length < 2) return { why: 'few' };
+  const last = pts[pts.length - 1], d = (pts[0].x - last.x) / (pts.length - 1), n = pts[0].n;
+  if (!(d > 0) || pts.some((p, i) => i && Math.abs(pts[i - 1].x - p.x - d) > 0.02 * d)) return { why: 'step' };
+  if (pts.some(p => p.n !== n)) return { why: 'n', ns: pts.map(p => p.n) };
+  if (n < 2) return { why: 'n1' };
+  if (pts[0].pos < n) return { why: 'top', at: pts[0].x };
+  if (last.pos > 0) return { why: 'end', at: last.x };
+  let sum = 0, q = 0;
+  for (const p of pts) { const r = p.pos / n; sum += r; q += r * (1 - r) / (n - 1); }
+  return { v: -(pts[0].x + d / 2 - d * sum), se: d * Math.sqrt(q), d, n, k: pts.length };
+}
+/** Why a sample has no log SD50 (spearmanKarber's why), in words. */
+function sd50Why(r) {
+  switch (r.why) {
+    case 'few': return L('Fewer than two dilutions with valid wells');
+    case 'step': return L('The dilutions with valid wells are not in equal steps (one is missing, or all its wells are excluded)');
+    case 'n': return L('The dilutions do not have the same number of valid wells ({0})', r.ns.join(', '));
+    case 'n1': return L('One valid well per dilution: two or more are needed');
+    case 'top': return L('Not every well is positive at {0}: the series does not start at 100 %', dilText(r.at));
+    case 'end': return L('Wells are still positive at {0}: the end point lies beyond the series', dilText(r.at));
+    default: return '';
+  }
+}
+/** The log SD50 that the cross table x can show. null: neither of its two layers reads as a dilution series (two
+    groups or more named by their dilution) - there is nothing to offer. Else { across: the dilutions are the columns
+    (the active layer) and the samples the rows - false: the other way round; M: the layer of the dilutions, O: that of
+    the samples; read: Map(group of M -> the log10 of its dilution) for the groups that were read; why: what keeps M
+    from being a series, as a sentence ('' when it is one); items: Map(group of O -> spearmanKarber's) }. */
+function crossSd50(ds, x) {
+  const read = (M, gs) => ({ M, gs, vals: new Map(gs.map(g => [g, dilutionLog(g.name)]).filter(e => e[1] != null)) });
+  const a = read(x.A, x.cols.filter(Boolean)), r = read(x.R, x.rows.map(row => row.g).filter(Boolean));
+  const whole = q => q.vals.size > 1 && q.vals.size === q.gs.length;
+  const q = whole(a) ? a : whole(r) ? r : a.vals.size > 1 && a.vals.size >= r.vals.size ? a : r.vals.size > 1 ? r : null;
+  if (!q) return null;
+  const across = q === a, msi = across ? ds.gs : x.ri, nm = g => '“' + layerGName(ds, msi, g) + '”';
+  const out = { across, M: q.M, O: across ? x.R : x.A, read: q.vals, why: '', items: new Map() };
+  const unread = q.gs.filter(g => !q.vals.has(g)), same = (g, o) => o !== g && Math.abs(q.vals.get(o) - q.vals.get(g)) < 1e-6;
+  const twice = unread.length ? null : q.gs.find(g => q.gs.some(o => same(g, o)));
+  if (unread.length) out.why = L('Not read as a dilution in “{1}”: {0}. Name every group of this layer by its dilution (for example 1e-3, 10^-4 or 1:1000); wells that are no part of the series stay ungrouped in it.', unread.map(nm).join(L(', ')), q.M.name);
+  else if (twice) out.why = L('{0} and {1} of “{2}” both read as {3}: every dilution needs one group of its own.', nm(twice), nm(q.gs.find(o => same(twice, o))), q.M.name, dilText(q.vals.get(twice)));
+  if (out.why) return out;
+  const cellOf = (dg, sg) => { const row = x.rows.find(w => w.g === (across ? sg : dg)); return row ? row.cells[x.cols.indexOf(across ? dg : sg)] : null; };
+  for (const sg of (across ? x.rows.map(row => row.g) : x.cols).filter(Boolean)) {
+    const pts = q.gs.map(dg => { const c = cellOf(dg, sg); return { x: q.vals.get(dg), n: c ? c.nd : 0, pos: c ? c.pos : 0 }; });
+    if (pts.some(p => p.n > 0)) out.items.set(sg, spearmanKarber(pts));          // (a group without a valid well in the series - a control - has no value and no reason)
+  }
+  return out;
+}
+/** A dilution as it was read from the name of its group g, for the head of the group in the cross table ('?' for a
+    name that was not read; '' while the log SD50 is not shown or g is no group of the series). */
+const sd50ReadHtml = (sd, g, cls) => (sd && g && sd.M.groups.includes(g) ? `<span class="${cls}" title="${esc(L('The dilution as it was read from the name of the group'))}">${sd.read.has(g) ? esc(dilText(sd.read.get(g))) : '?'}</span>` : '');
+/** What the head of the log SD50 says when the pointer rests on it. */
+const sd50Tip = () => L('log10 of the number of 50 % seeding doses (SD50) in the volume of undiluted sample that one well takes, ± its standard error; by Spearman–Kärber from the positive wells at each dilution. The formula and its conditions are under “Definitions” in the analysis settings.');
+/** The cell of the log SD50 of the sample group g (named `name`) in the cross table: the value ± its standard error,
+    or a dash and why there is none; an empty cell for the wells that the layer of the samples does not group. */
+function sd50CellHtml(sd, g, name) {
+  const r = g ? sd.items.get(g) : null;
+  if (!r) return '<td class="na xsd"></td>';
+  if (r.why) return `<td class="na xsd" title="${esc(name + ': ' + sd50Why(r))}">—<div class="xc-w">${esc(sd50Why(r))}</div></td>`;
+  const v = r.v.toFixed(2), se = r.se.toFixed(2);
+  return `<td class="xsd" title="${esc(L('{0}: log10 SD50 = {1} ± {2} (standard error); half of the wells are positive at a dilution of 10^−{1}; {3} dilutions × {4} wells', name, v, se, r.k, r.n))}" translate="no"><div class="xc-m">${v}<span class="lag"> ± ${se}</span></div></td>`;
+}
+/** How the log SD50 was worked out, for the exports: how each dilution was read from the name of its group, the
+    formula, its conditions and its unit. */
+function sd50Method(ds, x, sd) {
+  const msi = sd.across ? ds.gs : x.ri;
+  const list = [...sd.read].sort((p, q) => q[1] - p[1]).map(([g, v]) => layerGName(ds, msi, g) + ' = ' + dilText(v)).join(L(', '));
+  return L('Dilutions as read from the group names of “{0}”: {1}. ', sd.M.name, list) + L('Spearman–Kärber: log10 SD50 = −(x1 + d/2 − d·Σp), standard error = d·√Σ(p(1−p)/(n−1)); x1 is the log10 of the least diluted step, d the log10 step between dilutions, p the share of positive wells at a dilution and n its valid wells. A value is given only when the dilutions are in equal steps, each has the same number of valid wells (two or more), all wells are positive at the least diluted step and none at the most diluted one. Unit: 50 % seeding doses (SD50) per volume of undiluted sample that one well takes.');
+}
+/** The log SD50 as rows under those of the cross table (the copy, the CSV, the workbook), after an empty line: a row
+    per sample - log10 SD50, its standard error, the dilutions and the valid wells of each, or why there is no value -,
+    then how the dilutions were read and the method; one row that says why when the layer is no series. */
+function sd50Rows(ds, x, sd) {
+  const num = v => +v.toPrecision(10), title = L('log SD50 (Spearman–Kärber)');
+  if (sd.why) return [[], [ud(title), ud(sd.why)]];
+  const osi = sd.across ? x.ri : ds.gs;
+  const rows = [[], [ud(title + ' · ' + sd.O.name), ud('log10 SD50'), ud(L('Standard error')), ud(L('Number of dilutions')), ud(L('Valid wells per dilution')), ud(L('Why there is no value'))]];
+  for (const [g, r] of sd.items) rows.push([ud(layerGName(ds, osi, g))].concat(r.why ? [null, null, null, null, ud(sd50Why(r))] : [num(r.v), num(r.se), r.k, r.n, null]));
+  rows.push([ud(sd50Method(ds, x, sd))]);
   return rows;
 }
 
@@ -11756,6 +11930,7 @@ function setupLayers() {
   });
   $('#resTools').addEventListener('change', e => {
     const ds = curDS();
+    if (ds && e.target.matches('[data-lxsd]')) { S.view.xsd50 = e.target.checked; inv('results'); return; }      // (the log SD50 in the cross table)
     if (!ds || !e.target.matches('[data-lxr]')) return;
     lvOf(ds).xr = e.target.value;
     inv('results');
@@ -20222,6 +20397,12 @@ function infoRows(ds, scope, noNotes, curveValues) {       // noNotes: the repor
     // (the sheet of the tests has every parameter: with a test that can read "n too small", the notes say what it stands for)
     rows.push(['Significance tests', ud(statCaption(sig) + (sig.test === 'welch' ? '' : ' · ' + statSmallLegend()) + L('; active grouping layer, groups shown in the plot only'))]);
   }
+  // the log SD50 of the cross table, while it is ticked: how the dilutions were read, the formula, its conditions and its unit
+  if (S.view.xsd50 && typeof withExportCross === 'function') {
+    const xo = { scope, noFilt: true };
+    const note = withExportCross(ds, () => { const x = crossTableData(ds, undefined, xo), sd = crossSd50(ds, x); return sd ? sd.why || sd50Method(ds, x, sd) : ''; }, xo);
+    if (note) rows.push([ud(L('log SD50 (Spearman–Kärber)')), ud(note)]);
+  }
   return { rows, widths: [16, 90] };
 }
 function buildExport(ds, o) {
@@ -20616,6 +20797,7 @@ table.xt td.na{background:#fff}
 .xc-p{display:flex;justify-content:space-between;align-items:baseline;gap:8px;font-size:9.5px;margin-top:2px;white-space:nowrap}
 .xc-s{display:flex;justify-content:center;align-items:center;gap:4px;font-size:9.5px;margin-top:2px;white-space:nowrap}
 .xc-s .r{color:#666}.xc-s .vq{width:7px;height:7px;margin-right:0}
+table.xt td.xsd{background:#f8fafa;vertical-align:middle}.xc-w{max-width:150px;margin:0 auto;font-size:9.5px;color:#555;white-space:normal}.xc-w.wide{max-width:none;text-align:left}
 .vq{display:inline-block;width:8px;height:8px;border-radius:2px;background:var(--c);vertical-align:-1px;margin-right:3px;border:1px solid rgba(0,0,0,.15)}
 .res-foot{color:#555;font-size:10.5px;margin:6px 0 0}
 .gs-block{margin-bottom:12px}
