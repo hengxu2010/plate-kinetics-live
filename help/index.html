@@ -178,7 +178,9 @@ footer { max-width: 1200px; margin: 0 auto; padding: 0 20px 36px; color: var(--m
   table { font-size: 9pt; }
   pre { white-space: pre-wrap; font-size: 8.5pt; }
   td:first-child { white-space: normal; }
-  :root.print-quick .part:not(.quick) { display: none !important; }
+  :root.print-quick .part:not(.quick), :root.print-quick .part.ana { display: none !important; }
+  :root.print-quick-ana .part:not(.ana) { display: none !important; }
+  :root.print-quick-ana .part.ana { break-before: auto; }
   .part.quick { font-size: 10.2pt; line-height: 1.5; }
   .part.quick h1 { font-size: 16pt; margin-bottom: 6pt; }
   .part.quick .lead { font-size: 10pt; }
@@ -233,6 +235,7 @@ footer { max-width: 1200px; margin: 0 auto; padding: 0 20px 36px; color: var(--m
 <a href="#zh-uninstall">11. 卸载</a>
 <a href="#zh-faq">12. 常见问题</a>
 <div class="grp">分析页面</div>
+<a href="#zh-analysis-quick">分析快速上手</a>
 <a href="#zh-analysis">分析页面一览</a>
 <a href="#zh-analysis-import">1. 导入数据和数据集</a>
 <a href="#zh-analysis-plate">2. 孔板和选孔</a>
@@ -243,6 +246,7 @@ footer { max-width: 1200px; margin: 0 auto; padding: 0 20px 36px; color: var(--m
 <a href="#zh-analysis-export">7. 导出、报告和打印</a>
 <a href="#zh-analysis-save">8. 保存和项目文件</a>
 <a href="#zh-analysis-methods">9. 结果是怎么算出来的</a>
+<a href="#zh-analysis-faq">10. 分析的常见问题</a>
 <div class="grp">IT 指南</div>
 <a href="#zh-it-req">1. 系统要求</a>
 <a href="#zh-it-install">2. 安装和静默安装</a>
@@ -262,6 +266,7 @@ footer { max-width: 1200px; margin: 0 auto; padding: 0 20px 36px; color: var(--m
 <a href="#zh-formats">文件格式</a>
 <a href="#zh-privacy">隐私</a>
 <a href="#zh-about">关于和版本</a>
+<a class="sub" href="#zh-cite">怎么引用</a>
 <div class="grp">其他</div>
 <a href="#zh-legal">许可与声明</a>
 </details>
@@ -277,7 +282,7 @@ footer { max-width: 1200px; margin: 0 auto; padding: 0 20px 36px; color: var(--m
 <p>有三个程序，用法相同：<b>Plate Kinetics Live</b> 用于装有 Omega 软件的 BMG LABTECH 读板仪；<b>Plate Kinetics Live (Archimed)</b> 用于 RocGene Archimed 实时荧光定量 PCR 仪；<b>Plate Kinetics Live (CFX)</b> 用于 Bio-Rad CFX 实时荧光定量 PCR 仪（CFX Manager）。</p>
 <ol class="steps">
 <li><b>安装。</b>以管理员身份运行 <code>PlateKineticsLive-Setup.exe</code>（读板仪）、<code>PlateKineticsLive-Archimed-Setup.exe</code>（Archimed PCR）或 <code>PlateKineticsLive-CFX-Setup.exe</code>（Bio-Rad CFX），按默认设置安装。装好后，后台服务立刻开始记录；以后开机自动启动，不需要有人登录，也不需要开着窗口。</li>
-<li><b>照常测量。</b>在 Omega 或 Archimed Analyzer 里开始实验。实验名取自 Omega 里填的 ID1（没填就用方案名），或 Archimed 的实验文件名。也可以事先在“设置 → 下一个实验”里给仪器定好名字和孔板布局。</li>
+<li><b>照常测量。</b>在仪器软件（Omega、Archimed Analyzer 或 CFX Manager）里开始实验。实验名取自 Omega 里填的 ID1（没填就用方案名），或 Archimed 的实验文件名。也可以事先在“设置 → 下一个实验”里给仪器定好名字和孔板布局。</li>
 <li><b>看实时曲线。</b>从开始菜单打开 Plate Kinetics Live。每台仪器一张卡片，显示第几轮和预计结束时间。测满 2 轮后，点“在分析里打开”看曲线；曲线随新数据自动更新。</li>
 <li><b>标注样品。</b>在分析页面里填样品名称、分组和备注，调整阈值等分析设置。改动约 3 秒后自动存进这个实验，旁边显示“已保存 14:32”。按 <kbd>Ctrl</kbd>+<kbd>S</kbd> 立即保存，并更新 Excel 文件。</li>
 <li><b>找到文件。</b>点“打开数据文件夹”。每个实验在 <code>Experiments\年-月\</code> 里有两个文件：<code>.pkd</code>（这个实验的完整记录，双击就能打开）和同名的 <code>.xlsx</code>（“Full record”和“Basic data”两张表）。</li>
@@ -317,7 +322,7 @@ footer { max-width: 1200px; margin: 0 auto; padding: 0 20px 36px; color: var(--m
 <tr><td>Plate Kinetics Live (CFX)</td><td class="wrap-ok">Bio-Rad CFX96 实时荧光定量 PCR 仪，用 CFX Manager 控制。已验证：CFX Manager 3.1。</td><td class="wrap-ok">CFX Manager 正在运行的实验文件夹（<code>C:\ProgramData\Bio-Rad\CFX\Instrument\CFX\&lt;序列号&gt;\rip</code>）里每次读板的文件；只读</td></tr>
 </table></div>
 <p>三个程序可以装在同一台电脑上，各用各的端口（47815、47825、47826）和数据文件夹，互不影响。CFX 程序按读板的编号检查有没有漏掉的读数：读不到的会写进实验文件、Excel 和卡片（“缺第几轮读数”）。</p>
-<p>安装时可以选<b>完整安装</b>（记录仪器并分析，本手册讲的就是它）或<b>仅安装分析软件</b>：没有后台服务、托盘和数据文件夹，只用来打开 .pkd 实验文件和 .pkproj 项目文件做分析，适合不接仪器的办公电脑。另有单独的 <b>Plate Kinetics Analysis</b>：只有分析页面的桌面程序，和网站 kinetics.synsaa.com 是同一个页面，数据都留在本机。</p>
+<p>安装时可以选<b>完整安装</b>（记录仪器并分析，本手册讲的就是它）或<b>仅安装分析软件</b>：没有后台服务、托盘和数据文件夹，只用来打开 .pkd 文件（实验文件和项目文件；旧的 .pkproj 项目文件也能打开）做分析，适合不接仪器的办公电脑。另有单独的 <b>Plate Kinetics Analysis</b>：只有分析页面的桌面程序，和网站 kinetics.synsaa.com 是同一个页面，数据都留在本机。</p>
 
 <h3>安装版和便携版</h3>
 <div class="tw"><table>
@@ -420,7 +425,7 @@ Experiments\2026-11\2026-11-20 14-05-32 Plate 7 - FLUOstar Omega 415-0123.xlsx</
 <tr><td>电脑因 Windows 更新重启</td><td class="wrap-ok">Windows 更新要求的重启</td></tr>
 <tr><td>电脑重启 / 电脑关机</td><td class="wrap-ok">有人或某个程序让电脑重启或关机（括号里写明是哪个程序）</td></tr>
 <tr><td>电脑进入睡眠</td><td class="wrap-ok">电脑睡眠了</td></tr>
-<tr><td>仪器软件出错退出</td><td class="wrap-ok">Omega 或 Archimed Analyzer 崩溃</td></tr>
+<tr><td>仪器软件出错退出</td><td class="wrap-ok">仪器软件（Omega、Archimed Analyzer 或 CFX Manager）崩溃</td></tr>
 <tr><td>仪器软件被关闭</td><td class="wrap-ok">测量中仪器软件被关掉了</td></tr>
 <tr><td>记录程序被停止</td><td class="wrap-ok">Plate Kinetics Live 的后台服务（或便携版）被停止了</td></tr>
 <tr><td>原因不明</td><td class="wrap-ok">没找到线索</td></tr>
@@ -626,7 +631,7 @@ Experiments\2026-11\2026-11-20 14-05-32 Plate 7 - FLUOstar Omega 415-0123.xlsx</
 <tr><td class="wrap-ok"><span class="sev err">错误</span> 磁盘空间严重不足（少于 1 GB）</td><td class="wrap-ok">马上腾出空间，否则新数据可能无法保存。</td></tr>
 <tr><td class="wrap-ok"><span class="sev inf">提示</span> 启动时修复了文件</td><td class="wrap-ok">断电或崩溃之后，程序启动时修复了记录，横幅里写了修复了什么；坏文件在 <code>System\recovery</code> 里。看完可以关掉。</td></tr>
 <tr><td class="wrap-ok">记录程序卡住</td><td class="wrap-ok">仪器还在测量，但程序这边不再前进。程序会在 10 分钟内自动重启自己；如果一直这样，实验结束后重启电脑，并把支持文件发给支持人员。它和卡片上的“很久没有新数据，请看一下仪器”不同：那是仪器软件自己没写新数据。</td></tr>
-<tr><td class="wrap-ok">仪器软件版本未验证</td><td class="wrap-ok">这个版本的 Omega 或 Archimed Analyzer 还没有验证过，记录可能不完整或不对。请用仪器软件核对结果，并把版本号告诉支持人员。</td></tr>
+<tr><td class="wrap-ok">仪器软件版本未验证</td><td class="wrap-ok">这个版本的仪器软件（Omega、Archimed Analyzer 或 CFX Manager）还没有验证过，记录可能不完整或不对。请用仪器软件核对结果，并把版本号告诉支持人员。</td></tr>
 <tr><td class="wrap-ok">无法读取</td><td class="wrap-ok">程序读不了仪器软件的文件。看一下仪器软件是否装好、能否正常运行；不行就发支持文件。</td></tr>
 <tr><td class="wrap-ok">电脑会自动睡眠</td><td class="wrap-ok">电源设置让电脑插着电也会睡眠。测量中程序会阻止睡眠，但最好请 IT 把插电时的“睡眠”设成“从不”。</td></tr>
 <tr><td class="wrap-ok">等待重启</td><td class="wrap-ok">Windows 更新在等着重启电脑。请在没有实验测量时重启，免得 Windows 在测量中途自己重启。</td></tr>
@@ -637,7 +642,7 @@ Experiments\2026-11\2026-11-20 14-05-32 Plate 7 - FLUOstar Omega 415-0123.xlsx</
 <h3>其他情况</h3>
 <div class="tw"><table>
 <tr><th>情况</th><th>怎么办</th></tr>
-<tr><td class="wrap-ok">“后台程序没有响应”</td><td class="wrap-ok">安装版：后台服务停了。重启电脑，或请 IT 启动服务“Plate Kinetics Live”。便携版：程序没在运行，重新打开它。</td></tr>
+<tr><td class="wrap-ok">“后台程序没有响应”</td><td class="wrap-ok">窗口连不上负责记录的程序。<b>有仪器在测量时不要重启电脑</b>，也不要关仪器软件：仪器软件照常测量，漏掉的读数等程序恢复后从仪器软件的文件里补回来。安装版：后台服务停了，在“设置 → 后台服务和日志”里点“重启服务…”（需要管理员确认），或请 IT 启动服务“Plate Kinetics Live”；一定要重启电脑的话，等没有仪器在测量时再重启。便携版：程序没在运行，重新打开它。</td></tr>
 <tr><td class="wrap-ok">端口被占用</td><td class="wrap-ok">别的程序占用了 47815（Archimed 程序是 47825，CFX 程序是 47826）端口，窗口和日志里写着是哪个程序。关掉它，或请 IT 处理。</td></tr>
 <tr><td class="wrap-ok"><span class="sev wrn">警告</span> 自动备份失败</td><td class="wrap-ok">备份文件夹现在连不上（U 盘没插、网络断了）或盘满了。插上 U 盘、接好网络或腾出空间，一小时后会自动再试；也可以在“设置 → 自动备份”里点“立即备份”。横幅里写着上一次成功的备份是什么时候。</td></tr>
 <tr><td class="wrap-ok">缺第几轮读数（CFX）</td><td class="wrap-ok">CFX Manager 的这几次读板文件读不出来或不见了，程序等了一分钟后把它们记成“缺少”。其他读数是完整的；需要时在 CFX Manager 里核对这几轮。</td></tr>
@@ -692,10 +697,10 @@ Experiments\2026-11\2026-11-20 14-05-32 Plate 7 - FLUOstar Omega 415-0123.xlsx</
 <dt>Excel 和 .pkd 哪个算数？</dt>
 <dd>.pkd 是原始记录，Excel 是方便使用的副本。两者对不上时，在“实验”列表里重新生成 Excel。</dd>
 <dt>怎么在别的电脑上看一个实验？</dt>
-<dd>把 .pkd 拷过去，用装了 Plate Kinetics Live（或便携版）的电脑打开；或者直接用 .xlsx。</dd>
+<dd>把 .pkd 拷过去，用桌面分析程序 Plate Kinetics Analysis、网站 kinetics.synsaa.com（文件在浏览器里打开，不上传）或 Plate Kinetics Live（安装版、“仅安装分析软件”或便携版）打开；不装程序的话直接看 .xlsx。</dd>
 <dt>几个人共用一台仪器电脑可以吗？</dt>
 <dd>可以。后台服务不管谁登录都在记录；每个 Windows 用户有自己的窗口设置和托盘；每个实验的标注大家共用，以最后一次保存为准。</dd>
-<dt>能在同一台电脑上装两个程序吗？</dt>
+<dt>能在同一台电脑上装几个程序吗？</dt>
 <dd>可以。读板仪程序用端口 47815，Archimed 程序用 47825，CFX 程序用 47826，数据文件夹也各自分开。</dd>
 <dt>同一个程序的便携版和安装版能同时运行吗？</dt>
 <dd>不能，它们用同一个端口。安装程序发现便携版在运行时会停下来，请先关掉便携版。</dd>
@@ -704,6 +709,32 @@ Experiments\2026-11\2026-11-20 14-05-32 Plate 7 - FLUOstar Omega 415-0123.xlsx</
 <dt>可以用于临床诊断或受监管的记录吗？</dt>
 <dd>不可以。本程序仅供科研使用，不是医疗器械软件，也不符合 21 CFR Part 11 等电子记录法规；它不保存修改历史，没有电子签名。需要合规记录时，以仪器软件自己的记录为准。</dd>
 </dl>
+</section>
+
+<!-- ---------------------------------------------------------------- 分析快速上手 -->
+<section class="part quick ana" id="zh-analysis-quick">
+<p class="kicker">分析快速上手</p>
+<h1>分析快速上手：从一张表到一份报告</h1>
+<p class="lead">给只做分析的人：用网站 kinetics.synsaa.com、桌面分析程序 Plate Kinetics Analysis，或 Live 窗口左边的“分析”，做法都一样。手头没有数据也能练：在开始页上点“先看示例数据”（Live 里按 <kbd>Ctrl</kbd>+<kbd>K</kbd>，输入“示例”）。示例的数字是模拟的，孔已经命名并分好组，可以从第 4 步做起。</p>
+<ol class="steps">
+<li><b>导入数据。</b>点“导入数据”，选仪器导出的文件（Excel、CSV、TXT，或 QPS、QPSX、PCRD、RUC 原始文件），也可以把文件拖进窗口。先看预览：认出了多少个孔、多少个时间点、时间从哪里到哪里；一个文件有几个通道时，选要的那个。没问题就点“导入”。</li>
+<li><b>给孔命名。</b>在孔板上拖动，选中同一个样品的几个复孔，点“命名…”填样品名称。已经在 Excel 里排好板的，复制那张孔板网格（格子里是样品名称），点“粘贴布局”一次填好。</li>
+<li><b>分组。</b>点“按名称分组”：名称相同的孔归为一组。或者点“快速分组…”，按复孔的排法（每 n 孔一组、整行、整列）一次建好全部分组。有问题的孔选中后点“排除”：它不参加分析，数据还在。</li>
+<li><b>定阈值和阴性对照。</b>点“分析设置”。“阈值”默认是“每孔基线 + k × SD”；要按阴性对照来判，就选“阴性对照均值 + k × SD”，再在“阴性对照”里选对照那一组。需要时填“截止时间”。也可以直接在曲线图上拖横虚线（阈值）和竖虚线（截止时间）。有空白孔的，在“扣除空白”里选空白那一组。</li>
+<li><b>看结果。</b>孔板右上的菜单选“孔内：阳性 / 阴性”，阳性孔标着“+”。曲线下面：“每孔参数”是每个孔的起峰时间等参数和阳性 / 阴性；“分组统计”是每组的平均值、SD、阳性孔数，以及这组判不判阳性；“参数对比图”把各组画在一起，点“显著性检验…”做组间检验。</li>
+<li><b>导出报告。</b>点“导出数据…”（<kbd>Ctrl</kbd>+<kbd>E</kbd>），选“PDF 报告”（孔板布局、曲线、统计和每孔结果排成 A4）或“Excel 工作簿”。只要曲线图时，用曲线图上方的“复制图片”“PNG”或“SVG”。</li>
+<li><b>保存。</b>按 <kbd>Ctrl</kbd>+<kbd>S</kbd>，第一次会问存到哪里：数据、样品名称、分组、分析设置和实验备注存成一个项目文件（.pkd），以后用“打开”接着做。列表里前面有“●”的数据集还有改动没存进文件。</li>
+</ol>
+<div class="callout">
+<h3>记住三件事</h3>
+<ul>
+<li>原始读数不会被改动：命名、分组、排除都可以随时改回来，<kbd>Ctrl</kbd>+<kbd>Z</kbd> 撤销上一步。</li>
+<li>改了基线点数、平滑或阈值，起峰时间和阳性判定会跟着变。导出的表和报告默认带着当时的分析设置，写论文时照着写。</li>
+<li>在网站上，数据只在你的浏览器里，不上传；只有“共享协作”会把选中的数据放到服务器上（见第 8 节末尾）。</li>
+</ul>
+</div>
+<p class="no-print"><button class="btn" type="button" data-print="quick-ana">打印这一页</button></p>
+<p class="fine">仅供科研使用，不用于临床诊断。每一步的细节见下面“分析页面”各节，各项结果怎么算见第 9 节，常见问题见第 10 节。</p>
 </section>
 
 <!-- ---------------------------------------------------------------- 分析页面 -->
@@ -715,9 +746,9 @@ Experiments\2026-11\2026-11-20 14-05-32 Plate 7 - FLUOstar Omega 415-0123.xlsx</
 <tr><th>在哪里</th><th>打开什么</th><th>存到哪里</th></tr>
 <tr><td>Live 窗口</td><td class="wrap-ok">这台电脑记录的实验（实时更新），也可以导入别的文件</td><td class="wrap-ok">仪器的实验由程序自动存进它的 .pkd（第 5 节）；导入的表格存成项目文件</td></tr>
 <tr><td>桌面分析程序</td><td class="wrap-ok">.pkd 实验文件、项目文件、各种仪器导出的表格</td><td class="wrap-ok">本机文件，打开的是哪个文件就存回哪个文件</td></tr>
-<tr><td>网站</td><td class="wrap-ok">各种仪器导出的表格、项目文件</td><td class="wrap-ok">浏览器能写本机文件时存回文件，不能时下载一个文件；数据不上传</td></tr>
+<tr><td>网站</td><td class="wrap-ok">各种仪器导出的表格、.pkd 实验文件、项目文件</td><td class="wrap-ok">浏览器能写本机文件时存回文件，不能时下载一个文件；数据不上传</td></tr>
 </table></div>
-<p>页面从左到右：<b>数据集列表</b>（打开的每组数据一行）→ <b>孔板</b>和<b>分组</b> → <b>动力学曲线</b> → <b>分析结果</b>；<b>分析设置</b>在曲线上方展开。第一次打开时有 4 步<b>入门引导</b>（导入、选孔、看结果、保存），以后在“快捷键与操作说明”里点“再看一遍入门引导”。按 <kbd>F1</kbd> 打开这份说明书里当前部分的章节，<kbd>Ctrl</kbd>+<kbd>K</kbd> 打开命令面板：输入几个字（中文、英文都行）就能找到任何命令。</p>
+<p>页面从左到右：<b>数据集列表</b>（打开的每组数据一行）→ <b>孔板</b>和<b>分组</b> → <b>动力学曲线</b> → <b>分析结果</b>；<b>分析设置</b>在曲线上方展开。第一次打开时有 4 步<b>入门引导</b>（导入、选孔、看结果、保存），以后在“快捷键与操作说明”里点“再看一遍入门引导”；从导入到出报告一步一步的做法见“<a href="#zh-analysis-quick">分析快速上手</a>”。按 <kbd>F1</kbd> 打开这份说明书里当前部分的章节，<kbd>Ctrl</kbd>+<kbd>K</kbd> 打开命令面板：输入几个字（中文、英文都行）就能找到任何命令。</p>
 
 <h3 id="zh-analysis-start">开始页</h3>
 <p>网站和桌面分析程序里没有打开数据时显示开始页：导入、打开、新建孔板布局、打开示例数据（不用真实实验就能练习）、最近打开的文件（可以固定、删除；不在了的灰显）、入门引导、这个版本的新功能。在“设置 → 常规 → 打开时显示”里可以让它每次先出来，上次的工作在“继续”下面。Live 里不显示开始页：总览就是开始。“先看示例数据”打开一个小示例（数字是模拟的）；导入数据就换掉它，或点“清除示例”回到开始页。</p>
@@ -741,7 +772,8 @@ Experiments\2026-11\2026-11-20 14-05-32 Plate 7 - FLUOstar Omega 415-0123.xlsx</
 <li>选中的孔可以命名（样品名称）、放进分组、改显示颜色、<b>排除</b>（不参加分析，数据还在）、清除名称和分组。</li>
 <li>“跳过空孔”（一开始不勾，选过以后会记住）：选一片孔时只取有数据的孔。“只显示有数据的范围”：孔板只画从第一个到最后一个有数据的行和列。</li>
 <li><b>白板</b>：孔板上方不勾“分组颜色”，孔是白的、曲线是灰的，阳性孔更容易看出来。只影响屏幕，分组、曲线图和导出的颜色不变。</li>
-<li><b>某一时间的数值</b>：孔板右上的菜单选“孔内：某一时间的数值”，每个孔写出那一刻的数值并上色，数值按曲线图的纵轴。拖曲线图上的竖线选时间，或在孔板下面直接输入；“回放”让时间自动走一遍。</li>
+<li><b>孔里显示什么</b>（孔板右上的菜单）：<b>曲线缩略图</b>，每个孔一条小曲线，全部共用同一纵轴，高低可以直接比；某个参数的<b>热图</b>（起峰时间、T50、最大荧光、达到平台期时间、最大斜率、AUC 或 Fmax/F0），每个孔写出数值并上色；<b>某一时间的数值</b>（下一条）；<b>阳性 / 阴性</b>，按“分析设置”里的判定规则给阳性孔上色并标“+”，拖动阈值线或截止时间线时跟着变。热图的色标从这块板上这个参数的最小值到最大值，画在孔板下面，两头写着这两个数；没有数值的孔（阴性或已排除）显示“—”，不上色。配色可以在那里换，也可以反转。</li>
+<li><b>某一时间的数值</b>：孔板右上的菜单选“孔内：某一时间的数值”，每个孔写出那一刻的数值并上色，数值按曲线图的纵轴。色标取整个实验里的最小值到最大值（纵轴是“归一化 %”时为 0–100），所以同一种颜色在每个时间都是同一个数值。拖曲线图上的竖线选时间，或在孔板下面直接输入；“回放”让时间自动走一遍。</li>
 <li><b>查找</b>（<kbd>Ctrl</kbd>+<kbd>F</kbd>）：孔板上方出现一个小框，输入孔位（A1、B12）、样品名称或分组名称；回车选中找到的全部孔，点一个只选它，<kbd>Esc</kbd> 关闭。</li>
 <li><b>右键菜单</b>：孔板、曲线、数据集列表都有右键菜单，菜单项旁写着快捷键；用键盘时按菜单键或 <kbd>Shift</kbd>+<kbd>F10</kbd> 打开焦点所在处的菜单。右键孔板也可以加<b>框线</b>：把选中的孔用粗线围起来，选颜色和粗细；可以删除一个或全部框线。</li>
 <li>“清除标注”（选中孔的名称、分组、颜色）直接做，提示里有“撤销”。</li>
@@ -761,12 +793,16 @@ Experiments\2026-11\2026-11-20 14-05-32 Plate 7 - FLUOstar Omega 415-0123.xlsx</
 
 <h2 id="zh-analysis-curves">4. 动力学曲线</h2>
 <ul>
+<li><b>画哪些曲线</b>：“选中孔”“全部孔”或“分组均值”。分组均值是每组一条曲线：这一组各孔在每个读数上的平均值；外面的色带是这些孔的 ± SD 或 ± SEM（SD ÷ √孔数），在“误差带”里选，选“不显示”就不画；勾选“叠加单孔”把各孔自己的曲线也画上。</li>
+<li><b>纵轴</b>：“信号值”是读数本身（选了空白组时已扣除空白）；“扣除基线 F − F0”再减去每个孔自己的基线；“归一化 %”把每个孔从自己的基线到自己的最大值换算成 0–100%，即 (F − F0) ÷ (Fmax − F0) × 100，用来比较高低不同的曲线起得早晚，看不出升得多高，没有升高的孔不画；“倍数 F / F0”是读数除以基线。“对数纵轴”把纵轴画成对数；“显示平滑后曲线”按分析用的平滑方法画曲线（第 6 节）。</li>
+<li><b>参数标注</b>：阈值线、截止线和每个孔的标记各自显示或隐藏：● 起峰时间，◆ T50，■ 达到平台期，╌ 最大斜率切线或拟合曲线。每孔的标记在曲线不超过 12 条时画出，更多时只画鼠标所指的那条。<b>曲线名称</b>：标在曲线末端、放进图例，或隐藏。</li>
+<li><b>坐标轴…</b>：给横轴和纵轴定最小值、最大值和刻度间隔（留空 = 自动；纵轴的值按每种纵轴方式分别记住），还有网格线、数据点、线宽、调色板和导出图片的尺寸。</li>
 <li>拖动一个框放大；横着拖只放大时间轴；双击还原缩放。</li>
 <li>点一条曲线或它的名字选中那个孔（分组平均视图里选中整组）；按住 <kbd>Ctrl</kbd> 加选；<kbd>Alt</kbd>+点图例只看这一组。</li>
 <li><b>阈值线</b>（横虚线）：按住它（或纵轴）上下拖，松开就设好阈值，按纵轴的方式换算：信号值 → 固定值，F − F0 → 每孔基线 + 增量，F / F0 → 每孔基线 × 倍数。</li>
 <li><b>截止时间线</b>（竖虚线）：左右拖，拖到最右边 = 不设截止。“回放”让它从头走一遍，不改设置。</li>
 <li>用 <kbd>Tab</kbd> 移到坐标轴上，方向键、PageUp / PageDown、Home / End 试一个值，<kbd>Enter</kbd> 设好，<kbd>Esc</kbd> 退回。</li>
-<li>“复制图片”把曲线图放进剪贴板，可以直接粘贴到 PPT 或 Word。</li>
+<li>“复制图片”把曲线图放进剪贴板，可以直接粘贴到 PPT 或 Word。“PNG”和“SVG”把曲线图存成图片文件：SVG 是矢量图，可以在绘图软件里再编辑；PNG 的分辨率在“设置 → 导出”里定。</li>
 </ul>
 
 <h2 id="zh-analysis-results">5. 分析结果</h2>
@@ -774,8 +810,8 @@ Experiments\2026-11\2026-11-20 14-05-32 Plate 7 - FLUOstar Omega 415-0123.xlsx</
 <div class="tw"><table>
 <tr><th>页</th><th>内容</th></tr>
 <tr><td>每孔参数</td><td class="wrap-ok">每个孔的起峰时间、T50、最大荧光、达到平台期时间、最大斜率、AUC（曲线下面积），阳性或阴性</td></tr>
-<tr><td>分组统计</td><td class="wrap-ok">每组的平均值、SD、孔数和阳性孔数，这组判不判阳性；交叉表；组和组之间的 t 检验或 Mann–Whitney 检验</td></tr>
-<tr><td>参数对比图</td><td class="wrap-ok">各组的某个参数画在一起比较</td></tr>
+<tr><td>分组统计</td><td class="wrap-ok">每组的平均值、SD、孔数和阳性孔数，这组判不判阳性；交叉表</td></tr>
+<tr><td>参数对比图</td><td class="wrap-ok">各组的某个参数画在一起比较：每个点是一个孔，横线是均值，误差线是 ± SD。“显著性检验…”做组和组之间的检验（Welch t 检验、Mann–Whitney U 检验或 Fisher 精确检验），结果列在图下面的表里，并在图上标出星号；每种检验怎么算见第 9 节</td></tr>
 <tr><td>原始数据</td><td class="wrap-ok">每个孔每次读数的值</td></tr>
 </table></div>
 <ul>
@@ -820,8 +856,16 @@ Experiments\2026-11\2026-11-20 14-05-32 Plate 7 - FLUOstar Omega 415-0123.xlsx</
 <li><b>项目文件</b>（.pkd）存一个或几个数据集，连同样品名称、分组、分析设置和实验备注。旧的项目文件（.json、.pkproj）照样能打开，保存时另存成 .pkd，不覆盖旧文件。文件格式见“参考 → 文件格式”。</li>
 <li>Live 里仪器测的实验由程序自动保存（列表里没有“●”），见用户手册第 5 节。</li>
 </ul>
+<h3 id="zh-analysis-share">共享协作（只在网站上）</h3>
+<ul>
+<li>网站上的“共享协作”建一个 <b>7 天临时协作房间</b>，适合几个人短时间一起讨论。你勾选要放进去的数据集：<b>选中的数据和分析设置会存到网站的服务器上</b>；别的数据仍然只在你的电脑上，你本机的项目不变。</li>
+<li><b>持协作链接的人都可以编辑</b>，不用登录：数据、分组、名称、颜色、排除和分析设置大家共用，选中的孔和当前数据集也同步；缩放、语言和页面视图各人用各人的。</li>
+<li><b>7 天后</b>（房间里写着到期时间）房间连同里面的数据和保存的版本一起删除。要留下结果，在房间里点“下载项目 / 草稿”，把文件存好。</li>
+<li><b>管理凭据</b>让创建房间的人管理房间、提前关闭房间（关闭后谁也打不开，数据删除）。它保存在创建房间时用的浏览器里；“下载私有管理凭据”可以另存一份，换浏览器时用“恢复管理凭据”读进去。没有凭据（浏览器的数据被清掉，又没有下载过）就不能再管理或提前关闭房间，房间仍然在 7 天后删除。不要把它当作协作链接发给别人。</li>
+<li><b>房间里没有</b>框线、孔板布局和拼接，每个数据集最多 4 个分组层；房间一直用创建时那个版本的页面。</li>
+</ul>
 <h2 id="zh-analysis-methods">9. 结果是怎么算出来的</h2>
-<p>这一章和分析页面里“分析设置”下面的“定义”是同一份。设置里的名字（阈值、截止时间、平滑、持续点数……）见第 6 节。</p>
+<p>这一章包括分析页面里“分析设置”下面“参数定义”的内容，另外写全了平滑和显著性检验的算法。设置里的名字（阈值、截止时间、平滑、持续点数……）见第 6 节。</p>
 <div class="tw"><table>
 <tr><th>名称</th><th>怎么算</th></tr>
 <tr><td>F0 基线</td><td class="wrap-ok">时间窗内前 N 个读数的平均值（已扣除空白）。SD 为这 N 个读数的标准差。</td></tr>
@@ -835,7 +879,27 @@ Experiments\2026-11\2026-11-20 14-05-32 Plate 7 - FLUOstar Omega 415-0123.xlsx</
 <tr><td>最大斜率</td><td class="wrap-ok">在平滑后曲线上以 w 个点做滑动线性回归得到 dF/dt，取最大值，同时给出该点的时间和荧光值。</td></tr>
 <tr><td>分组阳性</td><td class="wrap-ok">组内阳性复孔比例 ≥ 设定值（默认 50%，如 4 孔中 ≥ 2 孔）即判该组（样品）阳性。</td></tr>
 <tr><td>AUC</td><td class="wrap-ok">时间窗内梯形法积分；扣除基线时积分 F − F0。单位为 信号 × 时间。</td></tr>
+<tr><td>平滑</td><td class="wrap-ok">移动平均：每个读数换成以它为中心的 w 个读数的平均值（w 为奇数，默认 5）；靠近两端时窗口缩小到两边都有的读数，所以第一个和最后一个读数不变。Savitzky–Golay（局部二次）：对每个读数周围的 w 个读数，按实际时间用最小二乘拟合一条抛物线，取抛物线在这个读数处的值；在两端窗口向里移，仍用 w 个读数。最大值、越过阈值、T50、平台期和斜率都在平滑后的曲线上找；F0 基线和它的 SD、AUC、S 型拟合用没有平滑的读数（已扣除空白）。</td></tr>
+<tr><td>组间检验</td><td class="wrap-ok">在“参数对比图”的“显著性检验…”里选（不选就不做）：各组与对照组比较，或所有分组两两比较。比较的是两组复孔的当前参数，都是<b>双侧</b>检验。<ul><li><b>Welch t 检验</b>（不假定等方差），同 R 的 <code>t.test</code>：每组至少要有 2 个数值，而且数值不能全都一样。</li><li><b>Mann–Whitney U 检验</b>（Wilcoxon 秩和检验），同 R 的 <code>wilcox.test</code>：没有相同的数值、两组都不到 50 个数值时，p 值是精确的（按 U 的分布）。有相同的数值、两组合计不超过 20 个数值时也是精确的：把平均秩在两组之间的所有分法都算一遍（R 的 <code>wilcox.test</code> 这时改用正态近似，所以 p 值不完全一样）。其余情况用正态近似，带并列校正和连续性校正，表里注明“（正态近似）”。没有起峰的孔排在最后一起比较；观察时间比最晚的那个数值还短的孔（读数结束得早，或被截止时间截短）排不了名次，不参加。</li><li><b>Fisher 精确检验</b>，同 R 的 <code>fisher.test</code>：比较两组有效孔里的阳性孔数（2 × 2 表），p 值是行列合计相同、出现概率不大于实际这张表的所有表的概率之和。</li></ul></td></tr>
+<tr><td>所有分组的总体检验</td><td class="wrap-ok">分组多于两组时，表格下面还给出一个总体检验：用 t 检验时是 Welch 方差分析（同 R 的 <code>oneway.test</code>，不假定等方差；不足 2 个数值的组不参加，有一组的数值全都一样时算不出），用 U 检验时是 Kruskal–Wallis 检验（同 R 的 <code>kruskal.test</code>，带并列校正，p 值按自由度为 组数 − 1 的卡方分布）。Fisher 精确检验没有总体检验。总体检验的 p 值不做多重校正。</td></tr>
+<tr><td>多重校正和星号</td><td class="wrap-ok">同一个参数的各次比较的 p 值放在一起校正：Holm（默认）、Bonferroni，或不校正，同 R 的 <code>p.adjust</code>；无法检验的比较不计入。星号按校正后的 p：ns 为 p &gt; 0.05，* 为 p ≤ 0.05，** ≤ 0.01，*** ≤ 0.001，**** ≤ 0.0001。导出的图、表和报告都写明用的检验、校正方法和这些界限。和别的软件算出的 p 值不一样，通常是因为那边假定等方差（Student t 检验）、U 检验用了正态近似，或者校正方法不同。</td></tr>
 </table></div>
+
+<h2 id="zh-analysis-faq">10. 分析的常见问题</h2>
+<dl class="faq">
+<dt>导入时认不出我的表怎么办？</dt>
+<dd>在导入窗口里展开“手动指定数据区域与列”，自己指定表头在哪一行、孔位和时间在哪里，再看预览对不对。表里只有循环号或读数序号时，填上读数间隔才能按时间分析。能读哪些文件和表格见第 1 节。</dd>
+<dt>为什么有的孔没有起峰时间？</dt>
+<dd>它被判成了阴性：曲线没有在截止时间之前连续几个读数（“持续点数”，默认 3 个）达到阈值，或者根本没有升高。这样的孔在表里是“—”；分组的中位数和 U 检验把它们按“晚于观察终点”计入（第 9 节）。明明起峰了却没有起峰时间，就看曲线图上的阈值线是不是太高：用“阴性对照均值 + k × SD”时，有一个阴性对照孔自己起峰就会把整板的阈值抬高（页面会提醒）。</dd>
+<dt>改了基线点数或平滑，结果怎么变了？</dt>
+<dd>应该变。F0 是前 N 个读数的平均值，默认的阈值是 F0 加上这 N 个读数的 SD 的 k 倍，所以 N 一改，阈值、起峰时间和阳性判定都可能跟着变；ΔF、T50 和扣除基线的 AUC 也跟着 F0 变。平滑改的是用来找越过阈值、最大值和斜率的那条曲线。原始读数没有动：把设置改回去，原来的结果就回来了。报告结果时请同时写明分析设置（导出的表和报告默认带着）。</dd>
+<dt>页面或电脑意外关掉了，没保存的工作还在吗？</dt>
+<dd>一般还在。没存进文件的工作，改动后约半秒就自动存在这台电脑上，下次打开时回来，或者列在“找回的工作…”里。它只在这台电脑的这个程序或这个浏览器里；关掉了自动保存，或者清除了浏览器的数据，就没有了。要留下来的请按 <kbd>Ctrl</kbd>+<kbd>S</kbd> 存成文件（第 8 节）。</dd>
+<dt>p 值和 Prism 或 R 算的不一样？</dt>
+<dd>对三件事：用的是哪种检验（这里的 t 检验是不假定等方差的 Welch t 检验，不是 Student t 检验；小样本的 U 检验算精确的 p 值）；有没有多重校正（默认 Holm，星号按校正后的 p）；哪些孔参加了（t 检验只比较起峰的孔，U 检验把没起峰的孔排在最后）。每一条的算法见第 9 节。</dd>
+<dt>不装 Plate Kinetics Live，能打开 .pkd 实验文件吗？网站会上传我的数据吗？</dt>
+<dd>能打开：在网站或桌面分析程序里点“打开”，或把文件拖进窗口。在网站上，文件是在你的浏览器里读的，不上传；只有“共享协作”会把你选中的数据放到服务器上（第 8 节）。</dd>
+</dl>
 </section>
 
 <!-- ---------------------------------------------------------------- IT 指南 -->
@@ -863,7 +927,7 @@ Experiments\2026-11\2026-11-20 14-05-32 Plate 7 - FLUOstar Omega 415-0123.xlsx</
 <li>默认装到 <code>C:\Program Files\Plate Kinetics Live (BMG)</code>、<code>C:\Program Files\Plate Kinetics Live (Archimed)</code> 或 <code>C:\Program Files\Plate Kinetics Live (CFX)</code>。CFX 版要装在接 CFX 的那台电脑上（装着 CFX Manager），先确认 CFX Manager 运行过一次。已经装过的，装回原来的文件夹；要换文件夹用 <code>--move-to</code>（第 10 节）。</li>
 <li>为整台电脑登记：“应用”列表里的条目（发布者 hx_mao）；所有用户的开始菜单快捷方式（程序本身和“<i>程序名</i> Experiments”）和桌面快捷方式；.pkd 文件类型（双击运行 <code>"&lt;exe&gt;" --open "&lt;文件&gt;"</code>）；登录时启动的托盘；Windows 服务。安装完在安装者的会话里马上启动托盘。</li>
 <li>每次安装和更新都设置数据文件夹的权限（第 3 节），不改动里面的文件。</li>
-<li>安装窗口里可以选“完整安装”或“仅安装分析软件”。后者不注册服务、不启动托盘、不建数据文件夹，程序文件夹里的 <code>analysis-only.mode</code> 文件标记这种安装；.pkd 和 .pkproj 双击后在分析窗口里打开。把一个完整安装改成“仅安装分析软件”会删掉后台服务，这台电脑从此不再记录实验（数据文件夹保留）：安装程序会先问清楚，有仪器正在测量时拒绝这样做。</li>
+<li>安装窗口里可以选“完整安装”或“仅安装分析软件”。后者不注册服务、不启动托盘、不建数据文件夹，程序文件夹里的 <code>analysis-only.mode</code> 文件标记这种安装；.pkd 文件（以及旧的 .pkproj 项目文件）双击后在分析窗口里打开。把一个完整安装改成“仅安装分析软件”会删掉后台服务，这台电脑从此不再记录实验（数据文件夹保留）：安装程序会先问清楚，有仪器正在测量时拒绝这样做。</li>
 <li>安装程序和程序都<b>没有代码签名</b>。Windows SmartScreen 可能提示“Windows 已保护你的电脑”：点“更多信息”→“仍要运行”。请只使用来源可信的安装程序，需要时核对文件的 SHA-256；杀毒软件可能需要放行。</li>
 <li>有仪器正在测量时：窗口先说明“记录会停约 10 秒，不丢数据”，点“继续”才做；静默安装不问，只记进日志。</li>
 <li>程序在运行却没有回答、不知道有没有仪器在测量时：窗口先问；静默安装不做（退出码 10，什么都不改），确认可以以后加 <code>/UNSURE</code> 再运行。</li>
@@ -1125,6 +1189,10 @@ sc start PlateKineticsLive</pre>
 <li>每个版本的更新说明也在 GitHub 的发布页上，中英文都有。</li>
 <li>向别人说明问题时，请说出“关于”里的版本号，或附上支持文件。</li>
 </ul>
+<h3 id="zh-cite">怎么引用</h3>
+<p>用本程序得到的结果写进论文或报告时，请这样引用，把 X.Y.Z 换成你用的版本号（“关于”里有）：</p>
+<div class="callout" lang="en">hx_mao (2026). Plate Kinetics Analysis (Version X.Y.Z) [Computer software]. <a href="https://doi.org/10.13140/RG.2.2.10226.06081">https://doi.org/10.13140/RG.2.2.10226.06081</a></div>
+<p>Plate Kinetics Analysis 是所有程序共用的分析页面。方法部分请同时写明用的分析设置；各项结果和检验怎么算，见分析页面第 9 节。</p>
 </section>
 
 <!-- ---------------------------------------------------------------- 许可与声明 -->
@@ -1138,7 +1206,7 @@ sc start PlateKineticsLive</pre>
 <li><b>与 BMG LABTECH、RocGene 无关</b>，也没有得到它们的认可或支持。文中提到的产品和公司名称属于各自的所有者，只用来说明程序读取哪些软件的文件。</li>
 <li><b>隐私</b>：程序不向任何地方发送数据。</li>
 <li><b>第三方组件</b>：Microsoft Edge WebView2 SDK 和运行时、Microsoft .NET Framework 4.8，以及分析页面里的 SheetJS Community Edition，见 <a href="THIRD-PARTY-NOTICES.txt">THIRD-PARTY-NOTICES.txt</a>。</li>
-<li>分析页面 Plate Kinetics Analysis 另有网站版，可在任何电脑上分析导出的数据文件（不打开 .pkd）：<a href="https://kinetics.synsaa.com/">https://kinetics.synsaa.com/</a></li>
+<li>分析页面 Plate Kinetics Analysis 另有网站版，可在任何电脑上分析导出的数据文件和 .pkd 文件：<a href="https://kinetics.synsaa.com/">https://kinetics.synsaa.com/</a></li>
 </ul>
 <p class="files">完整文本：<a href="LICENSE.txt">LICENSE.txt</a> · <a href="NOTICE.txt">NOTICE.txt</a> · <a href="THIRD-PARTY-NOTICES.txt">THIRD-PARTY-NOTICES.txt</a></p>
 </section>
@@ -1168,6 +1236,7 @@ sc start PlateKineticsLive</pre>
 <a href="#en-uninstall">11. Uninstalling</a>
 <a href="#en-faq">12. FAQ</a>
 <div class="grp">The analysis page</div>
+<a href="#en-analysis-quick">Analysis quick start</a>
 <a href="#en-analysis">The analysis page at a glance</a>
 <a href="#en-analysis-import">1. Importing data, datasets</a>
 <a href="#en-analysis-plate">2. The plate, selecting wells</a>
@@ -1178,6 +1247,7 @@ sc start PlateKineticsLive</pre>
 <a href="#en-analysis-export">7. Export, reports, printing</a>
 <a href="#en-analysis-save">8. Saving, project files</a>
 <a href="#en-analysis-methods">9. How the results are computed</a>
+<a href="#en-analysis-faq">10. Analysis FAQ</a>
 <div class="grp">IT guide</div>
 <a href="#en-it-req">1. Requirements</a>
 <a href="#en-it-install">2. Installing, silent installs</a>
@@ -1197,6 +1267,7 @@ sc start PlateKineticsLive</pre>
 <a href="#en-formats">File formats</a>
 <a href="#en-privacy">Privacy</a>
 <a href="#en-about">About and versions</a>
+<a class="sub" href="#en-cite">How to cite</a>
 <div class="grp">More</div>
 <a href="#en-legal">Licence and notices</a>
 </details>
@@ -1212,7 +1283,7 @@ sc start PlateKineticsLive</pre>
 <p>There are three programs that work the same way: <b>Plate Kinetics Live</b> for BMG LABTECH plate readers run by the Omega software, <b>Plate Kinetics Live (Archimed)</b> for the RocGene Archimed real-time PCR instrument, and <b>Plate Kinetics Live (CFX)</b> for the Bio-Rad CFX real-time PCR instrument (CFX Manager).</p>
 <ol class="steps">
 <li><b>Install.</b> Run <code>PlateKineticsLive-Setup.exe</code> (plate readers), <code>PlateKineticsLive-Archimed-Setup.exe</code> (Archimed PCR) or <code>PlateKineticsLive-CFX-Setup.exe</code> (Bio-Rad CFX) as administrator and accept the defaults. Recording starts right away in a background service, which starts with Windows from then on: nobody needs to be signed in and no window needs to be open.</li>
-<li><b>Measure as usual.</b> Start the run in Omega or Archimed Analyzer. The experiment is named after ID1 typed in Omega (else the protocol) or after the Archimed experiment file. You can also set a name and a plate layout in advance under Settings &gt; Next experiment.</li>
+<li><b>Measure as usual.</b> Start the run in the instrument software (Omega, Archimed Analyzer or CFX Manager). The experiment is named after ID1 typed in Omega (else the protocol) or after the Archimed experiment file. You can also set a name and a plate layout in advance under Settings &gt; Next experiment.</li>
 <li><b>Watch the curves.</b> Open Plate Kinetics Live from the Start menu. Each instrument has a card with the cycle and the expected end. Once 2 cycles are done, click “Open in Analysis”: the curves update as new data arrive.</li>
 <li><b>Annotate.</b> In the analysis page, enter sample names, groups and notes, and adjust settings such as the threshold. Changes are saved into the experiment about 3 seconds after you stop typing (“Saved 14:32”). <kbd>Ctrl</kbd>+<kbd>S</kbd> saves at once and also updates the Excel file.</li>
 <li><b>Find the files.</b> Click “Open data folder”. Each experiment has two files in <code>Experiments\year-month\</code>: the <code>.pkd</code> (the complete record; double-click to open it) and an <code>.xlsx</code> of the same name with the sheets “Full record” and “Basic data”.</li>
@@ -1252,7 +1323,7 @@ sc start PlateKineticsLive</pre>
 <tr><td>Plate Kinetics Live (CFX)</td><td class="wrap-ok">Bio-Rad CFX96 real-time PCR instrument run by CFX Manager. Verified: CFX Manager 3.1.</td><td class="wrap-ok">The files of every plate read in CFX Manager's folder of the run in progress (<code>C:\ProgramData\Bio-Rad\CFX\Instrument\CFX\&lt;serial&gt;\rip</code>); read only</td></tr>
 </table></div>
 <p>The three programs can be installed on the same PC; each has its own port (47815, 47825, 47826) and data folder. The CFX program checks the plate reads by their numbers: a reading it could not read is named in the experiment file, its workbook and on the card (“readings missing”).</p>
-<p>The installer offers a <b>full installation</b> (recording and analysis: what this manual describes) or <b>analysis only</b>: no background service, no tray and no data folder, just the window that opens .pkd experiment files and .pkproj project files, for office PCs without an instrument. There is also the separate <b>Plate Kinetics Analysis</b>: a desktop program with the analysis page alone, the same page as the website kinetics.synsaa.com; all data stay on the PC.</p>
+<p>The installer offers a <b>full installation</b> (recording and analysis: what this manual describes) or <b>analysis only</b>: no background service, no tray and no data folder, just the window that opens .pkd files (experiment files and project files; older .pkproj project files too), for office PCs without an instrument. There is also the separate <b>Plate Kinetics Analysis</b>: a desktop program with the analysis page alone, the same page as the website kinetics.synsaa.com; all data stay on the PC.</p>
 
 <h3>Installed and portable edition</h3>
 <div class="tw"><table>
@@ -1355,7 +1426,7 @@ Experiments\2026-11\2026-11-20 14-05-32 Plate 7 - FLUOstar Omega 415-0123.xlsx</
 <tr><td class="wrap-ok">the PC restarted for a Windows update</td><td class="wrap-ok">A restart asked for by Windows Update</td></tr>
 <tr><td class="wrap-ok">the PC was restarted / shut down</td><td class="wrap-ok">Someone or a program restarted or shut down the PC (the program is named in brackets)</td></tr>
 <tr><td class="wrap-ok">the PC went to sleep</td><td class="wrap-ok">The PC slept</td></tr>
-<tr><td class="wrap-ok">the instrument software stopped with an error</td><td class="wrap-ok">Omega or Archimed Analyzer crashed</td></tr>
+<tr><td class="wrap-ok">the instrument software stopped with an error</td><td class="wrap-ok">The instrument software (Omega, Archimed Analyzer or CFX Manager) crashed</td></tr>
 <tr><td class="wrap-ok">the instrument software was closed</td><td class="wrap-ok">The instrument software was closed during the run</td></tr>
 <tr><td class="wrap-ok">the recording program was stopped</td><td class="wrap-ok">The Plate Kinetics Live service (or the portable program) was stopped</td></tr>
 <tr><td class="wrap-ok">reason unknown</td><td class="wrap-ok">Nothing was found</td></tr>
@@ -1561,7 +1632,7 @@ Experiments\2026-11\2026-11-20 14-05-32 Plate 7 - FLUOstar Omega 415-0123.xlsx</
 <tr><td class="wrap-ok"><span class="sev err">error</span> Disk space critical (below 1 GB)</td><td class="wrap-ok">Free space now, or new data may not be saved.</td></tr>
 <tr><td class="wrap-ok"><span class="sev inf">info</span> Files were repaired at start-up</td><td class="wrap-ok">After a power cut or a crash the program repaired records when it started; the banner says what it did. Damaged files are in <code>System\recovery</code>. Dismiss it once read.</td></tr>
 <tr><td class="wrap-ok">The recorder is stuck</td><td class="wrap-ok">The instrument still measures but the program no longer moves on. It restarts itself within 10 minutes; if it stays, restart the PC after the run and send the support file. This is not the card's “No new data … please check the instrument”, which means the instrument software itself wrote nothing new.</td></tr>
-<tr><td class="wrap-ok">This version of the instrument software is not verified</td><td class="wrap-ok">This Omega or Archimed Analyzer version has not been verified; the record may be incomplete or wrong. Check the results in the instrument software and report the version.</td></tr>
+<tr><td class="wrap-ok">This version of the instrument software is not verified</td><td class="wrap-ok">This version of the instrument software (Omega, Archimed Analyzer or CFX Manager) has not been verified; the record may be incomplete or wrong. Check the results in the instrument software and report the version.</td></tr>
 <tr><td class="wrap-ok">Cannot be read</td><td class="wrap-ok">The program cannot read the instrument software's files. Check that the instrument software is installed and works; else send the support file.</td></tr>
 <tr><td class="wrap-ok">The PC goes to sleep by itself</td><td class="wrap-ok">The power settings let the PC sleep on mains power. The program keeps it awake while a run measures, but ask IT to set sleep on mains power to Never.</td></tr>
 <tr><td class="wrap-ok">A restart is pending</td><td class="wrap-ok">A Windows update waits to restart the PC. Restart while no run measures, before Windows does it in the middle of one.</td></tr>
@@ -1572,7 +1643,7 @@ Experiments\2026-11\2026-11-20 14-05-32 Plate 7 - FLUOstar Omega 415-0123.xlsx</
 <h3>Other situations</h3>
 <div class="tw"><table>
 <tr><th>Situation</th><th>What to do</th></tr>
-<tr><td class="wrap-ok">“The background program does not answer”</td><td class="wrap-ok">Installed edition: the service has stopped. Restart the PC, or ask IT to start the service “Plate Kinetics Live”. Portable edition: the program is not running; start it.</td></tr>
+<tr><td class="wrap-ok">“The background program does not answer”</td><td class="wrap-ok">The window cannot reach the program that records. <b>Do not restart the PC while an instrument measures</b>, and do not close the instrument software: the instrument software goes on measuring, and the readings missed are read back from its files once the program runs again. Installed edition: the service has stopped; click Restart the service… under Settings &gt; Service and logs (an administrator confirms), or ask IT to start the service “Plate Kinetics Live”. If the PC has to be restarted, wait until no instrument measures. Portable edition: the program is not running; open it again.</td></tr>
 <tr><td class="wrap-ok">The port is in use</td><td class="wrap-ok">Another program holds port 47815 (47825 for the Archimed program, 47826 for the CFX program); the window and the log name it. Close it, or ask IT.</td></tr>
 <tr><td class="wrap-ok"><span class="sev wrn">Warning</span> The automatic backup failed</td><td class="wrap-ok">The backup folder cannot be reached now (a USB disk not plugged in, the network down) or its disk is full. Plug it in, mend the network or make room: it is tried again an hour later, or click Back up now under Settings &gt; Automatic backup. The banner says when the last good backup was.</td></tr>
 <tr><td class="wrap-ok">Readings missing (CFX)</td><td class="wrap-ok">These plate reads of CFX Manager could not be read or were not there; after a minute the program noted them as missing. The other readings are complete; check those cycles in CFX Manager if they matter.</td></tr>
@@ -1627,10 +1698,10 @@ Experiments\2026-11\2026-11-20 14-05-32 Plate 7 - FLUOstar Omega 415-0123.xlsx</
 <dt>Which counts, the Excel file or the .pkd?</dt>
 <dd>The .pkd is the original record; the workbook is a copy for convenience. If they differ, regenerate the workbook from the Experiments list.</dd>
 <dt>How do I look at an experiment on another PC?</dt>
-<dd>Copy the .pkd and open it on a PC with Plate Kinetics Live (installed or portable), or use the .xlsx.</dd>
+<dd>Copy the .pkd and open it with the desktop program Plate Kinetics Analysis, on the website kinetics.synsaa.com (the file is read in the browser, not uploaded) or with Plate Kinetics Live (installed, analysis only or portable); without any program, use the .xlsx.</dd>
 <dt>Can several people share one instrument PC?</dt>
 <dd>Yes. The service records whoever is signed in; each Windows user has their own window settings and tray; the annotation of each experiment is shared, and the last save wins.</dd>
-<dt>Can both programs be installed on one PC?</dt>
+<dt>Can several of the programs be installed on one PC?</dt>
 <dd>Yes. The plate reader program uses port 47815, the Archimed program 47825, the CFX program 47826, and each has its own data folder.</dd>
 <dt>Can the portable and the installed edition of the same program run together?</dt>
 <dd>No, they use the same port. The installer stops when it finds the portable edition running: close it first.</dd>
@@ -1639,6 +1710,32 @@ Experiments\2026-11\2026-11-20 14-05-32 Plate 7 - FLUOstar Omega 415-0123.xlsx</
 <dt>May it be used for diagnosis or regulated records?</dt>
 <dd>No. The program is for research use only. It is not medical device software and not an electronic records system under 21 CFR Part 11 or similar rules: it keeps no change history and has no electronic signatures. Where records must comply, the instrument software's own records are the reference.</dd>
 </dl>
+</section>
+
+<!-- ---------------------------------------------------------------- Analysis quick start -->
+<section class="part quick ana" id="en-analysis-quick">
+<p class="kicker">Analysis quick start</p>
+<h1>Analysis quick start: from a table to a report</h1>
+<p class="lead">For people who only analyse: on the website kinetics.synsaa.com, in the desktop program Plate Kinetics Analysis or under Analysis in the Live window, the steps are the same. No data at hand? Click “Try the example data” on the start page (in Live: <kbd>Ctrl</kbd>+<kbd>K</kbd>, then type “example”). Its numbers are made up and its wells are named and grouped already, so you can begin at step 4.</p>
+<ol class="steps">
+<li><b>Import the data.</b> Click Import data and choose the file your instrument exported (Excel, CSV, TXT, or a QPS, QPSX, PCRD or RUC native file), or drop it on the window. Look at the preview first: how many wells and time points were found, from which time to which; if the file has several channels, choose the one you want. Then click Import.</li>
+<li><b>Name the wells.</b> Drag over the replicate wells of one sample on the plate and click Name… to type the sample name. If the plate is laid out in Excel already, copy that grid of sample names and click Paste layout.</li>
+<li><b>Make the groups.</b> Click Group by name: wells with the same name form one group. Or click Quick groups… to build all groups from the replicate layout (every n wells, whole rows, whole columns). Select a faulty well and click Exclude: it is left out of the analysis, its data stay.</li>
+<li><b>Set the threshold and the negative control.</b> Click Analysis settings. Threshold starts as “Baseline + k × SD”; to call by the negative control, choose “Neg. control mean + k × SD” and pick the control group under Negative control. Enter a Cut-off time if you use one. You can also drag the dashed horizontal line (threshold) and the dashed vertical line (cut-off) on the chart. With blank wells, pick their group under Blank subtraction.</li>
+<li><b>Read the results.</b> Choose “Wells: positive / negative” in the menu at the top right of the plate: positive wells carry a “+”. Below the curves, Per-well parameters has each well's lag time and other values and its call; Group statistics has each group's mean, SD and number of positive wells and whether the group is called positive; Comparison plot puts the groups side by side, and Significance tests… tests between them.</li>
+<li><b>Export the report.</b> Click Export data… (<kbd>Ctrl</kbd>+<kbd>E</kbd>) and choose PDF report (plate layout, curves, statistics and per-well results on A4) or Excel workbook. For the chart alone, use Copy image, PNG or SVG above the chart.</li>
+<li><b>Save.</b> Press <kbd>Ctrl</kbd>+<kbd>S</kbd>; the first time it asks where. The data, sample names, groups, analysis settings and notes go into one project file (.pkd), which Open brings back later. A “●” in the list marks a dataset with changes not in a file yet.</li>
+</ol>
+<div class="callout">
+<h3>Three things to remember</h3>
+<ul>
+<li>The raw readings are never changed: names, groups and exclusions can be changed back at any time, and <kbd>Ctrl</kbd>+<kbd>Z</kbd> undoes the last step.</li>
+<li>Changing the baseline points, the smoothing or the threshold changes lag times and calls. Exported tables and reports carry the analysis settings by default: quote them in your methods.</li>
+<li>On the website the data stay in your browser and are not uploaded; only a shared room (Share) puts the selected data on the server (end of section 8).</li>
+</ul>
+</div>
+<p class="no-print"><button class="btn" type="button" data-print="quick-ana">Print this page</button></p>
+<p class="fine">For research use only, not for diagnostic use. The sections of “The analysis page” below have the details of each step; section 9 says how each result is computed, section 10 answers frequent questions.</p>
 </section>
 
 <!-- ---------------------------------------------------------------- The analysis page -->
@@ -1650,9 +1747,9 @@ Experiments\2026-11\2026-11-20 14-05-32 Plate 7 - FLUOstar Omega 415-0123.xlsx</
 <tr><th>Where</th><th>What it opens</th><th>Where it saves</th></tr>
 <tr><td>Live window</td><td class="wrap-ok">The experiments this PC records (live), and any other file you import</td><td class="wrap-ok">An instrument's experiment is saved into its .pkd by the program (user guide, section 5); imported tables go into project files</td></tr>
 <tr><td>Desktop program</td><td class="wrap-ok">.pkd experiment files, project files, exports of many instruments</td><td class="wrap-ok">Files on this PC: back into the file a dataset came from</td></tr>
-<tr><td>Website</td><td class="wrap-ok">Exports of many instruments, project files</td><td class="wrap-ok">Back into the file when the browser may write it, else a download; nothing is uploaded</td></tr>
+<tr><td>Website</td><td class="wrap-ok">Exports of many instruments, .pkd experiment files, project files</td><td class="wrap-ok">Back into the file when the browser may write it, else a download; nothing is uploaded</td></tr>
 </table></div>
-<p>From left to right: the <b>list of datasets</b> (one row per set of data that is open) → the <b>plate</b> and the <b>groups</b> → the <b>kinetic curves</b> → the <b>results</b>; the <b>analysis settings</b> open above the curves. The first time, a 4-step <b>tour</b> shows the way (import, select wells, the results, save); see it again under Shortcuts and tips, Show the tour again. <kbd>F1</kbd> opens the chapter of this manual for the part you are in; <kbd>Ctrl</kbd>+<kbd>K</kbd> opens the command palette: type a few letters (English or Chinese) to find any command.</p>
+<p>From left to right: the <b>list of datasets</b> (one row per set of data that is open) → the <b>plate</b> and the <b>groups</b> → the <b>kinetic curves</b> → the <b>results</b>; the <b>analysis settings</b> open above the curves. The first time, a 4-step <b>tour</b> shows the way (import, select wells, the results, save); see it again under Shortcuts and tips, Show the tour again. The <a href="#en-analysis-quick">analysis quick start</a> goes step by step from an import to a report. <kbd>F1</kbd> opens the chapter of this manual for the part you are in; <kbd>Ctrl</kbd>+<kbd>K</kbd> opens the command palette: type a few letters (English or Chinese) to find any command.</p>
 
 <h3 id="en-analysis-start">Start page</h3>
 <p>In the website and the desktop analysis program, the start page shows while no data is open: import, open, a new plate layout, the example data (to practise without a real run), the recent files (pin or remove them; one that is gone is greyed), first steps, and what is new in this version. Settings &gt; General &gt; When the page opens can show it first every time; the work of last time is under Continue. Live has no start page: the overview is its start. Try the example data opens a small example (made-up numbers): importing data takes its place, Clear example shows the start page again.</p>
@@ -1676,7 +1773,8 @@ Experiments\2026-11\2026-11-20 14-05-32 Plate 7 - FLUOstar Omega 415-0123.xlsx</
 <li>Selected wells can be named (sample name), put into a group, given a display colour, <b>excluded</b> (left out of the analysis, the data stay), or have their names and groups cleared.</li>
 <li>Skip empty wells (off at first; your choice is kept): a block selection takes only the wells with data. Data range only: the plate shows only the rows and columns from the first to the last with data.</li>
 <li><b>White plate</b>: without Group colours (over the plate) the wells are white and their curves grey, so that the positive wells stand out. The screen only: groups, chart and exports keep their colours.</li>
-<li><b>Value at a time</b>: choose Wells: value at a time in the menu of the plate; every well shows its value at that time, coloured by it, on the y-axis of the chart. Drag the line on the chart, or type the time under the plate; Replay runs the time through the run.</li>
+<li><b>What the wells show</b> (the menu at the top right of the plate): <b>curve thumbnails</b>, each well's curve in small, all on one y-axis so that their heights compare; a <b>heat map</b> of one parameter (lag time, T50, maximum fluorescence, time to plateau, maximum slope, AUC or Fmax/F0), each well with its number and a colour; the <b>value at a time</b> (next item); or <b>positive / negative</b>: the positive wells are tinted and marked “+” by the calling rules of the analysis settings, and follow the threshold and cut-off lines while you drag them. The colour scale of a heat map runs from the lowest to the highest value of that parameter on the plate and is drawn under the plate with these two numbers; a well without a value (negative or excluded) shows “—” and is not coloured. The colours can be changed and reversed there.</li>
+<li><b>Value at a time</b>: choose Wells: value at a time in the menu of the plate; every well shows its value at that time, coloured by it, on the y-axis of the chart. The colour scale spans the lowest to the highest value of the whole run (0–100 with Normalized %), so a colour means the same value at every time. Drag the line on the chart, or type the time under the plate; Replay runs the time through the run.</li>
 <li><b>Find</b> (<kbd>Ctrl</kbd>+<kbd>F</kbd>): a small box over the plate; type a well (A1, B12), a sample name or a group's name; Enter selects every well found, a click on one selects it alone, <kbd>Esc</kbd> closes it.</li>
 <li><b>Right-click menus</b>: the plate, the curves and the list of datasets have them, with the keys beside each item; from the keyboard, the menu key or <kbd>Shift</kbd>+<kbd>F10</kbd> opens the menu of what has the focus. Right-click the plate for <b>frames</b> too: a thick line around the selected wells, with its colour and thickness; delete one or all.</li>
 <li>Clear labels (the names, groups and colours of the selected wells) is done at once; the message has Undo.</li>
@@ -1696,12 +1794,16 @@ Experiments\2026-11\2026-11-20 14-05-32 Plate 7 - FLUOstar Omega 415-0123.xlsx</
 
 <h2 id="en-analysis-curves">4. Kinetic curves</h2>
 <ul>
+<li><b>Which curves</b>: Selected wells, All wells or Group means. A group mean is one curve per group: the mean of its wells at each reading; the band around it is ± SD or ± SEM (SD ÷ √wells) of those wells, chosen under Error band (None hides it); Overlay wells draws the wells' own curves as well.</li>
+<li><b>Y axis</b>: Signal is the readings themselves (minus the blank when a blank group is set); F − F0 also takes off each well's own baseline; Normalized % scales each well from its own baseline to its own maximum, (F − F0) ÷ (Fmax − F0) × 100, to compare when curves of different heights rise: it hides how high they rise, and a well that does not rise is not drawn; Fold is the reading divided by the baseline, F / F0. Log Y axis draws the axis logarithmically; Show smoothed curves draws the curves as the analysis smooths them (section 6).</li>
+<li><b>Parameter markers</b>: the threshold line, the cut-off line and the marks of each well are shown or hidden one by one: ● lag time, ◆ T50, ■ plateau reached, ╌ the max-slope tangent or the fitted curve. The marks of the wells are drawn for up to 12 curves; with more, for the curve under the pointer. <b>Curve names</b>: at the curve ends, in a legend, or hidden.</li>
+<li><b>Axes…</b>: a fixed minimum, maximum and tick step for the x- and the y-axis (empty = automatic; the y-axis values are remembered for each y-axis mode), grid lines, data points, the line width, the palette and the size of exported images.</li>
 <li>Drag a box to zoom in; a horizontal drag zooms the time axis only; double-click resets the zoom.</li>
 <li>Click a curve or its name to select its well (its whole group in the group-mean view); hold <kbd>Ctrl</kbd> to add; <kbd>Alt</kbd>-click the legend to show only that group.</li>
 <li><b>Threshold line</b> (dashed, horizontal): hold it (or the y-axis) and drag; releasing sets the threshold in the method of the y-axis: signal → fixed value, F − F0 → baseline + increment, F / F0 → baseline × factor.</li>
 <li><b>Cut-off line</b> (dashed, vertical): drag it left or right; at the right end there is no cut-off. Replay runs it through the run once and sets nothing.</li>
 <li><kbd>Tab</kbd> to an axis: the arrow keys, PageUp / PageDown, Home / End try a value, <kbd>Enter</kbd> sets it, <kbd>Esc</kbd> goes back.</li>
-<li>Copy image puts the chart on the clipboard, ready to paste into slides or a document.</li>
+<li>Copy image puts the chart on the clipboard, ready to paste into slides or a document. PNG and SVG save it as an image file: SVG is a vector image that a drawing program can edit; the resolution of the PNG is set under Settings &gt; Export.</li>
 </ul>
 
 <h2 id="en-analysis-results">5. Results</h2>
@@ -1709,8 +1811,8 @@ Experiments\2026-11\2026-11-20 14-05-32 Plate 7 - FLUOstar Omega 415-0123.xlsx</
 <div class="tw"><table>
 <tr><th>Page</th><th>What is on it</th></tr>
 <tr><td>Per-well parameters</td><td class="wrap-ok">Each well's lag time, T50, maximum fluorescence, time to plateau, maximum slope, AUC (area under the curve), positive or negative</td></tr>
-<tr><td>Group statistics</td><td class="wrap-ok">Each group's mean, SD, number of wells and of positive wells, whether the group is called positive; the cross table; t-tests or Mann–Whitney tests between groups</td></tr>
-<tr><td>Comparison plot</td><td class="wrap-ok">One parameter of the groups side by side</td></tr>
+<tr><td>Group statistics</td><td class="wrap-ok">Each group's mean, SD, number of wells and of positive wells, whether the group is called positive; the cross table</td></tr>
+<tr><td>Comparison plot</td><td class="wrap-ok">One parameter of the groups side by side: each dot is one well, the line the mean, the error bars ± SD. Significance tests… tests between the groups (Welch's t-test, the Mann–Whitney U test or Fisher's exact test); the results are in the table under the plot and as stars on it. Section 9 says how each test is computed</td></tr>
 <tr><td>Raw data</td><td class="wrap-ok">Every reading of every well</td></tr>
 </table></div>
 <ul>
@@ -1755,8 +1857,16 @@ Experiments\2026-11\2026-11-20 14-05-32 Plate 7 - FLUOstar Omega 415-0123.xlsx</
 <li><b>Project files</b> (.pkd) hold one or more datasets with their sample names, groups, analysis settings and experiment notes. Older project files (.json, .pkproj) open as before; saving makes a .pkd and leaves the old file alone. See Reference, File formats.</li>
 <li>In Live, the experiments of the instruments are saved by the program (no “●” in the list); see user guide, section 5.</li>
 </ul>
+<h3 id="en-analysis-share">Sharing a room (website only)</h3>
+<ul>
+<li>Share, on the website, makes a <b>7-day shared room</b> for a short discussion among a few people. You tick the datasets to put in: <b>the selected data and the analysis settings are stored on the website's server</b>; your other data stay on your computer, and your own project stays as it is.</li>
+<li><b>Anyone with the room link can edit</b>, without signing in: data, groups, names, colours, exclusions and analysis settings are shared, and everyone follows the same selected wells and dataset; zoom, language and page view stay personal.</li>
+<li><b>After 7 days</b> (the room shows the date) the room is deleted with its data and its saved versions. To keep the result, click Download project / draft in the room and keep that file.</li>
+<li><b>The owner key</b> lets whoever made the room manage it and close it early (nobody can open it any more, its data are deleted). It is kept in the browser the room was made in; Download the private owner key saves a copy, which Restore owner key reads in another browser. Without the key (the browser's data cleared and no copy downloaded) the room can no longer be managed or closed early; it is still deleted after 7 days. Never send the key in place of the room link.</li>
+<li><b>A room does not carry</b> frames, plate layouts or splicing, and keeps at most 4 grouping layers per dataset; it goes on using the version of the page it was made with.</li>
+</ul>
 <h2 id="en-analysis-methods">9. How the results are computed</h2>
-<p>This chapter is the same as “Definitions” under Analysis settings in the analysis page. The names of the settings (threshold, cut-off, smoothing, sustained points …) are in section 6.</p>
+<p>This chapter has what “Definitions” under Analysis settings shows in the analysis page, and states the smoothing and the significance tests in full. The names of the settings (threshold, cut-off, smoothing, sustained points …) are in section 6.</p>
 <div class="tw"><table>
 <tr><th>Name</th><th>How it is computed</th></tr>
 <tr><td>Baseline F0</td><td class="wrap-ok">Mean of the first N readings in the time window (after blank subtraction). SD is the standard deviation of those N readings.</td></tr>
@@ -1770,7 +1880,27 @@ Experiments\2026-11\2026-11-20 14-05-32 Plate 7 - FLUOstar Omega 415-0123.xlsx</
 <tr><td>Max slope</td><td class="wrap-ok">dF/dt from a sliding linear regression over w points of the smoothed curve; the maximum is reported with its time and signal.</td></tr>
 <tr><td>Group positive</td><td class="wrap-ok">A group (sample) is positive when the share of positive replicates is ≥ the setting (default 50%, e.g. ≥ 2 of 4 wells).</td></tr>
 <tr><td>AUC</td><td class="wrap-ok">Trapezoidal integral over the time window; with baseline removal it integrates F − F0. Units: signal × time.</td></tr>
+<tr><td>Smoothing</td><td class="wrap-ok">Moving average: each reading becomes the mean of the w readings centred on it (w is odd, 5 by default); near the two ends the window shrinks to the readings there are on both sides, so the first and the last reading stay as they are. Savitzky–Golay (local quadratic): a parabola is fitted by least squares to the w readings around each reading, at their actual times, and its value at that reading is taken; at the ends the window moves inwards and keeps its w readings. The maximum, the threshold crossing, T50, the plateau and the slope are found on the smoothed curve; the baseline F0 and its SD, the AUC and the sigmoid fit use the readings without smoothing (after blank subtraction).</td></tr>
+<tr><td>Tests between groups</td><td class="wrap-ok">Chosen under Significance tests… in the Comparison plot (none until you choose): each group against a control, or all pairs of groups. The current parameter is compared between the replicate wells of two groups; every test is <b>two-sided</b>.<ul><li><b>Welch's t-test</b> (unequal variances), as R's <code>t.test</code>: each group needs two or more values, and the values must not all be the same.</li><li><b>Mann–Whitney U test</b> (Wilcoxon rank-sum test), as R's <code>wilcox.test</code>: without equal values (ties) and with fewer than 50 values in each group, the p-value is exact (from the distribution of U). With ties it is exact too while the two groups have 20 values or fewer together: every way of dividing the mid-ranks between the groups is counted (R's <code>wilcox.test</code> turns to the normal approximation here, so its p-value is not quite the same). Otherwise the normal approximation with the tie and continuity corrections; the table then says “(normal approx.)”. Wells that did not rise are ranked last, together; a well watched for a shorter time than the latest value (its readings stop early, or a cut-off time ends them) cannot be ranked and is left out.</li><li><b>Fisher's exact test</b>, as R's <code>fisher.test</code>: compares the numbers of positive wells among the valid wells of two groups (a 2 × 2 table); the p-value is the sum of the probabilities of all tables with the same row and column totals that are no more likely than the one observed.</li></ul></td></tr>
+<tr><td>Test across all groups</td><td class="wrap-ok">With more than two groups an overall test is given under the table as well: Welch's ANOVA with the t-test (as R's <code>oneway.test</code>, variances not assumed equal; a group with fewer than two values is left out, and it cannot be computed when the values of a group are all the same), the Kruskal–Wallis test with the U test (as R's <code>kruskal.test</code>: corrected for ties, the p-value from the chi-squared distribution with groups − 1 degrees of freedom). There is none with Fisher's exact test. Its p-value is not adjusted.</td></tr>
+<tr><td>Adjustment and stars</td><td class="wrap-ok">The p-values of the comparisons of one parameter are adjusted together: Holm (the default), Bonferroni or none, as R's <code>p.adjust</code>; a comparison that cannot be tested is not counted. The stars stand for the adjusted p: ns p &gt; 0.05, * p ≤ 0.05, ** ≤ 0.01, *** ≤ 0.001, **** ≤ 0.0001. Exported figures, tables and reports name the test, the adjustment and these limits. A p-value that differs from another program's usually comes from equal variances assumed there (Student's t-test), a normal approximation in place of the exact U test, or another adjustment.</td></tr>
 </table></div>
+
+<h2 id="en-analysis-faq">10. Analysis FAQ</h2>
+<dl class="faq">
+<dt>The import does not recognize my table.</dt>
+<dd>Open Map data range and columns manually in the import window, point out the header row, the wells and the time yourself, and check the preview. A table with only cycle or reading numbers needs the reading interval to be analysed by time. Section 1 lists the files and tables that are read.</dd>
+<dt>Why does a well have no lag time?</dt>
+<dd>It was called negative: its curve did not reach the threshold for the set number of consecutive readings (Sustained points, 3 by default) before the cut-off time, or did not rise at all. Such a well shows “—”; the median of its group and the U test count it as later than the end of the run (section 9). If a well clearly rises and still has no lag time, see whether the threshold line on the chart is too high: with “Neg. control mean + k × SD”, one negative-control well that rises lifts the threshold of the whole plate (the page warns about it).</dd>
+<dt>The results changed after I changed the baseline points or the smoothing.</dt>
+<dd>They should. F0 is the mean of the first N readings, and the default threshold is F0 plus k times the SD of those same readings: N moves the threshold, and with it lag times and calls; ΔF, T50 and the baseline-subtracted AUC follow F0 as well. Smoothing changes the curve on which the crossing, the maximum and the slope are found. The raw readings are untouched: put the setting back and the earlier results return. Give the analysis settings with your results (exported tables and reports carry them by default).</dd>
+<dt>The page or the PC closed before I saved. Is my work lost?</dt>
+<dd>Usually not. Work that is not in a file is kept on this computer about half a second after each change; the next start brings it back or lists it under Recovered work…. It exists only in this program or this browser on this computer, and not at all when autosave is turned off or the browser's data are cleared. Save what you want to keep into a file with <kbd>Ctrl</kbd>+<kbd>S</kbd> (section 8).</dd>
+<dt>A p-value differs from Prism's or R's.</dt>
+<dd>Compare three things: the test (the t-test here is Welch's, variances not assumed equal, not Student's; the U test gives an exact p for small groups); the adjustment (Holm by default; the stars use the adjusted p); and the wells that take part (the t-test compares only wells that rose, the U test ranks the others last). Section 9 states each rule.</dd>
+<dt>Can I open a .pkd experiment file without Plate Kinetics Live? Does the website upload my data?</dt>
+<dd>Yes, you can: on the website or in the desktop analysis program, click Open or drop the file on the window. On the website the file is read in your browser and not uploaded; only a shared room (Share) puts the data you select on the server (section 8).</dd>
+</dl>
 </section>
 
 <!-- ---------------------------------------------------------------- IT guide -->
@@ -1798,7 +1928,7 @@ Experiments\2026-11\2026-11-20 14-05-32 Plate 7 - FLUOstar Omega 415-0123.xlsx</
 <li>Default folder: <code>C:\Program Files\Plate Kinetics Live (BMG)</code>, <code>C:\Program Files\Plate Kinetics Live (Archimed)</code> or <code>C:\Program Files\Plate Kinetics Live (CFX)</code>. The CFX edition goes on the PC of the CFX (where CFX Manager is installed); make sure CFX Manager has run once. An existing installation is updated where it is; to change its folder use <code>--move-to</code> (section 10).</li>
 <li>Registered for the whole PC: an entry in the list of apps (publisher hx_mao); Start menu shortcuts for all users (the program and “<i>name</i> Experiments”) and a desktop shortcut; the .pkd file type (a double-click runs <code>"&lt;exe&gt;" --open "&lt;file&gt;"</code>); the tray at every sign-in; the Windows service. The tray is started in the installing user's session right away.</li>
 <li>Every install and update sets the data folder's permissions (section 3); the files in it are not changed.</li>
-<li>The window offers “Full installation” or “Analysis only”. The latter registers no service, starts no tray and makes no data folder; the file <code>analysis-only.mode</code> in the program folder marks it, and .pkd and .pkproj files open in the analysis window. Changing a full installation to analysis only removes the background service: the PC no longer records experiments (the data folder stays). The installer asks plainly first and refuses while an instrument measures.</li>
+<li>The window offers “Full installation” or “Analysis only”. The latter registers no service, starts no tray and makes no data folder; the file <code>analysis-only.mode</code> in the program folder marks it, and .pkd files (older .pkproj project files too) open in the analysis window. Changing a full installation to analysis only removes the background service: the PC no longer records experiments (the data folder stays). The installer asks plainly first and refuses while an instrument measures.</li>
 <li>The installers and programs are <b>not code-signed</b>. Windows SmartScreen may say “Windows protected your PC”: choose More info, then Run anyway. Use installers from a source you trust only, and compare the file's SHA-256 if needed; antivirus software may need an exception.</li>
 <li>While an instrument measures, the window first explains “Recording pauses about 10 seconds; no data is lost” and goes on with Continue; a silent install does not ask and notes it in the log.</li>
 <li>When the program runs but does not answer, so that it is not known whether an instrument measures: the window asks first; a silent install does nothing (exit code 10, nothing changed); once it is safe, run it again with <code>/UNSURE</code>.</li>
@@ -2060,6 +2190,10 @@ sc start PlateKineticsLive</pre>
 <li>The release notes of every version are also on the GitHub release page, in English and Chinese.</li>
 <li>When you report a problem, give the version number from About, or attach a support file.</li>
 </ul>
+<h3 id="en-cite">How to cite</h3>
+<p>When results obtained with the program go into a paper or a report, please cite it like this, with the version you used in place of X.Y.Z (About shows it):</p>
+<div class="callout">hx_mao (2026). Plate Kinetics Analysis (Version X.Y.Z) [Computer software]. <a href="https://doi.org/10.13140/RG.2.2.10226.06081">https://doi.org/10.13140/RG.2.2.10226.06081</a></div>
+<p>Plate Kinetics Analysis is the analysis page that all the programs share. Give the analysis settings in your methods as well; section 9 of the analysis page says how each result and test is computed.</p>
 </section>
 
 <!-- ---------------------------------------------------------------- Licence -->
@@ -2073,7 +2207,7 @@ sc start PlateKineticsLive</pre>
 <li><b>Not affiliated with BMG LABTECH or RocGene</b>, nor endorsed or supported by them. Product and company names belong to their owners and are used only to say whose software's files the program reads.</li>
 <li><b>Privacy</b>: the program sends no data anywhere.</li>
 <li><b>Third-party components</b>: the Microsoft Edge WebView2 SDK and Runtime, the Microsoft .NET Framework 4.8 and, in the analysis page, SheetJS Community Edition; see <a href="THIRD-PARTY-NOTICES.txt">THIRD-PARTY-NOTICES.txt</a>.</li>
-<li>The analysis page, Plate Kinetics Analysis, is also a website for analysing exported data files on any computer (it does not open .pkd files): <a href="https://kinetics.synsaa.com/">https://kinetics.synsaa.com/</a></li>
+<li>The analysis page, Plate Kinetics Analysis, is also a website for analysing exported data files and .pkd files on any computer: <a href="https://kinetics.synsaa.com/">https://kinetics.synsaa.com/</a></li>
 </ul>
 <p class="files">Full texts: <a href="LICENSE.txt">LICENSE.txt</a> · <a href="NOTICE.txt">NOTICE.txt</a> · <a href="THIRD-PARTY-NOTICES.txt">THIRD-PARTY-NOTICES.txt</a></p>
 </section>
@@ -2128,11 +2262,14 @@ sc start PlateKineticsLive</pre>
     if (b) { setLang(b.getAttribute('data-set-lang'), true); return; }
     var p = event.target.closest ? event.target.closest('[data-print]') : null;
     if (p) {
-      if (p.getAttribute('data-print') === 'quick') root.classList.add('print-quick'); else root.classList.remove('print-quick');
+      /* "quick": the quick start of Live alone; "quick-ana": the analysis quick start alone; else everything */
+      var which = p.getAttribute('data-print');
+      if (which === 'quick') root.classList.add('print-quick'); else root.classList.remove('print-quick');
+      if (which === 'quick-ana') root.classList.add('print-quick-ana'); else root.classList.remove('print-quick-ana');
       window.print();
     }
   });
-  window.addEventListener('afterprint', function () { root.classList.remove('print-quick'); });
+  window.addEventListener('afterprint', function () { root.classList.remove('print-quick'); root.classList.remove('print-quick-ana'); });
 
   /* A link to a chapter. "#zh-..." / "#en-..." shows that language (a link to the other language's part switches it).
      A bare topic ("#settings-data", as F1 of the programs may send it) is that chapter in the language shown. A chapter
