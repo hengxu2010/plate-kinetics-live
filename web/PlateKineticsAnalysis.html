@@ -3047,6 +3047,7 @@ const LOCALES = {
       'Drag to change the order (or Alt+↑ / Alt+↓)': '拖动可调整顺序（也可用 Alt+↑ / Alt+↓）',
       'Drag a row by its grip to change the order': '按住行左侧的把手拖动，可调整顺序',
       'Definitions': '参数定义',
+      'Parameter definitions': '参数定义',
       'Reset to defaults': '恢复默认',
       'Preprocessing': '预处理',
       'Time window': '时间窗',
@@ -5074,6 +5075,7 @@ const LOCALES = {
       'cmd|Export data…': '导出 表格 报告 Excel',
       'cmd|Select all': '全选 孔',
       'cmd|Analysis settings': '分析 阈值 起峰 平台 基线',
+      'cmd|Parameter definitions': '定义 公式 怎么算 计算方法 起峰 T50',
       'cmd|Settings': '设置 偏好 外观 主题 自动保存 选项',
       'cmd|Help': '帮助 说明 快捷键',
       'cmd|Shortcuts and tips': '快捷键 键盘 帮助',
@@ -23294,6 +23296,7 @@ function openFind(text) {
     <div class="row"><button class="btn sm primary" type="button" data-fsel disabled>${esc(L('Select all found'))}</button><span class="spacer"></span><span class="hint">Enter · Esc</span></div>`;
   openPop(anchor, html, p => {
     p.classList.add('find-pop');
+    p.dataset.help = 'analysis-plate';               // (F1: the chapter of the plate; the popover is outside its card)
     const q = $('.find-q', p), n = $('.find-n', p), list = $('.find-list', p), all = $('[data-fsel]', p);
     let found = { wells: [], groups: [], all: [] };
     const draw = () => {
@@ -23647,6 +23650,14 @@ function paletteCommands() {
   const tab = has ? $(`#dsTabs .ds-tab[data-i="${S.cur}"]`) : null;
   const allEx = has && ds.sel.size > 0 && [...ds.sel].every(id => ds.wells[id] && ds.wells[id].excluded);
   const theme = v => () => { UI.theme = v; saveUi(); applyTheme(); };
+  // (the definitions: behind their button in the analysis settings, opened first when closed; a click on an open one
+  // would close it, so then it is only shown)
+  const defs = () => {
+    const card = $('#settingsCard'), d = $('#defs');
+    if (!card || !d) return null;
+    const open = card.hidden ? vis('#btnSettings') : vis('#btnDefs') && (() => {});
+    return open && (() => { open(); if (d.hidden) $('#btnDefs').click(); if (d.scrollIntoView) d.scrollIntoView({ block: 'nearest' }); });
+  };
   const list = [
     ['Import data', '', 'open file table excel csv add', () => openImport()],
     ['Open project', keyText(keyFor('open')), 'open file pkd project', () => (desk ? DESK.post({ cmd: 'pickProjectFile' }) : openProjectPick())],
@@ -23687,6 +23698,7 @@ function paletteCommands() {
     ['Significance tests…', '', 'statistics t-test p value compare', chart && vis('#resTools [data-t="stat"]')],
     ['Copy the comparison plot', '', 'results chart picture clipboard', chart && vis('#resTools [data-t="imgcopy"]')],
     ['Analysis settings', '', 'threshold lag time plateau baseline', has && btn('#btnSettings')],
+    ['Parameter definitions', '', 'definitions lag time T50 formula how computed', has && defs()],
     ['Settings', keyText(keyFor('settings')), 'preferences appearance theme autosave options', () => openSettingsKey()],
     ['Keyboard shortcuts', keyText(keyFor('keys')), 'keys keyboard shortcut change', () => openKeys()],
     ['Help', keyText(keyFor('help')), 'shortcuts keys manual tips', () => openHelpKey()],
