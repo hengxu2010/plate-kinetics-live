@@ -661,6 +661,14 @@ namespace SAAControl
                         BeginInvoke(new Action(() => PackReport(preview)));
                         break;
                     }
+                    case "pageError":
+                    {
+                        // a failure of the page that none of it handled (the page said it in plain words): its technical
+                        // text, for "Pack a report" - one line, cut to 2000 characters (the page sends 20 at most)
+                        string text = (Field("text") ?? "").Replace("\r", " ").Replace("\n", " | ");
+                        Log.Warning("the page: " + (text.Length > 2000 ? text.Substring(0, 2000) : text));
+                        break;
+                    }
                     case "restartService":
                         BeginInvoke(new Action(RestartService));
                         break;

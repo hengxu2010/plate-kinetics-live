@@ -925,6 +925,9 @@ svg.chart:not(.chart-ov) .tb-neg { opacity: .28; }
 .rc-head { font-size: var(--fs-1); font-weight: var(--fw-strong); color: var(--muted); padding: 2px 8px 4px; }
 .rc-row { display: flex; align-items: center; gap: 2px; }
 .rc-row .rc-open { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.rc-row.missing .rc-open { color: var(--muted); text-decoration: line-through; }
+.rc-row .rc-pinned { flex: none; display: inline-flex; color: var(--accent-strong); }
+.rc-row .rc-pinned svg { width: var(--icon-s); height: var(--icon-s); }
 /* "Parameter markers": a menu of the marks the chart draws */
 #btnMarkers .mk-n { color: var(--muted); font-variant-numeric: tabular-nums; }
 .pop.mk-pop { width: 270px; }
@@ -3572,6 +3575,13 @@ const LOCALES = {
       '(Smoothed) signal at the max-slope point': '最大斜率那一点的（平滑后）信号值',
       'Set 1': '分组层 1',
       'Error: {~0}': '出错了：{~0}',
+      'Something went wrong: the last action did not finish.': '出了点问题：刚才的操作没有完成。',
+      'Something went wrong: part of the page could not be drawn.': '出了点问题：页面有一部分没能显示出来。',
+      'Something went wrong: the page did not start completely.': '出了点问题：页面没有完全启动。',
+      'Something went wrong: this part of the settings could not be shown.': '出了点问题：设置的这一部分没能显示出来。',
+      'Your work up to the last autosave is kept.': '到上次自动保存为止的工作都还在。',
+      'If it happens again, save (Ctrl+S) and reload the page.': '如果再次出现，请先保存（Ctrl+S），再刷新页面。',
+      'If it happens again, save (Ctrl+S), restart the program and pack a report for whoever helps you.': '如果再次出现，请先保存（Ctrl+S），重启程序，再打包一份报告给帮你的人。',
       'Version': '版本',
       'Group ': '分组 ',
       'cut-off': '截止',
@@ -3827,6 +3837,7 @@ const LOCALES = {
       ' · individual wells': ' · 各孔曲线',
       'Show only this group': '只显示这一组',
       'Shortcuts and tips': '快捷键与操作说明',
+      'Manual': '说明书',
       'The import notes exceed the sharing limit. The data on this page is kept; download the project to continue locally': '导入说明超过共享上限；本页数据仍保留，可下载项目到本地继续分析',
       'All pairs of groups': '所有分组两两比较',
       'Time / cycle column': '时间 / 循环列',
@@ -3993,6 +4004,7 @@ const LOCALES = {
       'Not testable: every value is the same, or a group has no values': '数值全部相同或某一组没有数值，无法检验',
       'Well positions exceed the plate dimensions in the source file.': '孔位超出文件中声明的板型，请核对原文件。',
       'Autosave is off and the data stored in this browser was removed': '已关闭自动保存，并清除了本机保存的数据',
+      'Autosave is off and the copy kept on this PC was removed': '已关闭自动保存，并清除了这台电脑上保存的副本',
       'Show all ({0} hidden)': '全部显示（{0} 组隐藏中）',
       'This run lasts <b>{0}</b>; times are shown in hours.': '这次测量全程 <b>{0}</b>，时间现在按小时显示。',
       'Cancel': '取消',
@@ -4029,9 +4041,13 @@ const LOCALES = {
       'Add a grouping set (up to {0}): the same wells can be grouped in different ways': '新建一个分组层（最多 {0} 个），同一批孔可以有不同的分组方式',
       '+ New set': '+ 新分组层',
       '. It is kept in this browser only; you can turn this off in the settings (Ctrl+,)': '。数据只存在本机浏览器里，可以在设置里关闭（Ctrl+,）',
+      '. It is kept on this PC only; you can turn this off in the settings (Ctrl+,)': '。数据只存在这台电脑上，可以在设置里关闭（Ctrl+,）',
       'Uses the test settings of the comparison plot, for every parameter column shown in the tables': '按“参数对比图”里的检验设置，对表格中显示的每个参数做检验',
       'Choose the channel below. Add the same file again to import another channel.': '下方选择本次要导入的通道。需要其他通道时，可再次添加同一个文件。',
       'Saved automatically after each change. Kept in this browser only, never uploaded.': '有改动时自动保存。只存在这台电脑的浏览器里，不会上传。',
+      'Saved automatically after each change. Kept on this PC only, never uploaded.': '有改动时自动保存。只存在这台电脑上，不会上传。',
+      'Saved every {0:minute}; closing the window writes what is pending. Kept in this browser only, never uploaded.': '每 {0} 分钟自动保存一次；关闭窗口时会把还没保存的写下来。只存在这台电脑的浏览器里，不会上传。',
+      'Saved every {0:minute}; closing the window writes what is pending. Kept on this PC only, never uploaded.': '每 {0} 分钟自动保存一次；关闭窗口时会把还没保存的写下来。只存在这台电脑上，不会上传。',
       'The owner key is stored in this browser, separately from the public room link. You can download a copy to keep; do not send it as the room link.': '管理凭据保存在当前浏览器中，与公开协作链接分开。可以下载一份管理凭据留存；不要把它作为协作链接发送。',
       'Closing now ends access for everyone and deletes the data and versions of the room; copies others have downloaded remain theirs.': '立即关闭会停止所有人的访问并删除房间数据与版本；其他人已下载的副本仍会保留。',
       'The first reading is time zero by default; enter its actual elapsed time if known.': '默认以首个读数为 0；也可填写它距实验起点的实际时间。',
@@ -4075,10 +4091,12 @@ const LOCALES = {
       'Open “Map data range and columns manually” in the import window and point out the header, the wells and the time yourself': '在导入窗口里展开“手动指定数据区域与列”，自己指定表头、孔位和时间所在的位置',
       'Download draft': '下载草稿',
       'Last saved {0} · {1:dataset}. Kept in this browser only, never uploaded.': '上次保存 {0} · {1} 个数据集。只存在这台电脑的浏览器里，不会上传。',
+      'Last saved {0} · {1:dataset}. Kept on this PC only, never uploaded.': '上次保存 {0} · {1} 个数据集。只存在这台电脑上，不会上传。',
       'Cells are tinted with the colour of the well or its group; “+” marks positive wells; struck-out wells are excluded from the analysis.': '底色为孔或所在分组的颜色；“+” 为阳性孔；带删除线的孔已排除，不参与分析。',
       '{0:well} × {1} time points · {2} – {3}{4}{5}': '{0} 个孔 × {1} 个时间点 · {2} – {3}{4}{5}',
       '△ = wells that did not rise ({0}): they have no {1} and are not part of the mean.': '△ = 没有起峰的孔（共 {0} 个）：没有{1}，不进入均值。',
-      'This browser does not let the page store data (private mode, or no space left), so autosave is unavailable. Use “Save project”.': '这个浏览器不允许网页在本机保存数据（例如隐私模式或空间不足），自动保存不可用。请用“保存项目”。',
+      'This browser does not let the page store data (private mode, or no space left), so autosave is unavailable. Use “Save” (Ctrl+S).': '这个浏览器不允许网页在本机保存数据（例如隐私模式或空间不足），自动保存不可用。请用“保存”（Ctrl+S）。',
+      'The program cannot write its autosave copy on this PC (the disk may be full), so autosave is unavailable. Use “Save” (Ctrl+S).': '程序没法在这台电脑上写自动保存的副本（可能是磁盘满了），自动保存不可用。请用“保存”（Ctrl+S）。',
       'Each dot is one well; line = mean, error bars = ± SD; the numbers under the axis are “wells with a value / all valid wells”.': '每个点是一个孔；横线 = 均值，误差线 = ± SD；轴下数字为“有数值的孔 / 全部有效孔”。',
       'Palette': '调色板',
       'Colour {0}{~1}': '颜色 {0}{~1}',
@@ -4167,7 +4185,10 @@ const LOCALES = {
       'No recent files yet': '暂无最近文件',
       'Clear recent list': '清除最近文件',
       'Show in folder': '在文件夹中显示',
-      'Restored local desktop autosave backup': '已恢复本地自动备份',
+      'Show “{0}” in its folder': '在文件夹中显示“{0}”',
+      'Pinned': '已固定',
+      'The list of recent files was emptied (pinned files stay; the files are not touched)': '最近文件列表已清除（固定的文件保留；文件本身不受影响）',
+      'Restored your last session': '已恢复上次的工作',
       'Channel {0}': '通道 {0}',
       '{0} reading time (s)': '{0} 读数时间 (s)',
       'Instrument': '仪器',
@@ -4403,8 +4424,8 @@ const LOCALES = {
       'Experiment notes: none — click to add': '实验备注：未填写，点击添加',
       'For example: date, sample source, reagent lot, operator, instrument settings…': '例如：日期、样品来源、试剂批号、操作人、仪器条件……',
       'Kept in this browser automatically; written into Excel exports and reports; use “Save project” to take it to another computer': '自动保存在这个浏览器里；导出 Excel 和报告时会写上；要带到别的电脑请“保存项目”',
-      'Not saved automatically: use “Save project” before closing the page': '没有自动保存：关闭页面前请“保存项目”',
-      'Not shared with the room and not kept after a reload: use “Save project” to keep them': '不会共享到房间，刷新后也不保留；要保留请“保存项目”',
+      'Not saved automatically: use “Save” (Ctrl+S) before closing the window': '没有自动保存：关闭窗口前请点“保存”（Ctrl+S）',
+      'Not shared with the room and not kept after a reload: use “Save” (Ctrl+S) to keep them': '不会共享到房间，刷新后也不保留；要保留请点“保存”（Ctrl+S）',
       'Close “{0}”? Its experiment notes will be closed too (use “Save project” first to keep them).': '关闭“{0}”？它的实验备注也会一起关闭（先“保存项目”可以保留）。',
       'Drag the threshold line': '拖动阈值线',
       'Hold the dashed horizontal line (or the y-axis) and drag; release sets the threshold in the method of the y-axis: signal → fixed value, F − F0 → baseline + increment, F / F0 → baseline × factor (not on the % axis); Ctrl+Z undoes it': '按住虚线横线（或纵轴）上下拖，松开就按纵轴设阈值：信号值→固定值，F−F0→每孔基线 + 增量，F/F0→每孔基线 × 倍数（% 纵轴不能拖）；Ctrl+Z 可撤销',
@@ -4641,6 +4662,7 @@ const LOCALES = {
       'Apply a layout': '套用布局',
       'Manage layouts…': '管理布局…',
       'Layouts are kept in this browser only': '布局只保存在这个浏览器里',
+      'Layouts are kept on this PC only': '布局只保存在这台电脑上',
       'This browser cannot keep layouts: they last until the page is closed. Export them to a file to keep them.': '这个浏览器不能保存布局，关掉页面就没有了；要留下来请导出成文件。',
       'Layouts cannot be saved here': '这里不能保存布局',
       'Loading…': '正在读取…',
@@ -5020,6 +5042,7 @@ const LOCALES = {
       'The import stopped: a layout could not be saved ({~0}), and {1:layout} imported before it could not be taken back. Check the saved layouts.': '导入中断了：有一个布局没能保存（{~0}），之前导入的 {1} 个布局没能退回。请检查已保存的布局。',
       'Turn off autosave': '关闭自动保存',
       'The copy of your work that this browser keeps for a crash is removed now, and nothing is kept from now on. Your files are not touched.': '浏览器为防崩溃保存的工作副本会马上删除，以后也不再保存。已经存成文件的不受影响。',
+      'The copy of your work that the program keeps on this PC for a crash is removed now, and nothing is kept from now on. Your files are not touched.': '程序在这台电脑上为防崩溃保存的工作副本会马上删除，以后也不再保存。已经存成文件的不受影响。',
       'Turn off': '关闭',
       // the command palette (Ctrl+K) and the keys of the window; cmd|…: more words a command is found by in Chinese
       'Commands': '命令',
@@ -5069,6 +5092,32 @@ const LOCALES = {
       'cmd|Theme of the system': '外观 主题 系统',
       'cmd|Language: Chinese': '语言 中文',
       'cmd|Language: English': '语言 英文',
+      // (the commands of the plate, the curves and the tables: as their buttons and lists)
+      'Curves: selected wells': '曲线：选中孔',
+      'Curves: all wells': '曲线：全部孔',
+      'Curves: group means': '曲线：分组均值',
+      'Y axis: signal': '纵轴：信号',
+      'Y axis: baseline-subtracted F − F0': '纵轴：扣除基线 F − F0',
+      'Y axis: normalized % (F0→Fmax)': '纵轴：归一化 %（F0→Fmax）',
+      'Y axis: fold F / F0': '纵轴：倍数 F / F0',
+      'Copy the results table': '复制结果表格',
+      'Save the results table as CSV': '把结果表格存成 CSV',
+      'Copy the comparison plot': '把参数对比图复制成图片',
+      'Rename the dataset': '数据集改名',
+      'cmd|Exclude': '排除 孔 不参与分析',
+      'cmd|Restore': '恢复 排除 孔 参与分析',
+      'cmd|Frame': '框线 外框 粗线 孔',
+      'cmd|Add preset group': '分组 新建 预制组',
+      'cmd|Layouts': '布局 套用 保存 布局库',
+      'cmd|Experiment notes': '备注 实验 记录',
+      'cmd|Wells: curve thumbnails': '孔板 显示 曲线',
+      'cmd|Wells: value at a time': '孔板 显示 数值 时间点',
+      'cmd|Axes…': '坐标轴 范围 刻度 网格',
+      'cmd|Parameter markers': '参数 标注 起峰 平台',
+      'cmd|Significance tests…': '显著性 检验 统计 t 检验 p 值',
+      'cmd|Close the dataset': '关闭 数据集',
+      'cmd|Rename the dataset': '改名 数据集 名称',
+      'cmd|Share': '共享 协作 房间 链接',
       'cmd|Try the example data': '示例 例子 演示',
       // easy to read: high contrast
       'High contrast': '高对比度',
@@ -5087,7 +5136,7 @@ const LOCALES = {
       'Full screen shows how to leave it, and the program no longer starts in full screen': '进入全屏时会提示怎么退出，程序启动时也不再自动全屏',
       'Full screen.': '已全屏。',
       'Leave full screen (F11)': '退出全屏（F11）',
-      'The website has a new address: kinetics.synsaa.com (the old one keeps working)': '网站换了新网址：kinetics.synsaa.com（旧网址照常能用）',
+      'The website has a new address: kinetics.synsaa.com (the old address was switched off: update your bookmark)': '网站换了新网址：kinetics.synsaa.com（旧网址已停用，请更新收藏夹）',
       'A new cover: four ways to start, and a place to drop files; the example opens only when you choose it': '新的封面：四种开始方式，还有拖放文件的地方；示例只在你选它时打开',
       'In a narrow window (a laptop at 200 %) the list of datasets stays a narrow strip and opens over the page: the plate and the curves stay side by side': '窗口较窄时（如笔记本 200% 缩放），数据集列表收成左边一条窄边，点开时浮在页面上面：孔板和曲线保持左右并排',
       'A well with fewer than 3 readings in the time window has no result ("Too few readings"): it no longer counts as negative': '时间窗口内不到 3 个读数的孔没有结果（"读数太少"），不再算作阴性',
@@ -5129,8 +5178,8 @@ const LOCALES = {
       'Previous step': '上一步',
       'Click “Import data”, or drop files on the window: the tables of plate readers and qPCR instruments are recognized by themselves. “Try the example data” needs no file.': '点“导入数据”，或把文件拖到窗口里：读板仪和荧光定量 PCR 仪导出的表格会自动识别。没有文件也可以点“先看示例数据”。',
       'Drag across the plate to select wells, then name them or put them into a group (the keys 1–9 do it too). The curves follow what is selected.': '在孔板上拖动来选孔，然后给它们命名或放进分组（也可以按数字键 1–9）。曲线会跟着选中的孔变。',
-      'The curves and the table of results (lag time, rate and more, for every well and group) are made as you go. “Analysis settings” sets the threshold and the rest.': '曲线和结果表（每个孔、每个分组的起峰时间、速率等）会随时算好。阈值等在“分析设置”里调。',
-      'Ctrl+S saves the dataset in front into its file: names, groups, settings and notes. “●” marks a dataset that is not in a file yet. F1 opens the help.': 'Ctrl+S 把当前数据集存进它的文件：命名、分组、设置和备注都在里面。前面有“●”的数据集还有内容没存成文件。按 F1 打开帮助。',
+      'The curves and the table of results (lag time, rate and more, for every well and group) are made as you go. “Analysis settings” sets the threshold and the rest; “Export data…” gives the Excel workbook, the PDF report and the figures.': '曲线和结果表（每个孔、每个分组的起峰时间、速率等）会随时算好。阈值等在“分析设置”里调；“导出数据…”可以导出 Excel 工作簿、PDF 报告和图片。',
+      'Ctrl+S saves the dataset in front into its file: names, groups, settings and notes. “●” marks a dataset that is not in a file yet. F1 opens the help; Ctrl+K finds any command.': 'Ctrl+S 把当前数据集存进它的文件：命名、分组、设置和备注都在里面。前面有“●”的数据集还有内容没存成文件。按 F1 打开帮助；按 Ctrl+K 可以找到任何命令。',
       'The experiments of the instruments are saved by the program on its own. A table you import is saved with Ctrl+S into its file; “●” marks a dataset that is not in a file yet.': '仪器测的实验由程序自动保存。自己导入的表格用 Ctrl+S 存进它的文件；前面有“●”的数据集还有内容没存成文件。',
       '“{0}” contains {1:dataset}. Add them alongside your current datasets, or replace everything open?': '“{0}”包含 {1} 个数据集。要添加到当前工作区保留原有数据，还是替换当前打开的全部数据？',
       // the settings center
@@ -5242,6 +5291,7 @@ const LOCALES = {
       'Downloads': '下载',
       'This browser saves into its download folder.': '这个浏览器只能存到它的下载文件夹。',
       'Keeps a copy of your work in this browser for a crash or a closed window; it comes back the next time. Your files are not touched.': '在这个浏览器里留一份工作副本，防崩溃、防误关窗口，下次打开会找回来。不会动你的文件。',
+      'Keeps a copy of your work on this PC for a crash or a closed window; it comes back the next time. Your files are not touched.': '在这台电脑上留一份工作副本，防崩溃、防误关窗口，下次打开会找回来。不会动你的文件。',
       'Autosave how often': '自动保存的间隔',
       'How soon after a change the copy is written. Closing the window always writes what is pending.': '改动后多久写一次副本。关窗口时总会把还没写的写进去。',
       'Right after each change': '每次改动后马上',
@@ -5331,7 +5381,9 @@ const LOCALES = {
       'For example: {0}': '例如：{0}',
       'Plate 1': '孔板 1',
       'Click a shortcut and press the new keys; Backspace removes it, Esc keeps it as it was. They are kept in this browser.': '点一个快捷键，再按新的键；按 Backspace 去掉，按 Esc 不改。快捷键保存在这个浏览器里。',
+      'Click a shortcut and press the new keys; Backspace removes it, Esc keeps it as it was. They are kept on this PC.': '点一个快捷键，再按新的键；按 Backspace 去掉，按 Esc 不改。快捷键保存在这台电脑上。',
       'Nothing of your data leaves this computer unless you share it. These clear what the page keeps in this browser.': '除非你自己共享，数据不会离开这台电脑。下面这些清除页面在浏览器里留下的东西。',
+      'Nothing of your data leaves this computer unless you share it. These clear what the program keeps on this PC.': '除非你自己共享，数据不会离开这台电脑。下面这些清除程序在这台电脑上留下的东西。',
       'The list of files opened recently.': '最近打开过的文件列表。',
       'Autosaved drafts': '自动保存的草稿',
       'The copies autosave keeps for a crash, of every tab. What is open now is kept again at its next change.': '自动保存为防崩溃留下的副本（所有标签页的）。现在打开的内容下次改动时会重新保存。',
@@ -5347,6 +5399,7 @@ const LOCALES = {
       'The list of {0:file} opened recently is emptied (pinned files stay). The files themselves are not touched.': '最近打开的 {0} 个文件的列表会被清除（固定的文件保留）。文件本身不受影响。',
       'Delete the autosaved drafts': '删除自动保存的草稿',
       'The copies that autosave keeps in this browser for a crash are deleted, of every tab. Your files are not touched; what is open now is kept again at its next change.': '自动保存在这个浏览器里为防崩溃留下的副本（所有标签页的）都会删除。不会动你的文件；现在打开的内容下次改动时会重新保存。',
+      'The copies that autosave keeps on this PC for a crash are deleted. Your files are not touched; what is open now is kept again at its next change.': '自动保存在这台电脑上为防崩溃留下的副本都会删除。不会动你的文件；现在打开的内容下次改动时会重新保存。',
       'The autosaved drafts were deleted.': '自动保存的草稿已删除。',
       'Clear the cache': '清除缓存',
       'The page forgets the files opened in tabs that are closed (Save then asks where for them) and shows its hints again. Your settings, layouts, drafts and files are kept.': '页面会忘掉已关闭标签页里打开过的文件（以后保存它们时会先问存到哪里），只显示一次的提示也会重新显示。设置、布局、草稿和文件都保留。',
@@ -5575,6 +5628,9 @@ const LOCALES = {
       'Privacy settings': '隐私设置',
       'Copy version info': '复制版本信息',
       'Version info copied: paste it into your email': '版本信息已复制，可以粘贴到邮件里',
+      'How to cite': '如何引用',
+      'Copy citation': '复制引用',
+      'Citation copied: paste it into your paper': '引用已复制，可以粘贴到论文里',
       'Go back to version {0}': '退回到版本 {0}',
       'The version before the last update. The program asks first; Windows asks for the administrator.': '上次更新之前的版本。程序会先问你，Windows 会要管理员权限。',
       'The system’s language: {0}': '系统的语言：{0}',
@@ -11367,7 +11423,7 @@ function restoreSnap(ds, snap) {
 }
 function updateUndoButtons() {
   if (COLLAB.active) { COLLAB.updateButtons(); return; }
-  const ds = curDS(), b = $('#btnUndo');
+  const ds = homeOn() ? null : curDS(), b = $('#btnUndo');           // (behind the start page: nothing to take back by a stray click)
   b.disabled = !ds || !ds.undo.length;
   $('#btnRedo').disabled = !ds || !ds.redo.length;
   // (its title says what Ctrl+Z takes back, when the step has a label)
@@ -11427,8 +11483,7 @@ function flush() {
     if (d.has('results') && !lay) renderResults();
     if (keepRes) keepRes();
   } catch (e) {
-    console.error(e);
-    toast(L('Error: {~0}', e.message));
+    failSay(e, 'draw');
   }
   savePrefs();
 }
@@ -11663,7 +11718,8 @@ function openModal(o) {
   const last = document.activeElement;
   const back = document.createElement('div');
   back.className = 'modal-back';
-  back.innerHTML = `<div class="modal ${o.wide ? 'wide' : ''}" role="dialog" aria-modal="true" aria-label="${esc(o.title)}">
+  // (o.help: the chapter of the manual F1 opens while the dialog is open - helpTopic)
+  back.innerHTML = `<div class="modal ${o.wide ? 'wide' : ''}" role="dialog" aria-modal="true" aria-label="${esc(o.title)}"${o.help ? ` data-help="${esc(o.help)}"` : ''}>
     <div class="modal-head"><h3>${esc(o.title)}</h3><button class="btn icon ghost" type="button" data-x aria-label="Close">${ICON.x}</button></div>
     <div class="modal-body"></div><div class="modal-foot"></div></div>`;
   const body = $('.modal-body', back), foot = $('.modal-foot', back);
@@ -11768,7 +11824,7 @@ const HISTORY = [
     'Full screen shows how to leave it, and the program no longer starts in full screen'
   ] },
   { v: '3.24.2', date: '2026-12-04', items: [
-    'The website has a new address: kinetics.synsaa.com (the old one keeps working)'
+    'The website has a new address: kinetics.synsaa.com (the old address was switched off: update your bookmark)'
   ] },
   { v: '3.24.1', date: '2026-12-04', items: [
     'A new cover: four ways to start, and a place to drop files; the example opens only when you choose it',
@@ -11968,6 +12024,8 @@ THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLI
 WARRANTIES OF MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE AUTHORS OR
 COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR
 OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.`;
+/** How to cite the app in a paper (About: "Copy citation"), with the version that runs. */
+const citation = () => 'hx_mao (2026). Plate Kinetics Analysis (Version ' + shortVer(String(APP.version || '').replace(/^v/i, '')) + ') [Computer software]. https://doi.org/10.13140/RG.2.2.10226.06081';
 function openAbout(history) {
   if ($('.modal-back .about')) return;
   const local = !/^https?:$/.test(location.protocol);
@@ -11991,7 +12049,8 @@ function openAbout(history) {
         ${APP.build ? `<span class="k">${L('Build')}</span><span class="v" translate="no">${esc(APP.build)}</span>` : ''}
         <span class="k">${L('Licences')}</span><span class="v">${L('This app: MIT licence. Workbooks are read with SheetJS Community Edition 0.20.3 (Apache-2.0).')} <a href="#" data-licences>${L('Show the licence texts')}</a></span>
         <span class="k">${L('Privacy')}</span><span class="v">${deskApp ? L('Your data stay on this computer and the program sends no data: it only asks GitHub for the latest version number (Settings → Updates; “Offline” stops all network use).') : L('Your data stay on this computer: nothing is sent anywhere unless you share a room.')} <a href="#" data-privacy>${L('Privacy settings')}</a></span>
-        <span class="k"></span><span class="v"><button class="btn sm" type="button" data-copy-ver>${L('Copy version info')}</button></span>
+        <span class="k">${L('How to cite')}</span><span class="v" translate="no">${esc(citation())}</span>
+        <span class="k"></span><span class="v"><button class="btn sm" type="button" data-copy-ver>${L('Copy version info')}</button> <button class="btn sm" type="button" data-copy-cite>${L('Copy citation')}</button></span>
       </div>
       ${aboutBack() ? `<p class="about-back"><button class="btn sm ghost" type="button" data-rollback>${esc(L('Go back to version {0}', aboutBack()))}</button> <span class="hint">${esc(L('The version before the last update. The program asks first; Windows asks for the administrator.'))}</span></p>` : ''}
       <details class="about-hist"><summary>${L('What is new: the versions')}</summary>${historyHtml()}</details>
@@ -12005,6 +12064,10 @@ function openAbout(history) {
   $('[data-privacy]', m.el).onclick = e => { e.preventDefault(); m.close(); setcOpen('privacy'); };
   $('[data-copy-ver]', m.el).onclick = async () => {
     try { await navigator.clipboard.writeText(versionInfo()); toast(L('Version info copied: paste it into your email')); }
+    catch (e) { toast(L('The browser did not let the page copy: {~0}', e && e.message ? e.message : String(e))); }
+  };
+  $('[data-copy-cite]', m.el).onclick = async () => {
+    try { await navigator.clipboard.writeText(citation()); toast(L('Citation copied: paste it into your paper')); }
     catch (e) { toast(L('The browser did not let the page copy: {~0}', e && e.message ? e.message : String(e))); }
   };
   const back = $('[data-rollback]', m.el); if (back) back.onclick = () => { m.close(); DESK.post({ cmd: 'rollback' }); };
@@ -13244,7 +13307,7 @@ function openCopySet(ds) {
   if (!others.length) { toast(L('Open or import another dataset first')); return; }
   const why = d => (d.plate.rows !== ds.plate.rows || d.plate.cols !== ds.plate.cols ? L('another plate format ({0} wells)', d.plate.rows * d.plate.cols) : d.sets.length >= cap ? L('{0} grouping layers already', cap) : '');
   const m = openModal({
-    title: 'Copy the grouping layer to other datasets', wide: true,
+    title: 'Copy the grouping layer to other datasets', wide: true, help: 'analysis-groups',
     body: `<p class="hint" style="margin:0;font-size:12.5px" translate="no">${esc(L('“{0}” goes to each dataset ticked as a new grouping layer; their own layers stay as they are.', s.name))} ${esc(L('Only datasets with a {0}-well plate can take it, each up to {1} grouping layers.', n, cap))}</p>
       <div class="cs-list">${others.map((d, i) => { const w = why(d); return `<label class="chk${w ? ' off' : ''}"><input type="checkbox" data-i="${i}"${w ? ' disabled' : ''}> <span translate="no">${esc(d.name)}</span>${w ? ` <span class="hint" translate="no">· ${esc(w)}</span>` : ''}</label>`; }).join('')}</div>
       <div class="set-lab">What the copy takes</div>${setPartsHtml(() => true)}
@@ -13998,7 +14061,7 @@ function openRecovered() {
   const parts = recoveredOpen();
   if (!parts.length) { toast(L('Nothing of what came back is open any more.')); return; }
   const rows = parts.map((p, i) => `<label class="chk setc-ch"><input type="checkbox" data-i="${i}" checked> <span><b>${esc(L('Saved at {0}', fmtWhen(p.saved)))}</b> <span class="hint">· ${esc(L('{0:dataset}', p.ds.length))} · ${esc(bytesText(p.bytes || 0))}</span><br><span translate="no">${esc(p.ds.map(d => d.name).join(', '))}</span></span></label>`).join('');
-  const m = openModal({ title: 'Recovered work', body: `<p class="hint" style="margin:0 0 8px">${esc(L('This came back from autosave. None of it is in a file yet, and no file was changed. Untick what you do not want; it is closed.'))}</p><div class="cs-list setc-chlist">${rows}</div>`,
+  const m = openModal({ title: 'Recovered work', help: 'analysis-save', body: `<p class="hint" style="margin:0 0 8px">${esc(L('This came back from autosave. None of it is in a file yet, and no file was changed. Untick what you do not want; it is closed.'))}</p><div class="cs-list setc-chlist">${rows}</div>`,
     foot: `<button class="btn" type="button" data-cancel>${esc(L('Cancel'))}</button><button class="btn primary" type="button" data-ok>${esc(L('Keep the ticked'))}</button>` });
   $('[data-cancel]', m.el).onclick = m.close;
   $('[data-ok]', m.el).onclick = () => {
@@ -14075,7 +14138,7 @@ function recentRows() {
     }));
   } else {
     rows = RECENT.list.map((r, i) => ({
-      key: r, name: r.name, where: L('This browser'), at: r.at || 0, order: i, pinned: !!r.pinned, missing: !!r.missing,
+      key: r, name: r.name, where: L(whereText('This browser', 'This PC')), at: r.at || 0, order: i, pinned: !!r.pinned, missing: !!r.missing,
       open: () => recentOpen(r),
       pin: on => { r.pinned = on; recentStore(); },
       remove: () => { const at = RECENT.list.indexOf(r); if (at >= 0) RECENT.list.splice(at, 1); recentStore(); r.at0 = at; },
@@ -14116,7 +14179,7 @@ function toastUndo(msg, undo, ms) {
   setTimeout(() => el.remove(), ms || 6000);
   return el;
 }
-const START_ICONS = { file: iconSvg('documentPage'), pin: iconSvg('pin'), imp: iconSvg('arrowImport'), open: iconSvg('folderOpen'), layout: iconSvg('table'), demo: iconSvg('dataTrending'), tour: iconSvg('play'), groups: iconSvg('chartLine'), keys: iconSvg('keyboard'), help: iconSvg('help'), settings: iconSvg('settings') };
+const START_ICONS = { file: iconSvg('documentPage'), pin: iconSvg('pin'), imp: iconSvg('arrowImport'), open: iconSvg('folderOpen'), layout: iconSvg('table'), demo: iconSvg('dataTrending'), tour: iconSvg('play'), groups: iconSvg('chartLine'), keys: iconSvg('keyboard'), find: iconSvg('search'), help: iconSvg('help'), settings: iconSvg('settings') };
 /** When a file was opened, in words ("today 14:05", "30.11.2026"). */
 function recentWhen(at) {
   if (!at) return '';
@@ -14166,6 +14229,7 @@ function renderEmpty() {
       else if (a === 'open') { if (deskHost() && window.PKHost.standalone) DESK.post({ cmd: 'pickProjectFile' }); else openProjectPick(); }
       else if (a === 'tour') openTour(0, true);
       else if (a === 'keys') openKeys();
+      else if (a === 'palette') openPalette();
       else if (a === 'help') openHelpKey();
       else if (a === 'news') openAbout();
       else if (a === 'settings') setcOpen();
@@ -14203,6 +14267,7 @@ function renderEmpty() {
       <section class="start-card" aria-labelledby="stFirst"><h3 id="stFirst">${esc(L('Getting started'))}</h3><ul class="start-links">
         ${row('data-st="tour"', START_ICONS.tour, L('Show the tour again'), `<span class="hint">${esc(L('four steps, one minute'))}</span>`)}
         ${row('data-demo-groups', START_ICONS.groups, L('The example with groups'), '')}
+        ${row('data-st="palette"', START_ICONS.find, L('Find a command'), `<kbd>${esc(keyText(keyFor('palette')))}</kbd>`)}
         ${row('data-st="keys"', START_ICONS.keys, L('Keyboard shortcuts'), `<kbd>${esc(keyText(keyFor('keys')))}</kbd>`)}
         ${row('data-st="help"', START_ICONS.help, L('Help'), `<kbd>${esc(keyText(keyFor('help')))}</kbd>`)}
         ${row('data-st="settings"', START_ICONS.settings, L('Settings'), `<kbd>${esc(keyText(keyFor('settings')))}</kbd>`)}</ul></section>
@@ -15863,12 +15928,12 @@ function openNotes(anchor, i) {
     const d = new Date(), p2 = n => String(n).padStart(2, '0');
     return `${d.getFullYear()}-${p2(d.getMonth() + 1)}-${p2(d.getDate())} ${p2(d.getHours())}:${p2(d.getMinutes())} `;
   };
-  const hint = COLLAB.active ? L('Not shared with the room and not kept after a reload: use “Save project” to keep them')
+  const hint = COLLAB.active ? L('Not shared with the room and not kept after a reload: use “Save” (Ctrl+S) to keep them')
     : AUTOSAVE.enabled() ? L('Saved automatically; written into Excel exports and PDF/HTML reports')
-    : L('Not saved automatically: use “Save project” before closing the page');
+    : L('Not saved automatically: use “Save” (Ctrl+S) before closing the window');
   const metaHtml = NOTE_FIELDS.map(([k, en]) => `<label class="nt-f"><span>${esc(L(en))}</span><input type="text" data-nm="${k}" value="${esc(parsed.meta[k])}" placeholder="—" translate="no"></label>`).join('');
   const m = openModal({
-    title: L('Experiment notes · {0}', ds.name), wide: true,
+    title: L('Experiment notes · {0}', ds.name), wide: true, help: 'analysis-save',
     body: `<div class="nt-ed">
       <div class="nt-meta-grid">${metaHtml}</div>
       <div class="nt-bar">
@@ -16824,6 +16889,7 @@ function statPopover(anchor) {
     <p class="hint" style="margin:8px 0 0" translate="no">${L('The current parameter is compared between the replicate wells of the groups shown in the plot. Wells that did not rise have no lag time, T50 or time to plateau: a t-test can only compare the wells that rose; the Mann–Whitney test ranks the others last, as later than every time measured; to compare whether wells rise at all, use Fisher’s exact test. An overall test is given as well: Welch’s ANOVA with the t-test, Kruskal–Wallis with the U test. With few replicates (n = 3–4) tests have little power; with 4 against 4 the smallest p of the U test is about 0.03.')}</p>`;
   openPop(anchor, html, p => {
     p.classList.add('wide');
+    p.dataset.help = 'analysis-results';             // (F1: the chapter of the results and their tests)
     p.addEventListener('change', e => {
       const id = e.target.id;
       if (id === 'stMode') { st.mode = e.target.value; $('#stCtrl', p).disabled = st.mode !== 'ctrl'; }
@@ -19026,7 +19092,7 @@ function openNewLayout(rows, done) {
   while (taken.has(L('Layout {0}', k))) k++;
   const big = rows === 16;
   const m = openModal({
-    title: 'New plate layout',
+    title: 'New plate layout', help: layoutHelp(),
     body: `<div class="new-lay"><label class="lab" for="nlName">Name</label>
       <input type="text" id="nlName" maxlength="200" value="${esc(L('Layout {0}', k))}">
       <div class="nl-plates" role="radiogroup" aria-label="${esc(L('Plate'))}" data-i18n-keep="aria-label">
@@ -19182,7 +19248,7 @@ function layoutNoSave() {
 function layoutWhere() {
   const h = layoutHost();
   if (h && h.note) return tr(String(h.note));
-  return LAY.mem ? L('This browser cannot keep layouts: they last until the page is closed. Export them to a file to keep them.') : L('Layouts are kept in this browser only');
+  return LAY.mem ? L('This browser cannot keep layouts: they last until the page is closed. Export them to a file to keep them.') : L(whereText('Layouts are kept in this browser only', 'Layouts are kept on this PC only'));
 }
 function readLocalLayouts() {
   if (LAY.mem) return LAY.mem;
@@ -19431,7 +19497,7 @@ function openSaveLayout(ds) {
   if (!Object.values(has).some(Boolean)) { toast(L('Nothing to keep yet: the wells have no names, groups, frames or excluded wells'), 5000); return; }
   const def = ds.name.slice(0, 200);          // (every grouping layer is kept: the dataset's name)
   const m = openModal({
-    title: 'Save as layout',
+    title: 'Save as layout', help: layoutHelp(),
     body: `<div class="lay-save"><p class="hint" style="margin:0 0 10px;font-size:12.5px" translate="no">${esc(L('Keeps the names of the wells, the excluded wells and every grouping layer with its groups, colours and frames.'))}</p>
       <label class="lab" for="laySaveName">Layout name</label>
       <input type="text" id="laySaveName" maxlength="200" value="${esc(def)}">
@@ -19484,7 +19550,7 @@ function openApplyLayout(ds, l) {
   }
   const off = k => room && k === 'frames';
   const m = openModal({
-    title: 'Apply a layout', wide: true,
+    title: 'Apply a layout', wide: true, help: layoutHelp(),
     body: `<p style="margin:0 0 4px"><b translate="no">${esc(l.name)}</b> <span class="hint" translate="no">· ${esc(layoutMetaText(l))}</span></p>
       <p class="hint" style="margin:0 0 10px;font-size:12.5px" translate="no">${esc(l.analysis ? L('Into “{0}”: what is ticked replaces that part of the dataset (also when the layout has none of it); the rest stays as it is. Undo is available.', ds.name)
         : L('Into “{0}”, grouping layer “{1}”: what is ticked replaces that part of the dataset (also when the layout has none of it); the rest stays as it is. Undo is available.', ds.name, ds.sets[ds.gs].name))}</p>
@@ -19561,7 +19627,7 @@ function importLayoutsFile(after) {
 function openManageLayouts() {
   const noSave = layoutNoSave();
   const m = openModal({
-    title: 'Saved plate layouts', wide: true,
+    title: 'Saved plate layouts', wide: true, help: layoutHelp(),
     body: `<div class="lm-top"><p class="hint" style="margin:0;flex:1 1 260px" translate="no">${esc(layoutWhere())}</p>
       <button class="btn sm" type="button" data-mg="import"${noSave ? ' disabled' : ''}>Import from a file…</button><button class="btn sm" type="button" data-mg="all" disabled>Export all</button></div>
       <div class="lm-rows"><p class="hint">Loading…</p></div>`,
@@ -19674,7 +19740,7 @@ function openPasteLayout(text) {
   const ds = curDS();
   if (!ds) return;
   const m = openModal({
-    title: 'Paste plate layout', wide: true,
+    title: 'Paste plate layout', wide: true, help: 'analysis-groups',
     body: `<p style="margin:0;color:var(--ink-2)">${L('In Excel, select the table of sample names ({0} rows × {1} columns, optionally with row letters A–{2} and column numbers 1–{3}), copy it and paste it below. Wells with the same name are treated as replicates.', ds.plate.rows, ds.plate.cols, C.LETTERS[ds.plate.rows - 1], ds.plate.cols)}</p>
       <textarea id="plText" rows="8" placeholder="${L('Sample 1&#9;Sample 1&#9;Sample 2&#9;…')}"></textarea>
       <div class="opts">${pasteLayerOpts(ds)}<label class="chk"><input type="checkbox" id="plClear"> Empty cells clear existing names</label></div>
@@ -19792,7 +19858,7 @@ function openQuickGroup() {
   const hues = curPal().colors.slice(0, 8).concat(['#6b7072']);
   let hue = hues[0];
   const m = openModal({
-    title: 'Quick groups: build all groups from the replicate layout', wide: true,
+    title: 'Quick groups: build all groups from the replicate layout', wide: true, help: 'analysis-groups',
     body: `<div class="formgrid">
       <span class="lab">Range</span><div class="opts">
         <label class="chk"><input type="radio" name="qgScope" value="sel"${nSel ? ' checked' : ' disabled'}> ${L('Selected wells ({0})', nSel)}</label>
@@ -19891,7 +19957,7 @@ function openColoring() {
   const palWas = S.view.palette;
   let applied = false;                  // (the palette is tried at once: without Apply it goes back)
   const m = openModal({
-    title: 'Colours', wide: true, onClose: () => { if (!applied && S.view.palette !== palWas) setPalette(palWas); },
+    title: 'Colours', wide: true, help: 'analysis-groups', onClose: () => { if (!applied && S.view.palette !== palWas) setPalette(palWas); },
     body: `<div class="formgrid">
       <span class="lab">Groups</span><div class="opts">
         <label class="chk"><input type="radio" name="coTarget" value="all"${selG.size ? '' : ' checked'}> ${L('All {0:group}', ds.groups.length)}</label>
@@ -21057,7 +21123,7 @@ async function saveDocFile(doc, list, as, o) {
     // loses them (Save as… writes a new file and loses nothing)
     const left = !as && doc && Array.isArray(doc.left) ? doc.left : [];
     if (left.length) {
-      const a = await askBox(L('Save project'), L('The file “{0}” still has {1}, closed here: saving it now leaves them out of the file.', doc.name || L('Untitled project'), left.map(n => '“' + n + '”').slice(0, 4).join(', ') + (left.length > 4 ? ' …' : '')),
+      const a = await askBox(L('Save'), L('The file “{0}” still has {1}, closed here: saving it now leaves them out of the file.', doc.name || L('Untitled project'), left.map(n => '“' + n + '”').slice(0, 4).join(', ') + (left.length > 4 ? ' …' : '')),
         [['save', L('Save without them'), true], ['cancel', L('Cancel')]]);
       if (a !== 'save') return false;
     }
@@ -21992,6 +22058,13 @@ const AUTOSAVE = (() => {
     // half a second after a change, or as often as the settings say (closing the page writes what is pending: flushNow)
     a.timer = setTimeout(() => { a.timer = 0; save(); }, UI.autosaveEvery > 0 ? UI.autosaveEvery * 60000 : 500);
   }
+  /** "Autosave how often" was changed: what is waiting to be written waits as long as the settings say now, counted
+      from the change of the setting (nothing waiting: nothing to do). */
+  function retime() {
+    if (!a.timer) return;
+    clearTimeout(a.timer); a.timer = 0;
+    touch();
+  }
   async function save() {
     if (nothingToDo()) return;
     if (a.busy) { a.again = true; return; }
@@ -22026,7 +22099,7 @@ const AUTOSAVE = (() => {
       // without a word, and a window that stays open for days then kept nothing.
       if (++a.fails >= 3 && a.ok) {
         a.ok = false;
-        if (!a.told) { a.told = true; toastStay(L('This browser does not let the page store data (private mode, or no space left), so autosave is unavailable. Use “Save project”.')); }
+        if (!a.told) { a.told = true; toastStay(noStoreText()); }
         if (a.db) { try { a.db.close(); } catch (x) { /* gone already */ } }
         a.db = null; opening = null;
         setTimeout(() => { a.ok = true; a.fails = 0; a.written.clear(); touch(); }, 60000);
@@ -22129,14 +22202,15 @@ const AUTOSAVE = (() => {
   // ... and nothing may be waiting to be written: the write attempted while the page is being hidden is not guaranteed
   // to finish, so in the half second after a change the "leave page?" prompt is still the safeguard
   const safe = () => enabled() && a.started && a.fails === 0 && !!a.db && !a.timer && !a.busy;
-  return { touch, save, restore, clear, start, enabled, safe, slot: () => a.slot, abandon: () => { a.abandoned = true; }, status: () => ({ ok: a.ok, saved: a.saved, count: a.count }) };
+  return { touch, retime, save, restore, clear, start, enabled, safe, slot: () => a.slot, abandon: () => { a.abandoned = true; }, status: () => ({ ok: a.ok, saved: a.saved, count: a.count }) };
 })();
 
 /** The gear at the top right: the settings, the keyboard shortcuts, the help, About. */
 function openMenu(anchor) {
   const row = (a, label, keys) => `<button class="mi" type="button" data-g="${a}">${esc(L(label))}${keys ? `<span class="kb">${esc(keyText(keys))}</span>` : ''}</button>`;
-  const html = (sideShell() ? '' : row('home', 'Start page', '')) + row('settings', 'Settings…', keyFor('settings')) + row('keys', 'Keyboard shortcuts…', keyFor('keys')) + '<div class="sep"></div>'
-    + row('help', 'Help…', keyFor('help')) + row('tour', 'Show the tour again', '') + row('about', 'About and offline copy…', '');
+  // (Help opens the manual on the web there: the page's own list of keys and tips is a row of its own)
+  const html = (sideShell() ? '' : row('home', 'Start page', '')) + row('palette', 'Find a command', keyFor('palette')) + row('settings', 'Settings…', keyFor('settings')) + row('keys', 'Keyboard shortcuts…', keyFor('keys')) + '<div class="sep"></div>'
+    + row('help', 'Help…', keyFor('help')) + (webManual() ? row('tips', 'Shortcuts and tips', '') : '') + row('tour', 'Show the tour again', '') + row('about', 'About and offline copy…', '');
   openPop(anchor, html, p => {
     p.classList.add('gear-menu');
     p.setAttribute('role', 'menu');
@@ -22150,6 +22224,8 @@ function openMenu(anchor) {
       else if (a === 'home') openHome();
       else if (a === 'keys') openKeys();
       else if (a === 'help') openHelpKey();
+      else if (a === 'tips') openHelp();
+      else if (a === 'palette') openPalette();
       else if (a === 'tour') openTour(0, true);
       else if (a === 'about') openAbout();
     });
@@ -22158,10 +22234,11 @@ function openMenu(anchor) {
 }
 /** "Autosave" switched off: asked first (the copy kept in this browser for a crash is removed), then off. */
 function autosaveOff(after) {
-  confirmBox(L('Turn off autosave'), esc(L('The copy of your work that this browser keeps for a crash is removed now, and nothing is kept from now on. Your files are not touched.')), L('Turn off'), () => {
+  confirmBox(L('Turn off autosave'), esc(L(whereText('The copy of your work that this browser keeps for a crash is removed now, and nothing is kept from now on. Your files are not touched.',
+    'The copy of your work that the program keeps on this PC for a crash is removed now, and nothing is kept from now on. Your files are not touched.'))), L('Turn off'), () => {
     UI.autosave = false;
     saveUi();
-    AUTOSAVE.clear().then(() => toast(L('Autosave is off and the data stored in this browser was removed'), 4000));
+    AUTOSAVE.clear().then(() => toast(L(whereText('Autosave is off and the data stored in this browser was removed', 'Autosave is off and the copy kept on this PC was removed')), 4000));
     if (typeof after === 'function') after();
   }, true);
 }
@@ -22271,13 +22348,14 @@ function pageSections() {
       uiItem('files.saveStart', 'saveStart', 'Save as… starts in', 'The folder the “Save as” window opens in the first time.', { type: 'select',
         options: [['', 'The folder used last'], ['documents', 'Documents'], ['desktop', 'Desktop'], ['downloads', 'Downloads']],
         disabled: () => (deskHost() || fsPicker('showSaveFilePicker') ? '' : L('This browser saves into its download folder.')), words: 'folder location save as 保存位置 文件夹 另存为' }),
-      uiItem('files.autosave', 'autosave', 'Autosave', 'Keeps a copy of your work in this browser for a crash or a closed window; it comes back the next time. Your files are not touched.', { type: 'toggle',
+      uiItem('files.autosave', 'autosave', 'Autosave', whereText('Keeps a copy of your work in this browser for a crash or a closed window; it comes back the next time. Your files are not touched.',
+        'Keeps a copy of your work on this PC for a crash or a closed window; it comes back the next time. Your files are not touched.'), { type: 'toggle',
         set: v => { if (v) { UI.autosave = true; saveUi(); AUTOSAVE.touch(); toast(L('Autosave is on')); } else autosaveOff(() => setcRefresh()); },
-        note: () => { const st = AUTOSAVE.status(); return !UI.autosave || !st.ok || COLLAB.active ? '' : st.saved ? L('Last saved {0} · {1:dataset}. Kept in this browser only, never uploaded.', fmtWhen(st.saved, { date: false }), st.count) : L('Saved automatically after each change. Kept in this browser only, never uploaded.'); },
-        disabled: () => (COLLAB.active ? L('Room data is kept on the server, so autosave in this browser is not used here.') : !AUTOSAVE.status().ok ? L('This browser does not let the page store data (private mode, or no space left), so autosave is unavailable. Use “Save project”.') : ''),
+        note: () => autosaveNote(),
+        disabled: () => (COLLAB.active ? L('Room data is kept on the server, so autosave in this browser is not used here.') : !AUTOSAVE.status().ok ? noStoreText() : ''),
         words: 'autosave recover crash draft 自动保存 恢复 崩溃 草稿' }),
       uiItem('files.autosaveEvery', 'autosaveEvery', 'Autosave how often', 'How soon after a change the copy is written. Closing the window always writes what is pending.', { type: 'select', options: minutes,
-        when: () => UI.autosave, set: v => { UI.autosaveEvery = v; saveUi(); AUTOSAVE.touch(); }, words: 'interval minutes 间隔 分钟 多久' }),
+        when: () => UI.autosave, set: v => { UI.autosaveEvery = v; saveUi(); AUTOSAVE.retime(); AUTOSAVE.touch(); }, words: 'interval minutes 间隔 分钟 多久' }),
       uiItem('files.keepPrev', 'keepPrev', 'Keep the version before', 'Saving over a project file keeps its version before as a hidden copy beside it, for a save that went wrong.', { type: 'toggle',
         when: () => deskHost() && !!window.PKHost.standalone, words: 'backup previous version bak 上一版 备份' }),
       uiItem('files.recentMax', 'recentMax', 'Recent files', 'How many files the list of recent files keeps (5–50).', { type: 'number', min: 5, max: 50, step: 1, unit: 'files',
@@ -22333,8 +22411,8 @@ function pageSections() {
       expItem('name', 'File names', 'Put together from {name} (the dataset), {date} (20261130) and {time} (1405).', { type: 'text', maxLength: 80, placeholder: '{name}_{date}',
         ok: v => typeof v === 'string' && v.trim().length > 0 && v.length <= 80, note: () => L('For example: {0}', fileStem(L('Plate 1'))), words: 'file name template 文件名 模板' })
     ] },
-    { id: 'shortcuts', order: 70, title: 'Keyboard shortcuts', icon: 'keys', note: 'Click a shortcut and press the new keys; Backspace removes it, Esc keeps it as it was. They are kept in this browser.', items: KEYMAP.map(k => keyItem(k)), render: (box, ctx) => keysFixedList(box, ctx) },
-    { id: 'privacy', order: 80, title: 'Privacy', icon: 'lock', note: 'Nothing of your data leaves this computer unless you share it. These clear what the page keeps in this browser.', items: [
+    { id: 'shortcuts', order: 70, title: 'Keyboard shortcuts', icon: 'keys', note: whereText('Click a shortcut and press the new keys; Backspace removes it, Esc keeps it as it was. They are kept in this browser.', 'Click a shortcut and press the new keys; Backspace removes it, Esc keeps it as it was. They are kept on this PC.'), items: KEYMAP.map(k => keyItem(k)), render: (box, ctx) => keysFixedList(box, ctx) },
+    { id: 'privacy', order: 80, title: 'Privacy', icon: 'lock', note: whereText('Nothing of your data leaves this computer unless you share it. These clear what the page keeps in this browser.', 'Nothing of your data leaves this computer unless you share it. These clear what the program keeps on this PC.'), items: [
       { id: 'privacy.recent', type: 'action', label: 'Recent files', desc: 'The list of files opened recently.', button: 'Clear…', run: () => recentClearAsk(), words: 'recent history 最近 记录' },
       { id: 'privacy.drafts', type: 'action', label: 'Autosaved drafts', desc: 'The copies autosave keeps for a crash, of every tab. What is open now is kept again at its next change.', button: 'Delete…', run: () => draftsClearAsk(), words: 'drafts autosave 草稿 自动保存' },
       { id: 'privacy.cache', type: 'action', label: 'Cache', desc: 'What the page remembers of files opened in tabs that are closed, and the hints it showed once.', button: 'Clear…', run: () => cacheClearAsk(), words: 'cache 缓存' }
@@ -22531,8 +22609,9 @@ function recentClearAsk() {
 }
 function draftsClearAsk() {
   const st = AUTOSAVE.status();
-  confirmBox('Delete the autosaved drafts', esc(L('The copies that autosave keeps in this browser for a crash are deleted, of every tab. Your files are not touched; what is open now is kept again at its next change.')), 'Delete', () => {
-    AUTOSAVE.clear().then(ok => { toast(ok ? L('The autosaved drafts were deleted.') : L('This browser does not let the page store data (private mode, or no space left), so autosave is unavailable. Use “Save project”.'), 4000); if (st.ok && UI.autosave) AUTOSAVE.touch(); });
+  confirmBox('Delete the autosaved drafts', esc(L(whereText('The copies that autosave keeps in this browser for a crash are deleted, of every tab. Your files are not touched; what is open now is kept again at its next change.',
+    'The copies that autosave keeps on this PC for a crash are deleted. Your files are not touched; what is open now is kept again at its next change.'))), 'Delete', () => {
+    AUTOSAVE.clear().then(ok => { toast(ok ? L('The autosaved drafts were deleted.') : noStoreText(), 4000); if (st.ok && UI.autosave) AUTOSAVE.touch(); });
   }, true);
 }
 function cacheClearAsk() {
@@ -22598,6 +22677,23 @@ const SCOPES = { browser: 'This browser', computer: 'This PC', project: 'Also sa
 /** Whether the page is in the window of a program (Live, the desktop program) rather than in a browser (the website,
     the online view of an instrument PC). */
 const inProgramWindow = () => (typeof window !== 'undefined' && !!window.PKHost && !!(window.PKHost.window || window.PKHost.desktop)) || (typeof window !== 'undefined' && !!window.SAAShell && !window.SAAOnline);
+/** A text that says where something is kept: `browser` in a browser, `pc` in the window of a program (a program
+    never speaks of "this browser"). */
+const whereText = (browser, pc) => (inProgramWindow() ? pc : browser);
+/** Autosave has nowhere to write: said for where the page is, with the way that always works ("Save"). */
+function noStoreText() {
+  return L(whereText('This browser does not let the page store data (private mode, or no space left), so autosave is unavailable. Use “Save” (Ctrl+S).',
+    'The program cannot write its autosave copy on this PC (the disk may be full), so autosave is unavailable. Use “Save” (Ctrl+S).'));
+}
+/** The line under "Autosave" in the settings: when it wrote last, else how often it writes - as the settings say, not
+    "after each change" whatever was chosen - and where the copy is. */
+function autosaveNote() {
+  const st = AUTOSAVE.status(), every = UI.autosaveEvery > 0 ? UI.autosaveEvery : 0;
+  if (!UI.autosave || !st.ok || COLLAB.active) return '';
+  if (st.saved) return L(whereText('Last saved {0} · {1:dataset}. Kept in this browser only, never uploaded.', 'Last saved {0} · {1:dataset}. Kept on this PC only, never uploaded.'), fmtWhen(st.saved, { date: false }), st.count);
+  if (every) return L(whereText('Saved every {0:minute}; closing the window writes what is pending. Kept in this browser only, never uploaded.', 'Saved every {0:minute}; closing the window writes what is pending. Kept on this PC only, never uploaded.'), every);
+  return L(whereText('Saved automatically after each change. Kept in this browser only, never uploaded.', 'Saved automatically after each change. Kept on this PC only, never uploaded.'));
+}
 function setcScope(it) {
   if (it.scope === 'browser' && inProgramWindow()) return 'This PC';
   return SCOPES[it.scope] || '';
@@ -22668,7 +22764,7 @@ function setcWire(row, it) {
       inp.addEventListener('change', () => { if (setcOk(it, inp.value)) { bad(''); setcPut(it, inp.value); } else bad(L('This value is not allowed here.')); });
       break;
     }
-    case 'action': $('button', c).addEventListener('click', () => { try { it.run(); } catch (e) { console.error(e); toastStay(L('Error: {~0}', e.message)); } }); break;
+    case 'action': $('button', c).addEventListener('click', () => { try { it.run(); } catch (e) { failSay(e); } }); break;
     default: if (typeof it.render === 'function') { try { it.render($('.setc-custom', c), it); } catch (e) { console.error(e); } }
   }
 }
@@ -22762,7 +22858,7 @@ function setcRender() {
     for (const it of sec.items || []) { const row = $(`[data-set-item="${CSS.escape(it.id)}"]`, box); if (row) setcWire(row, it); }
     const own = $('.setc-own-part', box);
     if (own) {
-      try { sec.render(own, { query: terms, refresh: () => setcRender() }); } catch (e) { console.error(e); own.textContent = L('Error: {~0}', e.message); }
+      try { sec.render(own, { query: terms, refresh: () => setcRender() }); } catch (e) { failLog(e); own.textContent = L('Something went wrong: this part of the settings could not be shown.'); }
       if (terms.length) {
         const titleHit = setcHit(terms, [sec.title, L(sec.title), zhOf(sec.title), sec.words || ''].join(' ').toLowerCase());
         let any = false;
@@ -23518,7 +23614,9 @@ function openHelp() {
     ]]
   ];
   const body = '<div class="help" translate="no">' + sections.map(([title, rows]) => `<h4>${esc(title)}</h4><dl class="keys">${rows.map(([key, text, plain]) => `<dt>${plain ? esc(key) : key}</dt><dd>${esc(text)}</dd>`).join('')}</dl>`).join('') + '</div>';
-  const m = openModal({ title: L('Shortcuts and tips'), body, foot: `<button class="btn" type="button" data-tour-again>${L('Show the tour again')}</button><button class="btn" type="button" data-change>${esc(L('Change shortcuts…'))}</button><span class="spacer"></span><button class="btn primary" type="button" data-ok>${L('Got it')}</button>` });
+  // (on the website: the manual on the web too, in a new tab)
+  const web = webManual();
+  const m = openModal({ title: L('Shortcuts and tips'), body, foot: `<button class="btn" type="button" data-tour-again>${L('Show the tour again')}</button><button class="btn" type="button" data-change>${esc(L('Change shortcuts…'))}</button>${web ? `<a class="btn" href="${esc(web)}" target="_blank" rel="noopener" data-manual>${iconSvg('help')}${esc(L('Manual'))}</a>` : ''}<span class="spacer"></span><button class="btn primary" type="button" data-ok>${L('Got it')}</button>` });
   $('[data-ok]', m.el).onclick = m.close;
   $('[data-change]', m.el).onclick = () => { m.close(); setcOpen('shortcuts'); };
   $('[data-tour-again]', m.el).onclick = () => { m.close(); openTour(0, true); };
@@ -23538,6 +23636,16 @@ function paletteCommands() {
   const ds = curDS(), has = !!ds, chart = has && !ds.layout, n = S.ds.length;
   const desk = typeof DESK !== 'undefined' && DESK.active() && window.PKHost && window.PKHost.standalone;
   const btn = id => { const b = $(id); return b && !b.disabled ? () => b.click() : null; };
+  // (a control of the page as it is now - there, not disabled and in view (inside a program's shell some are not): the
+  // command clicks it or picks its option, so it does what the control does, with the same steps to undo)
+  const vis = sel => { const b = $(sel); return b && !b.disabled && !b.hidden && (typeof b.getClientRects !== 'function' || b.getClientRects().length > 0) ? () => b.click() : null; };
+  const pick = (sel, v) => {
+    const s = $(sel);
+    if (!s || s.disabled || !s.options || s.value === v || ![...s.options].some(o => o.value === v && !o.disabled)) return null;
+    return () => { s.value = v; s.dispatchEvent(new Event('change', { bubbles: true })); };
+  };
+  const tab = has ? $(`#dsTabs .ds-tab[data-i="${S.cur}"]`) : null;
+  const allEx = has && ds.sel.size > 0 && [...ds.sel].every(id => ds.wells[id] && ds.wells[id].excluded);
   const theme = v => () => { UI.theme = v; saveUi(); applyTheme(); };
   const list = [
     ['Import data', '', 'open file table excel csv add', () => openImport()],
@@ -23552,15 +23660,45 @@ function paletteCommands() {
     ['Select all', keyText(keyFor('selectAll')), 'wells plate', has && btn('#btnSelAll')],
     ['Invert the selection', '', 'wells plate invert', has && btn('#btnSelInv')],
     ['Clear selection', 'Esc', 'wells plate none', has && ds.sel.size > 0 && btn('#btnSelNone')],
+    // (the wells selected: as the buttons of the plate's bar)
+    [allEx ? 'Restore' : 'Exclude', '', 'wells leave out analysis excluded include', has && ds.sel.size > 0 && vis('#btnExclude')],
+    ['Ungroup', '0', 'wells group remove', has && vis('#btnUngroup')],
+    ['Name…', '', 'wells name sample', has && vis('#btnNamePop')],
+    ['Clear labels', '', 'wells names groups colours', has && vis('#btnClearMeta')],
+    ['Frame', '', 'wells border line thick', has && vis('#btnFrameAdd')],
+    ['Remove frame', '', 'wells border line', has && vis('#btnFrameDel')],
+    ['Add preset group', 'G', 'group new', has && vis('#btnAddPreset')],
+    ['Layouts', '', 'layout apply save library', has && vis('#btnLayouts')],
+    ['Experiment notes', '', 'notes comments', has && vis('#btnPlateNotes')],
+    // (what the plate shows, the curves, the y-axis, the tables: as their lists and buttons)
+    ...[['spark', 'Wells: curve thumbnails'], ['heat:lag', 'Heat map: lag time'], ['heat:t50', 'Heat map: T50'], ['heat:Fmax', 'Heat map: max fluorescence'], ['heat:tPlateau', 'Heat map: time to plateau'],
+      ['heat:maxSlope', 'Heat map: max slope'], ['heat:auc', 'Heat map: AUC'], ['heat:fold', 'Heat map: Fmax/F0'], ['at', 'Wells: value at a time'], ['call', 'Wells: positive / negative']]
+      .map(([v, label]) => [label, '', 'plate wells show display heat map', chart && pick('#plateMode', v)]),
+    ...[['selected', 'Curves: selected wells'], ['all', 'Curves: all wells'], ['groups', 'Curves: group means']]
+      .map(([v, label]) => [label, '', 'chart curves source', chart && !COLLAB.active && S.view.source !== v && vis(`#srcSeg [data-v="${v}"]`)]),
+    ...[['sig', 'Y axis: signal'], ['base', 'Y axis: baseline-subtracted F − F0'], ['norm', 'Y axis: normalized % (F0→Fmax)'], ['fold', 'Y axis: fold F / F0']]
+      .map(([v, label]) => [label, '', 'chart y axis', chart && pick('#yMode', v)]),
+    ['Axes…', '', 'chart axis range ticks grid', chart && vis('#btnAxes')],
+    ['Parameter markers', '', 'chart marks lag time plateau', chart && vis('#btnMarkers')],
+    ...[['wells', 'Per-well parameters'], ['groups', 'Group statistics'], ['compare', 'Comparison plot'], ['raw', 'Raw data']]
+      .map(([v, label]) => [label, '', 'results table tab', chart && S.view.tab !== v && vis(`.tabs .tab[data-tab="${v}"]`)]),
+    ['Copy the results table', '', 'results table excel clipboard', chart && vis('#resTools [data-t="copy"]')],
+    ['Save the results table as CSV', '', 'results table file', chart && vis('#resTools [data-t="csv"]')],
+    ['Significance tests…', '', 'statistics t-test p value compare', chart && vis('#resTools [data-t="stat"]')],
+    ['Copy the comparison plot', '', 'results chart picture clipboard', chart && vis('#resTools [data-t="imgcopy"]')],
     ['Analysis settings', '', 'threshold lag time plateau baseline', has && btn('#btnSettings')],
     ['Settings', keyText(keyFor('settings')), 'preferences appearance theme autosave options', () => openSettingsKey()],
     ['Keyboard shortcuts', keyText(keyFor('keys')), 'keys keyboard shortcut change', () => openKeys()],
     ['Help', keyText(keyFor('help')), 'shortcuts keys manual tips', () => openHelpKey()],
-    // (in a program F1 is its manual: the page's own list of keys is a command of its own there)
-    ['Shortcuts and tips', '', 'keys keyboard help', (typeof S.openHelp === 'function' || (deskHost() && !!window.PKHost.helpTopics)) && (() => openHelp())],
+    // (in a program, and on the website, F1 is the manual: the page's own list of keys is a command of its own there)
+    ['Shortcuts and tips', '', 'keys keyboard help', (typeof S.openHelp === 'function' || (deskHost() && !!window.PKHost.helpTopics) || !!webManual()) && (() => openHelp())],
     ['About and offline copy…', '', 'version download offline', () => openAbout()],
     ['Next dataset', keyText(keyFor('nextDs')), 'switch dataset tab', n > 1 && (() => stepDS(1))],
     ['Previous dataset', keyText(keyFor('prevDs')), 'switch dataset tab', n > 1 && (() => stepDS(-1))],
+    ['Close the dataset', keyText(keyFor('closeDs')), 'close', has && !homeOn() && (() => closeMany([ds]))],
+    ['Rename the dataset', '', 'dataset name tab', has && tab && (typeof tab.getClientRects !== 'function' || tab.getClientRects().length > 0) && (() => tab.dispatchEvent(new MouseEvent('dblclick', { bubbles: true })))],
+    ['Splice datasets', '', 'join two datasets', has && n > 1 && !COLLAB.active && (() => openSplice(S.cur))],
+    ['Share', '', 'room collaborate link', vis('#btnShare')],
     ['Close all datasets', '', 'close', n > 0 && (() => closeMany(S.ds.slice()))],
     ['Close the other datasets', '', 'close', n > 1 && (() => closeMany(S.ds.filter(d => d !== ds)))],
     ['New plate layout…', keyText(keyFor('newLayout')), 'layout plate', !COLLAB.active && (() => openNewLayout())],
@@ -23655,7 +23793,7 @@ function openPalette() {
     const c = shown[i];
     if (!c) return;
     m.close();                     // (closed first: a command opens its own dialog or popover)
-    try { c.run(); } catch (e) { console.error(e); toast(L('Error: {~0}', e.message)); }
+    try { c.run(); } catch (e) { failSay(e); }
   };
   inp.addEventListener('input', () => { shown = cmdFind(all, inp.value).concat(paletteFinds(inp.value)); at = 0; draw(); });
   inp.addEventListener('keydown', e => {
@@ -23668,32 +23806,53 @@ function openPalette() {
   return m;
 }
 /** The chapter of the manual for what has the focus or is in view: the settings' category, a dialog, a card, else the
-    analysis page in general (the topics of the manual: docs.md 2). */
+    analysis page in general (the topics of the manual: docs.md 2). A dialog says its own chapter (openModal's help), a
+    popover too (its data-help); the start page is its own chapter (an instrument program has none); with the
+    definitions of the parameters open, how the results are computed. */
 function helpTopic() {
   if (setcIsOpen()) return SETC.q ? 'settings' : 'settings-' + SETC.at;
   const tops = $$('.modal-back'), top = tops[tops.length - 1], dlg = top && $('.modal', top);
   if (dlg) {
+    const own = dlg.getAttribute('data-help');
+    if (own) return own;
     const t = dlg.getAttribute('aria-label') || '';
     const map = { 'Import data': 'analysis-import', 'Export data': 'analysis-export', 'Print': 'analysis-export', 'Keyboard shortcuts': 'shortcuts', 'Shortcuts and tips': 'shortcuts', 'Settings file': 'settings-advanced' };
     for (const k of Object.keys(map)) if (t === k || t === L(k)) return map[k];
   }
-  if (homeOn() || !curDS()) return 'analysis-import';
+  if (popEl && popEl.dataset && popEl.dataset.help) return popEl.dataset.help;
+  if (homeOn() || (!curDS() && !sideShell())) return 'analysis-start';
+  if (!curDS()) return 'analysis-import';
+  const defs = !!$('#defs') && !$('#defs').hidden;
   const a = document.activeElement, at = sel => !!(a && a.closest && a.closest(sel));
   if (at('#dsSide')) return 'analysis-import';
   if (at('#plateCard') || at('#layoutCard')) return 'analysis-plate';
   if (at('#groupCard')) return 'analysis-groups';
   if (at('#chartCard')) return 'analysis-curves';
   if (at('#resultsCard')) return 'analysis-results';
-  if (at('#settingsCard')) return 'analysis-settings';
+  if (at('#settingsCard')) return defs ? 'analysis-methods' : 'analysis-settings';
   if (at('.save-split')) return 'analysis-save';
-  return 'analysis';
+  return defs ? 'analysis-methods' : 'analysis';
+}
+/** The chapter of the plate layouts: the program's library of them in an instrument program, else the groups. */
+const layoutHelp = () => (sideShell() ? 'layouts' : 'analysis-groups');
+/** The address of the manual on the web. Empty in the page as the programs ship it: the website's page has it
+    (release/tools/make-website-page.py puts it in). */
+const MANUAL_URL = '';
+/** The manual on the web at a chapter (topic; none: its start, in the page's language) - only in a browser from a web
+    address when the page has the address; else '' (an offline copy, the programs: the page's own help). */
+function webManual(topic) {
+  if (!MANUAL_URL || typeof location === 'undefined' || !/^https?:$/.test(location.protocol)) return '';
+  const lang = S.lang === 'zh' ? 'zh' : 'en';
+  return MANUAL_URL + (/^[a-z][a-z0-9-]{0,40}$/.test(String(topic || '')) ? '#' + lang + '-' + topic : '?lang=' + lang);
 }
 /** F1: the manual of the program the page is in, at the chapter of what is in view; in the desktop program its window
-    opens the manual there; else the page's own help. */
+    opens the manual there; on the website the manual on the web in a new tab; else the page's own help. */
 function openHelpKey() {
   const topic = helpTopic();
   if (typeof S.openHelp === 'function') { try { S.openHelp(topic); return; } catch (e) { console.error(e); } }
   if (deskHost() && window.PKHost.helpTopics && DESK.post({ cmd: 'help', lang: S.lang, topic })) return;
+  const web = webManual(topic);
+  if (web) { window.open(web, '_blank', 'noopener'); return; }
   openHelp();
 }
 /** Ctrl+comma: the settings of the program the page is in, else the page's own (appearance, autosave, help). */
@@ -23737,9 +23896,9 @@ function tourSteps() {
   return [
     { title: 'Import data', spot: '#btnImport', text: 'Click “Import data”, or drop files on the window: the tables of plate readers and qPCR instruments are recognized by themselves. “Try the example data” needs no file.' },
     { title: 'Select wells', spot: '#plate', text: 'Drag across the plate to select wells, then name them or put them into a group (the keys 1–9 do it too). The curves follow what is selected.' },
-    { title: 'See the results', spot: '#chartFig', text: 'The curves and the table of results (lag time, rate and more, for every well and group) are made as you go. “Analysis settings” sets the threshold and the rest.' },
+    { title: 'See the results', spot: '#chartFig', text: 'The curves and the table of results (lag time, rate and more, for every well and group) are made as you go. “Analysis settings” sets the threshold and the rest; “Export data…” gives the Excel workbook, the PDF report and the figures.' },
     { title: 'Save', spot: '#btnSave', text: prog ? 'The experiments of the instruments are saved by the program on its own. A table you import is saved with Ctrl+S into its file; “●” marks a dataset that is not in a file yet.'
-      : 'Ctrl+S saves the dataset in front into its file: names, groups, settings and notes. “●” marks a dataset that is not in a file yet. F1 opens the help.' }
+      : 'Ctrl+S saves the dataset in front into its file: names, groups, settings and notes. “●” marks a dataset that is not in a file yet. F1 opens the help; Ctrl+K finds any command.' }
   ];
 }
 /** After a drawing: the tour, the first time the page is in view in this browser. */
@@ -24741,8 +24900,8 @@ function init() {
   S.history = () => HISTORY.map(h => ({ v: h.v, date: h.date, items: h.items.map(t => L(t)) }));      // (and its About the versions)
   $('#langSeg').addEventListener('click', e => { const b = e.target.closest('[data-lang]'); if (b) setLang(b.dataset.lang); });
   $('#btnMenu').addEventListener('click', e => openMenu(e.currentTarget));
-  // (settings changed in another tab of this browser: taken over here too)
-  window.addEventListener('storage', e => { if (e.key === 'pk.ui.v1' && e.newValue) { loadUi(); applyTheme(); exportFontApply(); setcRefresh(); } });
+  // (settings changed in another tab of this browser: taken over here too; "Autosave how often" at once)
+  window.addEventListener('storage', e => { if (e.key === 'pk.ui.v1' && e.newValue) { const every = UI.autosaveEvery; loadUi(); applyTheme(); exportFontApply(); setcRefresh(); if (UI.autosaveEvery !== every) AUTOSAVE.retime(); } });
   window.addEventListener('beforeunload', e => {
     // changes that are not in the project's file: the browser asks (never in a shared room)
     if (projUnload(e)) return;
@@ -24909,16 +25068,18 @@ function init() {
       if (tab) { e.preventDefault(); dsMenu(tab, +tab.dataset.i); return; }
     }
     const zoomBy = d => { DESK.post(d === 0 ? { cmd: 'zoom', reset: true } : { cmd: 'zoom', delta: d }); UI.zoom = d === 0 ? 1 : Math.min(2, Math.max(0.8, Math.round((UI.zoom + d) * 10) / 10)); saveUi(); };
-    if ((is('undo') || (mod && e.shiftKey && !e.altKey && k === 'z')) && !typing) { e.preventDefault(); if (is('undo')) undo(); else redo(); }
-    else if (is('redo') && !typing) { e.preventDefault(); redo(); }
-    else if (is('selectAll') && !typing && curDS()) { e.preventDefault(); selectIds(pickWells(curDS(), curDS().order), false); }
+    // the start page over the datasets (they are not in view): no key changes, selects, copies, exports or closes one -
+    // only the keys of the window, Open, New layout and Esc are left
+    if ((is('undo') || (mod && e.shiftKey && !e.altKey && k === 'z')) && !typing) { e.preventDefault(); if (homeOn()) return; if (is('undo')) undo(); else redo(); }
+    else if (is('redo') && !typing) { e.preventDefault(); if (!homeOn()) redo(); }
+    else if (is('selectAll') && !typing && curDS() && !homeOn()) { e.preventDefault(); selectIds(pickWells(curDS(), curDS().order), false); }
     else if (is('open') && !typing) { e.preventDefault(); if (typeof DESK !== 'undefined' && DESK.active() && window.PKHost && window.PKHost.standalone) DESK.post({ cmd: 'pickProjectFile' }); else openProjectPick(); }
-    else if (is('export') && !typing && curDS()) { e.preventDefault(); openExport(); }
-    else if (is('closeDs') && !typing && curDS()) { e.preventDefault(); closeMany([curDS()]); }
+    else if (is('export') && !typing && curDS() && !homeOn()) { e.preventDefault(); openExport(); }
+    else if (is('closeDs') && !typing && curDS() && !homeOn()) { e.preventDefault(); closeMany([curDS()]); }
     else if (is('newLayout') && !typing && !COLLAB.active) { e.preventDefault(); openNewLayout(); }
     else if (is('find') && curDS() && !homeOn()) { e.preventDefault(); openFind(); }
     else if (e.key === 'F5' && !mod && !e.shiftKey && !e.altKey && !window.SAAShell && !$('.modal-back') && !setcIsOpen()) { e.preventDefault(); refreshKey(); }
-    else if (mod && !e.shiftKey && !e.altKey && (k === 'c' || k === 'x') && !typing && curDS() && curDS().sel.size && !String(window.getSelection ? window.getSelection() : '').trim()) {
+    else if (mod && !e.shiftKey && !e.altKey && (k === 'c' || k === 'x') && !typing && curDS() && !homeOn() && curDS().sel.size && !String(window.getSelection ? window.getSelection() : '').trim()) {
       e.preventDefault(); copyWells(k === 'x');
     }
     else if (is('print') && curDS() && !homeOn()) { e.preventDefault(); openPrint(); }
@@ -24928,15 +25089,15 @@ function init() {
     else if (mod && e.key === '0' && typeof DESK !== 'undefined' && DESK.active()) { e.preventDefault(); zoomBy(0); }
     else if (!mod && !e.altKey && (e.key === '?' || e.key === '？') && !typing) { e.preventDefault(); openHelp(); }
     // (the keyboard stays on the page: Ctrl+Z and the number keys keep working; the new group is renamed in the list)
-    else if (!mod && !e.altKey && k === 'g' && !typing && curDS()) { e.preventDefault(); const ds = curDS(); if (ds.sel.size) addToGroup('__new', { focus: false }); else addPresetGroup(ds, { scroll: true }); }
-    else if (!mod && !e.altKey && /^[0-9]$/.test(e.key) && !typing && curDS() && curDS().sel.size) {
+    else if (!mod && !e.altKey && k === 'g' && !typing && curDS() && !homeOn()) { e.preventDefault(); const ds = curDS(); if (ds.sel.size) addToGroup('__new', { focus: false }); else addPresetGroup(ds, { scroll: true }); }
+    else if (!mod && !e.altKey && /^[0-9]$/.test(e.key) && !typing && curDS() && !homeOn() && curDS().sel.size) {
       const ds = curDS(), n = +e.key;
       if (n === 0) { e.preventDefault(); addToGroup('__none'); }
       else if (ds.groups[n - 1]) { e.preventDefault(); addToGroup(ds.groups[n - 1].id); }
     }
     else if (e.key === 'Escape' && popEl && (!typing || popEl.contains(e.target))) closePop();    // also from a field inside the popover
     else if (e.key === 'Escape' && SIDE.float && !typing) { e.preventDefault(); closeFloat(true); }    // the list over the page (a narrow window)
-    else if (e.key === 'Escape' && !typing) { const ds = curDS(); if (ds && ds.sel.size) selectIds([], false); }
+    else if (e.key === 'Escape' && !typing && !homeOn()) { const ds = curDS(); if (ds && ds.sel.size) selectIds([], false); }
   });
   let rt = 0;
   const onResize = () => { clearTimeout(rt); rt = setTimeout(() => { fitTabs(); inv('chart', 'results'); }, 120); };
@@ -25380,11 +25541,7 @@ const DESK = {
   /** The desktop program ended unexpectedly the last time (its window says so once): what it means, that autosave kept
       the work, and "Pack a report" for whoever helps. (In an instrument program its shell says it.) */
   lastRunEnded(m) {
-    const el = toastStay(L('The program ended unexpectedly the last time. Your work up to its last autosave is back. If it happens again, pack a report for whoever helps you (no experiment data is in it).'));
-    const b = document.createElement('button');
-    b.type = 'button'; b.className = 'toast-undo'; b.textContent = L('Pack a report');
-    b.addEventListener('click', () => { DESK.post({ cmd: 'packReport' }); el.remove(); toast(L('Packing the report…'), 2500); });
-    el.insertBefore(b, el.lastChild);
+    packReportButton(toastStay(L('The program ended unexpectedly the last time. Your work up to its last autosave is back. If it happens again, pack a report for whoever helps you (no experiment data is in it).')));
   },
   /** "Update now": the window closes when the installer starts, so changes that are in no file are asked about first. */
   async installUpdate(version) {
@@ -25547,17 +25704,44 @@ const DESK = {
   restoreMirror(json) {
     if (!S.ds.every(homeExample) || !AUTOSAVE.enabled()) return;
     try {
-      loadProject(JSON.parse(json));
+      const o = JSON.parse(json);
+      loadProject(o);
       if (HOME.on) HOME.ids = homeIds();             // (the start page stays, as with the browser's own copy)
       DESK.mirrorFp = projFp();
       projResume();
-      toast(L('Restored local desktop autosave backup'), 3500);
+      // (said as the browser's own copy is: what came back and from when)
+      const at = o && o.saved ? new Date(o.saved) : null;
+      toast(at && isFinite(at.getTime()) ? L('Restored your last session (autosaved {0})', fmtWhen(at, { month: 'numeric', day: 'numeric', hour: '2-digit', minute: '2-digit' })) : L('Restored your last session'), 3500);
     } catch (e) { /* no copy, an empty or a damaged one: nothing to restore */ }
   },
+  /** "Clear recent list" of the Open menu: the list is empty at once (the pinned files stay) and the message has Undo;
+      the window is told when Undo was not used - also when the page goes before that (clearNow). */
+  clearRecentUndo() {
+    const own = !!(window.PKHost && window.PKHost.recentPins), pins = new Set(UI.recentPins || []);
+    const paths = (DESK.recent || []).filter(it => it && typeof it.path === 'string' && !(own ? it.pinned === true : pins.has(it.path)) && !DESK.hiding.has(it.path)).map(it => it.path);
+    if (!paths.length) { toast(L('The list of recent files is empty.')); return; }
+    const redraw = () => { const st = $('#emptyState'); if (st && !st.hidden) renderEmpty(); };
+    const show = () => { for (const p of paths) DESK.hiding.delete(p); };
+    let timer = 0;
+    const done = () => {
+      clearTimeout(timer); DESK.clearNow = null;
+      show();
+      DESK.recent = (DESK.recent || []).filter(it => !paths.includes(it.path));
+      if (!own) { UI.recentGone = [...(UI.recentGone || []), ...paths].slice(-100); saveUi(); }
+      for (const p of paths) DESK.post({ cmd: 'removeRecent', path: p });
+    };
+    for (const p of paths) DESK.hiding.add(p);
+    timer = setTimeout(done, 6500);
+    DESK.clearNow = done;
+    redraw();
+    toastUndo(L('The list of recent files was emptied (pinned files stay; the files are not touched)'), () => { clearTimeout(timer); DESK.clearNow = null; show(); redraw(); });
+  },
+  /** The Open menu of the desktop program: open a project, import data, and the recent files - the list of the start
+      page (recentRows: pinned files first, one that is gone grey and said so, as many as the settings say). */
   openRecentPop(anchor) {
-    const items = DESK.recent || [];
+    const items = recentRows();
     const listHtml = items.length
-      ? items.map((it, idx) => `<div class="rc-row"><button class="mi rc-open" type="button" data-ri="${idx}" title="${esc(it.path)}" translate="no">${esc(it.name)}</button><button class="btn icon ghost sm" type="button" data-rf="${idx}" title="${esc(L('Show in folder'))}">📁</button></div>`).join('')
+      ? items.map((r, idx) => `<div class="rc-row${r.missing ? ' missing' : ''}"><button class="mi rc-open" type="button" data-ri="${idx}" title="${esc(r.missing ? L('Not found: moved, renamed or deleted') : r.key)}" translate="no">${esc(r.name)}</button>${r.pinned ? `<span class="rc-pinned" title="${esc(L('Pinned'))}">${START_ICONS.pin}</span>` : ''}<button class="btn icon ghost sm" type="button" data-rf="${idx}" title="${esc(L('Show in folder'))}" aria-label="${esc(L('Show “{0}” in its folder', r.name))}">${START_ICONS.open}</button></div>`).join('')
       : `<p class="hint" style="margin:6px 8px">${esc(L('No recent files yet'))}</p>`;
     const html = `<div class="pe-acts">
       <button class="mi" type="button" data-ra="proj">${esc(L('Open project file…'))}</button>
@@ -25565,7 +25749,7 @@ const DESK = {
       <div class="pe-sep"></div>
       <div class="rc-head">${esc(L('Recent files'))}</div>
       ${listHtml}
-      ${items.length ? `<div class="pe-sep"></div><button class="mi" type="button" data-ra="clr">${esc(L('Clear recent list'))}</button>` : ''}
+      ${items.some(r => !r.pinned) ? `<div class="pe-sep"></div><button class="mi" type="button" data-ra="clr">${esc(L('Clear recent list'))}</button>` : ''}
     </div>`;
     openPop(anchor, html, p => {
       p.classList.add('pe-pop', 'rc-pop');
@@ -25575,13 +25759,13 @@ const DESK = {
           closePop();
           if (ra.dataset.ra === 'proj') DESK.post({ cmd: 'pickProjectFile' });
           else if (ra.dataset.ra === 'imp') DESK.post({ cmd: 'pickDataFiles' });
-          else if (ra.dataset.ra === 'clr') recentClear();          // (the pinned files stay, as in the settings)
+          else if (ra.dataset.ra === 'clr') DESK.clearRecentUndo();          // (the pinned files stay, as in the settings; no question: Undo)
           return;
         }
         const ri = e.target.closest('[data-ri]');
-        if (ri) { closePop(); const it = items[+ri.dataset.ri]; if (it) DESK.post({ cmd: 'openRecent', path: it.path }); return; }
+        if (ri) { closePop(); const r = items[+ri.dataset.ri]; if (r) r.open(); return; }
         const rf = e.target.closest('[data-rf]');
-        if (rf) { closePop(); const it = items[+rf.dataset.rf]; if (it) DESK.post({ cmd: 'revealFile', path: it.path }); }
+        if (rf) { closePop(); const r = items[+rf.dataset.rf]; if (r) DESK.post({ cmd: 'revealFile', path: r.key }); }
       });
     });
   },
@@ -25643,12 +25827,59 @@ const DESK = {
       }
     });
     // the window's copy of the session is written once more when the page goes, when it is behind
-    window.addEventListener('pagehide', () => DESK.mirrorNow(true));
+    window.addEventListener('pagehide', () => { DESK.mirrorNow(true); if (DESK.clearNow) DESK.clearNow(); });
     DESK.post({ cmd: 'pageReady', version: APP.version });
     if (h.standalone) deskSettingsLoad();                 // (the program's own settings: categories of the settings center)
     if (typeof h.zoom === 'number' && isFinite(h.zoom)) UI.zoom = Math.min(2, Math.max(0.8, Math.round(h.zoom * 10) / 10));
   }
 };
+
+/* ---------- a failure no part of the page handled ----------
+   An exception of a click, a timer, a promise or the start that nothing caught (and the few places that catch one only
+   to say it: the drawing, the commands, the actions of the settings) is said in plain words: what failed, whether the
+   work is kept (only while autosave is on and writes), what to do - one message a minute at most, never the technical
+   text. That goes to the console and, in a program's window, to its log (for "Pack a report"), at most 20 a session.
+   Harmless ones are left out: the browser's "ResizeObserver loop", a "Script error." of another origin or an extension,
+   a choice of a file cancelled. */
+const FAIL = { said: 0, logged: 0, started: false };
+/** Whether an error event or a rejection is one of the harmless ones. */
+function failHarmless(msg, file, err) {
+  const m = String(msg || '');
+  if (/ResizeObserver loop/i.test(m)) return true;
+  if (/^(chrome|moz|safari|safari-web)-extension:/i.test(String(file || ''))) return true;
+  if (!err && (m === 'Script error.' || m === 'Script error')) return true;
+  return !!err && err.name === 'AbortError';
+}
+/** The technical text of a failure: the console, and the log of the program's window. */
+function failLog(err) {
+  console.error(err);
+  if (FAIL.logged >= 20 || typeof DESK === 'undefined' || !DESK.active()) return;
+  FAIL.logged++;
+  DESK.post({ cmd: 'pageError', text: String((err && (err.stack || err.message)) || err).slice(0, 2000) });
+}
+/** "Pack a report" on a message (the program's window packs it). */
+function packReportButton(el) {
+  const b = document.createElement('button');
+  b.type = 'button'; b.className = 'toast-undo'; b.textContent = L('Pack a report');
+  b.addEventListener('click', () => { DESK.post({ cmd: 'packReport' }); el.remove(); toast(L('Packing the report…'), 2500); });
+  el.insertBefore(b, el.lastChild);
+}
+/** A failure said to the user. kind: 'draw' (the page could not be drawn), 'start', else an action. */
+function failSay(err, kind) {
+  failLog(err);
+  const now = Date.now();
+  if (FAIL.said && now - FAIL.said < 60000) return;
+  FAIL.said = now;
+  const prog = typeof DESK !== 'undefined' && DESK.active();
+  let kept = false;
+  try { kept = !COLLAB.active && AUTOSAVE.enabled() && AUTOSAVE.status().ok; } catch (e) { kept = false; }
+  const el = toastStay(L(kind === 'draw' ? 'Something went wrong: part of the page could not be drawn.' : kind === 'start' ? 'Something went wrong: the page did not start completely.' : 'Something went wrong: the last action did not finish.')
+    + (kept ? ' ' + L('Your work up to the last autosave is kept.') : '')
+    + ' ' + L(prog ? 'If it happens again, save (Ctrl+S), restart the program and pack a report for whoever helps you.' : 'If it happens again, save (Ctrl+S) and reload the page.'));
+  if (prog) packReportButton(el);
+}
+window.addEventListener('error', e => { if (!failHarmless(e.message, e.filename, e.error)) failSay(e.error || e.message, FAIL.started ? '' : 'start'); });
+window.addEventListener('unhandledrejection', e => { const r = e.reason; if (!failHarmless(r && r.message, '', r || null)) failSay(r, ''); });
 
 function boot() {
   init();
@@ -25676,7 +25907,7 @@ function boot() {
         projResume(r.slots);
         const when = fmtWhen(r.saved, { month: 'numeric', day: 'numeric', hour: '2-digit', minute: '2-digit' });
         toast((r.tabs > 1 ? L('Restored the unsaved work of {0} tabs (autosaved {1})', r.tabs, when) : L('Restored your last session (autosaved {0})', when))
-          + (UI.told ? '' : L('. It is kept in this browser only; you can turn this off in the settings (Ctrl+,)')), UI.told && r.tabs < 2 ? 3200 : 7000);
+          + (UI.told ? '' : L(whereText('. It is kept in this browser only; you can turn this off in the settings (Ctrl+,)', '. It is kept on this PC only; you can turn this off in the settings (Ctrl+,)'))), UI.told && r.tabs < 2 ? 3200 : 7000);
         if (!UI.told) { UI.told = true; saveUi(); }
         // what came back: listed with its time and size, to keep or to discard (P 5.3)
         if (Array.isArray(r.parts) && r.parts.length) { RECOVERED.parts = r.parts; recoveredOffer(); }
@@ -25687,6 +25918,7 @@ function boot() {
     setTimeout(show, 1500);
     setTimeout(() => go(false), 15000);      // storage that never answers is given up on
   }
+  FAIL.started = true;
 }
 boot();
 
