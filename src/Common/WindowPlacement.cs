@@ -2,6 +2,7 @@
 // the last time, kept per Windows user (window.json in the user's window folder). A place that is not on any screen any
 // more (a screen unplugged, another resolution) is moved to the middle of the main screen with its size kept (as far as
 // the screen allows); the window is never smaller than 900 x 600 (at the screen's scale), nor larger than the screen.
+// A window that was maximized before it was minimized counts as maximized.
 // Pure ASCII source.
 using System;
 using System.Collections.Generic;
@@ -44,6 +45,12 @@ namespace SAAControl
             int y = Math.Max(saved.Y, screen.Y - 0);
             return new Rectangle(saved.X, Math.Min(y, screen.Bottom - 40), width, height);
         }
+
+        /// <summary>Whether the window opens maximized the next time: it is maximized now, or it is minimized and comes
+        /// back maximized (Windows remembers that of a minimized window: WPF_RESTORETOMAXIMIZED). A window closed while
+        /// it is down in the taskbar - or Windows shut down then - is no reason to open small.</summary>
+        public static bool OpensMaximized(bool maximizedNow, bool minimizedNow, bool restoresMaximized) =>
+            maximizedNow || (minimizedNow && restoresMaximized);
 
         /// <summary>window.json's content.</summary>
         public Dictionary<string, object> ToJson() => new Dictionary<string, object>

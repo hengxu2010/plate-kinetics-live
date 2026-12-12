@@ -83,6 +83,34 @@ namespace SAAControl
                 return ("The file is not there any more.", "\u6587\u4ef6\u5df2\u7ecf\u4e0d\u5728\u4e86\u3002");
             return (error?.Message ?? "unknown error", error?.Message ?? "\u672a\u77e5\u9519\u8bef");
         }
+
+        /// <summary>(English, Chinese) for a file that could not be opened - read, not written: what happened and what to
+        /// do. A file of a newer version says so in its own words.</summary>
+        public static (string En, string Zh) OpenWords(Exception error)
+        {
+            if (error is NewerFormatException newer) return (newer.Message, newer.MessageZh);
+            int code = error == null ? 0 : (error.HResult & 0xFFFF);
+            if (error is UnauthorizedAccessException)
+                return ("This user may not read the file. Ask whoever keeps it, or copy it to a place you may read.",
+                        "\u4f60\u6ca1\u6709\u8bfb\u53d6\u8fd9\u4e2a\u6587\u4ef6\u7684\u6743\u9650\u3002\u8bf7\u627e\u7ba1\u7406\u5b83\u7684\u4eba\uff0c\u6216\u8005\u628a\u5b83\u590d\u5236\u5230\u4f60\u80fd\u8bfb\u7684\u5730\u65b9\u518d\u6253\u5f00\u3002");
+            // (3 the path, 21 the drive is not ready, 53 / 64 / 67 the network place: not found or gone)
+            if (error is DirectoryNotFoundException || code == 3 || code == 21 || code == 53 || code == 64 || code == 67)
+                return ("The folder is not there any more (a disk or a network folder that is gone?). Connect it again, then open the file again.",
+                        "\u6587\u4ef6\u5939\u4e0d\u5728\u4e86\uff08\u786c\u76d8\u62d4\u6389\u4e86\uff0c\u6216\u8005\u7f51\u7edc\u6587\u4ef6\u5939\u8fde\u4e0d\u4e0a\uff1f\uff09\u3002\u8bf7\u91cd\u65b0\u8fde\u4e0a\uff0c\u518d\u6253\u5f00\u4e00\u6b21\u3002");
+            if (code == 32 || code == 33)
+                return ("Another program has the file open and lets nobody else read it. Close it there, then open it again.",
+                        "\u522b\u7684\u7a0b\u5e8f\u6b63\u6253\u5f00\u7740\u8fd9\u4e2a\u6587\u4ef6\uff0c\u4e0d\u8ba9\u522b\u4eba\u8bfb\u3002\u8bf7\u5148\u5728\u90a3\u91cc\u5173\u6389\uff0c\u518d\u6253\u5f00\u4e00\u6b21\u3002");
+            if (error is PathTooLongException || code == 206)
+                return ("The path is too long. Move the file to a folder with a shorter path, then open it again.",
+                        "\u8def\u5f84\u592a\u957f\u3002\u8bf7\u628a\u6587\u4ef6\u79fb\u5230\u8def\u5f84\u77ed\u4e00\u70b9\u7684\u6587\u4ef6\u5939\uff0c\u518d\u6253\u5f00\u4e00\u6b21\u3002");
+            if (error is FileNotFoundException || code == 2)
+                return ("The file is not there any more.", "\u6587\u4ef6\u5df2\u7ecf\u4e0d\u5728\u4e86\u3002");
+            // (what the reading of a .pkd says of a file that is no zip, lacks a part, or holds no JSON)
+            if (error is InvalidDataException || error is FormatException)
+                return ("The file is damaged, or it is not a file this program opens (" + error.Message + ").",
+                        "\u6587\u4ef6\u5df2\u635f\u574f\uff0c\u6216\u8005\u4e0d\u662f\u672c\u7a0b\u5e8f\u80fd\u6253\u5f00\u7684\u6587\u4ef6\uff08" + error.Message + "\uff09\u3002");
+            return (error?.Message ?? "unknown error", error?.Message ?? "\u672a\u77e5\u9519\u8bef");
+        }
     }
 
     public static class SafeFile
@@ -145,6 +173,15 @@ namespace SAAControl
                 stream.CopyTo(memory);
                 return memory.ToArray();
             }
+        }
+
+        /// <summary>The whole file as text (UTF-8; a byte order mark says otherwise and is left out), opened as ReadAll
+        /// opens it: a file another program holds open for writing is read all the same.</summary>
+        public static string ReadText(string path)
+        {
+            using (var stream = new FileStream(LongPath.Extended(path), FileMode.Open, FileAccess.Read, FileShare.ReadWrite | FileShare.Delete, 1 << 16))
+            using (var reader = new StreamReader(stream, Encoding.UTF8, true))
+                return reader.ReadToEnd();
         }
 
         static void Place(string temp, string path, string backup)

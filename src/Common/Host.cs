@@ -688,8 +688,11 @@ namespace SAAControl
             : (bytes / (double)(1L << 30)).ToString("0.0", System.Globalization.CultureInfo.InvariantCulture) + " GB free";
 
         /// <summary>The installed program's window: the service does the work; this process only shows its page. A second
-        /// start brings the window to the front. When the service neither runs nor can be started, this process runs the
-        /// whole program instead, as without a service (the port still lets only one of them record).</summary>
+        /// start brings the window to the front - also one that comes while the first still waits for the service: the
+        /// first start makes the window's show event before it waits, and what the second was asked to open is taken up
+        /// once the window is there. While it waits, a small window says so (WaitingWindow). When the service neither
+        /// runs nor can be started, this process runs the whole program instead, as without a service (the port still
+        /// lets only one of them record).</summary>
         static int RunWindowOnly(string appName, int defaultPort, Args args, Func<Context, IWatcher> makeWatcher,
                                  Func<Context, string, Dictionary<string, object>> rebuildRecord)
         {
@@ -701,39 +704,60 @@ namespace SAAControl
             // process ends): this start waits until it is gone and shows the window (and the notice) itself, instead of
             // calling a window that is about to go
             if (Updater.FailedUpdate != null) Updater.GoneWithin(ShowEventName(appName), TimeSpan.FromSeconds(Updater.ClosingWindowSeconds));
+            // the window's show event is made here, before anything is waited for: a second start in that time finds it,
+            // leaves its request and ends, instead of waiting too and opening a second window on the same web profile
+            EventWaitHandle show = null;
             try
             {
-                if (EventWaitHandle.TryOpenExisting(ShowEventName(appName), out var existing))
+                if (!SingleWindow.First(ShowEventName(appName), out show))
                 {
-                    using (existing)
+                    using (show)
                     {
                         Request(appName, open);
                         Request(appName, view);
                         AllowSetForegroundWindow(-1);  // the open window may come to the front: this start was the user's
-                        existing.Set();
+                        show.Set();
                     }
                     return 0;
                 }
             }
-            catch (UnauthorizedAccessException) { }    // the open window runs with other rights (as administrator): open one of our own
+            catch (UnauthorizedAccessException) { show = null; }   // the open window runs with other rights (as administrator): open one of our own
 
+            // a sign of life while the service is waited for: a small window, when the wait lasts longer than a moment
+            PrepareWindows();
+            WaitingWindow waiting = WaitingWindow.After(700, InstallShared.DisplayName(appName));
             string started = ServiceMode.EnsureRunning(appName);
             // the service needs a moment after Windows starts (or after it was started just now); one that neither runs
             // nor starts is not waited for
             var waited = Stopwatch.StartNew();
             bool answers;
-            while (!(answers = WebServer.OtherInstance(port, appName) == "running") && waited.Elapsed.TotalSeconds < 30 && ServiceBusy(appName))
+            while (!(answers = WebServer.OtherInstance(port, appName) == "running") && waited.Elapsed.TotalSeconds < 30 && ServiceBusy(appName)
+                   && !waiting.Cancelled)
                 Thread.Sleep(500);
+            if (waiting.Cancelled)
+            {
+                // the user closed the waiting window: no window of the program (the service is not touched)
+                waiting.Dispose();
+                show?.Dispose();
+                return 0;
+            }
             if (!answers && !ServiceBusy(appName))
+            {
+                // (the whole program runs here: it finds or makes the show event itself, as without a service)
+                waiting.Dispose();
+                show?.Dispose();
                 return RunCore(appName, defaultPort, args, makeWatcher, null,
                                "the Windows service " + appName + " does not run" + (started.Length > 0 ? ": " + started : "") +
                                "; this process records, as without the service", rebuildRecord);
+            }
             if (!answers)
             {
                 // the service runs but cannot have its port: another program holds it (the service's log says so too)
                 var owner = PortOwner.Find(port);
                 if (owner != null && !IsThisProgram(owner.Value.Program, appName))
                 {
+                    waiting.Dispose();
+                    show?.Dispose();
                     var (en, zh) = PortOwner.Words(port, InstallShared.DisplayName(appName), owner, false);
                     MessageBox.Show(Runtime.Say(zh, en), InstallShared.DisplayName(appName), MessageBoxButtons.OK, MessageBoxIcon.Warning);
                     return 1;
@@ -753,7 +777,8 @@ namespace SAAControl
                      (answers ? "" : "; the service does not answer on port " + port + " yet") + moved);
             try
             {
-                var window = ShowWindowLoop(appName, url, layout, userDir, "webview", true, open, recordsHere: false, view: view);
+                var window = ShowWindowLoop(appName, url, layout, userDir, "webview", true, open, recordsHere: false, view: view,
+                                            claimed: show, waiting: waiting, waitsForService: !answers);
                 if (window.BrowserFallback) OpenInBrowser(url);
             }
             catch (Exception error)
@@ -761,6 +786,7 @@ namespace SAAControl
                 Log.Error("the window could not be shown: showing the page in the default browser", error);
                 OpenInBrowser(url);
             }
+            finally { waiting.Dispose(); }
             Log.Info("the window closed");
             CrashReports.EndRun(userDir);
             Log.Close();
@@ -809,9 +835,10 @@ namespace SAAControl
             string userDir = UserFolder(layout, appName, out string moved);
             if (moved.Length > 0) Log.Info(moved.TrimStart(';', ' '));
             var window = ShowWindowLoop(appName, url, layout, userDir, "webview", true, open, recordsHere: true, view: view);
-            if (window.StartFailure != null)
+            if (window.StartFailure != null || window.BrowserFallback)
             {
-                // no web control: the page in the default browser, and the program ends when the page has stopped asking
+                // no web control (or "Open in the browser" was chosen after the page kept failing): the page in the
+                // default browser, and the program ends when the page has stopped asking
                 OpenInBrowser(url);
                 service.Touch();
                 while (service.SecondsSinceRequest < 90) Thread.Sleep(5000);
@@ -827,14 +854,28 @@ namespace SAAControl
             Path.Combine(layout.OldCache, "browser"), Path.Combine(layout.Root, "browser"),
         };
 
-        /// <summary>Show the window until it is closed; meanwhile a second start of the program brings it to the front and
-        /// hands it the experiment file it was started with. open: an experiment file to show once the page is there;
-        /// recordsHere: this process records (closing the window stops it: the user is asked first).</summary>
-        static MainWindow ShowWindowLoop(string appName, string url, DataLayout layout, string userDir, string profile, bool carryOver,
-                                         string open, bool recordsHere, string view = null)
+        static bool windowsPrepared;
+
+        /// <summary>Windows' visual styles and text drawing for the windows of this process: set once, before its first
+        /// window is made (the text drawing cannot be chosen any more afterwards).</summary>
+        static void PrepareWindows()
         {
+            if (windowsPrepared) return;
+            windowsPrepared = true;
             Application.EnableVisualStyles();
             Application.SetCompatibleTextRenderingDefault(false);
+        }
+
+        /// <summary>Show the window until it is closed; meanwhile a second start of the program brings it to the front and
+        /// hands it the experiment file it was started with. open: an experiment file to show once the page is there;
+        /// recordsHere: this process records (closing the window stops it: the user is asked first). claimed: the show
+        /// event this start made already (RunWindowOnly: before it waited for the service); waiting: the small window of
+        /// that wait, which goes once this one is shown; waitsForService: the service has not answered yet.</summary>
+        static MainWindow ShowWindowLoop(string appName, string url, DataLayout layout, string userDir, string profile, bool carryOver,
+                                         string open, bool recordsHere, string view = null, EventWaitHandle claimed = null,
+                                         WaitingWindow waiting = null, bool waitsForService = false)
+        {
+            PrepareWindows();
             var window = new MainWindow(appName, url, userDir, profile, carryOver ? CarryOverSources(layout) : null,
                                         Path.Combine(layout.SystemDir, profile + "-window.json"))
             {
@@ -842,9 +883,11 @@ namespace SAAControl
                 LogFolder = layout.Logs, SettingsFilePath = layout.Settings, DataFolder = layout.Root, TokenFile = layout.Token,
                 LastRunUnclean = windowUnclean && !recordsHere,
                 TitleBarMode = TitleBarOf(layout),
+                WaitsForService = waitsForService,
             };
-            EventWaitHandle show = null;
-            try { show = new EventWaitHandle(false, EventResetMode.AutoReset, ShowEventName(appName)); }
+            if (waiting != null) window.Shown += (s, e) => waiting.Dispose();
+            EventWaitHandle show = claimed;
+            try { if (show == null) show = new EventWaitHandle(false, EventResetMode.AutoReset, ShowEventName(appName)); }
             catch (UnauthorizedAccessException) { }    // made by a window with other rights (as administrator): this one cannot be called to the front
             // files second starts left before this window could be signalled, then the one of this start
             if (show != null) window.Open(TakeRequests(appName));
