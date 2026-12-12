@@ -12471,11 +12471,16 @@ function closePop() {
   const to = [back, a].find(n => n && n !== document.body && n.isConnected && typeof n.focus === 'function');
   if (to) try { to.focus({ preventScroll: true }); } catch (e) { /* ignore */ }
 }
+/** The width a popover may take: the window's, without the page's scroll bar (a popover under it looks cut off). */
+function popRoomW() {
+  const d = typeof document !== 'undefined' && document.documentElement;
+  return d && d.clientWidth > 0 ? d.clientWidth : innerWidth;
+}
 /** A popover under its anchor (above it where there is no room below), inside the window. */
 function popPlace(el, anchor) {
-  const r = anchor.getBoundingClientRect(), pr = el.getBoundingClientRect();
+  const r = anchor.getBoundingClientRect(), pr = el.getBoundingClientRect(), vw = popRoomW();
   let x = r.left, y = r.bottom + 6;
-  if (x + pr.width > innerWidth - 8) x = innerWidth - pr.width - 8;
+  if (x + pr.width > vw - 8) x = vw - pr.width - 8;
   if (y + pr.height > innerHeight - 8) y = r.top - pr.height - 6;
   el.style.left = Math.max(8, x) + 'px';
   el.style.top = Math.max(8, y) + 'px';
@@ -12496,8 +12501,9 @@ function openPop(anchor, html, onReady) {
   const place = again => {
     const r = anchor.getBoundingClientRect(), pr = el.getBoundingClientRect();
     if (again && typeof anchor.isConnected === 'boolean' && (!anchor.isConnected || (!r.width && !r.height))) return;
+    const vw = popRoomW();
     let x = r.left, y = r.bottom + 6;
-    if (x + pr.width > innerWidth - 8) x = innerWidth - pr.width - 8;
+    if (x + pr.width > vw - 8) x = vw - pr.width - 8;
     if (y + pr.height > innerHeight - 8) y = r.top - pr.height - 6;
     el.style.left = Math.max(8, x) + 'px';
     el.style.top = Math.max(8, Math.min(y, innerHeight - pr.height - 8)) + 'px';
