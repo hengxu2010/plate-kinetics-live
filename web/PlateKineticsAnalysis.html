@@ -25485,8 +25485,14 @@ const DESK = {
     const then = DESK.downloads.get(key);
     DESK.downloads.delete(key);
     if (!m.ok) return;
-    toast(L('Exported {0}', String(m.name || key)));
+    DESK.savedToast(L('Exported {0}', String(m.name || key)));
     if (typeof then === 'function') then();
+  },
+  /** "Exported" / "Saved PDF": with "Show in folder" where the window can show the file it saved last (it names it
+      itself: the page sends no path). */
+  savedToast(msg) {
+    if (window.PKHost && window.PKHost.revealLastExport) toastButton(msg, L('Show in folder'), () => DESK.post({ cmd: 'revealLastExport' }));
+    else toast(msg);
   },
   pendingAnalysis: null,
   askWindow(msg) {
@@ -25632,8 +25638,9 @@ const DESK = {
       else if (m.cmd === 'analysisSaved') { if (DESK.pendingAnalysis) { const fn = DESK.pendingAnalysis; DESK.pendingAnalysis = null; fn(m); } }
       else if (m.cmd === 'downloadSaved') DESK.downloadSaved(m);
       else if (m.cmd === 'pdfExported') {
-        if (m.ok && m.path) toast(L('Saved PDF: {0}', m.name || m.path));
-        else if (m.error && !m.cancelled) toast(L('PDF export failed: {0}', m.error), 6000);
+        if (m.ok && m.path) DESK.savedToast(L('Saved PDF: {0}', m.name || m.path));
+        // (why, and what to do, in the page's language; it stays until it is read)
+        else if ((m.error || m.errorEn) && !m.cancelled) toastStay(L('PDF export failed: {0}', String((/^zh/.test(S.lang) && m.errorZh) || m.errorEn || m.error)));
       }
       else if (m.cmd === 'updateInfo') DESK.onUpdateInfo(m);
       else if (m.cmd === 'apiResult') { const f = DESKSET.wait.get(m.id); if (f) { DESKSET.wait.delete(m.id); f(m); } }

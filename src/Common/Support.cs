@@ -154,7 +154,7 @@ namespace SAAControl
                                        "health.json    the checks of the PC (as GET /api/health)\r\n" +
                                        "state.json     what the program showed (as GET /api/state)\r\n" +
                                        "settings.json  the program's settings\r\n" +
-                                       "log\\           the program's logs; users\\<user>\\ the windows' logs\r\n" +
+                                       "log\\           the program's logs; users\\<user>\\ the windows' and the trays' logs\r\n" +
                                        (withData ? "Experiments\\   the experiment files; records\\ the program's records of the runs\r\n"
                                                  : "No experiment data (asked for without). The experiments' names, the operators, the users' names and the\r\n" +
                                                    "instruments' serial numbers are replaced by " + Redactor.Marks + " wherever they stand.\r\n"));
@@ -174,7 +174,7 @@ namespace SAAControl
                         foreach (string log in Safe(() => Directory.GetFiles(layout.Logs)))
                             FileEntry("log/" + Path.GetFileName(log), log);
                         foreach (string user in Safe(() => Directory.GetDirectories(layout.Users)))
-                            foreach (string log in Safe(() => Directory.GetFiles(user, "window.log*")))
+                            foreach (string log in Safe(() => Directory.GetFiles(user, "window.log*").Concat(Directory.GetFiles(user, "tray.log*")).ToArray()))
                                 FileEntry("users/" + Path.GetFileName(user) + "/" + Path.GetFileName(log), log);
                         if (withData)
                         {
@@ -250,6 +250,9 @@ namespace SAAControl
         // names too common to be anyone's: never replaced
         static readonly HashSet<string> Common = new HashSet<string>(StringComparer.OrdinalIgnoreCase)
             { "Experiment", "PCR run", "Layout", "None", "null", "true", "false", "user", "admin", "Administrator", "SYSTEM", "test" };
+
+        /// <summary>A name too common to be anyone's (any case): never replaced, here and in a packed report.</summary>
+        public static bool IsCommon(string text) => text != null && Common.Contains(text.Trim());
         readonly Dictionary<string, string> words = new Dictionary<string, string>(StringComparer.Ordinal);
         System.Text.RegularExpressions.Regex pattern;
 

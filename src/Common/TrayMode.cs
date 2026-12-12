@@ -14,7 +14,8 @@
 // folder (a move), it starts that program's tray and ends; an uninstall tells it to end (the Global event
 // InstallShared.TrayQuitEvent, looked for every 2 s). Which events it has shown is kept per user (System\users\<user>\
 // tray.json, else %LOCALAPPDATA%\<name>\tray.json), so that a sign-in shows what happened since (up to 12 hours back)
-// and nothing twice.
+// and nothing twice. Its log, tray.log, is kept beside tray.json (Log: the same size limit and rotation; the verbose
+// lines while the settings' log.level is "verbose"), and "Pack a report" takes it with the window's.
 //
 // Entry: TrayMode.Run(appName, port, dataDir); Host dispatches "--tray" to it.
 using System;
@@ -120,6 +121,8 @@ namespace SAAControl
             this.exe = exe;
             shown = InstallShared.DisplayName(appName);
             memory = TrayMemory.Load(dataDir, appName);
+            if (memory.Folder != null) Log.Open(Path.Combine(memory.Folder, "tray.log"));
+            Log.Info("the tray started");
             startIdentity = FileIdentity(exe);
             // Windows' notifications with a button need the sender and the program's address scheme in this user's registry
             toasts = Toast.Register(appName, exe);
@@ -301,6 +304,7 @@ namespace SAAControl
             {
                 settings = newSettings;
                 settingsAt = DateTime.UtcNow;
+                Log.VerboseUntilUtc = SettingsStore.VerboseUntilUtcOf(newSettings);
                 // the program's language changed (settings general.language): the menu speaks it from now on
                 string language = SettingsStore.LanguageOf(newSettings);
                 if (language != Runtime.Language)
@@ -624,6 +628,7 @@ namespace SAAControl
         {
             if (ending) return;
             ending = true;
+            Log.Info("the tray ended");
             timer.Stop();
             try
             {
@@ -846,6 +851,9 @@ namespace SAAControl
         readonly HashSet<string> known = new HashSet<string>(StringComparer.Ordinal);
 
         TrayMemory(string file) { this.file = file; }
+
+        /// <summary>The folder of tray.json (the tray's log is kept beside it); null: none could be made.</summary>
+        public string Folder => file == null ? null : Path.GetDirectoryName(file);
 
         public static TrayMemory Load(string dataDir, string appName)
         {

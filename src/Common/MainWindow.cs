@@ -12,7 +12,10 @@
 //                    {cmd: "recycle", file}          the .pkd (and its .xlsx) to the Recycle Bin; answered {cmd: "recycled",
 //                                                    file, ok, error}
 //                    {cmd: "currentExperiment", file} the experiment the page shows (file relative to Experiments, "" for
-//                                                    none): every download's "Save as" dialog opens in its folder
+//                                                    none): every export's "Save as" dialog opens in its folder (or in
+//                                                    the one chosen last while it is shown: Exports)
+//                    {cmd: "revealLastExport"}       Explorer on the file the last export was saved to (its folder while
+//                                                    it is being written); the page names no file
 //                    {cmd: "saveAnalysisTo", path, analysis}  a .pkd opened from outside Experiments: the window writes the
 //                                                    analysis into it; answered {cmd: "analysisSaved", path, ok, savedAt, error}
 //                                                    (+ savedTo, name: the file was changed elsewhere and the user chose
@@ -67,7 +70,9 @@ namespace SAAControl
         readonly Timer opening = new Timer { Interval = 700 };    // (the page's own start is given a moment)
         readonly List<string> toOpenLocal = new List<string>();   // local files/folders to open in standalone desktop mode
         string currentFolder;                  // the folder of the experiment the page shows: downloads are saved there
+        string currentFile;                    // that experiment's file (null: none shown)
         string lastExportFolder;               // last folder chosen in SaveFileDialog (PDF/project exports)
+        readonly Exports exports = new Exports();  // where an export's Save dialog starts; the file the last one went to
         double savedZoom = 1.0;                // persisted WebView2 ZoomFactor
         bool isFullscreen;
         FormBorderStyle prevBorderStyle = FormBorderStyle.Sizable;
@@ -579,6 +584,7 @@ namespace SAAControl
                     {
                         string full = string.IsNullOrWhiteSpace(Field("file")) ? null : Experiments.ResolveIn(ExperimentsFolder, Field("file"));
                         currentFolder = full != null ? Path.GetDirectoryName(full) : null;
+                        currentFile = full;
                         break;
                     }
                     case "saveAnalysisTo":
@@ -702,6 +708,13 @@ namespace SAAControl
                         if (grants.MayReveal(Field("path"), RecentPaths())) RevealFile(Field("path"));
                         else if (!string.IsNullOrWhiteSpace(Field("path"))) Log.Warning("the page asked to show a file in Explorer that this window did not hand out: not shown");
                         break;
+                    case "revealLastExport":
+                    {
+                        // only the file this window saved last (the page names none); its folder while it is being written
+                        var shown = exports.Reveal();
+                        if (shown != null) RevealFile(shown.Value.Path);       // (a file selected; a folder opened)
+                        break;
+                    }
                     case "pinRecent":
                     case "removeRecent":
                     case "recentMax":
@@ -832,8 +845,9 @@ namespace SAAControl
         }
 
         /// <summary>Every download (an export, a figure, a copy of the page) asks where it goes: a "Save as" dialog in the
-        /// folder of the experiment the page shows (else in Experiments). Shown after the event has returned; a deferral
-        /// holds the download meanwhile.</summary>
+        /// folder chosen last for an export while the same experiment is shown, else the experiment's folder, else
+        /// Experiments (Exports, the PDF's too). Shown after the event has returned; a deferral holds the download
+        /// meanwhile.</summary>
         void OnDownload(object sender, CoreWebView2DownloadStartingEventArgs e)
         {
             var deferral = e.GetDeferral();
@@ -845,8 +859,7 @@ namespace SAAControl
                 {
                     name = Path.GetFileName(suggested) ?? "download";
                     string extension = Path.GetExtension(name);
-                    string folder = currentFolder != null && Directory.Exists(currentFolder) ? currentFolder
-                                  : !string.IsNullOrEmpty(ExperimentsFolder) && Directory.Exists(ExperimentsFolder) ? ExperimentsFolder : null;
+                    string folder = exports.StartFolder(currentFile, currentFolder, ExperimentsFolder);
                     using (var dialog = new SaveFileDialog
                     {
                         FileName = name, OverwritePrompt = true, AddExtension = true, RestoreDirectory = true,
@@ -859,6 +872,7 @@ namespace SAAControl
                             e.ResultFilePath = dialog.FileName;
                             e.Handled = true;          // (no download bubble: the user chose the place)
                             saved = Path.GetFileName(dialog.FileName);
+                            exports.Saved(dialog.FileName, currentFile);
                             Log.Info("a download is saved as " + dialog.FileName);
                         }
                         else e.Cancel = true;
@@ -1377,15 +1391,13 @@ namespace SAAControl
                 Controls.Add(startupPanel);
             }
             if (webControl)
-                // "The window cannot show its page: Windows' web component (WebView2) did not start. ... Try again; if it
-                // stays so, install or repair the Microsoft Edge WebView2 Runtime (Windows Settings > Apps)."
-                startupPanel.Say("\u7a97\u53e3\u91cc\u7684\u9875\u9762\u6ca1\u80fd\u663e\u793a",
-                                 "The window cannot show its page",
-                                 "Windows \u7684\u7f51\u9875\u7ec4\u4ef6\uff08WebView2\uff09\u6ca1\u6709\u542f\u52a8\u3002" + (RecordsHere || Standalone || AnalysisOnly ? "" : "\u540e\u53f0\u670d\u52a1\u7167\u5e38\u8bb0\u5f55\uff0c\u4e0d\u53d7\u5f71\u54cd\u3002") +
-                                 "\n\u8bf7\u5148\u70b9\u201c\u91cd\u8bd5\u201d\uff1b\u5982\u679c\u8fd8\u662f\u4e0d\u884c\uff0c\u8bf7\u5728 Windows \u8bbe\u7f6e \u2192 \u5e94\u7528\u91cc\u4fee\u590d\u6216\u91cd\u65b0\u5b89\u88c5 \u201cMicrosoft Edge WebView2 Runtime\u201d\u3002",
-                                 "Windows' web component (WebView2) did not start." + (RecordsHere || Standalone || AnalysisOnly ? "" : " The background service keeps recording.") +
-                                 "\nClick Try again; if it stays so, repair or reinstall \"Microsoft Edge WebView2 Runtime\" in Windows Settings > Apps.",
-                                 detail);
+            {
+                // WebView2 is there and did not start (repair it), or it is not installed (get it from Microsoft: a
+                // portable program on an older Windows 10)
+                bool installed = StartupPanel.WebView2Installed(() => CoreWebView2Environment.GetAvailableBrowserVersionString());
+                var words = StartupPanel.WebControlWords(installed, !(RecordsHere || Standalone || AnalysisOnly));
+                startupPanel.Say(words.TitleZh, words.TitleEn, words.TextZh, words.TextEn, detail, offerDownload: !installed);
+            }
             else if (keepsFailing)
                 // "The page keeps failing: it failed several times within 10 minutes, so the window no longer loads it
                 // again by itself. [The background service keeps recording.] Click Try again; if it stays so, close the
@@ -1840,7 +1852,7 @@ namespace SAAControl
         {
             ["window"] = true, ["desktop"] = true, ["standalone"] = Standalone, ["analysisOnly"] = AnalysisOnly,
             ["nativePdf"] = true, ["updater"] = true, ["autoUpdate"] = AutoUpdate, ["appName"] = appName, ["zoomTo"] = true, ["zoom"] = savedZoom,
-            ["recentPins"] = true, ["pdfPageSize"] = true, ["saveStartIn"] = true, ["helpTopics"] = true, ["downloadSaved"] = true, ["oldDataFolder"] = true, ["system"] = SystemLook.Read(), ["clearCache"] = true, ["rollback"] = RollbackInfo(), ["trayAtSignIn"] = Standalone || AnalysisOnly ? "none" : SystemLook.TrayAtSignIn(appName), ["titleBar"] = customFrame || TitleBarMode == "custom" ? "custom" : "system",
+            ["recentPins"] = true, ["pdfPageSize"] = true, ["saveStartIn"] = true, ["helpTopics"] = true, ["downloadSaved"] = true, ["oldDataFolder"] = true, ["revealLastExport"] = true, ["system"] = SystemLook.Read(), ["clearCache"] = true, ["rollback"] = RollbackInfo(), ["trayAtSignIn"] = Standalone || AnalysisOnly ? "none" : SystemLook.TrayAtSignIn(appName), ["titleBar"] = customFrame || TitleBarMode == "custom" ? "custom" : "system",
             ["version"] = !string.IsNullOrWhiteSpace(CurrentVersion) ? CurrentVersion : AnalysisRunner.ProgramVersion(),
             ["user"] = Session.ThisUser(), ["pc"] = Session.Machine(), ["edition"] = Runtime.Edition, ["recordsHere"] = RecordsHere,
         };
@@ -1892,18 +1904,23 @@ namespace SAAControl
         async Task ExportPdfAsync(string html, string filename, bool landscape, string pageSize = "A4")
         {
             try { await WritePdfAsync(html, filename, landscape, pageSize); }
-            catch (Exception error)
-            {
-                Log.Warning("native PDF export failed: " + error.Message);
-                Post(new Dictionary<string, object> { ["cmd"] = "pdfExported", ["ok"] = false, ["error"] = error.Message });
-            }
+            catch (Exception error) { PdfFailed(error); }
+        }
+
+        /// <summary>The PDF was not written: logged, and told to the page in English and in Chinese apart (errorEn,
+        /// errorZh: what happened and what to do; error: the English, for a page of before).</summary>
+        void PdfFailed(Exception error)
+        {
+            Log.Warning("native PDF export failed: " + error.Message);
+            var (en, zh) = PdfProblem.Words(error);
+            Post(new Dictionary<string, object> { ["cmd"] = "pdfExported", ["ok"] = false, ["error"] = en, ["errorEn"] = en, ["errorZh"] = zh });
         }
 
         async Task WritePdfAsync(string html, string filename, bool landscape, string pageSize = "A4")
         {
             if (string.IsNullOrEmpty(html) || wvEnv == null)
             {
-                Post(new Dictionary<string, object> { ["cmd"] = "pdfExported", ["ok"] = false, ["error"] = "PDF engine unavailable" });
+                PdfFailed(PdfProblem.Unavailable());
                 return;
             }
             string savePath = null;
@@ -1914,9 +1931,7 @@ namespace SAAControl
                 {
                     string name = string.IsNullOrWhiteSpace(filename) ? "report.pdf" : Path.GetFileName(filename);
                     if (!name.EndsWith(".pdf", StringComparison.OrdinalIgnoreCase)) name += ".pdf";
-                    string initDir = lastExportFolder != null && Directory.Exists(lastExportFolder) ? lastExportFolder
-                                   : currentFolder != null && Directory.Exists(currentFolder) ? currentFolder
-                                   : !string.IsNullOrEmpty(ExperimentsFolder) && Directory.Exists(ExperimentsFolder) ? ExperimentsFolder : null;
+                    string initDir = exports.StartFolder(currentFile, currentFolder, ExperimentsFolder);
                     using (var dlg = new SaveFileDialog
                     {
                         FileName = name, OverwritePrompt = true, AddExtension = true, DefaultExt = "pdf", RestoreDirectory = true,
@@ -1932,7 +1947,7 @@ namespace SAAControl
             try { savePath = await pickDone.Task; }
             catch (Exception ex)
             {
-                Post(new Dictionary<string, object> { ["cmd"] = "pdfExported", ["ok"] = false, ["error"] = ex.Message });
+                PdfFailed(ex);
                 return;
             }
             if (string.IsNullOrEmpty(savePath))
@@ -1940,7 +1955,8 @@ namespace SAAControl
                 Post(new Dictionary<string, object> { ["cmd"] = "pdfExported", ["ok"] = false, ["cancelled"] = true });
                 return;
             }
-            lastExportFolder = Path.GetDirectoryName(savePath);
+            lastExportFolder = Path.GetDirectoryName(savePath);     // (the project's Save dialog may start there, as before)
+            exports.Saved(savePath, currentFile);
             WebView2 hidden = null;
             try
             {
@@ -1961,17 +1977,14 @@ namespace SAAControl
                         File.WriteAllText(page, html, new System.Text.UTF8Encoding(true));
                         hidden = new WebView2 { Visible = false, Width = landscape ? 1123 : 794, Height = landscape ? 794 : 1123 };
                         Controls.Add(hidden);
-                        await Within(hidden.EnsureCoreWebView2Async(wvEnv), 60000,
-                                     Both("PDF \u5f15\u64ce\u5728 60 \u79d2\u5185\u6ca1\u6709\u542f\u52a8\uff0c\u6ca1\u6709\u751f\u6210 PDF", "the PDF engine did not start within 60 seconds; no PDF was written"));
+                        await Within(hidden.EnsureCoreWebView2Async(wvEnv), 60000, PdfProblem.EngineLate);
                         // (the report is a finished document: as a local file it runs no script)
                         hidden.CoreWebView2.Settings.IsScriptEnabled = false;
                         var navDone = new TaskCompletionSource<bool>();
                         hidden.CoreWebView2.NavigationCompleted += (s, ev) => navDone.TrySetResult(ev.IsSuccess);
                         hidden.CoreWebView2.Navigate(new Uri(page).AbsoluteUri);
-                        await Within(navDone.Task, 60000,
-                                     Both("\u62a5\u544a\u5728 60 \u79d2\u5185\u6ca1\u6709\u6392\u597d\u7248\uff0c\u6ca1\u6709\u751f\u6210 PDF", "the report could not be laid out within 60 seconds; no PDF was written"));
-                        if (!navDone.Task.Result)
-                            throw new IOException(Both("\u62a5\u544a\u65e0\u6cd5\u8f7d\u5165\u6253\u5370\uff0c\u6ca1\u6709\u751f\u6210 PDF", "the report could not be loaded for printing; no PDF was written"));
+                        await Within(navDone.Task, 60000, PdfProblem.LayoutLate);
+                        if (!navDone.Task.Result) throw PdfProblem.NotLoaded();
                         await Task.Delay(120);
                         var ps = hidden.CoreWebView2.Environment.CreatePrintSettings();
                         ps.Orientation = landscape ? CoreWebView2PrintOrientation.Landscape : CoreWebView2PrintOrientation.Portrait;
@@ -1983,8 +1996,7 @@ namespace SAAControl
                         // CSS @page sets exact A4 margins (13mm 14mm / 10mm 12mm); keep WebView2 margins 0 to avoid double margins
                         ps.MarginTop = 0; ps.MarginBottom = 0; ps.MarginLeft = 0; ps.MarginRight = 0;
                         Task<bool> print = hidden.CoreWebView2.PrintToPdfAsync(savePath, ps);
-                        await Within(print, 120000,
-                                     Both("PDF \u5728 120 \u79d2\u5185\u6ca1\u6709\u5b8c\u6210\uff0c\u6587\u4ef6\u53ef\u80fd\u4e0d\u5b8c\u6574", "the PDF was not finished within 120 seconds; the file may be incomplete"));
+                        await Within(print, 120000, PdfProblem.PrintLate);
                         pdfDone.TrySetResult(print.Result);
                     }
                     catch (Exception ex) { pdfDone.TrySetException(ex); }
@@ -1997,33 +2009,26 @@ namespace SAAControl
                         try { File.Delete(page); } catch (Exception) { }
                     }
                 }));
-                bool okRes = await pdfDone.Task;
-                Post(new Dictionary<string, object>
-                {
-                    ["cmd"] = "pdfExported", ["ok"] = okRes, ["path"] = savePath, ["name"] = Path.GetFileName(savePath),
-                    ["error"] = okRes ? "" : "PrintToPdf returned false",
-                });
-                if (okRes) Log.Info("exported native PDF to " + savePath);
+                // (false: Windows' PDF printer did not write the file - mostly the same file open in a PDF viewer)
+                if (!await pdfDone.Task) throw PdfProblem.NotWritten();
+                Post(new Dictionary<string, object> { ["cmd"] = "pdfExported", ["ok"] = true, ["path"] = savePath, ["name"] = Path.GetFileName(savePath), ["error"] = "" });
+                Log.Info("exported native PDF to " + savePath);
             }
-            catch (Exception ex)
-            {
-                Log.Warning("native PDF export failed: " + ex.Message);
-                Post(new Dictionary<string, object> { ["cmd"] = "pdfExported", ["ok"] = false, ["error"] = ex.Message });
-            }
+            catch (Exception ex) { PdfFailed(ex); }
         }
 
-        /// <summary>What the page shows when the export is late or fails: Chinese and English in one text (the message to
-        /// the page has one field for it).</summary>
+        /// <summary>Chinese and English in one text, for a message to the page that has one field for it (a project that
+        /// is not saved; the PDF's say each apart: PdfProblem).</summary>
         static string Both(string zh, string en) => zh + " / " + en;
 
-        /// <summary>Waits for a step of the web control, that long at most: then a TimeoutException with these words (the
-        /// step is given up; an error it still meets later is looked at, so that none stays unseen).</summary>
-        static async Task Within(Task step, int milliseconds, string late)
+        /// <summary>Waits for a step of the web control, that long at most: then the problem late makes (the step is given
+        /// up; an error it still meets later is looked at, so that none stays unseen).</summary>
+        static async Task Within(Task step, int milliseconds, Func<Exception> late)
         {
             if (await Task.WhenAny(step, Task.Delay(milliseconds)) != step)
             {
                 var _ = step.ContinueWith(given => given.Exception, TaskContinuationOptions.OnlyOnFaulted);
-                throw new TimeoutException(late);
+                throw late();
             }
             await step;
         }

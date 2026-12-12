@@ -1574,9 +1574,11 @@ namespace SAAControl.Setup
             catch (Exception error) { result.Problems.Add("the .pkproj file type: " + error.Message); }
             if (!result.AnalysisOnly)
             {
-                // the tray: at every sign-in, for every user (notifications of finished and stopped runs)
+                // the tray: at every sign-in, for every user (notifications of finished and stopped runs, with the
+                // program's icon as a PNG beside it: a user may not write the program's folder)
                 try { InstallShared.SetRunEntry(settings.Name, exe); }
                 catch (Exception error) { result.Problems.Add("the tray's start at sign-in: " + error.Message); }
+                FileIcon.WriteAppPng(exe);
                 result.Recovery = InstallShared.RestartsAfterFailure(settings.Name);
                 if (result.Service && !result.Recovery) result.Problems.Add("Windows would not restart the service after a failure (its recovery actions could not be set)");
             }

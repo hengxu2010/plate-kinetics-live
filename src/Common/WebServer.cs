@@ -181,7 +181,7 @@ namespace SAAControl
                 case "/api/state": return State(watcher, experiments);
                 case "/api/run": return WithDetails(watcher.RunData(First(query, "key"), First(query, "id")), experiments, First(query, "id"));
                 case "/api/runs": return WithAnalysisRevisions(watcher.Recorded(), experiments);
-                case "/api/experiments": return experiments.List();
+                case "/api/experiments": return experiments.List(First(query, "notes") == "1");     // (notes: for searching, not online)
                 case "/api/pk": return WithDetails(experiments.ReadRun(First(query, "file"), First(query, "changed") == "1"), experiments, null);
                 case "/api/open-folder":
                     // ?which=logs | settings: the program's log folder, its settings file (Settings in a browser); else

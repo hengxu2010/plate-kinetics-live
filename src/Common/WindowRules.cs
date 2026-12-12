@@ -7,10 +7,15 @@
 //   - ContextMenus: which items of the web control's right-click menu stay - the editing ones; the browser's own (Back,
 //     Refresh, Save as, Print, Inspect ...) go.
 //   - FileTypes: the type lists of the Open and Save dialogs, in the language of the program's dialogs.
+//   - Exports: where the Save dialog of an export (a download, the PDF) starts - the folder chosen last while the same
+//     experiment is shown, else the experiment's folder, else Experiments - and what "Show in folder" of the last export
+//     shows (only the file this window saved: the page names none).
+//   - PdfProblem: why a PDF was not written, in English and in Chinese apart.
 //   - SingleWindow: the named event by which a second start of the program finds the first one's window.
 // Pure ASCII source (Chinese texts as \u escapes).
 using System;
 using System.Collections.Generic;
+using System.IO;
 using System.Threading;
 
 namespace SAAControl
@@ -113,6 +118,81 @@ namespace SAAControl
         /// <summary>A download of the page (an export, a figure): its own type first, by its extension (".csv"; "" for none).</summary>
         public static string Download(string extension) =>
             (extension != null && extension.Length > 1 ? extension.Substring(1).ToUpperInvariant() + " (*" + extension + ")|*" + extension + "|" : "") + All;
+    }
+
+    public sealed class Exports
+    {
+        string chosen, chosenWhile;
+
+        /// <summary>The file the last export (a download, a PDF) was saved to in this window; null: none yet.</summary>
+        public string LastSaved { get; private set; }
+
+        /// <summary>Where the Save dialog of an export starts: the folder chosen last while the same experiment is shown
+        /// (shown: its file; null or "" for none, as in the analysis program), else the shown experiment's folder, else
+        /// Experiments; null: none of them is there.</summary>
+        public string StartFolder(string shown, string shownFolder, string experiments, Func<string, bool> exists = null)
+        {
+            exists = exists ?? Directory.Exists;
+            if (chosen != null && string.Equals(chosenWhile, shown ?? "", StringComparison.OrdinalIgnoreCase) && exists(chosen)) return chosen;
+            if (!string.IsNullOrEmpty(shownFolder) && exists(shownFolder)) return shownFolder;
+            if (!string.IsNullOrEmpty(experiments) && exists(experiments)) return experiments;
+            return null;
+        }
+
+        /// <summary>An export was saved to this file while that experiment was shown.</summary>
+        public void Saved(string path, string shown)
+        {
+            if (string.IsNullOrEmpty(path)) return;
+            LastSaved = path;
+            chosen = Path.GetDirectoryName(path);
+            chosenWhile = shown ?? "";
+        }
+
+        /// <summary>What "Show in folder" of the last export shows: the file, selected, once it is written; its folder while
+        /// it is not (a large download is still being written); null: nothing was exported, or the folder is gone.</summary>
+        public (string Path, bool Select)? Reveal(Func<string, bool> fileExists = null, Func<string, bool> folderExists = null)
+        {
+            if (string.IsNullOrEmpty(LastSaved)) return null;
+            if ((fileExists ?? File.Exists)(LastSaved)) return (LastSaved, true);
+            string folder = Path.GetDirectoryName(LastSaved);
+            if (!string.IsNullOrEmpty(folder) && (folderExists ?? Directory.Exists)(folder)) return (folder, false);
+            return null;
+        }
+    }
+
+    /// <summary>Why a PDF was not written, in English and in Chinese apart (the page shows the one of its language).</summary>
+    public sealed class PdfProblem : Exception
+    {
+        public readonly string Zh;
+
+        public PdfProblem(string en, string zh) : base(en) { Zh = zh; }
+
+        // "PDF \u5f15\u64ce\u5728 60 \u79d2\u5185\u6ca1\u6709\u542f\u52a8\uff0c\u6ca1\u6709\u751f\u6210 PDF\u3002\u8bf7\u518d\u5bfc\u51fa\u4e00\u6b21\u3002"
+        public static PdfProblem EngineLate() => new PdfProblem("The PDF engine did not start within 60 seconds; no PDF was written. Export it again.",
+            "PDF \u5f15\u64ce\u5728 60 \u79d2\u5185\u6ca1\u6709\u542f\u52a8\uff0c\u6ca1\u6709\u751f\u6210 PDF\u3002\u8bf7\u518d\u5bfc\u51fa\u4e00\u6b21\u3002");
+        // "\u62a5\u544a\u5728 60 \u79d2\u5185\u6ca1\u6709\u6392\u597d\u7248\uff0c\u6ca1\u6709\u751f\u6210 PDF\u3002\u8bf7\u518d\u5bfc\u51fa\u4e00\u6b21\u3002"
+        public static PdfProblem LayoutLate() => new PdfProblem("The report could not be laid out within 60 seconds; no PDF was written. Export it again.",
+            "\u62a5\u544a\u5728 60 \u79d2\u5185\u6ca1\u6709\u6392\u597d\u7248\uff0c\u6ca1\u6709\u751f\u6210 PDF\u3002\u8bf7\u518d\u5bfc\u51fa\u4e00\u6b21\u3002");
+        // "\u62a5\u544a\u65e0\u6cd5\u8f7d\u5165\u6253\u5370\uff0c\u6ca1\u6709\u751f\u6210 PDF\u3002\u8bf7\u518d\u5bfc\u51fa\u4e00\u6b21\u3002"
+        public static PdfProblem NotLoaded() => new PdfProblem("The report could not be loaded for printing; no PDF was written. Export it again.",
+            "\u62a5\u544a\u65e0\u6cd5\u8f7d\u5165\u6253\u5370\uff0c\u6ca1\u6709\u751f\u6210 PDF\u3002\u8bf7\u518d\u5bfc\u51fa\u4e00\u6b21\u3002");
+        // "PDF \u5728 120 \u79d2\u5185\u6ca1\u6709\u5b8c\u6210\uff0c\u6587\u4ef6\u53ef\u80fd\u4e0d\u5b8c\u6574\u3002\u8bf7\u518d\u5bfc\u51fa\u4e00\u6b21\u3002"
+        public static PdfProblem PrintLate() => new PdfProblem("The PDF was not finished within 120 seconds; the file may be incomplete. Export it again.",
+            "PDF \u5728 120 \u79d2\u5185\u6ca1\u6709\u5b8c\u6210\uff0c\u6587\u4ef6\u53ef\u80fd\u4e0d\u5b8c\u6574\u3002\u8bf7\u518d\u5bfc\u51fa\u4e00\u6b21\u3002");
+        // "PDF \u6ca1\u80fd\u5199\u5165\u3002\u5982\u679c\u8fd9\u4e2a\u6587\u4ef6\u6b63\u5728\u522b\u7684\u7a0b\u5e8f\u91cc\u6253\u5f00\uff0c\u8bf7\u5148\u5728\u90a3\u91cc\u5173\u6389\uff0c\u6216\u8005\u6362\u4e00\u4e2a\u540d\u5b57\u3002"
+        public static PdfProblem NotWritten() => new PdfProblem("The PDF could not be written. If the file is open in another program, close it there, or choose another name.",
+            "PDF \u6ca1\u80fd\u5199\u5165\u3002\u5982\u679c\u8fd9\u4e2a\u6587\u4ef6\u6b63\u5728\u522b\u7684\u7a0b\u5e8f\u91cc\u6253\u5f00\uff0c\u8bf7\u5148\u5728\u90a3\u91cc\u5173\u6389\uff0c\u6216\u8005\u6362\u4e00\u4e2a\u540d\u5b57\u3002");
+        // "\u8fd9\u4e2a\u7a97\u53e3\u73b0\u5728\u4e0d\u80fd\u751f\u6210 PDF\u3002\u8bf7\u5173\u6389\u7a0b\u5e8f\u518d\u6253\u5f00\uff0c\u7136\u540e\u518d\u5bfc\u51fa\u4e00\u6b21\u3002"
+        public static PdfProblem Unavailable() => new PdfProblem("This window cannot make a PDF now. Close the program and start it again, then export again.",
+            "\u8fd9\u4e2a\u7a97\u53e3\u73b0\u5728\u4e0d\u80fd\u751f\u6210 PDF\u3002\u8bf7\u5173\u6389\u7a0b\u5e8f\u518d\u6253\u5f00\uff0c\u7136\u540e\u518d\u5bfc\u51fa\u4e00\u6b21\u3002");
+
+        /// <summary>(English, Chinese) for what stopped a PDF: its own words, else those of a file that could not be
+        /// written (FileProblem.Words).</summary>
+        public static (string En, string Zh) Words(Exception error)
+        {
+            if (error is AggregateException many && many.InnerException != null) error = many.InnerException;
+            return error is PdfProblem own ? (own.Message, own.Zh) : FileProblem.Words(error);
+        }
     }
 
     public static class SingleWindow

@@ -6,8 +6,10 @@
 //              as nothing measures. When Windows refuses: the problem "keep-awake-failed".
 //   PcChecks   every 10 minutes: does the active power plan put the PC to sleep (or hibernate) after N minutes on mains
 //              power ("pc-sleep"), is a restart pending to finish an update ("reboot-pending"), and is there space on the
-//              disk the instrument software saves to (when it is not the data folder's disk, which Storage watches). The
-//              same go into GET /api/health "checks".
+//              disk the instrument software saves to (when it is not the data folder's disk, which Storage watches). On a
+//              PC with a lid (a laptop) also what closing the lid does ("pc-lid": a power request cannot stop that sleep),
+//              and while a run measures whether the PC runs on battery ("pc-battery"). The same go into GET /api/health
+//              "checks".
 //   PortOwner  the program that holds the program's port (GetExtendedTcpTable), named in the log and the window when
 //              the program cannot start.
 using System;
@@ -52,6 +54,7 @@ namespace SAAControl
             List<string> keys = (measuring ?? Enumerable.Empty<string>()).Where(k => !string.IsNullOrEmpty(k)).Distinct(StringComparer.Ordinal)
                                 .OrderBy(k => k, StringComparer.Ordinal).ToList();
             bool enabled = Runtime.Settings == null || Runtime.Settings.KeepAwake;
+            PcChecks.Battery(keys.Count > 0);
             lock (Gate)
             {
                 if (enabled && keys.Count > 0)
@@ -226,10 +229,17 @@ namespace SAAControl
             public string Name = "";
             /// <summary>Seconds without use before the PC sleeps / hibernates on mains power; 0 = never.</summary>
             public int SleepSeconds, HibernateSeconds;
+            /// <summary>The PC has a lid (a laptop): only then is the lid looked at.</summary>
+            public bool HasLid;
+            /// <summary>What closing the lid does on mains power / on battery: 0 nothing, 1 sleep, 2 hibernate, 3 shut down;
+            /// -1 not read.</summary>
+            public int LidOnMains = -1, LidOnBattery = -1;
         }
 
         // what is read (tests replace these)
         public static Func<PowerPlan> ReadPlan = ActivePlan;
+        /// <summary>The PC runs on its battery now (the charger is not plugged in).</summary>
+        public static Func<bool> ReadOnBattery = OnBattery;
         /// <summary>Why a restart is pending ("Windows Update", "a component update"); null when none is.</summary>
         public static Func<string> ReadRestartPending = PendingRestart;
         public static Func<string, long> FreeBytes = FreeOf;
@@ -311,6 +321,19 @@ namespace SAAControl
                 Problems.Set("pc-sleep", keepAwake ? Problems.Info : Problems.Warning, en, zh, null, dismissible: true);
             }
             else Problems.Clear("pc-sleep");
+            var lid = LidWords(now);
+            if (lid != null)
+            {
+                string name = now.Name.Length > 0 ? now.Name : "?";
+                Problems.Set("pc-lid", Problems.Warning,
+                    lid.Value.En + " (power plan \"" + name + "\"): the run stops being recorded. Keep the lid open while a run is measuring, " +
+                    "or ask the administrator to set \"When I close the lid\" to \"Do nothing\" in the power options.",
+                    // "<when>\u5408\u4e0a\u76d6\u5b50\u4f1a\u8ba9\u7535\u8111<what>\uff08\u7535\u6e90\u8ba1\u5212\u201c<name>\u201d\uff09\uff1a\u5b9e\u9a8c\u4f1a\u505c\u6b62\u8bb0\u5f55\u3002\u6d4b\u91cf\u671f\u95f4\u8bf7\u4e0d\u8981\u5408\u4e0a\u76d6\u5b50\uff0c\u6216\u8ba9\u7ba1\u7406\u5458\u5728\u201c\u7535\u6e90\u9009\u9879\u201d\u91cc\u628a\u201c\u5173\u95ed\u76d6\u5b50\u65f6\u201d\u8bbe\u4e3a\u201c\u4e0d\u91c7\u53d6\u4efb\u4f55\u64cd\u4f5c\u201d\u3002"
+                    lid.Value.Zh + "\uff08\u7535\u6e90\u8ba1\u5212\u201c" + name + "\u201d\uff09\uff1a\u5b9e\u9a8c\u4f1a\u505c\u6b62\u8bb0\u5f55\u3002\u6d4b\u91cf\u671f\u95f4\u8bf7\u4e0d\u8981\u5408\u4e0a\u76d6\u5b50\uff0c" +
+                    "\u6216\u8ba9\u7ba1\u7406\u5458\u5728\u201c\u7535\u6e90\u9009\u9879\u201d\u91cc\u628a\u201c\u5173\u95ed\u76d6\u5b50\u65f6\u201d\u8bbe\u4e3a\u201c\u4e0d\u91c7\u53d6\u4efb\u4f55\u64cd\u4f5c\u201d\u3002",
+                    null, dismissible: true);
+            }
+            else Problems.Clear("pc-lid");
             if (restart != null)
                 Problems.Set("reboot-pending", Problems.Warning,
                     "Windows is waiting to restart to finish an update (" + restart + "): a long run started now may be interrupted by that restart. Restart the PC before starting a long run.",
@@ -327,6 +350,43 @@ namespace SAAControl
             int a = p.SleepSeconds > 0 ? p.SleepSeconds : int.MaxValue, b = p.HibernateSeconds > 0 ? p.HibernateSeconds : int.MaxValue;
             int sooner = Math.Min(a, b);
             return sooner == int.MaxValue ? 0 : sooner;
+        }
+
+        /// <summary>What closing the lid does when it stops the PC, without the plan's name: ("Closing the lid puts this PC
+        /// to sleep on mains power", its Chinese); null when the PC has no lid or closing it does nothing (or was not read).</summary>
+        static (string En, string Zh)? LidWords(PowerPlan p)
+        {
+            if (p == null || !p.HasLid) return null;
+            bool mains = p.LidOnMains >= 1 && p.LidOnMains <= 3, battery = p.LidOnBattery >= 1 && p.LidOnBattery <= 3;
+            if (!mains && !battery) return null;
+            int action = mains ? p.LidOnMains : p.LidOnBattery;
+            string en = action == 1 ? "puts this PC to sleep" : action == 2 ? "makes this PC hibernate" : "shuts this PC down";
+            // "\u7761\u7720" / "\u4f11\u7720" / "\u5173\u673a"
+            string zh = action == 1 ? "\u7761\u7720" : action == 2 ? "\u4f11\u7720" : "\u5173\u673a";
+            string when = mains && battery ? "" : mains ? " on mains power" : " on battery";
+            // "" / "\u63d2\u7740\u7535\u6e90\u65f6" / "\u7528\u7535\u6c60\u65f6"
+            string whenZh = mains && battery ? "" : mains ? "\u63d2\u7740\u7535\u6e90\u65f6" : "\u7528\u7535\u6c60\u65f6";
+            // "<when>\u5408\u4e0a\u76d6\u5b50\u4f1a\u8ba9\u7535\u8111<what>"
+            return ("Closing the lid " + en + when, whenZh + "\u5408\u4e0a\u76d6\u5b50\u4f1a\u8ba9\u7535\u8111" + zh);
+        }
+
+        /// <summary>After every look of a watcher (measuring: a run measures now): while a run measures on battery power the
+        /// problem "pc-battery", cleared when the charger is plugged in again or nothing measures. Only shown in the window
+        /// (no Windows notification).</summary>
+        public static void Battery(bool measuring)
+        {
+            bool onBattery = false;
+            if (measuring)
+            {
+                try { onBattery = ReadOnBattery(); } catch (Exception) { }
+            }
+            if (onBattery)
+                Problems.Set("pc-battery", Problems.Warning,
+                    "This PC runs on battery while a run is measuring: when the battery is empty the PC turns off and the run stops being recorded. Plug in the charger.",
+                    // "\u5b9e\u9a8c\u6b63\u5728\u6d4b\u91cf\uff0c\u8fd9\u53f0\u7535\u8111\u5374\u5728\u7528\u7535\u6c60\uff1a\u7535\u6c60\u7528\u5b8c\u540e\u7535\u8111\u4f1a\u5173\u673a\uff0c\u5b9e\u9a8c\u4f1a\u505c\u6b62\u8bb0\u5f55\u3002\u8bf7\u63a5\u4e0a\u7535\u6e90\u3002"
+                    "\u5b9e\u9a8c\u6b63\u5728\u6d4b\u91cf\uff0c\u8fd9\u53f0\u7535\u8111\u5374\u5728\u7528\u7535\u6c60\uff1a\u7535\u6c60\u7528\u5b8c\u540e\u7535\u8111\u4f1a\u5173\u673a\uff0c\u5b9e\u9a8c\u4f1a\u505c\u6b62\u8bb0\u5f55\u3002\u8bf7\u63a5\u4e0a\u7535\u6e90\u3002",
+                    null, dismissible: true);
+            else Problems.Clear("pc-battery");
         }
 
         /// <summary>The instrument software's disk, when it is not the data folder's: "disk-low" / "disk-critical" for the
@@ -410,6 +470,14 @@ namespace SAAControl
                     // "\u7535\u8111\u63d2\u7740\u7535\u6e90\u65f6\u4e0d\u4f1a\u81ea\u52a8\u7761\u7720\uff08\u7535\u6e90\u8ba1\u5212\u201c<name>\u201d\uff09\u3002" / "\u7535\u8111\u63d2\u7740\u7535\u6e90\u65f6 <n> \u5206\u949f\u65e0\u4eba\u64cd\u4f5c\u5c31\u4f1a\u7761\u7720\uff08\u7535\u6e90\u8ba1\u5212\u201c<name>\u201d\uff09\u3002"
                     sleeps == 0 ? "\u7535\u8111\u63d2\u7740\u7535\u6e90\u65f6\u4e0d\u4f1a\u81ea\u52a8\u7761\u7720\uff08\u7535\u6e90\u8ba1\u5212\u201c" + name + "\u201d\uff09\u3002"
                                 : "\u7535\u8111\u63d2\u7740\u7535\u6e90\u65f6 " + sleeps / 60 + " \u5206\u949f\u65e0\u4eba\u64cd\u4f5c\u5c31\u4f1a\u7761\u7720\uff08\u7535\u6e90\u8ba1\u5212\u201c" + name + "\u201d\uff09\u3002"));
+                if (p.HasLid)
+                {
+                    var lid = LidWords(p);
+                    items.Add(Health.Check("lid", lid == null,
+                        lid == null ? "Closing the lid does not stop the PC (power plan \"" + name + "\")." : lid.Value.En + " (power plan \"" + name + "\").",
+                        // "\u5408\u4e0a\u76d6\u5b50\u4e0d\u4f1a\u8ba9\u7535\u8111\u505c\u4e0b\uff08\u7535\u6e90\u8ba1\u5212\u201c<name>\u201d\uff09\u3002" / "<when>\u5408\u4e0a\u76d6\u5b50\u4f1a\u8ba9\u7535\u8111<what>\uff08\u7535\u6e90\u8ba1\u5212\u201c<name>\u201d\uff09\u3002"
+                        (lid == null ? "\u5408\u4e0a\u76d6\u5b50\u4e0d\u4f1a\u8ba9\u7535\u8111\u505c\u4e0b" : lid.Value.Zh) + "\uff08\u7535\u6e90\u8ba1\u5212\u201c" + name + "\u201d\uff09\u3002"));
+                }
             }
             if (restart == null)
             {
@@ -444,8 +512,11 @@ namespace SAAControl
         static readonly Guid SleepGroup = new Guid("238C9FA8-0AAD-41ED-83F4-97BE242C8F20");
         static readonly Guid StandbyTimeout = new Guid("29F6C1DB-86DA-48C5-9FDB-F2B67B1F44DA");
         static readonly Guid HibernateTimeout = new Guid("9D7815A6-7EE4-497E-8888-515A05F02364");
+        static readonly Guid ButtonGroup = new Guid("4F971E89-EEBD-4455-A8DE-9E59040E7347");
+        static readonly Guid LidAction = new Guid("5CA83367-6E45-459F-A27B-476B1D01C936");
 
-        /// <summary>The active power plan's sleep and hibernate times on mains power; null when they cannot be read.</summary>
+        /// <summary>The active power plan's sleep and hibernate times on mains power and, on a PC with a lid, what closing it
+        /// does on mains power and on battery; null when they cannot be read.</summary>
         static PowerPlan ActivePlan()
         {
             if (PowerGetActiveScheme(IntPtr.Zero, out IntPtr active) != 0 || active == IntPtr.Zero) return null;
@@ -456,6 +527,13 @@ namespace SAAControl
                 Guid group = SleepGroup, standby = StandbyTimeout, hibernate = HibernateTimeout;
                 if (PowerReadACValueIndex(IntPtr.Zero, ref scheme, ref group, ref standby, out uint sleep) == 0) result.SleepSeconds = (int)Math.Min(sleep, int.MaxValue);
                 if (PowerReadACValueIndex(IntPtr.Zero, ref scheme, ref group, ref hibernate, out uint hib) == 0) result.HibernateSeconds = (int)Math.Min(hib, int.MaxValue);
+                result.HasLid = LidPresent();
+                if (result.HasLid)
+                {
+                    Guid buttons = ButtonGroup, lid = LidAction;
+                    if (PowerReadACValueIndex(IntPtr.Zero, ref scheme, ref buttons, ref lid, out uint onMains) == 0) result.LidOnMains = (int)Math.Min(onMains, 99);
+                    if (PowerReadDCValueIndex(IntPtr.Zero, ref scheme, ref buttons, ref lid, out uint onBattery) == 0) result.LidOnBattery = (int)Math.Min(onBattery, 99);
+                }
                 uint size = 0;
                 uint asked = PowerReadFriendlyName(IntPtr.Zero, ref scheme, IntPtr.Zero, IntPtr.Zero, IntPtr.Zero, ref size);
                 if ((asked == 0 || asked == 234) && size > 0 && size < 4096)          // (234: ERROR_MORE_DATA, the size is given)
@@ -513,6 +591,44 @@ namespace SAAControl
             }
             return null;
         }
+
+        /// <summary>Windows says the PC has a lid (SYSTEM_POWER_CAPABILITIES.LidPresent, its third byte).</summary>
+        static bool LidPresent()
+        {
+            IntPtr capabilities = Marshal.AllocHGlobal(512);
+            try
+            {
+                for (int i = 0; i < 512; i++) Marshal.WriteByte(capabilities, i, 0);
+                return GetPwrCapabilities(capabilities) && Marshal.ReadByte(capabilities, 2) != 0;
+            }
+            catch (Exception) { return false; }
+            finally { Marshal.FreeHGlobal(capabilities); }
+        }
+
+        /// <summary>The PC runs on its battery now: Windows says it is off mains power and has a battery.</summary>
+        static bool OnBattery()
+        {
+            if (!GetSystemPowerStatus(out PowerStatus status)) return false;
+            return status.ACLineStatus == 0 && status.BatteryFlag != 128;        // 128: no system battery
+        }
+
+        [StructLayout(LayoutKind.Sequential)]
+        struct PowerStatus
+        {
+            public byte ACLineStatus, BatteryFlag, BatteryLifePercent, SystemStatusFlag;
+            public int BatteryLifeTime, BatteryFullLifeTime;
+        }
+
+        [DllImport("kernel32.dll")]
+        [return: MarshalAs(UnmanagedType.Bool)]
+        static extern bool GetSystemPowerStatus(out PowerStatus status);
+
+        [DllImport("powrprof.dll")]
+        [return: MarshalAs(UnmanagedType.U1)]
+        static extern bool GetPwrCapabilities(IntPtr capabilities);
+
+        [DllImport("powrprof.dll")]
+        static extern uint PowerReadDCValueIndex(IntPtr rootPowerKey, ref Guid schemeGuid, ref Guid subGroupOfPowerSettingsGuid, ref Guid powerSettingGuid, out uint dcValueIndex);
 
         [DllImport("powrprof.dll")]
         static extern uint PowerGetActiveScheme(IntPtr userRootPowerKey, out IntPtr activePolicyGuid);

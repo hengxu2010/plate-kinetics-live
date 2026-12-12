@@ -1,6 +1,7 @@
 // Windows' own notifications (toasts, in the notification centre) for the tray, with a button. A program that is not a
 // Store app needs two things in the user's registry, which the tray writes at its start (HKCU, no administrator):
-//   Software\Classes\AppUserModelId\hx_mao.<name>         the sender's name in the notification
+//   Software\Classes\AppUserModelId\hx_mao.<name>         the sender's name in the notification, and its picture
+//                                                          (IconUri: the program's icon as a PNG beside it)
 //   Software\Classes\<scheme>                              the address the notification and its button open: "<exe>
 //                                                          --activate <scheme>:open?..." (Notifications.cs: Activation)
 // The toast is made through Windows' runtime (combase.dll: RoActivateInstance, RoGetActivationFactory) by the slots of
@@ -19,14 +20,24 @@ namespace SAAControl
         public static string AppId(string appName) => InstallShared.NotifyAppId(appName);
 
         /// <summary>Writes the sender and the address scheme for this user (HKCU). False when it could not.</summary>
-        public static bool Register(string appName, string exe)
+        public static bool Register(string appName, string exe) => Register(Registry.CurrentUser, appName, exe);
+
+        /// <summary>Register into a user's registry (root: HKCU; tests give another key). The sender's picture (IconUri) is
+        /// the program's icon as a PNG beside it (FileIcon.WriteAppPng), written again at every start so that a moved
+        /// portable folder stays right; none there: Windows' own.</summary>
+        public static bool Register(RegistryKey root, string appName, string exe)
         {
             try
             {
-                using (RegistryKey sender = Registry.CurrentUser.CreateSubKey(@"Software\Classes\AppUserModelId\" + AppId(appName)))
+                using (RegistryKey sender = root.CreateSubKey(@"Software\Classes\AppUserModelId\" + AppId(appName)))
+                {
                     sender.SetValue("DisplayName", InstallShared.DisplayName(appName));
+                    string picture = FileIcon.WriteAppPng(exe);
+                    if (picture != null) sender.SetValue("IconUri", picture);
+                    else sender.DeleteValue("IconUri", false);
+                }
                 string scheme = Activation.Scheme(appName);
-                using (RegistryKey key = Registry.CurrentUser.CreateSubKey(@"Software\Classes\" + scheme))
+                using (RegistryKey key = root.CreateSubKey(@"Software\Classes\" + scheme))
                 {
                     key.SetValue("", "URL:" + InstallShared.DisplayName(appName));
                     key.SetValue("URL Protocol", "");

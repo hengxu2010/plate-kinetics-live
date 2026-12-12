@@ -2167,8 +2167,10 @@ namespace SAAControl
         /// "status", "statusText", "instrument", "cycles": [done, planned], "operator", "samples" (the sample names, for
         /// searching), "hasAnalysis", "problem" (null, "damaged", "changed": the raw data were changed, "newer": made by a
         /// newer version), "xlsx"}] newest first, "removed": [{"runId", "name", "startedAt", "instrument"}] (runs whose
-        /// files the user deleted; they can be restored)}. A file is read again only when it has changed.</summary>
-        public object List()
+        /// files the user deleted; they can be restored)}. A file is read again only when it has changed. withNotes
+        /// (?notes=1, asked by the program's own window and browser only - the online view's relay passes no query):
+        /// every item has "notes" too, the start of the experiment notes (for searching; never shown).</summary>
+        public object List(bool withNotes = false)
         {
             var found = new List<Dictionary<string, object>>();
             var seen = new Dictionary<string, Listed>(StringComparer.OrdinalIgnoreCase);
@@ -2199,6 +2201,7 @@ namespace SAAControl
                 }
                 catch (Exception) { continue; }        // gone meanwhile
                 var copy = new Dictionary<string, object>(item) { ["xlsx"] = File.Exists(Path.ChangeExtension(path, XlsxFile.Extension)) };
+                if (!withNotes) copy.Remove("notes");
                 if (copy["runId"] is string runId) present.Add(runId);
                 found.Add(copy);
             }
@@ -2274,8 +2277,19 @@ namespace SAAControl
             item["cycles"] = new List<object> { Field(cycles, "done"), Field(cycles, "planned") };
             item["operator"] = Field(info, "operator");
             item["samples"] = SampleText(read.Analysis, runText);
+            item["notes"] = NotesText(read.Analysis);
             return item;
         }
+
+        /// <summary>The experiment notes kept for searching the list: their first NotesSearched characters ("" for none).</summary>
+        static string NotesText(Dictionary<string, object> analysis)
+        {
+            string notes = analysis != null && analysis.TryGetValue("notes", out object n) ? n as string ?? "" : "";
+            return notes.Length > NotesSearched ? notes.Substring(0, NotesSearched) : notes;
+        }
+
+        /// <summary>How much of the experiment notes the list's search looks through.</summary>
+        public const int NotesSearched = 2000;
 
         static readonly Regex ContentPattern = new Regex("\"content\": \"((?:[^\"\\\\]|\\\\.)*)\"", RegexOptions.CultureInvariant);
 

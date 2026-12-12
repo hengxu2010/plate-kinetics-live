@@ -1818,7 +1818,7 @@ function buildLists() {
   files.archivedBox = h('details', { cls: 'saa-removed saa-archived', hidden: true });
   // (online: read-only - no folder, no deleted experiments to restore)
   filesView = listView(en('Experiments'), files, renderFiles, online ? null : button(en('Open data folder'), () => openFolder('')), files.filters,
-    en('Search by name, sample, operator, instrument or date'));
+    online ? en('Search by name, sample, operator, instrument or date') : en('Search by name, sample, operator, instrument, date or notes'));
   filesView.querySelector('.saa-list-card').append(files.removedBox, files.archivedBox);
   if (X.PROGRAM === 'bmg') omegaView = listView(en('All BMG experiments'), omega, renderOmega, button(en('Refresh'), () => loadOmega(true)),
     h('p', { cls: 'hint saa-compat' }, en('Verified with Omega 6.20 and 6.40, plate-mode kinetics, 96 and 384 wells. Runs of other versions or modes are listed too, but they may not open correctly.')),
@@ -1895,7 +1895,8 @@ async function loadFiles() {
   if (files.loading || (online && !editor())) return;
   files.loading = true;
   files.at = Date.now();
-  try { const got = X.experimentList(await api('/api/experiments', { seconds: 60 })); files.list = got.items; files.removed = got.removed; files.archived = got.archived; files.error = ''; noteFiles(); }
+  // (the program's own list: with the start of each experiment's notes, for the search; the online view: without)
+  try { const got = X.experimentList(await api('/api/experiments' + (online ? '' : '?notes=1'), { seconds: 60 })); files.list = got.items; files.removed = got.removed; files.archived = got.archived; files.error = ''; noteFiles(); }
   catch (e) { files.error = quietOnline(e) ? '' : e.message; }
   files.loading = false;
   renderFiles();
