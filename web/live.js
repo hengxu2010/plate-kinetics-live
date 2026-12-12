@@ -71,6 +71,10 @@ const ZH = {
     'Took {0}': '历时 {0}',
     'Expected end {0} (about {1} left)': '预计 {0} 结束（还剩约 {1}）',
     'Ended {0}': '结束于 {0}',
+    'Last reading {0} ({1} ago)': '上次读数 {0}（{1}前）',
+    'Last reading {0}': '上次读数 {0}',
+    'next about {0}': '下次约 {0}',
+    'Not known since {0}': '{0} 起状态未知',
     // the curves of a run (the feed)
     'Could not read the curve data: {0}': '读取曲线数据失败：{0}',
     'Curves loaded: {0}': '已载入曲线：{0}',
@@ -101,6 +105,7 @@ const ZH = {
     'Look back in this run: drag the dot; at the right end it is live again': '回看这个实验：拖动圆点；拖到最右边就回到实时',
     'Look back in this run': '回看这个实验',
     'Looking back: {0}': '回看 {0}',
+    'Back to live': '回到实时',
     'Groups positive': '阳性分组',
     'Earliest rise': '最早起峰',
     'Open the curves of this run in Analysis': '在分析里打开这次实验的曲线',
@@ -205,6 +210,7 @@ const ZH = {
     '{0:layout}': '{0} 个布局',
     'Change': '更改',
     'Next experiment: {0}': '下一个实验：{0}',
+    'Plan the next experiment…': '安排下一个实验…',
     'layout {0}': '布局 {0}',
     // the experiment in the analysis view: its status, operator, Save
     'Operator': '操作人',
@@ -500,7 +506,10 @@ const ZH = {
     '{0}, ramp {1}': '{0}，速率 {1}',
     'Ramp rate {0} for every step': '每一步的升降温速率都是 {0}',
     // the program's settings, the notifications under the bell, closing the window (11-30, the big overhaul)
-    'Check that the program is running (its icon at the bottom right of the taskbar); if it stays like this, restart the PC.': '请看程序是否在运行（任务栏右下角的图标）；一直这样的话，重启电脑。',
+    'Check that the program is running (its icon at the bottom right of the taskbar). The instrument software goes on measuring, and the readings missed meanwhile are read back afterwards: do not restart the PC while an instrument is measuring.': '请看程序是否在运行（任务栏右下角的图标）。仪器软件会继续测量，这期间漏掉的读数之后会补回：仪器正在测量时请不要重新启动电脑。',
+    'No answer since {0}.': '从 {0} 起没有响应。',
+    'The instrument software goes on measuring, and the readings missed meanwhile are read back afterwards: do not restart the PC while an instrument is measuring.': '仪器软件会继续测量，这期间漏掉的读数之后会补回：仪器正在测量时请不要重新启动电脑。',
+    'Close this window and open the program again.': '请关闭这个窗口，再重新打开程序。',
     'If it happens again, save a support file (Settings, This PC and support) and pass it on.': '如果再次出现，请保存一份支持文件（设置 → 这台电脑和支持），交给帮你的人。',
     'The list of notifications is empty now.': '通知列表已清除。',
     'Notifications: {0} unread': '通知：{0} 条未读',
@@ -776,6 +785,9 @@ const ZH = {
     'Every version is listed under About.': '所有版本的更新说明都在"关于"里。',
     'Open About': '打开"关于"',
     'Copy version information': '复制版本信息',
+    'How to cite': '如何引用',
+    'Copy citation': '复制引用',
+    'The citation was copied.': '引用已复制。',
     'Read the licences': '查看许可证',
     'How often the program asks GitHub for the latest version number.': '程序多久向 GitHub 查询一次最新版本号。',
     'The port of the proxy, e.g. 8080.': '代理的端口，例如 8080。',
@@ -1337,16 +1349,32 @@ function timesText(inst, nowMs) {
     !measuring && fin(ended) ? say('Ended {0}', clockText(ended, nowMs)) : ''].filter(Boolean).join(' · ');
 }
 
-/** The times of a run in two parts, as timesText says them: { since: "Running for 9 h 10 min" (or "Took …" and "Ended …";
+/** The times of a run in parts, as timesText says them: { since: "Running for 9 h 10 min" (or "Took …" and "Ended …";
     "Latest data: …" for a run that is neither), eta: "Expected end 11-19 03:45 (about 2 days 17 h left)" while it is
-    measured and its end can be told ('' else) }. The tile shows the end on a line of its own. */
+    measured and its end can be told ('' else), reading: while it is measured, when its newest data came and when the
+    next reading is due ("Last reading 10:02 (8 min ago) · next about 10:15"; '' else) }. The tile shows each on a line
+    of its own. */
 function timeParts(inst, nowMs) {
   const run = inst && inst.run, measuring = !!inst && inst.state === 'measuring';
-  if (!run) return { since: '', eta: '' };
+  if (!run) return { since: '', eta: '', reading: '' };
   const t = runTiming(run, measuring, nowMs), ended = stampMs(run.updatedAt);
-  if (!measuring && inst.state !== 'finished') return { since: fin(ended) ? say('Latest data: {0}', clockText(ended, nowMs)) : '', eta: '' };
+  if (!measuring && inst.state !== 'finished') return { since: fin(ended) ? say('Latest data: {0}', clockText(ended, nowMs)) : '', eta: '', reading: '' };
   return { since: [fin(t.elapsed) ? say(measuring ? 'Running for {0}' : 'Took {0}', spanText(t.elapsed)) : '', !measuring && fin(ended) ? say('Ended {0}', clockText(ended, nowMs)) : ''].filter(Boolean).join(' · '),
-    eta: measuring && fin(t.endsAt) ? say('Expected end {0} (about {1} left)', clockText(t.endsAt, nowMs), spanText(t.remaining)) : '' };
+    eta: measuring && fin(t.endsAt) ? say('Expected end {0} (about {1} left)', clockText(t.endsAt, nowMs), spanText(t.remaining)) : '',
+    reading: measuring ? readingText(run, nowMs) : '' };
+}
+/** For a run that is being measured: when its newest data came, and when the next reading is due - one short line.
+    The next one is said only where the cycle time is known and the run keeps to its timetable (cycle k begins (k - 1)
+    cycle times after the start, as runTiming reasons): a time within one cycle from now, never one that has passed,
+    and none after the last cycle. */
+function readingText(run, nowMs) {
+  const last = stampMs(run.updatedAt);
+  if (!fin(last)) return '';
+  const started = stampMs(run.startedAt), cycle = run.cycleSeconds > 0 ? run.cycleSeconds * 1000 : NaN, planned = run.plannedCycles || 0;
+  const begun = Math.max(run.cyclesStarted || 0, run.cyclesComplete || 0);
+  const next = begun > 0 && (!planned || begun < planned) ? started + begun * cycle : NaN;
+  return [nowMs >= last ? say('Last reading {0} ({1} ago)', clockText(last, nowMs), spanText((nowMs - last) / 1000)) : say('Last reading {0}', clockText(last, nowMs)),
+    next > nowMs && next <= nowMs + cycle ? say('next about {0}', clockText(next, nowMs)) : ''].filter(Boolean).join(' · ');
 }
 /** For a run that is being measured: the seconds since its last data when that is more than two cycles (and
     more than five minutes) ago, else 0. An instrument that hangs, or software that waits for an answer, shows so. */
@@ -2944,7 +2972,7 @@ const logic = { ZH, PROGRAM, PROGRAMS, ME, say: (fmt, ...args) => say(fmt, ...ar
   TYPING_IDLE_MS, STATES, STATUS, HOLD, KINDS, EVENT_KINDS, REASONS, PROBLEMS, OWN_NAMES, plateOk, datasetId, usableCycles,
   kindOf, softwareOf, setScreenNames, reader, readerNames, runName, datasetName, experimentDatasetName, datasetInput, inProgressText,
   planChannel, differs, isEntry, holdReason, createFeed, endedEarly, cycleText, cyclesText, stateText, progressParts, progressText, tileParts, tileLive,
-  temperatureText, timesText, timeParts, recordCycles,
+  temperatureText, timesText, timeParts, readingText, recordCycles,
   runSeconds, stampMs, wallMs, localStamp, clockText, spanText, runTiming, quietSeconds, runSummary, newlyPositive, timeText,
   miniCurves, axisSteps, shortNumber, lookBackAt, lookBackPlace, lookBackStep, interruptionText, interruptionLine,
   searchWords, instrumentText, statusText, experimentList, experimentRows, paletteExperiments, experimentMeta, experimentStatus, experimentProblem, instrumentsOf, operatorsOf, removedRows, archivedMonths,
