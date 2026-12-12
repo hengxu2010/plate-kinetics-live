@@ -608,6 +608,16 @@ namespace SAAControl
         public static bool OpenWindowAtSignInOf(Dictionary<string, object> settings) =>
             Section(settings, "general") is Dictionary<string, object> g && g.TryGetValue("openWindowAtSignIn", out object v) && v is bool b && b;
 
+        /// <summary>Until when (UTC) the verbose log is on, as settings of GET /api/settings say (the tray follows it);
+        /// MinValue: off or over.</summary>
+        public static DateTime VerboseUntilUtcOf(Dictionary<string, object> settings)
+        {
+            if (!(Section(settings, "log") is Dictionary<string, object> log) || (log.TryGetValue("level", out object l) ? l as string : null) != "verbose")
+                return DateTime.MinValue;
+            DateTime? until = Clock.Local(log.TryGetValue("verboseUntil", out object u) ? u as string : null);
+            return until != null && until.Value > DateTime.Now ? until.Value.ToUniversalTime() : DateTime.MinValue;
+        }
+
         /// <summary>The name an instrument is shown with, as settings of GET /api/settings say; null: none.</summary>
         public static string DisplayNameOf(Dictionary<string, object> settings, string key) =>
             Section(settings, "instruments") is Dictionary<string, object> map && key != null && map.TryGetValue(key, out object v)

@@ -3780,6 +3780,8 @@ const LOCALES = {
       'Could not read the file: {~0}': '读取失败：{~0}',
       'Sample ': '样品 ',
       'Cannot open: {~0}': '无法打开：{~0}',
+      'Cannot open “{0}”: {~1}': '无法打开“{0}”：{~1}',
+      '{0} more files could not be opened.': '还有 {0} 个文件无法打开。',
       'By type': '按类型',
       'System': '跟随系统',
       'Grouping': '分组',
@@ -27833,8 +27835,14 @@ const DESK = {
     const then = DESK.downloads.get(key);
     DESK.downloads.delete(key);
     if (!m.ok) return;
-    toast(L('Exported {0}', String(m.name || key)));
+    DESK.savedToast(L('Exported {0}', String(m.name || key)));
     if (typeof then === 'function') then();
+  },
+  /** "Exported" / "Saved PDF": with "Show in folder" where the window can show the file it saved last (it names it
+      itself: the page sends no path). */
+  savedToast(msg) {
+    if (window.PKHost && window.PKHost.revealLastExport) toastButton(msg, L('Show in folder'), () => DESK.post({ cmd: 'revealLastExport' }));
+    else toast(msg);
   },
   pendingAnalysis: null,
   askWindow(msg) {
@@ -27988,6 +27996,13 @@ const DESK = {
         if (typeof REREAD !== 'undefined' && DESK.samePath(REREAD.path, String(m.path || ''))) REREAD.path = '';
         toastStay(L('Cannot open: {~0}', String((/^zh/.test(S.lang) && m.errorZh) || m.errorEn || m.error || '')));
       }
+      // files the window could not read (a double-click, a drop, its Open dialog, the command line): each is named with
+      // the reason, in the language of the page; of many, the first three and how many more
+      else if (m.cmd === 'openLocalFailed' && Array.isArray(m.files)) {
+        const zh = /^zh/.test(S.lang), each = m.files.length > 4 ? m.files.slice(0, 3) : m.files;
+        for (const f of each) toastStay(L('Cannot open “{0}”: {~1}', String((f && f.name) || ''), String((f && ((zh && f.errorZh) || f.errorEn)) || '')));
+        if (m.files.length > each.length) toastStay(L('{0} more files could not be opened.', m.files.length - each.length));
+      }
       else if (m.cmd === 'fullscreenChanged') { if (m.on === true) toastButton(L('Full screen.'), L('Leave full screen (F11)'), () => DESK.post({ cmd: 'toggleFullscreen' }), 8000); }
       else if (m.cmd === 'zoomChanged' && typeof m.zoom === 'number' && isFinite(m.zoom)) { UI.zoom = Math.min(2, Math.max(0.8, Math.round(m.zoom * 100) / 100)); saveUi(); setcRefresh(); }
       // (files: once the page's own session is back, one after the other - see later)
@@ -28000,8 +28015,9 @@ const DESK = {
       else if (m.cmd === 'analysisSaved') { if (DESK.pendingAnalysis) { const fn = DESK.pendingAnalysis; DESK.pendingAnalysis = null; fn(m); } }
       else if (m.cmd === 'downloadSaved') DESK.downloadSaved(m);
       else if (m.cmd === 'pdfExported') {
-        if (m.ok && m.path) toast(L('Saved PDF: {0}', m.name || m.path));
-        else if (m.error && !m.cancelled) toast(L('PDF export failed: {0}', m.error), 6000);
+        if (m.ok && m.path) DESK.savedToast(L('Saved PDF: {0}', m.name || m.path));
+        // (why, and what to do, in the page's language; it stays until it is read)
+        else if ((m.error || m.errorEn) && !m.cancelled) toastStay(L('PDF export failed: {0}', String((/^zh/.test(S.lang) && m.errorZh) || m.errorEn || m.error)));
       }
       else if (m.cmd === 'updateInfo') DESK.onUpdateInfo(m);
       else if (m.cmd === 'apiResult') { const f = DESKSET.wait.get(m.id); if (f) { DESKSET.wait.delete(m.id); f(m); } }

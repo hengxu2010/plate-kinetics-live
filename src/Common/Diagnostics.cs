@@ -112,13 +112,19 @@ namespace SAAControl
             @"(?:[A-Za-z]:\\|\\\\)[^\r\n""<>|*?]*?\.([A-Za-z0-9]{1,6})(?=[\s""')\],;]|$)", System.Text.RegularExpressions.RegexOptions.CultureInvariant);
 
         /// <summary>A text with its file paths as "&lt;file&gt;.ext" and the user's and the PC's names as marks.</summary>
-        public static string Clean(string text)
+        public static string Clean(string text) => Clean(text, new[] { Environment.UserName, Environment.MachineName });
+
+        /// <summary>Clean with these names: each replaced (any case) where it stands as a whole word, so that a user "lab"
+        /// leaves "available" as it is; a name shorter than 3 characters or too common to be anyone's (Redactor.IsCommon:
+        /// "user", "admin", "test" ...) is left.</summary>
+        public static string Clean(string text, IEnumerable<string> names)
         {
             if (string.IsNullOrEmpty(text)) return text ?? "";
             string cleaned = FilePath.Replace(text, m => "<file>." + m.Groups[1].Value);
-            foreach (string name in new[] { Environment.UserName, Environment.MachineName })
-                if (!string.IsNullOrEmpty(name) && name.Length >= 3)
-                    cleaned = System.Text.RegularExpressions.Regex.Replace(cleaned, System.Text.RegularExpressions.Regex.Escape(name), "<name>", System.Text.RegularExpressions.RegexOptions.IgnoreCase);
+            foreach (string name in names ?? Enumerable.Empty<string>())
+                if (!string.IsNullOrEmpty(name) && name.Length >= 3 && !Redactor.IsCommon(name))
+                    cleaned = System.Text.RegularExpressions.Regex.Replace(cleaned, @"(?<![\p{L}\p{N}_])" + System.Text.RegularExpressions.Regex.Escape(name) + @"(?![\p{L}\p{N}_])", "<name>",
+                                                                           System.Text.RegularExpressions.RegexOptions.IgnoreCase | System.Text.RegularExpressions.RegexOptions.CultureInvariant);
             return cleaned;
         }
 

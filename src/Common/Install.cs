@@ -247,6 +247,8 @@ namespace SAAControl
                 if (File.Exists(modeMarker)) InstallShared.TryDelete(modeMarker);
                 string fileIcon = Path.Combine(dir, FileIcon.FileName);
                 if (File.Exists(fileIcon) && !InstallShared.TryDelete(fileIcon)) later.Add(fileIcon);
+                string appPng = FileIcon.AppPngFor(exe);
+                if (File.Exists(appPng) && !InstallShared.TryDelete(appPng)) later.Add(appPng);
                 // what the tray wrote for each user (the notifications' sender and the program's address scheme), in every
                 // user's registry that is loaded now (HKEY_USERS); the others' stay until... a reinstall writes them again
                 int users = RemoveUserKeys(appName);

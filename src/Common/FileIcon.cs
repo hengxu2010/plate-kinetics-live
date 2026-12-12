@@ -93,5 +93,53 @@ namespace SAAControl
         }
 
         static PointF P(float x, float y, float s) => new PointF(x * s, y * s);
+
+        // ---- the program's own icon as a PNG beside it: the picture of its Windows notifications (Toast.Register's
+        //      IconUri; an .ico is not reliably shown there). The installer writes it, the tray of a portable program too.
+
+        public const string AppPngName = "PlateKinetics-app.png";
+
+        /// <summary>Where the program's icon as a PNG goes (beside its exe).</summary>
+        public static string AppPngFor(string exe) => Path.Combine(Path.GetDirectoryName(exe) ?? "", AppPngName);
+
+        /// <summary>Writes the program's icon (the exe's own, 64 pixels) as a PNG beside it, unless the same is there;
+        /// returns its path, or null when there is none (it could not be read or written: an installed program's folder
+        /// a user may not write keeps the installer's).</summary>
+        public static string WriteAppPng(string exe)
+        {
+            string path = AppPngFor(exe);
+            try
+            {
+                byte[] bytes = AppPng(exe);
+                if (bytes != null && !(File.Exists(path) && File.ReadAllBytes(path).Length == bytes.Length)) File.WriteAllBytes(path, bytes);
+            }
+            catch (Exception) { }
+            return File.Exists(path) ? path : null;
+        }
+
+        /// <summary>The exe's first icon at 64 pixels as a PNG; null when it has none.</summary>
+        static byte[] AppPng(string exe)
+        {
+            var handles = new IntPtr[1];
+            var ids = new int[1];
+            if (!File.Exists(exe) || PrivateExtractIcons(exe, 0, 64, 64, handles, ids, 1, 0) != 1 || handles[0] == IntPtr.Zero) return null;
+            try
+            {
+                using (Icon icon = Icon.FromHandle(handles[0]))
+                using (Bitmap bitmap = icon.ToBitmap())
+                using (var png = new MemoryStream())
+                {
+                    bitmap.Save(png, ImageFormat.Png);
+                    return png.ToArray();
+                }
+            }
+            finally { DestroyIcon(handles[0]); }
+        }
+
+        [System.Runtime.InteropServices.DllImport("user32.dll", CharSet = System.Runtime.InteropServices.CharSet.Unicode)]
+        static extern uint PrivateExtractIcons(string file, int index, int cx, int cy, IntPtr[] icons, int[] ids, uint count, uint flags);
+
+        [System.Runtime.InteropServices.DllImport("user32.dll")]
+        static extern bool DestroyIcon(IntPtr icon);
     }
 }

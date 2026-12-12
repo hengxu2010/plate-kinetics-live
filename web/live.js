@@ -281,6 +281,7 @@ const ZH = {
       '这期间有人保存了这个实验。你的改动还在：点“保存”用你的改动覆盖它，或点“恢复到仪器端”换成对方的版本。',
     // the Experiments view: search, filters, actions
     'Search by name, sample, operator, instrument or date': '按名称、样品、操作人、仪器或日期搜索',
+    'Search by name, sample, operator, instrument, date or notes': '按名称、样品、操作人、仪器、日期或实验备注搜索',
     'Search by name, date or instrument': '按名称、日期或仪器搜索',
     'All instruments': '全部仪器',
     'Started': '开始时间',
@@ -1605,8 +1606,10 @@ function experimentStatus(e, zh) {
   return [statusText(e && e.status), cycles].filter(Boolean).join(' · ');
 }
 const DAYS = { today: 0, week: 7, month: 30, year: 365 };
-/** The experiments of the list that a search and the filters find. filter = { instrument ('' = all), date ('', 'today',
-    'week', 'month', 'year'), status ('', a status, or 'problem'), sort ('newest', 'oldest', 'name') }. */
+/** The experiments of the list that a search and the filters find (the search looks into the experiment notes too where
+    the list has them: the program's own window asks for them, the online view never gets them). filter = { instrument
+    ('' = all), date ('', 'today', 'week', 'month', 'year'), status ('', a status, or 'problem'), sort ('newest',
+    'oldest', 'name') }. */
 function experimentRows(list, query, filter, nowMs) {
   const words = searchWords(query), f = filter || {}, now = fin(nowMs) ? nowMs : Date.now();
   let since = -Infinity;
@@ -1617,7 +1620,7 @@ function experimentRows(list, query, filter, nowMs) {
     && (!f.operator || String(e.operator || '').trim() === f.operator)
     && (since === -Infinity || stampMs(e.startedAt) >= since)
     && found(words, [e.name, e.file, whenText(e.startedAt), e.startedAt, instrumentText(e.instrument), statusText(e.status),
-      isObj(e.statusText) ? e.statusText.en : '', isObj(e.statusText) ? e.statusText.zh : '', e.operator, e.samples, e.runId]));
+      isObj(e.statusText) ? e.statusText.en : '', isObj(e.statusText) ? e.statusText.zh : '', e.operator, e.samples, e.notes, e.runId]));
   if (f.sort === 'name') return rows.sort((a, b) => String(a.name || '').localeCompare(String(b.name || ''), undefined, { numeric: true }) || newestFirst(a, b));
   if (f.sort === 'instrument') return rows.sort((a, b) => instrumentText(a.instrument).localeCompare(instrumentText(b.instrument)) || newestFirst(a, b));
   // (those without an operator last)
