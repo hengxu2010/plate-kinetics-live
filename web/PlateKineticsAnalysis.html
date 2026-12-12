@@ -959,16 +959,30 @@ svg.chart:not(.chart-ov) .tb-neg { opacity: .28; }
 .tab:hover { color: var(--ink); }
 .tab.on { color: var(--ink); font-weight: var(--fw-strong); border-bottom-color: var(--accent); }
 .res-tools { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; padding: 6px 0; }
+/* buttons that belong together (Copy image / PNG / SVG …) wrap onto the next row together, never one of them alone */
+.bset { display: inline-flex; align-items: center; gap: var(--sp-2); flex: none; }
 .res-body { min-height: 200px; }
 .table-wrap { max-height: clamp(320px, calc(100vh - 200px), 1200px); overflow: auto; }   /* (as the window is high; its header sticks inside it) */
+/* wider than its box: a shade at the right edge says that more columns follow, while it can scroll right (tableMore) */
+.table-wrap.more { box-shadow: inset -14px 0 12px -12px color-mix(in srgb, var(--ink) 30%, transparent); }
 table.data { border-collapse: separate; border-spacing: 0; width: 100%; font-size: var(--fs-3); }
 table.data th {
   position: sticky; top: 0; z-index: 1; background: var(--surface-2); color: var(--ink-2);
-  font-weight: var(--fw-regular); text-align: right; padding: 7px 10px; border-bottom: 1px solid var(--hair); white-space: nowrap; cursor: pointer; vertical-align: bottom;
+  font-weight: var(--fw-regular); text-align: right; padding: 7px 10px; border-bottom: 1px solid var(--hair); white-space: nowrap; vertical-align: bottom;
 }
 table.data th .u { display: block; font: var(--fs-1) var(--font-mono); color: var(--muted); }
 table.data th.txt { text-align: left; }
-table.data th:hover { color: var(--ink); }
+/* only the headers that sort look and act like buttons (the mouse and the keyboard) */
+table.data th[data-k] { cursor: pointer; }
+table.data th[data-k]:hover { color: var(--ink); }
+table.data th[data-k]:focus-visible { outline-offset: -2px; }
+/* the group statistics: compact, so that more parameters fit; a header's words and a value's spread go onto a second
+   line before the table needs to scroll */
+table.data.gt th, table.data.gt td { padding-left: var(--sp-1); padding-right: var(--sp-2); }
+table.data.gt th:first-child, table.data.gt td:first-child { padding-left: var(--sp-3); }
+table.data.gt th { white-space: normal; }
+table.data.gt th .u, table.data.gt td .dim { white-space: nowrap; }
+table.data.gt td:not(.txt) { white-space: normal; }
 table.data th .ar { color: var(--accent); }
 table.data td {
   padding: 5px 10px; border-bottom: 1px solid var(--hair); text-align: right; white-space: nowrap;
@@ -1671,6 +1685,7 @@ html.setc-on, html.setc-on body { overflow: hidden; }
         <div class="defs" id="defs" hidden>
           <dl translate="no" data-i18n-html="defs">
             <dt>Baseline F0</dt><dd>Mean of the first N readings in the time window (after blank subtraction). SD is the standard deviation of those N readings. They should be flat: when they fall (a warm-up drift) or a well already rises within them, “baseline + k×SD” puts the threshold too high; where that changes a well’s call or makes its lag time late, the well is marked “!” and the analysis settings say what to change.</dd>
+            <dt>Smoothing</dt><dd>Moving average: each reading becomes the mean of the w readings centred on it (w is odd, 5 by default); near the two ends the window shrinks to the readings there are on both sides, so the first and the last reading stay as they are. Savitzky–Golay (local quadratic): a parabola is fitted by least squares to the w readings around each reading, at their actual times, and its value at that reading is taken; at the ends the window moves inwards and keeps its w readings. The maximum, the threshold crossing, T50, the plateau and the slope are found on the smoothed curve; the baseline F0 and its SD, the AUC and the sigmoid fit use the readings without smoothing (after blank subtraction).</dd>
             <dt>Fmax / Tmax</dt><dd>Maximum of the (smoothed) curve and the time it occurs; ΔF = Fmax − F0, fold = Fmax / F0. When the run ends while a curve is still rising (its maximum lies in the last readings and the slope there is still a fifth or more of the largest), no plateau was observed: Fmax, ΔF, T50 and the time to plateau are reported and marked “!”, as they only tell where the run ended (not said while the run is still being recorded).</dd>
             <dt>Threshold &amp; call</dt><dd>A curve crosses the threshold when n consecutive readings are ≥ the threshold; the crossing time is interpolated linearly between neighbouring points. Readings above the threshold at the very end of a run that are fewer than n do not count. Wells that cross before the cut-off time with ΔF &gt; 0 are positive. “Negative-control mean + k×SD” uses all readings of the negative-control group. With “baseline + k×SD”, a baseline whose readings are all identical (SD = 0) is given the rounding noise of the readings instead (smallest step ÷ √12). A fixed or negative-control threshold does not follow the well’s own baseline: a well whose readings are at or above it from the first one on (a high background, not a rise that was seen) gets no call. It reads “Above threshold from the start”, has no lag time and is left out of the positive rates, the group statistics and the tests. “Baseline × factor” gives no threshold to a well whose baseline is 0 or less.</dd>
             <dt>Lag time</dt><dd>Threshold = time the threshold is crossed (time to threshold); amplitude % = first time <code>F0 + p%·ΔF</code> is reached; tangent = the max-slope tangent meeting <code>F = F0</code>, <code>t_lag = t_ms − (F_ms − F0) / k_max</code>; sigmoid fit <code>F = A1 + (A2 − A1) / (1 + e^((t½ − t)/τ))</code> (Levenberg–Marquardt), lag time = t½ − 2τ, apparent rate k = 1/τ. A tangent or fitted lag time that lies before the first reading (a curve already rising at the start) is an extrapolation: it is reported and marked “!”.</dd>
@@ -1681,6 +1696,9 @@ html.setc-on, html.setc-on body { overflow: hidden; }
             <dt>Max slope</dt><dd>dF/dt from a sliding linear regression over w points of the smoothed curve; the maximum is reported with its time and signal.</dd>
             <dt>Group positive</dt><dd>A group (sample) is positive when the share of positive replicates is ≥ the setting (default 50%, e.g. ≥ 2 of 4 wells).</dd>
             <dt>AUC</dt><dd>Trapezoidal integral over the time window; with baseline removal it integrates F − F0. Units: signal × time.</dd>
+            <dt>Tests between groups</dt><dd>Every test is two-sided and compares the replicate wells of two groups. Welch’s t-test (unequal variances) compares the means; the 95% confidence interval of the difference is <code>difference ± t(0.975, df) × SE</code>, of that one comparison (not adjusted for the number of comparisons). The Mann–Whitney U test compares ranks: its p is exact when both groups have fewer than 50 values and no two values are equal, and, with equal values, when the two groups have at most 20 values together (every way to split the ranks is counted); otherwise it is the normal approximation with tie and continuity corrections. Fisher’s exact test compares the numbers of positive and negative wells: its p is the sum over all tables with the same totals that are no more likely than the one observed. As R’s <code>t.test</code>, <code>wilcox.test</code> and <code>fisher.test</code>; with equal values R’s <code>wilcox.test</code> always uses the normal approximation, so its p can differ for small groups.</dd>
+            <dt>Test across all groups</dt><dd>With three or more groups an overall test is given as well: with the t-test Welch’s one-way ANOVA (unequal variances; groups with fewer than two values are left out, and there is no result when all values of a group are equal), with the Mann–Whitney test the Kruskal–Wallis rank test with tie correction (p from the χ² distribution). As R’s <code>oneway.test</code> and <code>kruskal.test</code>.</dd>
+            <dt>Adjustment and stars</dt><dd>The p-values of all comparisons of one parameter are adjusted together by Holm’s method (the default) or Bonferroni’s, as R’s <code>p.adjust</code>; comparisons that cannot be tested are not counted. Stars follow the adjusted p: ns &gt; 0.05, * ≤ 0.05, ** ≤ 0.01, *** ≤ 0.001, **** ≤ 0.0001. “n too small” takes the place of “ns” where the test could not reach 0.05 whatever the values: an exact test of n1 against n2 values (Fisher’s; Mann–Whitney with at most 20 values together) cannot give a p below <code>1 / C(n1 + n2, n1)</code>, twice that for two groups of the same size (0.10 for 3 against 3, 0.029 for 4 against 4), and the adjustment multiplies this by the number of comparisons (Holm: the smallest one among the comparisons). It does not mean that there is no difference.</dd>
           </dl>
         </div>
       </div>
@@ -1706,8 +1724,8 @@ html.setc-on, html.setc-on body { overflow: hidden; }
           <option value="at">Wells: value at a time</option>
           <option value="call">Wells: positive / negative</option>
         </select>
-        <button class="btn sm ghost" id="btnPlateNotes" type="button" title="Open experiment notes editor">Notes</button>
-        <button class="btn sm" id="btnPlateExport" type="button" aria-haspopup="true" title="Export plate layout as image, PDF, Excel (with bracket lines) or CSV">Export<svg class="dd" data-icon="chevronDown" viewBox="0 0 16 16" aria-hidden="true"></svg></button>
+        <span class="bset"><button class="btn sm ghost" id="btnPlateNotes" type="button" title="Open experiment notes editor">Notes</button>
+        <button class="btn sm" id="btnPlateExport" type="button" aria-haspopup="true" title="Export plate layout as image, PDF, Excel (with bracket lines) or CSV">Export<svg class="dd" data-icon="chevronDown" viewBox="0 0 16 16" aria-hidden="true"></svg></button></span>
       </div>
       <div class="plate-bar" id="plateBar" hidden></div>
       <div class="card-body">
@@ -1789,9 +1807,9 @@ html.setc-on, html.setc-on body { overflow: hidden; }
         <span class="spacer"></span>
         <button class="btn sm" id="btnZoomReset" type="button" hidden>Reset zoom</button>
         <button class="btn sm" id="btnReplay" type="button" hidden></button> <button class="btn sm" id="btnAxes" type="button" title="Fix the X / Y axis ranges and ticks; grid lines, data points, labels and export size">Axes…</button>
-        <button class="btn sm" id="btnChartCopy" type="button" title="Copy the chart to the clipboard as an image, ready to paste into slides or a document">Copy image</button>
+        <span class="bset"><button class="btn sm" id="btnChartCopy" type="button" title="Copy the chart to the clipboard as an image, ready to paste into slides or a document">Copy image</button>
         <button class="btn sm" id="btnChartPng" type="button" title="Export a PNG image (its resolution: Settings → Export)">PNG</button>
-        <button class="btn sm" id="btnChartSvg" type="button" title="Export an SVG vector graphic (editable in Illustrator / Inkscape)">SVG</button>
+        <button class="btn sm" id="btnChartSvg" type="button" title="Export an SVG vector graphic (editable in Illustrator / Inkscape)">SVG</button></span>
       </div>
       <div class="chart-tools">
         <div class="seg" id="srcSeg" role="group" aria-label="Curve source">
@@ -3386,6 +3404,18 @@ const LOCALES = {
       'Group B': '组 B',
       'df': '自由度',
       'Significance': '显著性',
+      'n too small': '复孔太少',
+      'no values': '没有数值',
+      'no spread': '组内没有差异',
+      'no valid wells': '没有有效孔',
+      'all values equal': '数值全部相同',
+      'fewer than 2 values': '少于 2 个数值',
+      'p adjustment': 'p 值校正',
+      '{0}, {1:comparison}': '{0}，{1} 次比较',
+      '{0} ({1:comparison})': '{0}（{1} 次比较）',
+      '95% CI of the difference': '差值的 95% 置信区间',
+      'Lower 95% CI of the difference (unadjusted)': '差值 95% 置信区间下限（未校正）',
+      'Upper 95% CI of the difference (unadjusted)': '差值 95% 置信区间上限（未校正）',
       'not recognized': '未识别',
       'Time points': '时间点',
       'Dataset': '数据集',
@@ -3925,6 +3955,13 @@ const LOCALES = {
       'Add example groups': '加上示例分组',
       '  Grouping set: ': '　当前分组层：',
       'Welch’s t-test': 'Welch t 检验',
+      'Welch’s t-test, two-sided': 'Welch t 检验，双侧',
+      'Fisher’s exact test, two-sided': 'Fisher 精确检验，双侧',
+      'Mann–Whitney U test, two-sided': 'Mann–Whitney U 检验，双侧',
+      'Mann–Whitney U test, two-sided, exact': 'Mann–Whitney U 检验，双侧，精确',
+      'Mann–Whitney U test, two-sided, normal approximation': 'Mann–Whitney U 检验，双侧，正态近似',
+      'Welch’s ANOVA (statistic F)': 'Welch 方差分析（统计量 F）',
+      'Kruskal–Wallis test (statistic H)': 'Kruskal–Wallis 检验（统计量 H）',
       'Row {0}': '第 {0} 行',
       'First reading time': '首个读数时间',
       'Source cycle range': '原始循环范围',
@@ -4090,7 +4127,7 @@ const LOCALES = {
       'Delete “': '删除“',
       '” and its groups? Well names and data are kept. You can undo this.': '”及其中的分组？孔的名称和数据保留。可以撤销。',
       'each group vs “{0}”': '各组与“{0}”比较',
-      '{0} (mean ± SD)': '{0}（均值 ± SD）',
+      '{0} ({1})': '{0}（{1}）',
       'Select column {0}': '选择第 {0} 列',
       'Sample 1&#9;Sample 1&#9;Sample 2&#9;…': '样品 1&#9;样品 1&#9;样品 2&#9;…',
       'The first reading time must be zero or positive.': '首个读数时间须为 0 或正数。',
@@ -4127,12 +4164,12 @@ const LOCALES = {
       'Save version': '保存版本',
       'This run lasts <b>{0}</b>; times are shown in minutes.': '这次测量全程 <b>{0}</b>，时间现在按分钟显示。',
       'At least two groups (shown in the plot) are needed for a comparison.': '至少要有两个（图中显示的）分组才能比较。',
-      ' Copied and exported tables always contain mean, SD, SEM and n.': '复制和导出的表格始终包含均值、SD、SEM 和 n。',
+      ' Copied and exported tables always contain mean, SD, SEM, CV, n, median, minimum and maximum.': '复制和导出的表格始终包含均值、SD、SEM、CV、n、中位数、最小值和最大值。',
       'Well, time / cycle, and signal must be three distinct columns.': '孔位、时间 / 循环、信号值须选择三个不同的列。',
       'I have checked the wells, signal values and time meaning in the preview': '已核对预览中的孔位、信号值和时间含义',
       'If the times are read wrongly, choose the right reading under “Time unit” above.': '如果时间读得不对，请在上面的“时间单位”里选择正确的读法。',
       'No groups yet. Select wells on the plate and click any coloured “+” below it to make a group; or use “Quick groups…” to build them all from the replicate layout, or “Group by name” when the wells already have names.': '还没有分组。在孔板上框选孔，再点孔板下方任意一个彩色“+”就建好一组；也可以点“快速分组…”按复孔排布一次建好，孔已有名称时点“按名称分组”。',
-      '{0} · {1} (mean ± SD)': '{0} · {1}（均值 ± SD）',
+      '{0} · {1} ({2})': '{0} · {1}（{2}）',
       'Create room link': '创建协作链接',
       'Overall difference ({0}, {1} groups): {2}, {3}.': '总体差异（{0}，{1} 组）：{2}，{3}。',
       'Mean, with the coefficient of variation (CV = SD / mean) in parentheses': '均值，括号内为变异系数（CV = SD / 均值）',
@@ -4166,6 +4203,9 @@ const LOCALES = {
       'The browser blocked clipboard access. The text is selected: press Ctrl+C (⌘C) to copy it.': '浏览器拒绝了剪贴板访问。内容已全选，按 Ctrl+C（⌘C）复制。',
       'Copy the table of test results as tab-separated text': '把检验结果表复制为制表符分隔文本',
       'Copy test results': '复制检验结果',
+      'Copy values': '复制数值',
+      'Copy the plotted values: one column per group, one row per well, ready to paste into a Prism column table or Excel': '复制图中的数值：每组一列、每孔一行，可直接粘贴到 Prism 的列表（Column table）或 Excel',
+      'What the line and the bars of the plot show: the mean with ± SD or ± SEM, or the median with the range (lowest to highest value)': '图中横线和竖线表示什么：均值 ± SD 或 ± SEM，或中位数加范围（最小值到最大值）',
       'Move the cursor (click the plate first); hold Shift to extend the selection': '移动光标（先点一下孔板）；按住 Shift 扩展选区',
       'You can pass the file on to colleagues or keep it on a shared drive of the lab.': '可以把这个文件发给同事，或放在实验室的共享盘里。',
       'Duplicate well {0}. Narrow the range or read channels separately.': '孔位 {0} 重复，请缩小孔位范围或分别读取不同通道。',
@@ -4235,8 +4275,13 @@ const LOCALES = {
       'Cells are tinted with the colour of the well or its group; “+” marks positive wells; struck-out wells are excluded from the analysis.': '底色为孔或所在分组的颜色；“+” 为阳性孔；带删除线的孔已排除，不参与分析。',
       '{0:well} × {1} time points · {2} – {3}{4}{5}': '{0} 个孔 × {1} 个时间点 · {2} – {3}{4}{5}',
       '△ = wells that did not rise ({0}): they have no {1} and are not part of the mean.': '△ = 没有起峰的孔（共 {0} 个）：没有{1}，不进入均值。',
+      '△ = wells that did not rise ({0}): the median counts them as later than the end of their run, and the bar of the range reaches up to them.': '△ = 没有起峰的孔（共 {0} 个）：按晚于观察终点计入中位数，范围竖线一直延伸到它们。',
+      'A group without a line: half of its wells or more did not rise, so its median is later than the end of the run.': '没有横线的组：一半或更多的孔没有起峰，中位数晚于观察终点。',
+      'did not rise, watched until {0}': '没有起峰，观察到 {0}',
       'This browser does not let the page store data (private mode, or no space left), so autosave is unavailable. Use “Save project”.': '这个浏览器不允许网页在本机保存数据（例如隐私模式或空间不足），自动保存不可用。请用“保存项目”。',
       'Each dot is one well; line = mean, error bars = ± SD; the numbers under the axis are “wells with a value / all valid wells”.': '每个点是一个孔；横线 = 均值，误差线 = ± SD；轴下数字为“有数值的孔 / 全部有效孔”。',
+      'Each dot is one well; line = mean, error bars = ± SEM; the numbers under the axis are “wells with a value / all valid wells”.': '每个点是一个孔；横线 = 均值，误差线 = ± SEM；轴下数字为“有数值的孔 / 全部有效孔”。',
+      'Each dot is one well; line = median, bars = range (lowest to highest value); the numbers under the axis are “wells with a value / all valid wells”.': '每个点是一个孔；横线 = 中位数，竖线 = 范围（最小值到最大值）；轴下数字为“有数值的孔 / 全部有效孔”。',
       'Palette': '调色板',
       'Colour {0}{~1}': '颜色 {0}{~1}',
       'Only the {0} wells selected for this export (group statistics and significance tests are computed from them)': '只含导出时选中的 {0} 孔（分组统计和显著性检验都按这些孔计算）',
@@ -4245,8 +4290,9 @@ const LOCALES = {
       'Anyone with the link can edit. Data, groups, names, colours, exclusions and analysis settings are shared. Everyone follows the same selected wells and current dataset; zoom, language and page view remain personal.': '持链接者均可编辑，共享数据、分组、名称、颜色、排除标记和分析参数。所有人跟随同一组选中孔和当前数据集，缩放、语言和页面视图仍各自控制。',
       'Changes synchronize automatically. When two people change the same thing, your draft is kept and you choose. While disconnected the draft exists on this page only, so download it before closing. Undo applies to your own synchronized steps.': '修改自动同步；同一处发生冲突时保留你的草稿，由你选择。断线时草稿仅保留在本页，关闭前请下载。撤销只针对自己已同步的操作。',
       'A room keeps using the app version it was created with, and the initial data is saved as the initial version. After 7 days all room data and saved versions are deleted; download the project to keep it.': '房间固定使用创建时的程序版本，初始数据另存为初始版本。7 天后删除全部房间数据与保存版本，需要长期保存时请下载项目。',
-      'When ticked, the per-well table, the group statistics and the comparison plot use only the wells selected on the plate; all wells while nothing is selected': '勾选后，每孔参数、分组统计和参数对比图只用孔板上选中的孔；没有选孔时用全部孔',
+      'When ticked, the per-well table, the group statistics, the comparison plot and the raw data use only the wells selected on the plate; all wells while nothing is selected': '勾选后，每孔参数、分组统计、参数对比图和原始数据只用孔板上选中的孔；没有选孔时用全部孔',
       '; previewing the first {0} wells and {1} rows, copy or export to get everything': '；这里只预览前 {0} 孔、{1} 行，复制或导出可得到全部数据',
+      '; {0:excluded well} left out': '；另有 {0} 个已排除的孔未列入',
       '{0} · {1} (two-sided) · {2} · ns p > 0.05, * p ≤ 0.05, ** ≤ 0.01, *** ≤ 0.001, **** ≤ 0.0001': '{0} · {1}（双侧）· {2} · ns p > 0.05，* p ≤ 0.05，** ≤ 0.01，*** ≤ 0.001，**** ≤ 0.0001',
       'export|Grouping set': '按哪套分组',
       'The columns (or the rows, when the curves run along rows) are placed into A1, A2 … in order, with their titles as names; the preview has to be checked before importing': '按列（曲线沿行排列时按行）的顺序放入 A1、A2…，标题作为名称；导入前需要核对预览',
@@ -4414,7 +4460,7 @@ const LOCALES = {
       'One well per row with the times in a row above (exports of Tecan, BMG and others); several measurements one under the other give one data block each; the well may also be given in two columns, row and column, or as a number 1–96': '每行一个孔，时间写在上方的一行（Tecan、BMG 等的导出）；几项测量上下排列时各成一个数据块；孔位也可以分成“行”“列”两栏，或写成 1–96 的编号',
       'Selected only': '仅选中孔',
       'Seconds, minutes, hours, days or milliseconds (with the unit in the heading, as in Time [s] or time_s); h:mm:ss, date and time, or text such as “0 h 15 min”. With only cycle or reading numbers, the reading interval has to be entered': '秒、分钟、小时、天、毫秒（单位写在标题里，如 Time [s]、time_s、时间/min）；h:mm:ss、日期时间、“0 h 15 min”这样的文字。只有循环数或读数序号时，需要填写读数间隔',
-      'When ticked, the per-well table, group statistics and comparison plot use only the wells selected on the plate (all wells while nothing is selected). A click on a table row then leaves the selection alone; hold {0} and click to take wells out or put them back': '勾选后，每孔参数、分组统计和参数对比图只用孔板上选中的孔（没有选孔时用全部孔）。这时点表格行不会改变选择，按住 {0} 点击可把孔移出或加回',
+      'When ticked, the per-well table, group statistics, comparison plot and raw data use only the wells selected on the plate (all wells while nothing is selected). A click on a table row then leaves the selection alone; hold {0} and click to take wells out or put them back': '勾选后，每孔参数、分组统计、参数对比图和原始数据只用孔板上选中的孔（没有选孔时用全部孔）。这时点表格行不会改变选择，按住 {0} 点击可把孔移出或加回',
       'Time column in seconds': '时间列是 秒',
       'Time column in minutes': '时间列是 分钟',
       'Time column in hours': '时间列是 小时',
@@ -4438,7 +4484,7 @@ const LOCALES = {
       '. The means of lag time, time to plateau and T50 use only the wells that rose; (n=…) is their number. To count the wells that did not rise as well, see “Median” or 1/lag time (0 for a well that did not rise). Group call: positive when ≥ {0}% of its replicates are positive. ': '；起峰时间、达到平台期时间和 T50 的均值只统计起峰的孔，(n=…) 为有数值的孔数；要把没有起峰的孔也算进去，请看“中位数”或 1/起峰时间（没有起峰记为 0）。组判定：组内 ≥ {0}% 复孔阳性即为阳性。',
       '. Wells that did not rise have no lag time, T50 or time to plateau; the median counts them as later than the end of their run and reads “> end time” when half of the wells or more did not rise, with (n = wells that rose / all wells). Group call: positive when ≥ {0}% of its replicates are positive. ': '；没有起峰的孔没有起峰时间、T50 和达到平台期时间，中位数把它们按“晚于观察终点”计入：过半的孔没有起峰时写作“> 终点时间”，(n=起峰孔数/全部孔数)。组判定：组内 ≥ {0}% 复孔阳性即为阳性。',
       'Reads QPS, QPSX, Bio-Rad PCRD and BMG RUC native data, plus XLSX, XLSM, XLSB, legacy XLS, ODS and text tables. Locates wells, channels and time; select each channel separately. Ordinary analysis stays in your browser. Data is temporarily saved on the server only when creating or editing a shared room.': '直接读取 QPS、QPSX、Bio-Rad PCRD 和 BMG RUC 原始数据；兼容 XLSX、XLSM、XLSB、旧版 XLS、ODS 和文本表格。自动查找孔位、通道与时间；不同通道分别选择。普通分析在本机处理；创建或编辑共享房间时，相关数据会临时保存到服务器。',
-      'Which measure of spread the table shows beside the mean; copied and exported tables always contain mean, SD, SEM and n': '表格里均值旁边显示哪一种离散程度；复制和导出始终包含均值、SD、SEM 和 n',
+      'Which measure of spread the table shows beside the mean; copied and exported tables always contain mean, SD, SEM, CV, n, median, minimum and maximum': '表格里均值旁边显示哪一种离散程度；复制和导出始终包含均值、SD、SEM、CV、n、中位数、最小值和最大值',
       'Show': '显示',
       'Close {0}': '关闭 {0}',
       'The shared room has been created and will be deleted on {0}.': '协作房间已创建，将于 {0} 删除。',
@@ -4662,6 +4708,12 @@ const LOCALES = {
       'All {0} wells × {1} time points (raw readings, no blank subtraction)': '全部 {0} 孔 × {1} 个时间点（未扣空白的原始读数）',
       'the values are all equal or too few': '数值全部相同或太少',
       'it needs at least two groups with two or more values and some spread': '需要至少两个各有 2 个以上数值且组内有差异的组',
+      'all values of group {0} are equal': '分组 {0} 的数值全部相同',
+      'all values are equal within each of the groups {0}': '{0} 这几个分组各自的数值全部相同',
+      ' The Kruskal–Wallis test can be used instead: choose the Mann–Whitney test under “Significance tests…”.': '可以改用 Kruskal–Wallis 检验：在“显著性检验…”里选 Mann–Whitney 检验。',
+      'n too small = with this few replicates (and this many comparisons) the test cannot reach p ≤ 0.05': '复孔太少 = 复孔这么少（比较又这么多）时，这种检验达不到 p ≤ 0.05',
+      '“n too small”: with this few replicates and {0} comparisons the test cannot reach p ≤ 0.05, whatever the values. It does not mean “no difference”: use more replicates or fewer comparisons.': '“复孔太少”：复孔这么少、又要做 {0} 次比较时，无论数值如何，这种检验都达不到 p ≤ 0.05。这不表示“没有差异”：请增加复孔，或减少比较次数。',
+      '“n too small”: with this few replicates the test cannot reach p ≤ 0.05, whatever the values. It does not mean “no difference”: use more replicates.': '“复孔太少”：复孔这么少时，无论数值如何，这种检验都达不到 p ≤ 0.05。这不表示“没有差异”：请增加复孔。',
       ' ({0} of them stopped being read early, cannot be ranked and are left out)': '（其中 {0} 个孔的读数提前结束，无法排序，未计入）',
       'The wells that did not rise ({0}) cannot be ranked here: a measured time is later than the time they were watched for (a cut-off time, for example). The U test compares only the wells that rose.': '没起峰的 {0} 个孔在这里无法排序：有测得的时间晚于这些孔被观察到的时间（比如设了截止时间）。U 检验只比较了起峰的孔。',
       'cycles|{0} wells × {1} readings{2} · Reading interval required': '{0} 个孔 × {1} 个循环{2} · 待填写读数间隔',
@@ -4678,6 +4730,10 @@ const LOCALES = {
       '{~0} SD': '{~0} SD',
       '{~0} SEM': '{~0} SEM',
       '{~0} n': '{~0} n',
+      '{~0} CV (%)': '{~0} CV（%）',
+      '{~0} median': '{~0} 中位数',
+      '{~0} minimum': '{~0} 最小值',
+      '{~0} maximum': '{~0} 最大值',
       '{~0} median (wells without a rise as later than the end)': '{~0} 中位数（未起峰计为晚于终点）',
       'Lag time: {0} · plateau: {1} · threshold: {2} (sustained {3} pts){4} · T50: {5} · smoothing: {6}': '起峰时间：{0} · 平台期：{1} · 阈值：{2}（持续 {3} 点）{4} · T50：{5} · 平滑：{6}',
       'start': '开始',
@@ -5133,7 +5189,7 @@ const LOCALES = {
       'All layers': '全部叠层',
       'Subdivide each group by another grouping layer': '按另一个分组层（或全部叠层）细分对比图中的每个分组',
       'Subdivided by “{0}”.': '按“{0}”叠层细分。',
-      '{0} · {1} ({2}, mean ± SD)': '{0} · {1}（{2}，均值 ± SD）',
+      '{0} · {1} ({2}, {3})': '{0} · {1}（{2}，{3}）',
       'Display': '显示',
       'Splice points': '拼接点',
       'Show splice points (dashed lines) on chart': '在曲线图上显示拼接点（虚线）',
@@ -5846,6 +5902,7 @@ const LOCALES = {
     ],
     html: {
       defs: '<dt>F0 基线</dt><dd>时间窗内前 N 个读数的平均值（已扣除空白）。SD 为这 N 个读数的标准差。这几个读数应当平稳：如果在下降（预热漂移），或者有孔在这几个读数里已经在上升，“每孔基线 + k×SD”的阈值就会偏高；如果这改变了某个孔的判定，或者让它的起峰时间偏晚，这个孔就标“!”，分析设置里会说明该改什么。</dd>' +
+        '<dt>平滑</dt><dd>移动平均：每个读数换成以它为中心的 w 个读数的平均值（w 为奇数，默认 5）；靠近两端时窗口缩小到两边都有的读数，所以第一个和最后一个读数不变。Savitzky–Golay（局部二次）：对每个读数周围的 w 个读数，按实际时间用最小二乘拟合一条抛物线，取抛物线在这个读数处的值；在两端窗口向里移，仍用 w 个读数。最大值、越过阈值、T50、平台期和斜率都在平滑后的曲线上找；F0 基线和它的 SD、AUC、S 型拟合用没有平滑的读数（已扣除空白）。</dd>' +
         '<dt>Fmax / Tmax</dt><dd>（平滑后）曲线的最大值及其出现时间；ΔF = Fmax − F0，倍数 = Fmax / F0。实验结束时曲线还在上升（最大值落在最后几个读数里，那里的斜率仍不小于最大斜率的五分之一）就是没有测到平台期：Fmax、ΔF、T50 和达到平台期时间照常报告并标“!”，它们只反映实验停在了哪里（实验还在记录时不提示）。</dd>' +
         '<dt>阈值与阳性</dt><dd>曲线连续 n 个读数 ≥ 阈值即视为越过阈值，越过时刻由相邻两点线性插值得到；曲线末尾高于阈值但不足 n 个的读数不算越过。在截止时间之前越过、且 ΔF &gt; 0 的孔判为阳性。“阴性对照均值 + k×SD”使用阴性对照组全部读数计算。“每孔基线 + k×SD”遇到基线读数完全相同（SD = 0）时，改用读数分辨率对应的舍入噪声（最小步长 ÷ √12）。固定值阈值和阴性对照阈值不随每个孔自己的基线变化：如果一个孔从第一个读数起就不低于阈值（这是背景信号高，不是看到了起峰），就不判阳性也不判阴性，显示为“一开始就高于阈值”，没有起峰时间，也不计入阳性率、分组统计和检验。“每孔基线 × 倍数”遇到基线不大于 0 的孔算不出阈值。</dd>' +
         '<dt>起峰时间</dt><dd>阈值法 = 越过阈值的时间（time to threshold）；振幅百分比法 = 首次达到 <code>F0 + p%·ΔF</code> 的时间；切线法 = 最大斜率处切线与 <code>F = F0</code> 的交点，<code>t_lag = t_ms − (F_ms − F0) / k_max</code>；S 型拟合 <code>F = A1 + (A2 − A1) / (1 + e^((t½ − t)/τ))</code>（Levenberg–Marquardt），起峰时间 = t½ − 2τ，表观速率 k = 1/τ。切线法或拟合法算出的起峰时间如果早于第一个读数（曲线一开始就在上升），是外推出来的：照常报告并标“!”。</dd>' +
@@ -5855,7 +5912,10 @@ const LOCALES = {
         '<dt>达到平台期时间</dt><dd>曲线进入平台期的时间。默认 = 首次持续达到 <code>F0 + 90%·ΔF</code> 的时间；切线法 = 最大斜率切线与 <code>F = Fmax</code> 的交点，<code>t = t_ms + (Fmax − F_ms) / k_max</code>；拟合法 = t½ + 2τ，如果落在最后一个读数之后（平台期没有被测到）则不报告。Fmax 出现的时刻在平台期有噪声时会前后跳动，不代表进入平台期，默认不显示（可在“显示列…”中勾选）。</dd>' +
         '<dt>最大斜率</dt><dd>在平滑后曲线上以 w 个点做滑动线性回归得到 dF/dt，取最大值，同时给出该点的时间和荧光值。</dd>' +
         '<dt>分组阳性</dt><dd>组内阳性复孔比例 ≥ 设定值（默认 50%，如 4 孔中 ≥ 2 孔）即判该组（样品）阳性。</dd>' +
-        '<dt>AUC</dt><dd>时间窗内梯形法积分；扣除基线时积分 F − F0。单位为 信号 × 时间。</dd>'
+        '<dt>AUC</dt><dd>时间窗内梯形法积分；扣除基线时积分 F − F0。单位为 信号 × 时间。</dd>' +
+        '<dt>组间检验</dt><dd>各种检验都是双侧的，比较两个分组的复孔。Welch t 检验（不假定等方差）比较均值；差值的 95% 置信区间为 <code>差值 ± t(0.975, df) × SE</code>，只针对这一次比较（不按比较次数校正）。Mann–Whitney U 检验比较秩次：两组都少于 50 个数值且没有相同的数值时，p 是精确值；有相同的数值、两组合计不超过 20 个数值时也是精确值（数出秩次的每一种分法）；其余情况用正态近似（做相同数值校正和连续性校正）。Fisher 精确检验比较阳性孔数和阴性孔数：p 是合计数相同、出现概率不高于实际这张表的所有表的概率之和。与 R 的 <code>t.test</code>、<code>wilcox.test</code>、<code>fisher.test</code> 一致；有相同的数值时，R 的 <code>wilcox.test</code> 一律用正态近似，所以分组较小时 p 可能与它不同。</dd>' +
+        '<dt>全部分组的检验</dt><dd>有三个或更多分组时，还给出总体检验：选 t 检验时是 Welch 单因素方差分析（不假定等方差；少于 2 个数值的组不参加，某一组的数值全部相同时无法计算），选 Mann–Whitney 检验时是 Kruskal–Wallis 秩和检验（做相同数值校正，p 取自 χ² 分布）。与 R 的 <code>oneway.test</code>、<code>kruskal.test</code> 一致。</dd>' +
+        '<dt>多重校正与星号</dt><dd>同一个参数的全部比较一起校正 p 值：Holm 法（默认）或 Bonferroni 法，与 R 的 <code>p.adjust</code> 一致；无法检验的比较不计入。星号按校正后的 p：ns &gt; 0.05，* ≤ 0.05，** ≤ 0.01，*** ≤ 0.001，**** ≤ 0.0001。无论数值如何，检验都达不到 0.05 时，写“复孔太少”而不写“ns”：n1 个对 n2 个数值的精确检验（Fisher 检验；合计不超过 20 个数值的 Mann–Whitney 检验），p 不可能小于 <code>1 / C(n1 + n2, n1)</code>，两组一样大时是它的 2 倍（3 对 3 为 0.10，4 对 4 为 0.029），多重校正还要再乘以比较次数（Holm 法：乘在各次比较中最小的那个上）。这不表示没有差异。</dd>'
     }
   }
 };
@@ -8619,6 +8679,15 @@ const tTwoSided = (t, df) => betaInc(df / (df + t * t), df / 2, 0.5);
 const fUpper = (F, d1, d2) => (F > 0 ? betaInc(d2 / (d2 + d1 * F), d2 / 2, d1 / 2) : 1);
 const chi2Upper = (x, k) => gammaQ(k / 2, x / 2);
 const normTwoSided = z => gammaQ(0.5, z * z / 2);
+/** The t whose two-sided p is alpha with df degrees of freedom (alpha 0.05: the 97.5% point of t, R's qt(0.975, df)):
+    found by halving, the p falls as t grows. */
+function tCrit(df, alpha) {
+  if (!(df > 0) || !(alpha > 0) || !(alpha < 1)) return NaN;
+  let lo = 0, hi = 1;
+  while (tTwoSided(hi, df) > alpha && hi < 1e15) hi *= 2;
+  for (let i = 0; i < 200 && hi - lo > 1e-14 * hi; i++) { const mid = (lo + hi) / 2; if (tTwoSided(mid, df) > alpha) lo = mid; else hi = mid; }
+  return (lo + hi) / 2;
+}
 const finiteVals = a => { const o = []; for (const v of a) if (Number.isFinite(v)) o.push(v); return o; };
 function meanVar(v) {
   const n = v.length;
@@ -8628,16 +8697,22 @@ function meanVar(v) {
   for (const x of v) s += (x - m) * (x - m);
   return { n, mean: m, v: n > 1 ? s / (n - 1) : NaN };
 }
-/** Welch's unequal-variance t-test, two-sided. est = mean(a) − mean(b). */
+/** Welch's unequal-variance t-test, two-sided. est = mean(a) − mean(b); se its standard error; lo … hi the 95%
+    confidence interval of that difference, est ± t(0.975, df)·se (of this one comparison: not adjusted for how many
+    comparisons there are). */
 function welchT(a, b) {
   const x = meanVar(finiteVals(a)), y = meanVar(finiteVals(b));
-  const out = { test: 'welch', n1: x.n, n2: y.n, est: x.mean - y.mean, stat: NaN, df: NaN, p: NaN, exact: false };
+  const out = { test: 'welch', n1: x.n, n2: y.n, est: x.mean - y.mean, stat: NaN, df: NaN, p: NaN, exact: false, se: NaN, lo: NaN, hi: NaN };
   if (x.n < 2 || y.n < 2) return out;
   const ex = x.v / x.n, ey = y.v / y.n, se = Math.sqrt(ex + ey);
   if (!(se > 10 * 2.220446049250313e-16 * Math.max(Math.abs(x.mean), Math.abs(y.mean)))) return out;   // essentially constant data
   out.stat = (x.mean - y.mean) / se;
   out.df = (ex + ey) * (ex + ey) / (ex * ex / (x.n - 1) + ey * ey / (y.n - 1));
   out.p = tTwoSided(out.stat, out.df);
+  out.se = se;
+  const half = tCrit(out.df, 0.05) * se;
+  out.lo = out.est - half;
+  out.hi = out.est + half;
   return out;
 }
 /** Mid-ranks of the pooled values and the tie term Σ(t³ − t). */
@@ -8731,11 +8806,14 @@ function mannWhitney(a, b) {
   out.p = normTwoSided(Math.max(0, Math.abs(u1 - n1 * n2 / 2) - 0.5) / sigma);
   return out;
 }
-/** Welch's one-way ANOVA (unequal variances). Groups with fewer than two values are left out; k is the number used. */
+/** Welch's one-way ANOVA (unequal variances). Groups with fewer than two values are left out; k is the number used.
+    flat: the places in `groups` of those whose values are all equal - with one of them there is no result (its weight
+    n / variance has no value; R's oneway.test gives NaN as well). */
 function welchAnova(groups) {
-  const g = groups.map(a => meanVar(finiteVals(a))).filter(s => s.n >= 2);
-  const k = g.length, out = { test: 'welch-anova', k, stat: NaN, df1: NaN, df2: NaN, p: NaN };
-  if (k < 2 || g.some(s => !(s.v > 0))) return out;
+  const all = groups.map(a => meanVar(finiteVals(a))), g = all.filter(s => s.n >= 2);
+  const k = g.length, out = { test: 'welch-anova', k, stat: NaN, df1: NaN, df2: NaN, p: NaN, flat: [] };
+  all.forEach((s, i) => { if (s.n >= 2 && !(s.v > 0)) out.flat.push(i); });
+  if (k < 2 || out.flat.length) return out;
   let W = 0, mw = 0, A = 0, B = 0;
   for (const s of g) { s.w = s.n / s.v; W += s.w; mw += s.w * s.mean; }
   mw /= W;
@@ -8774,6 +8852,26 @@ function pAdjust(p, method) {
     idx.forEach((i, k) => { run = Math.max(run, Math.min(1, (n - k) * p[i])); out[i] = run; });
   }
   return out;
+}
+/** The smallest two-sided p a test of two groups of n1 and n2 values can give, whatever the values are. Fisher's exact
+    test and the exact Mann–Whitney test (up to 20 values in all, with or without equal values) count the
+    C(n1 + n2, n1) ways to split the values, so their p is never below 1 / C - 2 / C for two groups of the same size,
+    where the split at the other end is as far out. 0 where there is no such limit (Welch's t-test) or none is known
+    (the normal approximation of the Mann–Whitney test). */
+function minP(test, n1, n2) {
+  if (!(n1 >= 1) || !(n2 >= 1)) return NaN;
+  if (test === 'fisher') return fisherExact(n1, 0, 0, n2).p;
+  if (test !== 'mwu' || n1 + n2 > 20) return 0;
+  let ways = 1;
+  for (let i = 1; i <= n1; i++) ways = ways * (n2 + i) / i;
+  return Math.min(1, (n1 === n2 ? 2 : 1) / ways);
+}
+/** The lowest value each adjusted p can take when no p can be below its entry of `least` (see minP): Bonferroni m × its
+    own; Holm m × the lowest of the family (its smallest p is multiplied by m, and no adjusted p is below that one) and
+    never below its own; 'none' its own. Non-finite entries stay out of the family, as in pAdjust. */
+function pAdjustFloor(least, method) {
+  const fam = least.filter(v => Number.isFinite(v)), m = fam.length, lowest = Math.min(...fam);
+  return least.map(v => (!Number.isFinite(v) ? NaN : method === 'bonferroni' ? Math.min(1, m * v) : method === 'holm' ? Math.max(v, Math.min(1, m * lowest)) : v));
 }
 
 /* ---------------------------------------------------------------- writers */
@@ -9069,7 +9167,7 @@ const API = {
   decodeText, textToTable, parseDelimited, detectDelimiter, unzip, inflateJS, loadXlsx, readFileBuffer,
   detectBlocks, describeBlock, extractBlock, transpose, manualGrid,
   smooth, localSlopes, crossing, trapz, boltz, fitBoltzmann, prepWell, plateContext, analyzeWell, hasCall, groupCall, stats, median,
-  welchT, mannWhitney, welchAnova, kruskal, pAdjust, betaInc, gammaQ,
+  welchT, mannWhitney, welchAnova, kruskal, pAdjust, betaInc, gammaQ, tCrit, minP, pAdjustFloor,
   DEFAULT_SETTINGS, buildXlsx, buildXlsxAsync, zipStore, zipDeflate, toCSV, toTSV, crc32, makeDemo, mulberry32, daysToHms, kmMedian, fisherExact, wilson,
   LOCALES, setLanguage, language: () => LANG, locale: () => PACK, T, Tc, tr, plural
 };
@@ -9422,12 +9520,12 @@ const DEFAULT_VIEW = {
   source: 'selected', yMode: 'sig', logY: false, smooth: false, markers: true, band: 'sd', reps: false, winShade: true, joins: true,
   plateMode: 'spark', plateT: null, heatPal: 'blue', heatRev: false, showName: false, timeUnit: 'h', sigLabel: 'Fluorescence (RFU)', tab: 'wells', onlySel: true, cmpParam: 'lag',
   cols: ['lag', 't50', 'Fmax', 'tPlateau', 'maxSlope', 'tMaxSlope', 'sMaxSlope', 'auc'], xcols: ['lag'], colsVer: COLS_VER,
-  // group table: which spread to show beside the mean; comparison plot: significance testing
-  gstat: 'sd', stat: { mode: 'none', test: 'welch', adjust: 'holm', ctrl: '' }
+  // group table: which spread to show beside the mean; comparison plot: what its line and bars show, significance testing
+  gstat: 'sd', cmpStat: 'sd', stat: { mode: 'none', test: 'welch', adjust: 'holm', ctrl: '' }
 };
 const VIEW_ENUMS = {
   source: ['selected', 'all', 'groups'], yMode: ['sig', 'base', 'norm', 'fold'], band: ['sd', 'sem', 'none'],
-  labels: ['end', 'below', 'none'], timeUnit: ['h', 'min'], tab: ['wells', 'groups', 'compare', 'raw'], gstat: ['sd', 'sem', 'cv', 'median']
+  labels: ['end', 'below', 'none'], timeUnit: ['h', 'min'], tab: ['wells', 'groups', 'compare', 'raw'], gstat: ['sd', 'sem', 'cv', 'median'], cmpStat: ['sd', 'sem', 'median']
 };
 const VIEW_FLAGS = ['grid', 'symbols', 'logY', 'smooth', 'markers', 'reps', 'onlySel', 'winShade', 'heatRev', 'showName', 'joins'];
 const STAT_ENUMS = { mode: ['none', 'ctrl', 'pairs'], test: ['welch', 'mwu', 'fisher'], adjust: ['holm', 'bonferroni', 'none'] };
@@ -13116,7 +13214,7 @@ function rectIds(ds, a, b) {
 }
 function afterSel() {
   inv('platesel', 'sel', 'chart'); // every chart source depends on the selection (shown wells, emphasis, group means)
-  if (S.view.onlySel || S.view.tab === 'raw') inv('results'); else markTableSel();
+  if (S.view.onlySel) inv('results'); else markTableSel();
 }
 function selectIds(ids, additive) {
   const ds = curDS();
@@ -17020,7 +17118,13 @@ function groupStatsList(ds, si, dark, scope, layered) {
 function groupStatRows(ds, keys, allSets, scope, noFilt) {
   const multi = allSets && ds.sets.length > 1;
   const head = (multi ? ['Grouping layer'] : []).concat(['Group', 'Valid wells', 'Positive wells', 'Positive rate (%)', 'Positive rate, 95% CI lower (%)', 'Positive rate, 95% CI upper (%)', S.set.grpInconc ? L('Group call (≥{0}% of replicates positive; fewer, but at least one: Inconclusive)', S.set.grpPosPct) : L('Group call (≥{0}% of replicates positive)', S.set.grpPosPct)]);
-  keys.forEach(k => { const u = punit(k) ? ' (' + punit(k) + ')' : ''; head.push(L('{~0} mean', PARAMS[k].label) + u, L('{~0} SD', PARAMS[k].label), L('{~0} SEM', PARAMS[k].label), L('{~0} n', PARAMS[k].label)); if (PARAMS[k].ev) head.push(L('{~0} median (wells without a rise as later than the end)', PARAMS[k].label) + u, L('{~0} wells without a rise', PARAMS[k].label)); });
+  // per parameter: mean, SD, SEM, CV, n, median, minimum, maximum (what the table can show); a time to an event has its
+  // one median, the table's (the wells without a rise as later than the end of their run), and their number
+  keys.forEach(k => {
+    const u = punit(k) ? ' (' + punit(k) + ')' : '', lb = PARAMS[k].label;
+    head.push(L('{~0} mean', lb) + u, L('{~0} SD', lb), L('{~0} SEM', lb), L('{~0} CV (%)', lb), L('{~0} n', lb), (PARAMS[k].ev ? L('{~0} median (wells without a rise as later than the end)', lb) : L('{~0} median', lb)) + u, L('{~0} minimum', lb) + u, L('{~0} maximum', lb) + u);
+    if (PARAMS[k].ev) head.push(L('{~0} wells without a rise', lb));
+  });
   const rows = [head];
   const num = v => (isFinite(v) ? +v.toPrecision(10) : null);
   // every layer (exports): the groups of each one (the excluded wells are the plate's: the same in every layer), then,
@@ -17034,7 +17138,13 @@ function groupStatRows(ds, keys, allSets, scope, noFilt) {
   for (const [tag, list] of blocks) {
     for (const g of list) {
       const row = (multi ? [tag] : []).concat([g.gid ? (g.label ? ud(g.label) : { v: '', nt: 1, fill: g.fill }) : g.label, g.n, g.pos, g.n ? +(g.pos / g.n * 100).toFixed(1) : null, g.n ? +(g.ci.lo * 100).toFixed(1) : null, g.n ? +(g.ci.hi * 100).toFixed(1) : null, { pos: 'Positive', inc: 'Inconclusive', neg: 'Negative' }[g.call] || '']);
-      keys.forEach(k => { const st = g.st[k], e = g.ev[k]; row.push(num(st.mean), num(st.sd), num(st.sem), st.n); if (e) row.push(!e.n ? null : e.reached ? num(e.median) : ud('> ' + +e.after.toPrecision(10)), e.n - e.events); });
+      keys.forEach(k => {
+        const st = g.st[k], e = g.ev[k];
+        row.push(num(st.mean), num(st.sd), num(st.sem), num(st.cv), st.n);
+        // (with wells that did not rise the largest value is only known to be later than the end of the longest run)
+        if (e) row.push(!e.n ? null : e.reached ? num(e.median) : ud('> ' + +e.after.toPrecision(10)), num(st.min), e.n > e.events ? ud('> ' + +e.beyond.toPrecision(10)) : num(st.max), e.n - e.events);
+        else row.push(num(st.median), num(st.min), num(st.max));
+      });
       rows.push(row);
     }
   }
@@ -17053,7 +17163,7 @@ function renderResults() {
   $$('.tabs .tab').forEach(b => { const on = b.dataset.tab === S.view.tab; b.classList.toggle('on', on); b.setAttribute('aria-selected', String(on)); });
   const tools = $('#resTools');
   const tab = S.view.tab;
-  const onlySelBox = `<label class="chk" title="${L('When ticked, the per-well table, the group statistics and the comparison plot use only the wells selected on the plate; all wells while nothing is selected')}"><input type="checkbox" id="onlySel"${S.view.onlySel ? ' checked' : ''}> Selected only</label>`;
+  const onlySelBox = `<label class="chk" title="${L('When ticked, the per-well table, the group statistics, the comparison plot and the raw data use only the wells selected on the plate; all wells while nothing is selected')}"><input type="checkbox" id="onlySel"${S.view.onlySel ? ' checked' : ''}> Selected only</label>`;
   if (tab === 'wells') {
     tools.innerHTML = `${onlySelBox}
       <button class="btn sm" type="button" data-t="cols">Columns…</button>
@@ -17063,7 +17173,7 @@ function renderResults() {
   } else if (tab === 'groups') {
     const isCross = layerStack(ds) && lvOf(ds).statv === 'cross';
     const colTip = isCross ? ` title="${esc(L('Choose which parameters appear in each cell of the cross table (defaults to lag time only)'))}"` : '';
-    tools.innerHTML = `${onlySelBox}${layerStatTools(ds)}<label class="lbl" title="Which measure of spread the table shows beside the mean; copied and exported tables always contain mean, SD, SEM and n">Show <select id="gstat">${GSTAT.map(([v, t]) => `<option value="${v}"${v === S.view.gstat ? ' selected' : ''}>${t}</option>`).join('')}</select></label>
+    tools.innerHTML = `${onlySelBox}${layerStatTools(ds)}<label class="lbl" title="Which measure of spread the table shows beside the mean; copied and exported tables always contain mean, SD, SEM, CV, n, median, minimum and maximum">Show <select id="gstat">${GSTAT.map(([v, t]) => `<option value="${v}"${v === S.view.gstat ? ' selected' : ''}>${t}</option>`).join('')}</select></label>
       <button class="btn sm" type="button" data-t="cols"${colTip}>Columns…</button><button class="btn sm" type="button" data-t="copy">${ICON.copy}Copy</button><button class="btn sm" type="button" data-t="csv">${ICON.dl}CSV</button>`;
     renderGroupTable(ds);
   } else if (tab === 'compare') {
@@ -17078,15 +17188,22 @@ function renderResults() {
         + `</select></label>`
       : '';
     tools.innerHTML = `${onlySelBox}<label class="lbl">Parameter <select id="cmpParam">${PARAM_KEYS.filter(k => k !== 'thr').map(k => `<option value="${k}"${k === S.view.cmpParam ? ' selected' : ''}>${esc(PARAMS[k].label)}</option>`).join('')}</select></label>
+      <label class="lbl" title="What the line and the bars of the plot show: the mean with ± SD or ± SEM, or the median with the range (lowest to highest value)">Show <select id="cmpStat">${CMPSTAT.map(([v, t]) => `<option value="${v}"${v === S.view.cmpStat ? ' selected' : ''}>${t}</option>`).join('')}</select></label>
       ${subSel}
       <button class="btn sm${testing ? ' active' : ''}" type="button" data-t="stat" title="Run t-tests or Mann–Whitney tests between groups and mark significance on the plot">Significance tests…</button>
       ${testing ? `<button class="btn sm" type="button" data-t="statcopy" title="Copy the table of test results as tab-separated text">${ICON.copy}Copy test results</button>` : ''}
-      <button class="btn sm" type="button" data-t="imgcopy" title="Copy the chart to the clipboard as an image, ready to paste into slides or a document">Copy image</button><button class="btn sm" type="button" data-t="png">PNG</button><button class="btn sm" type="button" data-t="svg">SVG</button>`;
+      <span class="bset"><button class="btn sm" type="button" data-t="vcopy" title="Copy the plotted values: one column per group, one row per well, ready to paste into a Prism column table or Excel">${ICON.copy}Copy values</button><button class="btn sm" type="button" data-t="vcsv">${ICON.dl}CSV</button></span>
+      <span class="bset"><button class="btn sm" type="button" data-t="imgcopy" title="Copy the chart to the clipboard as an image, ready to paste into slides or a document">Copy image</button><button class="btn sm" type="button" data-t="png">PNG</button><button class="btn sm" type="button" data-t="svg">SVG</button></span>`;
     renderCompare(ds);
   } else {
-    tools.innerHTML = `<button class="btn sm" type="button" data-t="copy">${ICON.copy}Copy all</button><button class="btn sm" type="button" data-t="csv">${ICON.dl}CSV</button>`;
+    tools.innerHTML = `${onlySelBox}<button class="btn sm" type="button" data-t="copy" title="Copy as tab-separated text to paste into Excel / Prism">${ICON.copy}Copy</button><button class="btn sm" type="button" data-t="csv">${ICON.dl}CSV</button>`;
     renderRaw(ds);
   }
+  tableMore();
+}
+/** A table wider than its box: the box shows at its right edge that more columns follow (while it can scroll right). */
+function tableMore() {
+  for (const w of $$('#resBody .table-wrap')) w.classList.toggle('more', w.scrollWidth - w.scrollLeft - w.clientWidth > 1);
 }
 function sortWells(ds, ws) {
   const k = S.sort.key, dir = S.sort.dir, res = ds.res;
@@ -17109,8 +17226,8 @@ function sortWells(ds, ws) {
   });
 }
 function thHtml(key, label, unit, txt) {
-  const ar = S.sort.key === key ? `<span class="ar">${S.sort.dir > 0 ? ' ▲' : ' ▼'}</span>` : '';
-  return `<th class="${txt ? 'txt' : ''}" data-k="${key}" title="${esc(PARAMS[key] ? PARAMS[key].tip : 'Click to sort')}">${esc(label)}${ar}${unit != null ? `<span class="u" translate="no">${esc(unit || ' ')}</span>` : ''}</th>`;
+  const on = S.sort.key === key, ar = on ? `<span class="ar">${S.sort.dir > 0 ? ' ▲' : ' ▼'}</span>` : '';
+  return `<th class="${txt ? 'txt' : ''}" data-k="${key}" tabindex="0" aria-sort="${on ? (S.sort.dir > 0 ? 'ascending' : 'descending') : 'none'}" title="${esc(PARAMS[key] ? PARAMS[key].tip : 'Click to sort')}">${esc(label)}${ar}${unit != null ? `<span class="u" translate="no">${esc(unit || ' ')}</span>` : ''}</th>`;
 }
 function methodNote(ds) {
   const s = S.set;
@@ -17146,14 +17263,21 @@ function renderWellTable(ds) {
   $('#resBody').innerHTML = ws.length
     ? `<div class="table-wrap">${wellTableHtml(ds, ws, paramCols(), isDark())}</div><div class="res-foot">${L('{0} wells · {1} positive', ws.length, pos)} · <span translate="no">${esc(methodNote())}</span></div>`
     : `<div class="empty">${S.view.onlySel ? L('No data in the selected wells (or all are excluded)') : Lc('empty', 'No data')}</div>`;
+  const th = sortFocus ? $(`#resBody th[data-k="${sortFocus}"]`) : null;      // (sorted from the keyboard: it stays there)
+  sortFocus = null;
+  if (th) th.focus();
 }
 function markTableSel() {
   const ds = curDS();
   if (!ds || S.view.tab !== 'wells') return;
   $$('#resBody tbody tr[data-w]').forEach(tr => tr.classList.toggle('sel', ds.sel.has(tr.dataset.w)));
 }
-/* Group table: which spread accompanies the centre value (S.view.gstat). Copy / export always carry mean, SD, SEM and n. */
+/* Group table: which spread accompanies the centre value (S.view.gstat). Copy / export always carry mean, SD, SEM, CV, n, median, minimum and maximum. */
 const GSTAT = [['sd', 'mean ± SD'], ['sem', 'mean ± SEM'], ['cv', 'mean (CV%)'], ['median', 'median [range]']];
+/* Comparison plot: what its line and bars show (S.view.cmpStat), a choice of its own in its toolbar: the figure never
+   changes with a choice made on another tab. */
+const CMPSTAT = [['sd', 'mean ± SD'], ['sem', 'mean ± SEM'], ['median', 'median [range]']];
+const cmpStatName = v => tr((CMPSTAT.find(x => x[0] === v) || CMPSTAT[0])[1]);
 /** The group statistics table as markup, plus the sentence explaining it (the screen table and the report share both). */
 function groupTableHtml(ds, keys, dark, scope) {
   const list = groupStatsList(ds, null, dark, scope, true);
@@ -17186,23 +17310,30 @@ function groupTableHtml(ds, keys, dark, scope) {
     ? L('. Wells that did not rise have no lag time, T50 or time to plateau; the median counts them as later than the end of their run and reads “> end time” when half of the wells or more did not rise, with (n = wells that rose / all wells). Group call: positive when ≥ {0}% of its replicates are positive. ', S.set.grpPosPct)
     : L('. The means of lag time, time to plateau and T50 use only the wells that rose; (n=…) is their number. To count the wells that did not rise as well, see “Median” or 1/lag time (0 for a well that did not rise). Group call: positive when ≥ {0}% of its replicates are positive. ', S.set.grpPosPct))
     + (S.set.grpInconc ? L('Inconclusive: at least one replicate positive, but fewer.') + ' ' : '');
-  return { table: `<table class="data"><thead><tr>${head}</tr></thead><tbody>${body}</tbody></table>`, note };
+  return { table: `<table class="data gt"><thead><tr>${head}</tr></thead><tbody>${body}</tbody></table>`, note };
 }
 function renderGroupTable(ds) {
   if (layerStack(ds) && lvOf(ds).statv === 'cross') { $('#resBody').innerHTML = crossTableHtml(ds); return; }
   const t = groupTableHtml(ds, paramCols(), isDark()), scope = statScope(ds);
   if (!t) { $('#resBody').innerHTML = `<div class="empty">${scope ? L('No data in the selected wells (or all are excluded)') : Lc('empty', 'No data')}</div>`; return; }
   const only = (scope ? L('Selected wells only ({0}). ', scopeCount(ds, scope)) : '') + esc(layerFilterNote(ds));
-  $('#resBody').innerHTML = `<div class="table-wrap">${t.table}</div><div class="res-foot" translate="no">${only}${t.note}${L(' Copied and exported tables always contain mean, SD, SEM and n.')}${ds.sets.length > 1 ? L('  Grouping layer: ') + esc(ds.sets[ds.gs].name) : ''}</div>`;
+  $('#resBody').innerHTML = `<div class="table-wrap">${t.table}</div><div class="res-foot" translate="no">${only}${t.note}${L(' Copied and exported tables always contain mean, SD, SEM, CV, n, median, minimum and maximum.')}${ds.sets.length > 1 ? L('  Grouping layer: ') + esc(ds.sets[ds.gs].name) : ''}</div>`;
+}
+/** The wells of the raw data: every well with data, or with "Selected only" the selected ones (as the other tabs);
+    excluded wells are left out (out: how many of them). */
+function rawWells(ds) {
+  const scope = statScope(ds), all = ds.order.filter(id => (!scope || scope.has(id)) && ds.wells[id].y).map(id => ds.wells[id]);
+  const ws = all.filter(w => !w.excluded);
+  return { ws, scope, out: all.length - ws.length };
 }
 function renderRaw(ds) {
-  const ws = (ds.sel.size ? ds.order.filter(id => ds.sel.has(id)) : ds.order).map(id => ds.wells[id]).filter(w => w.y && !w.excluded);
+  const { ws, scope, out } = rawWells(ds);
   const show = ws.slice(0, 36), maxRows = 400, tf = TF();
   const head = `<th>Time<span class="u">${TU()}</span></th>` + show.map(w => `<th title="${esc(w.name)}" translate="no">${w.id}<span class="u">${esc((w.name || '').slice(0, 14) || ' ')}</span></th>`).join('');
   let body = '';
   for (let i = 0; i < Math.min(ds.t.length, maxRows); i++) body += `<tr><td>${esc(+(ds.t[i] * tf).toFixed(4))}</td>` + show.map(w => `<td${isFinite(w.y[i]) ? '' : ' class="na"'}>${isFinite(w.y[i]) ? esc(+w.y[i].toPrecision(8)) : '—'}</td>`).join('') + '</tr>';
   $('#resBody').innerHTML = `<div class="table-wrap"><table class="data"><thead><tr>${head}</tr></thead><tbody>${body}</tbody></table></div>
-    <div class="res-foot" translate="no">${(ds.sel.size ? L('Selected {0} wells × {1} time points (raw readings, no blank subtraction)', ws.length, ds.t.length) : L('All {0} wells × {1} time points (raw readings, no blank subtraction)', ws.length, ds.t.length))}${ws.length > show.length || ds.t.length > maxRows ? L('; previewing the first {0} wells and {1} rows, copy or export to get everything', show.length, Math.min(ds.t.length, maxRows)) : ''}</div>`;
+    <div class="res-foot" translate="no">${(scope ? L('Selected {0} wells × {1} time points (raw readings, no blank subtraction)', ws.length, ds.t.length) : L('All {0} wells × {1} time points (raw readings, no blank subtraction)', ws.length, ds.t.length))}${out ? L('; {0:excluded well} left out', out) : ''}${ws.length > show.length || ds.t.length > maxRows ? L('; previewing the first {0} wells and {1} rows, copy or export to get everything', show.length, Math.min(ds.t.length, maxRows)) : ''}</div>`;
 }
 
 /* ---------- comparison dot plot ---------- */
@@ -17223,10 +17354,13 @@ function drawDots(o) {
   const marks = [], brackets = [];
   let levels = 0, hiddenPairs = 0;
   if (sig && sig.mode === 'ctrl') {
-    for (const r of sig.rows) { const i = items.indexOf(r.a); if (i >= 0 && r.stars) marks.push({ i, label: r.stars }); }
+    for (const r of sig.rows) { const i = items.indexOf(r.a); if (i >= 0 && r.stars) marks.push({ i, label: r.stars, words: r.small }); }
     const c = items.indexOf(sig.list[sig.ctrl]);
     if (c >= 0) marks.push({ i: c, label: L('ref'), ref: true });
-    levels = 1;
+    // "n too small" is wider than a narrow column: the marks then take turns on two rows or more (four at most)
+    const wide = Math.max(0, ...marks.filter(mk => mk.words).map(mk => textUnits(mk.label) * 5.8 + 8));
+    levels = Math.max(1, Math.min(4, Math.ceil(wide / bw0)));
+    for (const mk of marks) mk.lv = mk.i % levels;
   } else if (sig) {
     const used = [];
     const pairs = sig.rows.filter(r => r.padj <= 0.05).map(r => { const i = items.indexOf(r.a), j = items.indexOf(r.b); return { i: Math.min(i, j), j: Math.max(i, j), label: r.stars }; }).filter(b => b.i >= 0);
@@ -17240,14 +17374,26 @@ function drawDots(o) {
     }
     levels = used.length;
   }
-  const caption = big && sig ? statCaption(sig) : '';
+  // under an exported figure: what the marks stand for, and (on a line of its own) what "n too small" does
+  const captions = big && sig ? [statCaption(sig)].concat(sig.small ? [statSmallLegend()] : []) : [];
+  const capH = captions.length ? 4 + 16 * captions.length : 0;
   const extraTop = levels ? levels * 17 + 6 : 0;
   m.t += extraTop;
-  if (caption) m.b += 20;
-  const H = o.H + extraTop + (caption ? 20 : 0);
+  m.b += capH;
+  const H = o.H + extraTop + capH;
   const pw = W - m.l - m.r, ph = Math.max(60, H - m.t - m.b), bw = pw / Math.max(1, G);
+  // the line and the bars of each group (o.show): mean ± SD, mean ± SEM, or the median with the range; for a time to an
+  // event with wells that did not rise, the group table's median (they count as later than the end of their run: none
+  // when half of the wells or more did not rise) and a range that reaches up to their triangles (top: Infinity)
+  const show = o.show === 'sem' || o.show === 'median' ? o.show : 'sd';
+  const summ = it => {
+    const s = it.st, e = it.ev;
+    if (show !== 'median') { const d = show === 'sem' ? s.sem : s.sd, two = s.n > 1 && isFinite(d); return { c: s.mean, lo: two ? s.mean - d : NaN, hi: two ? s.mean + d : NaN }; }
+    if (e && e.n > e.events) return { c: e.reached ? e.median : NaN, lo: s.n ? s.min : NaN, hi: s.n ? Infinity : NaN };
+    return { c: s.median, lo: s.n > 1 ? s.min : NaN, hi: s.n > 1 ? s.max : NaN };
+  };
   let lo = Infinity, hi = -Infinity;
-  items.forEach(it => { it.vals.forEach(p => { if (p.v < lo) lo = p.v; if (p.v > hi) hi = p.v; }); const s = it.st; if (isFinite(s.mean) && isFinite(s.sd)) { lo = Math.min(lo, s.mean - s.sd); hi = Math.max(hi, s.mean + s.sd); } });
+  items.forEach(it => { it.vals.forEach(p => { if (p.v < lo) lo = p.v; if (p.v > hi) hi = p.v; }); const z = summ(it); for (const v of [z.c, z.lo, z.hi]) if (isFinite(v)) { lo = Math.min(lo, v); hi = Math.max(hi, v); } });
   if (!isFinite(lo)) { lo = 0; hi = 1; }
   if (lo > 0 && lo < hi * 0.6) lo = 0;
   const pad = (hi - lo) * 0.08 || 1;
@@ -17273,13 +17419,14 @@ function drawDots(o) {
   const pts = [];
   items.forEach((it, i) => {
     const cx = m.l + bw * (i + 0.5), jw = Math.min(bw * 0.24, 16);
-    const s = it.st;
-    if (isFinite(s.mean)) {
-      const ym = sy(s.mean), hw = Math.min(bw * 0.32, 26);
-      if (isFinite(s.sd) && s.n > 1) {
-        const a = sy(s.mean + s.sd), b = sy(s.mean - s.sd);
-        P.push(`<line x1="${cx}" x2="${cx}" y1="${a.toFixed(1)}" y2="${b.toFixed(1)}" stroke="${col.ink}" stroke-width="1.3"/><line x1="${cx - 6}" x2="${cx + 6}" y1="${a.toFixed(1)}" y2="${a.toFixed(1)}" stroke="${col.ink}" stroke-width="1.3"/><line x1="${cx - 6}" x2="${cx + 6}" y1="${b.toFixed(1)}" y2="${b.toFixed(1)}" stroke="${col.ink}" stroke-width="1.3"/>`);
-      }
+    const z = summ(it);
+    if (isFinite(z.lo) && (isFinite(z.hi) || z.hi === Infinity)) {
+      // (open at the top when it reaches up to the wells that did not rise: no cap there)
+      const a = z.hi === Infinity ? m.t + 8 : sy(z.hi), b = sy(z.lo);
+      P.push(`<line x1="${cx}" x2="${cx}" y1="${a.toFixed(1)}" y2="${b.toFixed(1)}" stroke="${col.ink}" stroke-width="1.3"/>${z.hi === Infinity ? '' : `<line x1="${cx - 6}" x2="${cx + 6}" y1="${a.toFixed(1)}" y2="${a.toFixed(1)}" stroke="${col.ink}" stroke-width="1.3"/>`}<line x1="${cx - 6}" x2="${cx + 6}" y1="${b.toFixed(1)}" y2="${b.toFixed(1)}" stroke="${col.ink}" stroke-width="1.3"/>`);
+    }
+    if (isFinite(z.c)) {
+      const ym = sy(z.c), hw = Math.min(bw * 0.32, 26);
       P.push(`<line x1="${(cx - hw).toFixed(1)}" x2="${(cx + hw).toFixed(1)}" y1="${ym.toFixed(1)}" y2="${ym.toFixed(1)}" stroke="${col.ink}" stroke-width="2.2" stroke-linecap="round"/>`);
     }
     for (const p of it.vals) {
@@ -17291,6 +17438,7 @@ function drawDots(o) {
     (it.cens || []).forEach((c, k) => {
       const x = cx + ((k + 0.5) / it.cens.length * 2 - 1) * Math.min(jw, it.cens.length * 6);
       P.push(`<path d="M${(x - 4.2).toFixed(1)},${m.t + 8}L${x.toFixed(1)},${m.t + 0.5}L${(x + 4.2).toFixed(1)},${m.t + 8}Z" fill="${col.surface}" stroke="${it.color}" stroke-width="1.6" stroke-linejoin="round"/>`);
+      pts.push({ x, y: m.t + 5, wid: c.wid, cens: c.t, label: it.label, nt: it.nt, color: it.color });      // (found by the pointer too)
     });
     const lcs = Array.from(it.label), lab = lcs.length > 28 ? lcs.slice(0, 27).join('') + '…' : it.label;      // (cut by character)
     if (showN) P.push(`<text x="${cx.toFixed(1)}" y="${m.t + ph + 14}" text-anchor="middle" font-size="10.5" fill="${col.muted}">${it.vals.length}/${it.nAll}</text>`);
@@ -17304,14 +17452,16 @@ function drawDots(o) {
   const cxOf = i => m.l + bw * (i + 0.5);
   for (const mk of marks) {
     const star = mk.label[0] === '*';
-    P.push(`<text x="${cxOf(mk.i).toFixed(1)}" y="${m.t - (star ? 3 : 8)}" text-anchor="middle" font-size="${star ? (big ? 16 : 14.5) : (big ? 12 : 11)}" font-weight="${star ? 700 : 400}" fill="${star ? col.ink : col.muted}">${esc(mk.label)}</text>`);
+    P.push(`<text x="${cxOf(mk.i).toFixed(1)}" y="${m.t - (star ? 3 : 8) - mk.lv * 17}" text-anchor="middle" font-size="${star ? (big ? 16 : 14.5) : (big ? 12 : 11)}" font-weight="${star ? 700 : 400}" fill="${star ? col.ink : col.muted}">${esc(mk.label)}</text>`);
   }
   for (const b of brackets) {
     const y = m.t - 9 - b.lv * 17, x1 = cxOf(b.i) + 4, x2 = cxOf(b.j) - 4;
     P.push(`<path d="M${x1.toFixed(1)},${y + 4}V${y}H${x2.toFixed(1)}V${y + 4}" fill="none" stroke="${col.ink}" stroke-width="1.1"/>`);
     P.push(`<text x="${((x1 + x2) / 2).toFixed(1)}" y="${y - 1}" text-anchor="middle" font-size="${big ? 15 : 13.5}" font-weight="700" fill="${col.ink}">${esc(b.label)}</text>`);
   }
-  if (caption) P.push(`<text x="${m.l}" y="${H - 9}" font-size="11.5" fill="${col.muted}" translate="no">${esc(caption)}</text>`);
+  // (a line longer than the figure is wide is drawn narrower, never cut off)
+  const capRoom = W - m.l - 8;
+  captions.forEach((c, k) => P.push(`<text x="${m.l}" y="${H - 9 - 16 * (captions.length - 1 - k)}" font-size="11.5" fill="${col.muted}" translate="no"${textUnits(c) * 5.8 > capRoom ? ` textLength="${capRoom}" lengthAdjust="spacingAndGlyphs"` : ''}>${esc(c)}</text>`));
   P.push('</svg>');
   return { svg: P.join(''), pts, W, H, hiddenPairs, shownPairs: brackets.length };
 }
@@ -17361,6 +17511,17 @@ function compareItems(ds, key, dark, scope) {
     });
   }
   return out;
+}
+/** The values of the comparison plot as a table to paste into a Prism column table or Excel: one column per group of
+    the plot (with "Subdivide" its combinations), one row per well with a value, the wells the plot has ("Selected
+    only" too); blank cells below a group with fewer values. null when no group has a value. */
+function compareValueRows(ds, key) {
+  const items = compareItems(ds, key);
+  if (!items.some(it => it.vals.length)) return null;
+  const rows = [items.map(it => (it.gid ? (it.label ? ud(it.label) : { v: '', nt: 1, fill: it.fill }) : it.label))];
+  const n = Math.max(...items.map(it => it.vals.length));
+  for (let i = 0; i < n; i++) rows.push(items.map(it => (i < it.vals.length ? +it.vals[i].v.toPrecision(10) : null)));
+  return rows;
 }
 
 /* ---------- significance tests between groups ---------- */
@@ -17412,26 +17573,59 @@ function compareStats(ds, key, items) {
     return r;
   });
   const adj = C.pAdjust(rows.map(r => r.p), st.adjust);
-  rows.forEach((r, k) => { r.padj = adj[k]; r.stars = sigStars(r.padj); });
+  // an exact test of a few replicates has a smallest p it can give at all (C.minP): where even that, adjusted, stays
+  // above 0.05 the comparison could never be significant - it reads "n too small", not "ns"
+  const floor = C.pAdjustFloor(rows.map(r => (isFinite(r.p) ? C.minP(r.test, r.n1, r.n2) : NaN)), st.adjust);
+  rows.forEach((r, k) => {
+    r.padj = adj[k];
+    r.small = floor[k] > 0.05;
+    r.stars = r.small ? L('n too small') : sigStars(r.padj);
+    // why a comparison has no p (the row's own reason)
+    r.why = isFinite(r.p) ? '' : st.test === 'fisher' ? L('no valid wells') : st.test === 'mwu' ? (r.n1 && r.n2 ? L('all values equal') : L('no values')) : r.n1 < 2 || r.n2 < 2 ? L('fewer than 2 values') : L('no spread');
+  });
   const overall = list.length > 2 && st.test !== 'fisher' ? (st.test === 'mwu' ? C.kruskal(vals) : C.welchAnova(vals)) : null;
-  return { rows, overall, list, ctrl, mode: st.mode, test: st.test, adjust: st.adjust, nCens, ranked, unranked: st.test === 'mwu' ? nCens - late.reduce((a, b) => a + b, 0) : 0 };
+  // m: the comparisons that were adjusted together (those without a p are not counted)
+  return { rows, overall, list, ctrl, mode: st.mode, test: st.test, adjust: st.adjust, m: rows.filter(r => isFinite(r.p)).length, small: rows.some(r => r.small), nCens, ranked, unranked: st.test === 'mwu' ? nCens - late.reduce((a, b) => a + b, 0) : 0 };
 }
 /** One line saying what the significance marks stand for (exported figure, table footer, export notes). */
 function statCaption(sig) {
   const test = sig.test === 'fisher' ? L('Fisher’s exact test (positive wells)') : sig.test === 'mwu' ? L('Mann–Whitney U test') : L('Welch’s t-test');
-  const adj = { holm: L('Holm-adjusted'), bonferroni: L('Bonferroni-adjusted'), none: L('no multiplicity adjustment') }[sig.adjust];
+  let adj = { holm: L('Holm-adjusted'), bonferroni: L('Bonferroni-adjusted'), none: L('no multiplicity adjustment') }[sig.adjust];
+  if (sig.adjust !== 'none' && sig.m) adj = L('{0} ({1:comparison})', adj, sig.m);
   const c = sig.list[sig.ctrl];
   const what = sig.mode === 'ctrl' ? L('each group vs “{0}”', c ? c.label || '■' : '') : L('all pairs of groups');
   return L('{0} · {1} (two-sided) · {2} · ns p > 0.05, * p ≤ 0.05, ** ≤ 0.01, *** ≤ 0.001, **** ≤ 0.0001', what, test, adj);
+}
+/** What “n too small” stands for: as an entry of a legend (an exported figure, the notes of a workbook) … */
+const statSmallLegend = () => L('n too small = with this few replicates (and this many comparisons) the test cannot reach p ≤ 0.05');
+/** … and in a sentence under the table, where a comparison reads so ('' where none does). */
+function statSmallText(sig) {
+  if (!sig || !sig.small) return '';
+  return sig.adjust !== 'none' && sig.m > 1
+    ? L('“n too small”: with this few replicates and {0} comparisons the test cannot reach p ≤ 0.05, whatever the values. It does not mean “no difference”: use more replicates or fewer comparisons.', sig.m)
+    : L('“n too small”: with this few replicates the test cannot reach p ≤ 0.05, whatever the values. It does not mean “no difference”: use more replicates.');
 }
 function statOverallText(sig) {
   const o = sig.overall;
   if (!o) return '';
   const name = o.test === 'kruskal' ? 'Kruskal–Wallis' : L('Welch’s ANOVA');
-  if (!isFinite(o.p)) return L('Overall difference ({0}): not computable, {1}.', name, o.test === 'kruskal' ? L('the values are all equal or too few') : L('it needs at least two groups with two or more values and some spread'));
+  if (!isFinite(o.p)) {
+    // Welch's ANOVA has no result when all values of one group are equal (1/lag time of a negative control: all 0)
+    const flat = (o.flat || []).map(i => sig.list[i]).filter(Boolean).map(it => `“${it.label || '■'}”`);
+    const why = o.test === 'kruskal' ? L('the values are all equal or too few')
+      : flat.length === 1 ? L('all values of group {0} are equal', flat[0])
+      : flat.length ? L('all values are equal within each of the groups {0}', flat.join(L(', ')))
+      : L('it needs at least two groups with two or more values and some spread');
+    return L('Overall difference ({0}): not computable, {1}.', name, why) + (flat.length ? L(' The Kruskal–Wallis test can be used instead: choose the Mann–Whitney test under “Significance tests…”.') : '');
+  }
   const stat = o.test === 'kruskal' ? `H(${o.df1}) = ${fmtStat(o.stat)}` : `F(${o.df1}, ${o.df2.toFixed(1)}) = ${fmtStat(o.stat)}`;
   const p = o.p < 0.0001 ? 'p < 0.0001' : 'p = ' + o.p.toFixed(4);
   return L('Overall difference ({0}, {1} groups): {2}, {3}.', name, o.k, stat, p);
+}
+/** The notes under a table of tests in a report: the overall test, and what “n too small” stands for. */
+function statNoteHtml(sig) {
+  const t = [statOverallText(sig), statSmallText(sig)].filter(Boolean).join(' ');
+  return t ? `<p class="note" translate="no">${esc(t)}</p>` : '';
 }
 function statTableHtml(key, sig) {
   if (!sig.rows.length) return `<div class="empty" style="min-height:70px">${L('At least two groups (shown in the plot) are needed for a comparison.')}</div>`;
@@ -17440,28 +17634,41 @@ function statTableHtml(key, sig) {
   sig.rows.forEach(r => { const v = Math.abs(r.est); if (isFinite(v) && v > mx) mx = v; });
   const dec = fi ? 1 : decFor(mx, PARAMS[key].kind);
   const adjName = { holm: 'Holm', bonferroni: 'Bonferroni', none: L('unadjusted') }[sig.adjust];
+  // (the interval of the difference: Welch's t-test only; one comparison's own, whatever the adjustment of p)
   const head = `<th class="txt">${L('Comparison')}</th><th>${fi ? L('Positive / valid wells') : 'n'}</th><th>${fi ? L('Difference in positive rate') : mw ? L('Median difference') : L('Mean difference')}<span class="u" translate="no">${fi ? '%' : esc(punit(key) || ' ')}</span></th>` +
-    `<th>${L('Statistic')}</th><th>p</th><th>${L('Adjusted p')}<span class="u">${adjName}</span></th><th class="txt">${L('Significance')}</th>`;
+    (fi || mw ? '' : `<th>${L('95% CI of the difference')}<span class="u">${L('unadjusted')}</span></th>`) +
+    `<th>${L('Statistic')}</th><th>p</th><th>${L('Adjusted p')}<span class="u">${sig.adjust !== 'none' && sig.m > 1 ? L('{0}, {1:comparison}', adjName, sig.m) : adjName}</span></th><th class="txt">${L('Significance')}</th>`;
   const untestable = fi ? L('Not testable: a group has no valid wells') : mw ? L('Not testable: every value is the same, or a group has no values') : L('Not testable: a group has fewer than two values, or there is no spread');
   const body = sig.rows.map(r => {
     const stat = fi ? (isFinite(r.p) ? L('exact') : '—') : !isFinite(r.stat) ? '—' : mw ? `U = ${+r.stat.toFixed(1)}${r.exact || !isFinite(r.p) ? '' : L(' (normal approx.)')}` : `t = ${r.stat.toFixed(2)}, df = ${r.df.toFixed(1)}`;
     const pids = [...(r.a.ids || []), ...(r.b.ids || [])].join(' ');
+    const words = r.small || !r.stars;            // "n too small", or why there is no p: words, not stars
     return `<tr data-pair="${esc(r.a.gid)}||${esc(r.b.gid)}" data-pair-ids="${esc(pids)}"${isFinite(r.p) ? '' : ` title="${esc(untestable)}"`}><td class="txt"><span class="sw" style="--c:${r.a.color}"></span>${r.a.sq ? `<span class="sqs">${r.a.sq}</span>` : ''}${esc(r.a.label)} <span class="hint">vs</span> <span class="sw" style="--c:${r.b.color};margin-left:4px"></span>${r.b.sq ? `<span class="sqs">${r.b.sq}</span>` : ''}${esc(r.b.label)}</td>` +
-      `<td>${fi ? `${r.a.pos}/${r.a.nAll} <span class="hint">vs</span> ${r.b.pos}/${r.b.nAll}` : `${r.n1} / ${r.n2}`}</td><td${isFinite(r.est) ? '' : ' class="na"'}>${esc(fmt(r.est, dec))}</td><td${isFinite(r.stat) || (fi && isFinite(r.p)) ? '' : ' class="na"'}>${stat}</td><td${isFinite(r.p) ? '' : ' class="na"'}>${fmtP(r.p)}</td><td${isFinite(r.padj) ? '' : ' class="na"'}>${fmtP(r.padj)}</td>` +
-      `<td class="txt sigc${r.stars && r.stars !== 'ns' ? ' yes' : ''}">${r.stars || '—'}</td></tr>`;
+      `<td>${fi ? `${r.a.pos}/${r.a.nAll} <span class="hint">vs</span> ${r.b.pos}/${r.b.nAll}` : `${r.n1} / ${r.n2}`}</td><td${isFinite(r.est) ? '' : ' class="na"'}>${esc(fmt(r.est, dec))}</td>` +
+      (fi || mw ? '' : isFinite(r.lo) && isFinite(r.hi) ? `<td>[${esc(fmt(r.lo, dec))}, ${esc(fmt(r.hi, dec))}]</td>` : '<td class="na">—</td>') +
+      `<td${isFinite(r.stat) || (fi && isFinite(r.p)) ? '' : ' class="na"'}>${stat}</td><td${isFinite(r.p) ? '' : ' class="na"'}>${fmtP(r.p)}</td><td${isFinite(r.padj) ? '' : ' class="na"'}>${fmtP(r.padj)}</td>` +
+      `<td class="txt ${words ? 'na' : 'sigc' + (r.stars !== 'ns' ? ' yes' : '')}">${esc(r.stars || r.why || '—')}</td></tr>`;
   }).join('');
   return `<div class="table-wrap stat-wrap" translate="no"><table class="data"><thead><tr>${head}</tr></thead><tbody>${body}</tbody></table></div>`;
 }
-/** Test results as plain rows for copying and for the exported workbook: one line per comparison and parameter. */
+/** Test results as plain rows for copying and for the exported workbook: one line per comparison and parameter; every
+    row names its test and the adjustment of its p (a pasted table says how it was made). The columns added later -
+    from "Test" on - come last, so the others keep their places. */
 function statRows(ds, keys, scope) {
   const mw = S.view.stat.test === 'mwu', fi = S.view.stat.test === 'fisher', num = v => (isFinite(v) ? +v.toPrecision(10) : null), gLab = it => (it.label ? ud(it.label) : { v: '', nt: 1, fill: it.fill });
-  const rows = [['Parameter', 'Group A', 'Group B', 'n (A)', 'n (B)', fi ? ud(L('Difference in positive rate (A − B, %)')) : mw ? 'Median difference (A − B)' : 'Mean difference (A − B)', fi ? ud(L('Positive wells (A, B)')) : mw ? 'U' : 't', 'df', 'p', 'Adjusted p', 'Significance']];
+  const rows = [['Parameter', 'Group A', 'Group B', 'n (A)', 'n (B)', fi ? ud(L('Difference in positive rate (A − B, %)')) : mw ? 'Median difference (A − B)' : 'Mean difference (A − B)', fi ? ud(L('Positive wells (A, B)')) : mw ? 'U' : 't', 'df', 'p', 'Adjusted p', 'Significance',
+    'Test', 'p adjustment', 'Lower 95% CI of the difference (unadjusted)', 'Upper 95% CI of the difference (unadjusted)']];
+  const testName = r => (fi ? L('Fisher’s exact test, two-sided') : !mw ? L('Welch’s t-test, two-sided') : !isFinite(r.p) ? L('Mann–Whitney U test, two-sided') : r.exact ? L('Mann–Whitney U test, two-sided, exact') : L('Mann–Whitney U test, two-sided, normal approximation'));
   for (const key of fi ? keys.slice(0, 1) : keys) {
     const sig = compareStats(ds, key, compareItems(ds, key, undefined, scope));
     if (!sig) continue;
-    for (const r of sig.rows) rows.push([fi ? ud(L('Positive wells')) : plabel(key), gLab(r.a), gLab(r.b), r.n1, r.n2, num(r.est), fi ? ud(`${r.a.pos}, ${r.b.pos}`) : num(r.stat), mw || fi ? null : num(r.df), num(r.p), num(r.padj), r.stars || '']);
+    const adjName = sig.adjust === 'none' ? Lc('adjust', 'None') : L('{0}, {1:comparison}', sig.adjust === 'holm' ? 'Holm' : 'Bonferroni', sig.m);
+    for (const r of sig.rows) rows.push([fi ? ud(L('Positive wells')) : plabel(key), gLab(r.a), gLab(r.b), r.n1, r.n2, num(r.est), fi ? ud(`${r.a.pos}, ${r.b.pos}`) : num(r.stat), mw || fi ? null : num(r.df), num(r.p), num(r.padj), ud(r.stars || r.why || ''),
+      ud(testName(r)), isFinite(r.p) ? ud(adjName) : null, num(r.lo), num(r.hi)]);
+    // the test across all groups: a row of the same table, named by its test (its statistic, F or H, is in the column of t or U)
     const o = sig.overall;
-    if (o) rows.push([plabel(key), 'All groups', ud(o.test === 'kruskal' ? 'Kruskal–Wallis' : L('Welch’s ANOVA')), o.k, null, null, num(o.stat), isFinite(o.df2) ? ud(`${o.df1}, ${+o.df2.toFixed(2)}`) : isFinite(o.df1) ? o.df1 : null, num(o.p), null, sigStars(o.p)]);
+    if (o) rows.push([plabel(key), 'All groups', ud(L('{0:group}', o.k)), null, null, null, num(o.stat), isFinite(o.df2) ? ud(`${o.df1}, ${+o.df2.toFixed(2)}`) : isFinite(o.df1) ? o.df1 : null, num(o.p), null, sigStars(o.p),
+      ud(o.test === 'kruskal' ? L('Kruskal–Wallis test (statistic H)') : L('Welch’s ANOVA (statistic F)')), null, null, null]);
   }
   return rows;
 }
@@ -17506,19 +17713,25 @@ function renderCompare(ds) {
   body.innerHTML = '<div class="cmp-box" id="cmpBox"></div><div id="cmpStat"></div><div class="res-foot" id="cmpFoot"></div>';
   const box = $('#cmpBox');
   const W = Math.max(320, box.clientWidth - 8);
-  const d = drawDots({ W, H: 400, items, col: chartColors(false), key, sig });
+  const show = S.view.cmpStat, d = drawDots({ W, H: 400, items, col: chartColors(false), key, sig, show });
   box.innerHTML = d.svg;
   CMP.points = d.pts;
   CMP.svg = $('svg', box);
   CMP.W = W; CMP.H = d.H;
   const subKeys = compareSubKeys(ds);
   const subNote = subKeys.length > 1 ? `<span translate="no">${esc(L('Subdivided by “{0}”.', subKeys.map(i => ds.sets[i].name).join(' × ')))} </span>` : '';
-  let foot = (scope ? `<span>${L('Selected wells only ({0}).', scopeCount(ds, scope))} </span>` : '') + subNote + '<span>Each dot is one well; line = mean, error bars = ± SD; the numbers under the axis are “wells with a value / all valid wells”.</span>';
+  const drawn = show === 'median' ? L('Each dot is one well; line = median, bars = range (lowest to highest value); the numbers under the axis are “wells with a value / all valid wells”.')
+    : show === 'sem' ? L('Each dot is one well; line = mean, error bars = ± SEM; the numbers under the axis are “wells with a value / all valid wells”.')
+    : L('Each dot is one well; line = mean, error bars = ± SD; the numbers under the axis are “wells with a value / all valid wells”.');
+  let foot = (scope ? `<span>${L('Selected wells only ({0}).', scopeCount(ds, scope))} </span>` : '') + subNote + `<span translate="no">${esc(drawn)}</span>`;
   const nCens = items.reduce((n, it) => n + it.cens.length, 0);
-  if (nCens) foot += `<span translate="no">&emsp;${esc(L('△ = wells that did not rise ({0}): they have no {1} and are not part of the mean.', nCens, tr(PARAMS[key].label).toLowerCase()))}</span>`;
+  if (nCens && show === 'median') {
+    foot += `<span translate="no">&emsp;${esc(L('△ = wells that did not rise ({0}): the median counts them as later than the end of their run, and the bar of the range reaches up to them.', nCens))}</span>`;
+    if (items.some(it => it.ev && it.ev.n > it.ev.events && !it.ev.reached)) foot += `<span translate="no"> ${esc(L('A group without a line: half of its wells or more did not rise, so its median is later than the end of the run.'))}</span>`;
+  } else if (nCens) foot += `<span translate="no">&emsp;${esc(L('△ = wells that did not rise ({0}): they have no {1} and are not part of the mean.', nCens, tr(PARAMS[key].label).toLowerCase()))}</span>`;
   if (sig) {
     $('#cmpStat').innerHTML = statTableHtml(key, sig);
-    const extra = [L('Significance: ') + statCaption(sig) + L('.'), statOverallText(sig)];
+    const extra = [L('Significance: ') + statCaption(sig) + L('.'), statSmallText(sig), statOverallText(sig)];
     if (sig.ranked) extra.push(L('Wells that did not rise take part in the rank test as later than every measured time{0}.', sig.unranked ? L(' ({0} of them stopped being read early, cannot be ranked and are left out)', sig.unranked) : ''));
     else if (sig.test === 'mwu' && sig.unranked) extra.push(L('The wells that did not rise ({0}) cannot be ranked here: a measured time is later than the time they were watched for (a cut-off time, for example). The U test compares only the wells that rose.', sig.unranked));
     else if (sig.nCens && sig.test === 'welch') extra.push(sig.nCens === 1 ? L('The t-test compares only the wells that rose; {0} well without a rise is left out. The Mann–Whitney or Fisher’s exact test can count it.', 1) : L('The t-test compares only the wells that rose; {0} wells without a rise are left out. The Mann–Whitney or Fisher’s exact test can count them.', sig.nCens));
@@ -17533,11 +17746,11 @@ function renderCompare(ds) {
 /** The comparison plot as a figure for export, the clipboard and the report. */
 function compareFigure(ds, key) {
   const items = compareItems(ds, key, false);        // exported figures use the light palette whatever the screen theme
-  const subKeys = compareSubKeys(ds);
+  const subKeys = compareSubKeys(ds), show = S.view.cmpStat;
   const title = subKeys.length > 1
-    ? L('{0} · {1} ({2}, mean ± SD)', ds.name, tr(PARAMS[key].label), subKeys.map(i => ds.sets[i].name).join(' × '))
-    : L('{0} · {1} (mean ± SD)', ds.name, tr(PARAMS[key].label));
-  return drawDots({ W: 1100, H: 700, items, col: chartColors(true), key, forExport: true, sig: compareStats(ds, key, items), title });
+    ? L('{0} · {1} ({2}, {3})', ds.name, tr(PARAMS[key].label), subKeys.map(i => ds.sets[i].name).join(' × '), cmpStatName(show))
+    : L('{0} · {1} ({2})', ds.name, tr(PARAMS[key].label), cmpStatName(show));
+  return drawDots({ W: 1100, H: 700, items, col: chartColors(true), key, forExport: true, sig: compareStats(ds, key, items), title, show });
 }
 async function exportCompare(type) {
   const ds = curDS(), key = S.view.cmpParam, items = compareItems(ds, key);
@@ -17559,10 +17772,11 @@ function colsPopover(anchor, forCross) {
   const html = `<h4>${head}</h4><div style="display:grid;gap:5px">${nameOpt}${PARAM_KEYS.map(k => `<label class="chk"><input type="checkbox" value="${k}"${cur.includes(k) ? ' checked' : ''}> ${esc(PARAMS[k].label)}${punit(k) ? ` <span class="unit" translate="no">${esc(punit(k))}</span>` : ''}</label>`).join('')}</div>`;
   openPop(anchor, html, p => {
     p.addEventListener('change', e => {
-      if (e.target && e.target.hasAttribute('data-showname')) { S.view.showName = e.target.checked; inv('results'); return; }
+      // (a sort by a column that is hidden ends: the table is back in the order of the plate, not sorted by what is not seen)
+      if (e.target && e.target.hasAttribute('data-showname')) { S.view.showName = e.target.checked; if (!S.view.showName && S.sort.key === 'name') S.sort = { key: null, dir: 1 }; inv('results'); return; }
       const picked = $$('input[value]:checked', p).map(i => i.value);
       if (forCross) S.view.xcols = picked;
-      else S.view.cols = picked;
+      else { S.view.cols = picked; if (PARAMS[S.sort.key] && !picked.includes(S.sort.key)) S.sort = { key: null, dir: 1 }; }
       inv('results');
     });
   });
@@ -17584,6 +17798,7 @@ function setupResults() {
     if (e.target.id === 'cmpParam') { S.view.cmpParam = e.target.value; inv('results'); }
     if (e.target.id === 'cmpSub') { lvOf(curDS()).cmpBy = e.target.value; inv('results'); }
     if (e.target.id === 'gstat') { S.view.gstat = e.target.value; inv('results'); }
+    if (e.target.id === 'cmpStat') { S.view.cmpStat = e.target.value; inv('results'); }
   });
   $('#resTools').addEventListener('click', e => {
     const b = e.target.closest('[data-t]');
@@ -17594,11 +17809,18 @@ function setupResults() {
     if (t === 'statcopy') return copyText(C.toTSV(trRows(statRows(ds, [S.view.cmpParam]))));
     if (t === 'imgcopy') return exportCompare('copy');
     if (t === 'png' || t === 'svg') return exportCompare(t);
+    if (t === 'vcopy' || t === 'vcsv') {
+      const key = S.view.cmpParam, vr = compareValueRows(ds, key);
+      if (!vr) { toast('No values to export'); return; }
+      const rows = trRows(vr);
+      if (t === 'vcopy') return copyText(C.toTSV(rows));
+      return saveFile(fileStem(`${ds.name}_${tr(PARAMS[key].label)}${L('_by_group')}`) + '.csv', C.toCSV(rows.concat([[], [provenanceText(ds)]])));
+    }
     let rows, name;
     if (tab === 'wells') { rows = wellParamRows(ds, sortWells(ds, tableWells(ds)), paramCols()); name = 'Per-well parameters'; }
     else if (tab === 'groups' && layerStack(ds) && lvOf(ds).statv === 'cross') { rows = crossTableRows(ds, undefined, { n: true }); name = 'Cross table'; }
     else if (tab === 'groups') { rows = groupStatRows(ds, paramCols()); name = 'Group statistics'; }
-    else { const ws = (ds.sel.size ? ds.order.filter(id => ds.sel.has(id)) : ds.order).map(id => ds.wells[id]).filter(w => w.y && !w.excluded); rows = rawRows(ds, ws); name = 'Raw data'; }
+    else { rows = rawRows(ds, rawWells(ds).ws); name = 'Raw data'; }
     rows = trRows(rows);
     if (t === 'copy') copyText(C.toTSV(rows));
     else saveFile(fileStem(`${ds.name}_${tr(name)}`) + '.csv', C.toCSV(rows.concat([[], [provenanceText(ds)]])));
@@ -17606,13 +17828,7 @@ function setupResults() {
   const body = $('#resBody');
   body.addEventListener('click', e => {
     const th = e.target.closest('th[data-k]');
-    if (th) {
-      const k = th.dataset.k;
-      if (S.sort.key === k) { if (S.sort.dir === -1) S.sort = { key: null, dir: 1 }; else S.sort.dir = -1; }
-      else S.sort = { key: k, dir: 1 };
-      inv('results');
-      return;
-    }
+    if (th) { sortBy(th.dataset.k); return; }
     // With "Selected only" in effect the selection decides what these tabs show, so a plain click in a table must
     // not replace it (the table would collapse to the clicked row); Ctrl/⌘-click still takes wells out or puts them back.
     // (This holds whenever the box is ticked, also before anything is selected: one click on a row of the full table
@@ -17620,6 +17836,7 @@ function setupResults() {
     const add = e.ctrlKey || e.metaKey;
     if (S.view.onlySel && !add) return;
     const inSel = statScope(curDS());                    // rows stand for the selected wells of their group
+    if (e.target.closest('#cmpBox')) { const p = cmpPointAt(e.clientX, e.clientY); if (p) selectIds([p.wid], add); return; }    // a dot: its well
     const tr = e.target.closest('tr[data-w]');
     if (tr) { selectIds([tr.dataset.w], add); return; }
     const tg = e.target.closest('tr[data-g]');
@@ -17633,7 +17850,17 @@ function setupResults() {
       selectIds(ids, add);
     }
   });
+  // the headers that sort: Enter or Space as a click
+  body.addEventListener('keydown', e => {
+    const th = (e.key === 'Enter' || e.key === ' ') && !e.ctrlKey && !e.metaKey && !e.altKey ? e.target.closest('th[data-k]') : null;
+    if (!th) return;
+    e.preventDefault();
+    sortBy(th.dataset.k, true);
+  });
+  // (a table wider than its box: the edge that says more columns follow comes and goes as it is scrolled)
+  body.addEventListener('scroll', e => { if (e.target.classList && e.target.classList.contains('table-wrap')) tableMore(); }, true);
   body.addEventListener('pointerover', e => {
+    if (e.target.closest('#cmpBox')) return;            // (the dots of the plot: pointermove)
     const tr = e.target.closest('tr[data-w]');
     const tp = !tr ? e.target.closest('tr[data-pair]') : null;
     const key = tr ? 'w:' + tr.dataset.w : tp && tp.dataset.pairIds ? 'p:' + tp.dataset.pairIds : null;
@@ -17661,15 +17888,40 @@ function setupResults() {
   });
   body.addEventListener('pointermove', e => {
     if (!CMP.svg || !e.target.closest('#cmpBox')) return;
-    const r = CMP.svg.getBoundingClientRect();
-    const px = (e.clientX - r.left) * CMP.W / r.width, py = (e.clientY - r.top) * CMP.H / r.height;
-    let best = null, bd = 14;
-    for (const p of CMP.points) { const d = Math.hypot(p.x - px, p.y - py); if (d < bd) { bd = d; best = p; } }
+    const best = cmpPointAt(e.clientX, e.clientY), ds = curDS();
+    // the well of the dot (or of the triangle) lights up on the plate and among the curves, as a row of a table does
+    const hov = best ? 'd:' + best.wid : null;
+    if (hov !== CH.tableHov) {
+      CH.tableHov = hov;
+      if (best && ds.wells[best.wid]) { plateLink([best.wid], wellColorHex(ds, ds.wells[best.wid], isDark())); chartHighlight(best.wid); }
+      else { plateLink([]); chartHighlight(null); }
+    }
     if (!best) { hideTip(); return; }
-    const ds = curDS(), w = ds.wells[best.wid], key = S.view.cmpParam;
+    const w = ds.wells[best.wid], key = S.view.cmpParam, u = punit(key) ? ' ' + punit(key) : '';
     const head = best.gname ? `<span translate="no">${esc(best.gname)}</span> (group mean)` : best.wid + (w && w.name ? ` · <span translate="no">${esc(w.name)}</span>` : '');
-    showTip(`<div class="th">${head}</div><div class="tr hl"><span class="tk" style="--c:${best.color}"></span><span class="tv">${esc(fmtAuto(best.v, PARAMS[key].kind))}${punit(key) ? ' ' + esc(punit(key)) : ''}</span><span class="tl"${best.nt ? ' translate="no"' : ''}>${esc(best.label)}</span></div>`, e.clientX, e.clientY);
+    const val = best.cens != null ? L('did not rise, watched until {0}', fmtAuto(best.cens, PARAMS[key].kind) + u) : fmtAuto(best.v, PARAMS[key].kind) + u;
+    showTip(`<div class="th">${head}</div><div class="tr hl"><span class="tk" style="--c:${best.color}"></span><span class="tv">${esc(val)}</span><span class="tl"${best.nt ? ' translate="no"' : ''}>${esc(best.label)}</span></div>`, e.clientX, e.clientY);
   });
+}
+/** The dot of the comparison plot nearest a point of the screen, within 14 px: a well with a value, or the triangle of a
+    well that did not rise (cens: the time it was watched for); null where there is none. */
+function cmpPointAt(x, y) {
+  if (!CMP.svg) return null;
+  const r = CMP.svg.getBoundingClientRect();
+  if (!r.width || !r.height) return null;
+  const px = (x - r.left) * CMP.W / r.width, py = (y - r.top) * CMP.H / r.height;
+  let best = null, bd = 14;
+  for (const p of CMP.points) { const d = Math.hypot(p.x - px, p.y - py); if (d < bd) { bd = d; best = p; } }
+  return best;
+}
+/** A click (or Enter / Space) on a header that sorts: ascending, descending, back to the order of the plate. key: the
+    header keeps the keyboard after the table is drawn again (sortFocus). */
+let sortFocus = null;
+function sortBy(k, key) {
+  if (S.sort.key === k) { if (S.sort.dir === -1) S.sort = { key: null, dir: 1 }; else S.sort.dir = -1; }
+  else S.sort = { key: k, dir: 1 };
+  sortFocus = key ? k : null;
+  inv('results');
 }
 
 /* ===================== dialogs: import, export, layout, gradient, project ===================== */
@@ -19480,7 +19732,8 @@ function infoRows(ds, scope, noNotes, curveValues) {       // noNotes: the repor
   if (scope) rows.push([L('Wells in the statistics'), L('Only the {0} wells selected for this export (group statistics and significance tests are computed from them)', scopeCount(ds, scope))]);
   if (S.view.stat.mode !== 'none') {
     const sig = compareStats(ds, S.view.cmpParam, compareItems(ds, S.view.cmpParam, undefined, scope));
-    rows.push(['Significance tests', ud(statCaption(sig) + L('; active grouping layer, groups shown in the plot only'))]);
+    // (the sheet of the tests has every parameter: with a test that can read "n too small", the notes say what it stands for)
+    rows.push(['Significance tests', ud(statCaption(sig) + (sig.test === 'welch' ? '' : ' · ' + statSmallLegend()) + L('; active grouping layer, groups shown in the plot only'))]);
   }
   return { rows, widths: [16, 90] };
 }
@@ -19521,7 +19774,7 @@ function buildExport(ds, o) {
           const rows = withSet(ds, si, () => groupStatRows(ds, keys, false, scope));
           if (rows.length > 1) {
             rows[0] = rows[0].map(v => ({ v, bold: true }));
-            sheets.push({ name: L('Stats · ') + s.name, ntName: 1, rows, freeze: { r: 1, c: 1 }, widths: [20, 9, 9, 10, 12].concat(Array(keys.length * 4).fill(12)) });
+            sheets.push({ name: L('Stats · ') + s.name, ntName: 1, rows, freeze: { r: 1, c: 1 }, widths: [20, 9, 9, 10, 12].concat(Array(rows[0].length - 5).fill(12)) });
             pushed++;
           }
         });
@@ -19532,18 +19785,18 @@ function buildExport(ds, o) {
         const rows = groupStatRows(ds, keys, false, scope, true);
         if (rows.length > 1) {
           rows[0] = rows[0].map(v => (v && typeof v === 'object' ? Object.assign({ bold: true }, v) : { v, bold: true }));
-          sheets.push({ name: 'Stats · combinations', rows, freeze: { r: 1, c: 1 }, widths: [26, 9, 9, 10, 12].concat(Array(keys.length * 4).fill(12)) });
+          sheets.push({ name: 'Stats · combinations', rows, freeze: { r: 1, c: 1 }, widths: [26, 9, 9, 10, 12].concat(Array(rows[0].length - 5).fill(12)) });
         }
       }
       if (!pushed) {
         const rows = groupStatRows(ds, keys, true, scope);
         rows[0] = rows[0].map(v => ({ v, bold: true }));
-        sheets.push({ name: 'Group statistics', rows, freeze: { r: 1, c: 2 }, widths: [16, 20, 9, 9, 10, 12].concat(Array(keys.length * 4).fill(12)) });
+        sheets.push({ name: 'Group statistics', rows, freeze: { r: 1, c: 2 }, widths: [16, 20, 9, 9, 10, 12].concat(Array(rows[0].length - 6).fill(12)) });
       }
     } else {
       const rows = groupStatRows(ds, keys, true, scope);
       rows[0] = rows[0].map(v => ({ v, bold: true }));
-      sheets.push({ name: 'Group statistics', rows, freeze: { r: 1, c: 1 }, widths: [20, 9, 9, 10, 12].concat(Array(keys.length * 4).fill(12)) });
+      sheets.push({ name: 'Group statistics', rows, freeze: { r: 1, c: 1 }, widths: [20, 9, 9, 10, 12].concat(Array(rows[0].length - 5).fill(12)) });
     }
     if (typeof withExportCross === 'function' && typeof crossTableRows === 'function') {
       // (the wells chosen in the export dialog - never the screen's "Selected only" -, no filter of the Stack view)
@@ -19560,7 +19813,7 @@ function buildExport(ds, o) {
     const rows = statRows(ds, paramCols().filter(k => k !== 'thr'), scope);
     if (rows.length > 1) {
       rows[0] = rows[0].map(v => ({ v, bold: true }));
-      sheets.push({ name: 'Significance tests', rows, freeze: { r: 1, c: 1 }, widths: [24, 20, 20, 7, 7, 17, 12, 12, 12, 12, 9] });
+      sheets.push({ name: 'Significance tests', rows, freeze: { r: 1, c: 1 }, widths: [24, 20, 20, 7, 7, 17, 12, 12, 12, 12, 13, 46, 24, 38, 38] });
     }
   }
   const curveSheets = [];
@@ -19989,8 +20242,8 @@ function buildReport(ds, o) {
       const items = compareItems(ds, k, false, scope);
       if (!(items.some(it => it.gid) || scope) || !items.some(it => it.vals.length)) continue;
       const sig = o.stat ? compareStats(ds, k, items) : null;
-      gh += `<figure>${drawDots({ W: 960, H: 480, items, col, key: k, forExport: true, sig, title: L('{0} (mean ± SD)', tr(PARAMS[k].label)) }).svg}</figure>`;
-      if (sig && sig.rows.length) { tested.add(k); gh += `<div class="scroll">${statTableHtml(k, sig)}</div>` + (sig.overall ? `<p class="note" translate="no">${esc(statOverallText(sig))}</p>` : ''); }
+      gh += `<figure>${drawDots({ W: 960, H: 480, items, col, key: k, forExport: true, sig, title: L('{0} ({1})', tr(PARAMS[k].label), cmpStatName(S.view.cmpStat)), show: S.view.cmpStat }).svg}</figure>`;
+      if (sig && sig.rows.length) { tested.add(k); gh += `<div class="scroll">${statTableHtml(k, sig)}</div>` + statNoteHtml(sig); }
     }
     if (o.stat) {
       for (const k of keys.filter(k => k !== 'thr' && !tested.has(k))) {
@@ -19998,7 +20251,7 @@ function buildReport(ds, o) {
         if (!items.some(it => it.gid) || !items.some(it => it.vals.length)) continue;
         const sig = compareStats(ds, k, items);
         if (!sig || !sig.rows.length) continue;
-        gh += `<h3 class="sub-h">${esc(tr(PARAMS[k].label))}</h3><div class="scroll">${statTableHtml(k, sig)}</div>` + (sig.overall ? `<p class="note" translate="no">${esc(statOverallText(sig))}</p>` : '');
+        gh += `<h3 class="sub-h">${esc(tr(PARAMS[k].label))}</h3><div class="scroll">${statTableHtml(k, sig)}</div>` + statNoteHtml(sig);
       }
     }
   }
@@ -24671,7 +24924,7 @@ function openHelp() {
     [L('Tables and more'), [
       [L('Click a column header'), L('Sort; again to reverse, a third time to clear'), 1],
       [L('Click a table row'), L('Select that well or group on the plate'), 1],
-      [L('“Selected only”'), L('When ticked, the per-well table, group statistics and comparison plot use only the wells selected on the plate (all wells while nothing is selected). A click on a table row then leaves the selection alone; hold {0} and click to take wells out or put them back', mod), 1],
+      [L('“Selected only”'), L('When ticked, the per-well table, group statistics, comparison plot and raw data use only the wells selected on the plate (all wells while nothing is selected). A click on a table row then leaves the selection alone; hold {0} and click to take wells out or put them back', mod), 1],
       [L('Double-click'), L('Rename a dataset tab or a grouping layer'), 1],
       [L('Drop files on the window'), L('Import data'), 1],
       [L('Working offline'), L('Use “Download app” in the top bar to save the whole app as one HTML file, and double-click that file to work offline'), 1]
