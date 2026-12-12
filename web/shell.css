@@ -75,7 +75,7 @@
 .saa-side .brand { padding: 2px 6px 14px; align-items: flex-start; }
 .saa-side .brand .mark { margin-top: 1px; }
 .saa-side .brand-name { font-size: var(--fs-4); gap: 3px 6px; }
-.saa-side .brand-sub { margin-top: 5px; letter-spacing: .1em; }
+.saa-side .brand-sub { margin-top: 5px; letter-spacing: .04em; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }      /* one line beside the mark */
 .saa-nav { display: flex; flex-direction: column; gap: 2px; }
 .saa-nav-item {
   display: flex; align-items: center; gap: 10px; width: 100%; min-height: 36px; padding: 0 10px;
@@ -102,7 +102,10 @@
 .saa-dsnames:has(> .ds-names[hidden]) { display: none; }
 .saa-side-foot { margin-top: auto; padding-top: 12px; display: flex; flex-direction: column; gap: 2px; border-top: 1px solid var(--border); }
 .saa-side-note { margin: 0 4px 6px; padding: 7px 10px; font-size: var(--fs-2); line-height: 1.45; }
-.saa-shell[data-offline="1"] .saa-readers, .saa-shell[data-offline="1"] .saa-title span { opacity: .45; }
+.saa-side-acts { margin: 0 4px 6px; }
+/* the program does not answer: what is shown is from before - dimmed, and nothing pulses as if it were seen now */
+.saa-shell[data-offline="1"] .saa-readers, .saa-shell[data-offline="1"] .saa-tiles, .saa-shell[data-offline="1"] .saa-title span { opacity: .45; }
+.saa-shell[data-offline="1"] [data-s="measuring"] .saa-state::before { background: var(--rule); animation: none; }
 /* the runs that ended more than a week ago and were not opened since: folded away, one line brings them back */
 .saa-side .ds-tabs:not(.saa-show-older) .ds-tab[data-folded] { display: none; }
 .saa-older {
@@ -186,8 +189,10 @@
 .saa-shell .top-actions { flex: none; flex-wrap: nowrap; }
 .saa-title { flex: 1; min-width: 0; display: flex; align-items: baseline; gap: var(--sp-3); }
 .saa-title h1 { margin: 0; font-size: var(--fs-5); font-weight: var(--fw-strong); letter-spacing: .01em; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; text-wrap: nowrap; }
-.saa-title h1 { flex: 0 1 auto; min-width: 0; }
-.saa-title span { flex: 1 1 0; min-width: 0; color: var(--text-3); font-size: var(--fs-3); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+/* in little room the name gives way first, so that how the run stands stays readable; the state leaves the name room
+   for a few words (a short name is not padded: the limit is on the state) */
+.saa-title h1 { flex: 0 1000 auto; min-width: 0; }
+.saa-title span { flex: 1 1 auto; min-width: 0; max-width: calc(100% - 12em); color: var(--text-3); font-size: var(--fs-3); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 /* undo, save and export belong to the dataset of the analysis view */
 .saa-shell:not([data-view="analysis"]) :is(#btnUndo, #btnRedo, #btnSave, #btnSaveMore, #btnExport, #btnSettings, .top-sep) { display: none; }
 /* the page's first-use tour (its card at the bottom right) is about the analysis view: shown only there - hidden in the
@@ -327,7 +332,13 @@
 .saa-knob:focus { outline: none; }
 .saa-knob:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
 .saa-progress span.look { color: var(--accent); font-weight: var(--fw-strong); }
+/* a tile that looks back is marked as one, with the way back in sight */
+.saa-tile[data-look="1"] { border-color: var(--accent); box-shadow: 0 0 0 3px var(--accent-wash-2); }
+.saa-tile[data-look="1"] .saa-progress { flex-wrap: wrap; row-gap: var(--sp-1); }
+.saa-back { flex: none; align-self: center; }
 .saa-times { color: var(--text-3); font-size: var(--fs-2); }
+/* the newest reading and the next one: one short line, also in a narrow tile */
+.saa-reading { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; font-variant-numeric: tabular-nums; }
 /* when the run is expected to end: what one looks for first, on a line of its own */
 .saa-eta { color: var(--text); font-size: var(--fs-3); font-weight: var(--fw-strong); font-variant-numeric: tabular-nums; }
 .saa-off p { color: var(--text-2); }
@@ -375,6 +386,11 @@
 .saa-idle p { margin: 0; color: var(--text-2); line-height: 1.6; }
 .saa-next { display: flex; align-items: center; gap: var(--sp-2); max-width: 100%; padding: 5px 6px 5px 12px; border-radius: var(--r-card); background: var(--accent-wash); color: var(--text-2); font-size: var(--fs-3); text-align: left; }
 .saa-next > span { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+/* the plan of the next experiment: in the idle tile, and above the foot of a tile whose run has ended */
+.saa-plan { display: flex; min-width: 0; max-width: 100%; }
+.saa-tile > .saa-plan { align-self: flex-start; }
+.saa-plan-link { padding: 3px 6px; border: 0; border-radius: var(--r-ctl); background: transparent; color: var(--accent); font-size: var(--fs-2); cursor: pointer; text-align: left; }
+.saa-plan-link:hover { background: var(--accent-wash); }
 .saa-last { flex: 1; align-self: stretch; display: flex; flex-direction: column; justify-content: flex-end; text-align: left; }
 .saa-last > span { padding-top: 12px; border-top: 1px solid var(--border); }
 .saa-idle:has(> .saa-last[hidden])::after { content: ""; flex: 1; }
@@ -665,6 +681,11 @@ button.saa-inbox-item:hover, button.saa-inbox-item:focus-visible { background: v
 /* the automatic backup: the days field, the list of the backup's experiments */
 .saa-num { width: 90px; }
 /* About: what changed, by version */
+/* About: how to cite the software - the line itself, and the button that copies it */
+.saa-cite { margin-top: 14px; }
+.saa-cite h3 { margin: 0 0 6px; font-size: var(--fs-3); font-weight: var(--fw-strong); }
+.saa-cite p { margin: 0; }
+.saa-cite .saa-card-actions { margin-top: 8px; }
 .saa-history { max-height: 360px; overflow: auto; }
 .saa-history h3 { margin: 10px 0 4px; font-size: var(--fs-3); font-weight: var(--fw-strong); }
 .saa-history h3:first-child { margin-top: 0; }
@@ -697,8 +718,8 @@ label.saa-backup-row > .saa-backup-name { flex: 1 1 auto; }
 .saa-about a { color: var(--accent); }
 
 /* ===================== the states of the shell's own controls (G 7.3-2): pressed, focus, disabled ===================== */
-:is(.saa-nav-item, .saa-mini, .saa-bell, .saa-sc-tab, .saa-banner-x, .saa-event-x, .saa-toast-x, .saa-older, .saa-reader-main, .saa-inbox-item):active { background: var(--accent-wash-2); }
-:is(.saa-nav-item, .saa-mini, .saa-bell, .saa-sc-tab, .saa-banner-x, .saa-event-x, .saa-toast-x, .saa-older, .saa-reader-main, .saa-chart-hit):focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; }
+:is(.saa-nav-item, .saa-mini, .saa-bell, .saa-sc-tab, .saa-banner-x, .saa-event-x, .saa-toast-x, .saa-older, .saa-plan-link, .saa-reader-main, .saa-inbox-item):active { background: var(--accent-wash-2); }
+:is(.saa-nav-item, .saa-mini, .saa-bell, .saa-sc-tab, .saa-banner-x, .saa-event-x, .saa-toast-x, .saa-older, .saa-plan-link, .saa-reader-main, .saa-chart-hit):focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; }
 :is(.saa-nav-item, .saa-mini, .saa-bell, .saa-sc-tab, .saa-older):disabled { opacity: .45; cursor: default; background: transparent; }
 
 /* ===================== small windows ===================== */

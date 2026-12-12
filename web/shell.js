@@ -237,7 +237,8 @@ function failNote(text, e) {
 /** What to do about a failed request, in a sentence ('' when the message says it already). */
 function howTo(e) {
   if (!e || online) return '';
-  if (e.offline) return say('Check that the program is running (its icon at the bottom right of the taskbar); if it stays like this, restart the PC.');
+  // (never "restart the PC": that would end a run the instrument software is measuring)
+  if (e.offline) return say('Check that the program is running (its icon at the bottom right of the taskbar). The instrument software goes on measuring, and the readings missed meanwhile are read back afterwards: do not restart the PC while an instrument is measuring.');
   if (e.status === 403) return '';
   if (e.status >= 500) return say('If it happens again, save a support file (Settings, This PC and support) and pass it on.');
   return '';
@@ -311,7 +312,10 @@ function busy() {
 }
 
 /* ===================== state ===================== */
-let state = null, offline = '', retry = 0, feed = null, recent = null, recentAt = 0, health = null, settings = null, layoutList = null;
+let state = null, offline = '', stateAt = 0, lostAt = 0, retry = 0, feed = null, recent = null, recentAt = 0, health = null, settings = null, layoutList = null;
+/** The moment the tiles and the rows are drawn for: now - or, while the program does not answer, the moment it answered
+    last: what it said then is all that is known, so no time runs on and no alarm is raised from the wait itself. */
+const shownNow = () => (offline && stateAt ? stateAt : Date.now());
 const tiles = new Map();           // instrument key -> its tile in the overview
 const rows = new Map();            // instrument key -> its row in the side bar
 const readers = () => (state && Array.isArray(state.instruments) ? state.instruments : []);
@@ -343,7 +347,7 @@ function readerOfDataset(ds) {
 }
 
 /* ===================== building ===================== */
-let shell = null, overview, analysis, tilesBox, noteBox, noteActions = null, sideNote, recentBox, navButtons = {}, readerBox, titleMain, titleSub,
+let shell = null, overview, analysis, tilesBox, noteBox, noteActions = null, lostActions = null, sideLost = null, sideNote, recentBox, navButtons = {}, readerBox, titleMain, titleSub,
   settingsCard, dataTabs = null, sideMore = null, bannerBox, eventsBox, olderButton = null, pageSave = null;
 
 function pageParts() {
@@ -380,6 +384,9 @@ function mount(pkApp) {
   if (app && app.S) {
     app.S.openSettings = where => { if (mode === 'shell') openSettings(typeof where === 'string' ? where : ''); };
     app.S.openHelp = topic => openHelp(view === 'analysis' && !ps.moveOpen ? topic : '');
+    // the page's About (its gear menu, its version badge) is the program's own here, with the program's versions and
+    // its check for updates: no offer to download the web page inside an installed program (false: the page's own)
+    app.S.openAbout = () => { if (mode !== 'shell') return false; go('about'); return true; };
     // the shell's own commands in the page's command palette (Ctrl+K), after the page's
     app.S.commands = () => shellCommands();
     // and the experiments it finds once something is typed (beside the settings, the datasets, the recent files)
@@ -500,6 +507,10 @@ function buildShell(p) {
   if (!online) { buildLayouts(); buildSettingsView(); }
   buildAbout();
   olderButton = h('button', { cls: 'saa-older', type: 'button', translate: 'no', hidden: true, onclick: () => { prefs.showOlder = !prefs.showOlder; savePrefs(); markTabs(); } });
+  // the side bar names the program one is in, not the analysis page inside it (which edition: About and the window's
+  // title say it); a name, the same in every language
+  const brandName = $('.brand-name > span', p.brand);
+  if (brandName) { brandName.textContent = 'Plate Kinetics Live'; brandName.setAttribute('translate', 'no'); }
   const side = h('aside', { cls: 'saa-side' },
     p.brand,
     h('nav', { cls: 'saa-nav', 'aria-label': en('Views') }, nav('overview', en('Overview')), nav('analysis', en('Analysis')),
@@ -507,6 +518,7 @@ function buildShell(p) {
       online ? null : nav('layouts', en('Plate layouts'))),
     h('div', { cls: 'saa-sec' }, h('span', null, en('Instruments'))),
     sideNote = h('div', { cls: 'saa-note saa-side-note', translate: 'no', hidden: true }),
+    sideLost = h('div', { cls: 'saa-side-acts', hidden: true }, button(en('Restart the service…'), () => restartService(), 'sm')),
     readerBox = h('div', { cls: 'saa-readers' }),
     h('div', { cls: 'saa-sec' }, h('span', null, en('Data')),
       sideMore = p.more ? Object.assign(p.more, { className: 'saa-mini saa-more' }) : null,
@@ -518,13 +530,7 @@ function buildShell(p) {
       online ? navAction('history', en('History'), openHistory) : nav('settings', en('Settings')),
       online ? null : navAction('help', en('Help'), openHelp),
       nav('about', en('About'))));
-  // the page's version badge offers the page for offline use (a thing of the website): in the program it opens About
-  const versionBadge = $('#brandVersion', p.brand);
-  if (versionBadge) {
-    const toAbout = e => { if (e.type === 'keydown' && e.key !== 'Enter' && e.key !== ' ') return; e.preventDefault(); e.stopImmediatePropagation(); go('about'); };
-    versionBadge.addEventListener('click', toAbout, true);
-    versionBadge.addEventListener('keydown', toAbout, true);
-  }
+  // (the page's version badge opens About: the program's own, through S.openAbout of mount())
   p.bar.prepend(h('div', { cls: 'saa-title', translate: 'no' }, titleMain = h('h1'), titleSub = h('span')));
   // the bell of the notifications: in every view, before the page's own actions
   p.bar.insertBefore(buildBell(), p.actions);
@@ -573,6 +579,8 @@ function buildOverview() {
     noteBox = h('div', { cls: 'saa-note', translate: 'no', hidden: true }),
     noteActions = h('div', { cls: 'saa-card-actions saa-note-acts', hidden: true },
       button(en('Import a data file'), () => { const b = $('#btnImport'); if (b) b.click(); }, 'sm'), button(en('Check this PC'), () => openSettings('support'), 'sm ghost')),
+    // the background program does not answer (the installed edition): the one safe thing to do about it
+    lostActions = h('div', { cls: 'saa-card-actions saa-note-acts', hidden: true }, button(en('Restart the service…'), () => restartService(), 'sm')),
     tilesBox = h('div', { cls: 'saa-tiles' }, [0, 1].map(() => h('article', { cls: 'saa-tile saa-tile-skel', 'aria-hidden': 'true' }, skeletonRows(4)))),
     recentBox = h('div', { cls: 'saa-recent', hidden: true }));
 }
@@ -590,6 +598,8 @@ function go(next, quiet) {
   for (const name in navButtons) navButtons[name].classList.toggle('on', name === next);
   if (quiet) return;
   if (changed) {
+    // (a tile that looks back is live again once the overview is left)
+    if (next !== 'overview') for (const t of tiles.values()) t.at = null;
     window.scrollTo(0, 0);
     // the view of last time (Settings, Window and start-up: "When the window opens, show")
     if (next !== 'settings' && next !== 'about') { prefs.lastView = next; savePrefsSoon(); }
@@ -721,7 +731,7 @@ let firstState = true, pollTimer = 0;
 async function poll() {
   clearTimeout(pollTimer);
   try {
-    state = await api('/api/state'); offline = '';
+    state = await api('/api/state'); offline = ''; stateAt = Date.now(); lostAt = 0;
     if (readers().some(i => i.displayName)) useScreenNames();
     if (feed) feed.track(readers());
     for (const i of readers()) if (i.run && i.run.analysisRev !== undefined) sync.remote(i.run.id, i.run.analysisRev);     // a newer annotation saved elsewhere
@@ -729,7 +739,7 @@ async function poll() {
     // while the program reads its instrument's files for the first time ("starting") it has no instrument to report
     // yet: that is not "not found", so the overview stays and says nothing about it until the first look is done
     if (firstState && !state.starting) { firstState = false; if (mode === 'shell' && !readers().length) go('analysis'); }
-  } catch (e) { offline = e.message; }
+  } catch (e) { offline = e.message; if (!lostAt) lostAt = stateAt || Date.now(); }       // (since when: the last answer)
   // whatever goes wrong in the drawing, the next look must come: a window that stops asking shows "measuring" for ever
   try {
     kick();
@@ -744,11 +754,18 @@ function render() {
   const list = readers();
   markTabs();
   renderBanners();
-  const notes = [offline ? say('{0}; what is shown below is the state before the connection was lost.', offline) : '',
+  // the program does not answer: since when, that the measurement itself goes on, and what to do (never "restart the
+  // PC": that would end a run the instrument software is measuring). The installed edition has a button for it.
+  const lost = offline ? say('{0}; what is shown below is the state before the connection was lost.', offline) + ' ' + say('No answer since {0}.', X.clockText(lostAt, Date.now())) : '';
+  const advice = !offline || online ? '' : [say('The instrument software goes on measuring, and the readings missed meanwhile are read back afterwards: do not restart the PC while an instrument is measuring.'),
+    edition() === 'portable' ? say('Close this window and open the program again.') : ''].filter(Boolean).join(' ');
+  const restart = !!offline && canRestartService();
+  const notes = [lost,
     state && !state.starting && !list.length ? say('{0} was not found on this PC: only imported data can be analysed.', X.ME.instruments) : '',
     app ? '' : say('Live curves need the analysis page that comes with this program: this page cannot load them. The instrument status is shown as usual.')].filter(Boolean);
-  setText(noteBox, notes.join(' '));
+  setText(noteBox, (advice ? [lost, advice].concat(notes.slice(1)) : notes).join(' '));
   show(noteBox, notes.length > 0);
+  show(lostActions, restart);
   // no instrument on this PC: what can be done instead (import a file, check the PC)
   if (noteActions) show(noteActions, mode === 'shell' && !online && !!state && !state.starting && !list.length);
   // the grey tiles stand until the program has said what it has
@@ -756,6 +773,7 @@ function render() {
   if (sideNote) {               // the side bar is in sight in every view: what the overview's note says must not be missed elsewhere
     setText(sideNote, notes.join(' '));
     show(sideNote, notes.length > 0);
+    show(sideLost, restart);
     setAttr(shell, 'data-offline', offline ? '1' : '0');
   }
   for (const inst of list) {
@@ -780,14 +798,29 @@ function renderBanners() {
   // online the PC's status is for one who is signed in: the state of anyone else carries no problems (and its "storage"
   // alone says nothing there)
   const lines = online && !editor() && !(state && Array.isArray(state.problems)) ? [] : X.problemLines(state, prefs.dismissed, inChinese());
-  const sig = JSON.stringify(lines.map(p => [p.key, p.severity, p.text, p.since, p.dismissible])) + document.documentElement.lang;
+  const acts = lines.map(problemAction);
+  const sig = JSON.stringify(lines.map((p, i) => [p.key, p.severity, p.text, p.since, p.dismissible, acts[i] && acts[i][0]])) + document.documentElement.lang;
   if (sig === bannerSig) return;
   bannerSig = sig;
-  bannerBox.replaceChildren(...lines.map(p => h('div', { cls: 'saa-banner', 'data-sev': p.severity, role: p.severity === 'error' ? 'alert' : 'status', translate: 'no' },
+  bannerBox.replaceChildren(...lines.map((p, i) => h('div', { cls: 'saa-banner', 'data-sev': p.severity, role: p.severity === 'error' ? 'alert' : 'status', translate: 'no' },
     icon(p.severity === 'info' ? 'info' : 'alert'), h('span', null, p.text),
+    acts[i] ? h('span', { cls: 'saa-banner-acts' }, dataButton(acts[i][0], acts[i][1], 'sm')) : null,
     p.dismissible ? h('button', { cls: 'saa-banner-x', type: 'button', title: say('Close this message'), 'aria-label': say('Close this message'),
       onclick: () => { prefs.dismissed[p.key] = p.since; savePrefs(); bannerSig = ''; renderBanners(); } }, icon('close')) : null)),
     ...(upd.el ? [upd.el] : []));        // (the notice of an update stays, after them: renderUpdate)
+}
+/** Where the banner of a problem leads, with one button: [label, run], or null. An instrument that cannot be read: its
+    tile (its curves when they are on the page). What the settings deal with: their section - the data folder for a
+    disk that is nearly full or a save that failed, the backup, the service for a recorder that hangs (not online:
+    nothing is set there). */
+const PROBLEM_SECTIONS = { 'disk-low': 'data', 'disk-critical': 'data', 'storage-failed': 'data', 'backup-failed': 'backup', 'recorder-stuck': 'service' };
+function problemAction(p) {
+  const inst = p.code === 'unreadable' && p.instrument ? readerOf(p.instrument) : null;
+  if (inst) return [say('Show {0}', title(inst)), () => openReader(inst.key)];
+  if (online || mode !== 'shell') return null;
+  if (p.code === 'unreadable') return [say('Check this PC'), () => openSettings('support')];
+  const sec = X.PROGRAM_SECTIONS.find(s => s.id === PROBLEM_SECTIONS[p.code]);
+  return sec ? [say('Settings: {0}', say(sec.title)), () => openSettings(sec.id)] : null;
 }
 
 /* ---------- events: a notification in the window for each, once (the installed program's tray also tells Windows) ---------- */
@@ -1005,7 +1038,7 @@ function makeRow(key) {
   return r;
 }
 function updateRow(r, inst) {
-  const run = inst.run, measuring = inst.state === 'measuring', timing = run ? X.runTiming(run, measuring, Date.now()) : null;
+  const run = inst.run, measuring = inst.state === 'measuring', timing = run ? X.runTiming(run, measuring, shownNow()) : null;
   setAttr(r.el, 'data-s', inst.state);
   setAttr(r.el, 'data-early', X.endedEarly(inst) ? '1' : '0');
   setText(r.badge, badge(inst.key));
@@ -1034,17 +1067,22 @@ function makeTile(key) {
       h('div', { cls: 'saa-tile-side', translate: 'no' }, t.state = h('span', { cls: 'saa-state' }), t.temp = h('span', { cls: 'saa-temp' }))),
     t.run = h('div', { cls: 'saa-run', translate: 'no' },
       h('div', { cls: 'saa-proto' }, t.protocol = h('b'), t.filters = h('span'), t.channels = h('div', { cls: 'saa-channels seg sm', hidden: true })),
-      t.progress = h('div', { cls: 'saa-progress' }, t.cycles = h('b'), t.cycleNote = h('span'), h('span', { cls: 'spacer' }), t.percent = h('span')),
+      t.progress = h('div', { cls: 'saa-progress' }, t.cycles = h('b'), t.cycleNote = h('span'), h('span', { cls: 'spacer' }), t.percent = h('span'),
+        t.backLive = h('button', { cls: 'btn sm saa-back', type: 'button', hidden: true, onclick: () => t.toLive() })),
       t.bar = h('div', { cls: 'saa-bar' }, t.fill = h('i'), t.knob = h('span', { cls: 'saa-knob', tabindex: '0', role: 'slider', hidden: true })),
       t.eta = h('div', { cls: 'saa-eta', hidden: true }),
       t.times = h('div', { cls: 'saa-times' }),
+      t.reading = h('div', { cls: 'saa-times saa-reading', hidden: true }),
       t.op = h('div', { cls: 'saa-op', hidden: true }, icon('person'), t.opName = h('span')),
       (t.protocolBox = protocolBox('saa-pd-tile')).el),
     t.message = h('div', { cls: 'saa-warn', translate: 'no' }),
     t.off = h('div', { cls: 'saa-idle saa-off', hidden: true }, h('p', { translate: 'no' }, t.offText = h('span')), t.offButton = dataButton('', () => openSettings('instruments'), 'sm')),
     t.idle = h('div', { cls: 'saa-idle' },
       t.idleText = h('p', { translate: 'no' }),
-      t.next = h('div', { cls: 'saa-next', hidden: true }, t.nextText = h('span', { translate: 'no' }), button(en('Change'), () => openSettings('next'), 'sm ghost')),
+      // (what the next experiment will be called: here while the instrument is idle, above the foot under a run that has ended)
+      t.plan = h('div', { cls: 'saa-plan', hidden: true },
+        t.next = h('div', { cls: 'saa-next', hidden: true }, t.nextText = h('span', { translate: 'no' }), button(en('Change'), () => openSettings('next'), 'sm ghost')),
+        t.planLink = h('button', { cls: 'saa-plan-link', type: 'button', hidden: true, onclick: () => openSettings('next') }, en('Plan the next experiment…'))),
       t.last = h('div', { cls: 'saa-last' })),
     t.chartBox = h('div', { cls: 'saa-chart' },
       h('button', { cls: 'saa-chart-hit', type: 'button', title: en('Open the curves of this run in Analysis'), 'aria-label': en('Open in Analysis'), onclick: () => openReader(key) }, t.canvas),
@@ -1054,7 +1092,7 @@ function makeTile(key) {
       h('div', { cls: 'saa-plate' }, t.plate, h('div', { cls: 'saa-legend' }, h('span', { cls: 'p' }, en('Positive')), h('span', { cls: 'n' }, en('No rise')), h('span', { cls: 'e' }, en('No data')))),
       t.groups = h('div', { cls: 'saa-samples', translate: 'no' })),
     t.live = h('div', { cls: 'hint saa-live' }, t.liveText = h('span', { translate: 'no' })),
-    h('footer', { cls: 'saa-tile-foot' },
+    t.foot = h('footer', { cls: 'saa-tile-foot' },
       t.open = button(en('View analysis'), () => openReader(key), 'primary'),
       h('span', { cls: 'spacer' }),
       t.autoBox = h('label', { cls: 'chk', title: en('When this is off, new data of this instrument does not go into the analysis page by itself') }, t.auto, en('Load curves automatically'))));
@@ -1065,10 +1103,16 @@ function makeTile(key) {
 }
 /** Looking back in the run of a tile: press or drag along its progress bar, or the keys on its dot (left / right a
     reading, Page Up / Down ten, Home the first, End or Esc live). The tile then shows the run as it was then; at the
-    right end it is live again. It only looks: no setting changes. */
+    right end it is live again. It only looks: no setting changes. A tile that looks back says so (its frame, "Looking
+    back: …") and has the way back in sight: "Back to live", Esc anywhere in the tile; it is live again by itself when
+    the overview is left (go) and after ten minutes in which nothing was done (updateTile), so that a stray click
+    does not leave a monitor showing an earlier moment as if it were now. */
+const LOOK_BACK_IDLE_MS = 10 * 60 * 1000;
 function wireLookBack(t) {
   const planned = () => (t.inst && t.inst.run ? t.inst.run.plannedCycles : 0);
-  const set = at => { if (at === t.at) return; t.at = at; if (t.inst) updateTile(t, t.inst); };
+  const set = at => { t.lookedAt = Date.now(); if (at === t.at) return; t.at = at; if (t.inst) updateTile(t, t.inst); };
+  t.toLive = () => set(null);
+  t.el.addEventListener('keydown', e => { if (e.key === 'Escape' && t.at != null) { e.preventDefault(); e.stopPropagation(); set(null); } });
   const place = e => { const r = t.bar.getBoundingClientRect(); return r.width ? Math.min(1, Math.max(0, (e.clientX - r.left) / r.width)) : 1; };
   t.bar.addEventListener('pointerdown', e => {
     if (e.button !== 0 || !t.ds || !t.ds.t || t.ds.t.length < 2) return;
@@ -1076,6 +1120,8 @@ function wireLookBack(t) {
     t.dragging = e.pointerId;
     try { t.bar.setPointerCapture(e.pointerId); } catch (err) { /* ignore */ }
     set(X.lookBackAt(t.ds, place(e), planned()));
+    // (the keys of the dot, Esc among them, act from here on)
+    try { t.knob.focus({ preventScroll: true }); } catch (err) { /* ignore */ }
   });
   t.bar.addEventListener('pointermove', e => { if (t.dragging === e.pointerId && t.ds) set(X.lookBackAt(t.ds, place(e), planned())); });
   const end = e => { if (t.dragging === e.pointerId) t.dragging = null; };
@@ -1093,7 +1139,7 @@ function wireLookBack(t) {
   });
 }
 function updateTile(t, inst) {
-  const run = inst.run, now = Date.now(), measuring = inst.state === 'measuring', software = X.softwareOf(inst);
+  const run = inst.run, now = shownNow(), measuring = inst.state === 'measuring', software = X.softwareOf(inst);
   t.inst = inst;
   setAttr(t.el, 'data-s', inst.state);
   setAttr(t.el, 'data-early', X.endedEarly(inst) ? '1' : '0');
@@ -1102,7 +1148,8 @@ function updateTile(t, inst) {
   setText(t.sub, subtitle(inst));
   const version = inst.version ? say('{0} software version {1}', software, inst.version) : '';
   if (t.sub.title !== version) t.sub.title = version;
-  setText(t.state, X.stateText(inst));
+  // (the program does not answer: how the instrument stands now is not known - not "Measuring" as if it were seen)
+  setText(t.state, offline && lostAt ? say('Not known since {0}', X.clockText(lostAt, Date.now())) : X.stateText(inst));
   setText(t.temp, X.temperatureText(inst));
 
   // the curves of the run and what the analysis says about them
@@ -1111,6 +1158,7 @@ function updateTile(t, inst) {
   const ds = run ? datasetOf(run.id, t.channel) : null, parts = X.tileParts(inst, !!ds);
   const liveNow = X.tileLive(run && feed ? feed.describe(run.id) : { text: '', button: '' }, !!ds, !!feed);
   if (!ds || !t.ds || ds.id !== t.ds.id) t.at = null;            // another run or channel: live again
+  else if (t.at != null && Date.now() - Math.max(t.lookedAt || 0, ui.lastInput) > LOOK_BACK_IDLE_MS) t.at = null;      // nothing done for ten minutes
   t.ds = ds;
 
   show(t.run, parts.run);
@@ -1124,6 +1172,8 @@ function updateTile(t, inst) {
     const looking = t.at != null && !!ds;
     setText(t.percent, looking ? say('Looking back: {0}', X.timeText(t.at, app ? app.S.view.timeUnit : 'h')) : fin(timing.fraction) ? Math.floor(timing.fraction * 100) + '%' : '');
     t.percent.classList.toggle('look', looking);
+    setText(t.backLive, say('Back to live'));          // (under translate="no", as the rest of the run: made in the page's language)
+    show(t.backLive, looking);
     t.fill.style.width = fin(timing.fraction) ? (timing.fraction * 100).toFixed(1) + '%' : '0';
     // the dot: the moment the tile shows (the newest reading while live); only with the run's curves on the page
     const canLook = !!(ds && ds.t && ds.t.length > 1);
@@ -1138,10 +1188,13 @@ function updateTile(t, inst) {
     setText(t.times, times.since);
     setText(t.eta, times.eta);
     show(t.eta, !!times.eta);
+    setText(t.reading, times.reading);
+    show(t.reading, !!times.reading);
     const lastData = X.stampMs(run.updatedAt), tip = fin(lastData) ? say('Latest data: {0}', X.clockText(lastData, now)) : '';
     if (t.progress.title !== tip) t.progress.title = tip;
-    // a run that should be going but has brought nothing for two cycles: say so
-    const quiet = measuring ? X.quietSeconds(run, now) : 0;
+    // a run that should be going but has brought nothing for two cycles: say so (not while the program does not
+    // answer: then it is this window that hears nothing, not the instrument that brings nothing)
+    const quiet = measuring && !offline ? X.quietSeconds(run, now) : 0;
     if (quiet) stale = say('No new data for {0}: please check the instrument and the {1} software.', X.spanText(quiet), software);
     show(t.channels, count > 1);
     if (count > 1 && t.channels.childElementCount !== count)
@@ -1153,7 +1206,7 @@ function updateTile(t, inst) {
     // how the run was set up: once the program has said something about it (an older program says nothing)
     show(t.protocolBox.el, protocols.has(run.id));
     if (protocols.has(run.id)) renderProtocol(t.protocolBox, protocols.get(run.id));
-  }
+  } else setAttr(t.el, 'data-look', '0');          // (no run: nothing to look back in, and no frame that says so)
   // what the instrument's problems, its run's end and its software say: a line each (the style sheet keeps the breaks)
   const message = [inst.state === 'finished' ? X.interruptionLine(run) : '', X.missingLine(run, inChinese()), inst.state === 'off' ? '' : tr(inst.message), stale, ...X.instrumentProblems(state, inst.key, inChinese())].filter(Boolean).join(LF);
   setText(t.message, message);
@@ -1191,15 +1244,25 @@ function updateTile(t, inst) {
   show(t.idle, parts.idle);
   if (parts.idle) {
     setText(t.idleText, say('Idle. Start a run in the {0} software: its curves appear here by themselves.', software));
-    const next = settings && !online ? X.nextText(settings.nextExperiment[inst.key], layoutList) : '';
-    setText(t.nextText, next ? say('Next experiment: {0}', next) : '');
-    show(t.next, !!next);
     const last = (recent || []).find(r => r.key === inst.key), sig = last ? last.id : '';
     if (t.lastSig !== sig) {
       t.lastSig = sig;
       t.last.replaceChildren(...(last ? [h('span', null, en('Last run')), runRow(last)] : []));
     }
     show(t.last, !!last);
+  }
+  // the name and plate layout the next run of this instrument gets (Settings, Next experiment), with the way to change
+  // them: while it is idle, and under a run that has ended - between two runs is when the next one is prepared. Nothing
+  // planned: a quiet way to plan one. (Not online: nothing is set there.)
+  const plans = !!settings && !online && (inst.state === 'idle' || inst.state === 'finished');
+  show(t.plan, plans);
+  if (plans) {
+    if (parts.idle) { if (t.plan.parentNode !== t.idle) t.idle.insertBefore(t.plan, t.last); }
+    else if (t.plan.parentNode !== t.el) t.el.insertBefore(t.plan, t.foot);
+    const next = X.nextText(settings.nextExperiment[inst.key], layoutList);
+    setText(t.nextText, next ? say('Next experiment: {0}', next) : '');
+    show(t.next, !!next);
+    show(t.planLink, !next);
   }
   show(t.chartBox, parts.chart);
   t.chartBox.classList.toggle('none', !ds);
@@ -2826,10 +2889,13 @@ const STARTS = { normal: say('with Windows'), 'crash-restart': say('after a faul
 const startText = how => (STARTS[how] ? say(STARTS[how]) : String(how || ''));
 async function loadService(again) {
   if (online) return;
-  try { ps.service = await api('/api/service', { seconds: 15 }); ps.serviceError = ''; }
+  try { ps.service = await api('/api/service', { seconds: 15 }); ps.serviceError = ''; if (ps.service && typeof ps.service.canRestart === 'boolean') ps.canRestart = ps.service.canRestart; }
   catch (e) { ps.service = null; ps.serviceError = e.status === 404 ? say('This needs a newer version of the program.') : e.message; }
   if (again || view === 'settings') settingsChanged();
 }
+/** Whether this window can restart the background service: the installed edition's window (the portable edition has no
+    service: its window records), unless the service said that it cannot be (kept from when it last answered). */
+const canRestartService = () => !online && !!host() && edition() === 'installed' && ps.canRestart !== false;
 async function restartService() {
   const measuring = readers().filter(i => i.state === 'measuring').map(i => title(i));
   const yes = await confirmDialog(say('Restart the service'), [say('The background service stops and starts again: the recording pauses for about 10 seconds and loses nothing (missed readings are read back from the instrument software\'s files).'),
@@ -3197,7 +3263,22 @@ function versionFacts() {
 }
 /** "Copy version information": the facts of the versions as text, for whoever helps (nothing about the experiments). */
 async function copyVersions() {
-  const text = versionFacts().map(([label, value]) => label + ': ' + value).concat(['Windows: ' + (/Windows NT [\d.]+/.exec(navigator.userAgent) || ['?'])[0]]).join(LF);
+  await copyText(versionFacts().map(([label, value]) => label + ': ' + value).concat(['Windows: ' + (/Windows NT [\d.]+/.exec(navigator.userAgent) || ['?'])[0]]).join(LF));
+  toast(say('The version information was copied.'));
+}
+/** How to cite the software (About): the author, the year, the name, the version that is running (the page's own
+    number, the same for every program) and the DOI, as one line to paste into a paper. */
+function citation() {
+  const meta = (document.querySelector('meta[name="application-version"]') || {}).content || '';
+  const version = X.shortVersion(String(meta || (health && health.version) || '').replace(/^v/i, ''));
+  return 'hx_mao (2026). Plate Kinetics Analysis (Version ' + version + ') [Computer software]. https://doi.org/10.13140/RG.2.2.10226.06081';
+}
+async function copyCitation() {
+  await copyText(citation());
+  toast(say('The citation was copied.'));
+}
+/** A text onto the clipboard: the browser's own way, or the old one where it is missing or refused. */
+async function copyText(text) {
   try {
     if (navigator.clipboard && navigator.clipboard.writeText) await navigator.clipboard.writeText(text);
     else throw new Error('no clipboard');
@@ -3206,10 +3287,9 @@ async function copyVersions() {
     area.value = text;
     document.body.appendChild(area);
     area.select();
-    try { document.execCommand('copy'); } catch (err) { /* shown below */ }
+    try { document.execCommand('copy'); } catch (err) { /* nothing more to try */ }
     area.remove();
   }
-  toast(say('The version information was copied.'));
 }
 async function supportBundle() {
   try {
@@ -3237,11 +3317,14 @@ async function renderAbout(fetch) {
     card(h('span', { translate: 'no' }, (health && health.program) || X.ME.name), versionsList(),
       h('div', { cls: 'saa-card-actions' }, button(en('Copy version information'), () => copyVersions(), 'sm ghost'),
         !online && host() && hostInfo().rollback && hostInfo().rollback.version ? dataButton(say('Go back to v{0}…', X.shortVersion(String(hostInfo().rollback.version))), () => tellHost({ cmd: 'rollback' }), 'sm ghost') : null),
+      // how to cite the software in a paper: the line itself (it can be selected), and a button that copies it
+      h('div', { cls: 'saa-cite' }, h('h3', null, en('How to cite')), h('p', { cls: 'saa-path', translate: 'no' }, citation()),
+        h('div', { cls: 'saa-card-actions' }, button(en('Copy citation'), () => copyCitation(), 'sm ghost'))),
       host() && !online ? updateCheck() : null,
       app && app.S && typeof app.S.showTour === 'function' ? h('div', { cls: 'saa-card-actions' }, button(en('Show the tour again'), () => showTourAgain(), 'sm')) : null,
       h('p', { cls: 'saa-notice', translate: 'no' }, h('b', null, X.chineseOf(research)), h('br'), h('span', null, research))),
     history.length ? card(en('What is new: the versions'), h('div', { cls: 'saa-history', translate: 'no' },
-      history.slice(0, 10).map(v => [h('h3', null, String(v.v || ''), ' ', h('span', { cls: 'hint' }, String(v.date || ''))),
+      history.slice(0, 10).flatMap(v => [h('h3', null, String(v.v || ''), ' ', h('span', { cls: 'hint' }, String(v.date || ''))),
         h('ul', { cls: 'saa-plain' }, (Array.isArray(v.items) ? v.items : []).map(t => h('li', null, String(t))))]))) : null,
     online && editor() ? card(en('Checks of this PC'),
       health ? h('ul', { cls: 'saa-checklist', translate: 'no' }, X.checkLines(health, inChinese()).map(c => h('li', { 'data-ok': c.ok ? '1' : '0' }, icon(c.ok ? 'check' : 'alert'), h('span', null, c.text))))
@@ -3451,7 +3534,7 @@ function whatsNew(from, to) {
   bannerBox.prepend(newNote);
 }
 function showWhatsNew(fresh, now) {
-  dialog(say('What is new in v{0}', now), [h('div', { cls: 'saa-history', translate: 'no' }, fresh.slice(0, 5).map(v => [h('h3', null, String(v.v || ''), ' ', h('span', { cls: 'hint' }, String(v.date || ''))),
+  dialog(say('What is new in v{0}', now), [h('div', { cls: 'saa-history', translate: 'no' }, fresh.slice(0, 5).flatMap(v => [h('h3', null, String(v.v || ''), ' ', h('span', { cls: 'hint' }, String(v.date || ''))),
     h('ul', { cls: 'saa-plain' }, (Array.isArray(v.items) ? v.items : []).map(t => h('li', null, String(t))))])),
     h('p', { cls: 'hint', translate: 'no' }, say('Every version is listed under About.'))],
   close => [button(en('Close'), close), dataButton(say('Open About'), () => { close(); go('about'); }, 'sm ghost')], null, true);

@@ -3863,6 +3863,7 @@ const LOCALES = {
       'Channel name (optional)': '通道名称（可选）',
       'Invalid data range.': '数据起止位置无效。',
       'About and offline copy…': '关于与离线下载…',
+      'About': '关于',
       'Drop files on the window': '把文件拖进窗口',
       'Bonferroni-adjusted': 'Bonferroni 校正',
       'Difference in positive rate': '阳性率之差',
@@ -11968,7 +11969,13 @@ THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLI
 WARRANTIES OF MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE AUTHORS OR
 COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR
 OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.`;
+/** What About is called where the page is: "About" in a program that has its own (S.openAbout: the instrument program),
+    "Updates & About" in the desktop program, and on the website the page's own, which offers the copy for offline use. */
+const aboutLabel = () => (typeof S.openAbout === 'function' ? 'About' : deskHost() && window.PKHost.standalone ? 'Updates & About' : 'About and offline copy…');
 function openAbout(history) {
+  // a program the page is in shows its own About (its versions, its check for updates): S.openAbout(), as S.openHelp()
+  // (false: it has none to show now)
+  if (typeof S.openAbout === 'function') { try { if (S.openAbout() !== false) return; } catch (e) { console.error(e); } }
   if ($('.modal-back .about')) return;
   const local = !/^https?:$/.test(location.protocol);
   const deskApp = typeof DESK !== 'undefined' && DESK.active() && window.PKHost && window.PKHost.standalone;   // (no download offer)
@@ -22136,7 +22143,7 @@ const AUTOSAVE = (() => {
 function openMenu(anchor) {
   const row = (a, label, keys) => `<button class="mi" type="button" data-g="${a}">${esc(L(label))}${keys ? `<span class="kb">${esc(keyText(keys))}</span>` : ''}</button>`;
   const html = (sideShell() ? '' : row('home', 'Start page', '')) + row('settings', 'Settings…', keyFor('settings')) + row('keys', 'Keyboard shortcuts…', keyFor('keys')) + '<div class="sep"></div>'
-    + row('help', 'Help…', keyFor('help')) + row('tour', 'Show the tour again', '') + row('about', 'About and offline copy…', '');
+    + row('help', 'Help…', keyFor('help')) + row('tour', 'Show the tour again', '') + row('about', aboutLabel(), '');
   openPop(anchor, html, p => {
     p.classList.add('gear-menu');
     p.setAttribute('role', 'menu');
@@ -23558,7 +23565,8 @@ function paletteCommands() {
     ['Help', keyText(keyFor('help')), 'shortcuts keys manual tips', () => openHelpKey()],
     // (in a program F1 is its manual: the page's own list of keys is a command of its own there)
     ['Shortcuts and tips', '', 'keys keyboard help', (typeof S.openHelp === 'function' || (deskHost() && !!window.PKHost.helpTopics)) && (() => openHelp())],
-    ['About and offline copy…', '', 'version download offline', () => openAbout()],
+    // (a program with its own About lists it among its own commands: not said twice)
+    [aboutLabel(), '', desk ? 'version update licence' : 'version download offline', typeof S.openAbout !== 'function' && (() => openAbout())],
     ['Next dataset', keyText(keyFor('nextDs')), 'switch dataset tab', n > 1 && (() => stepDS(1))],
     ['Previous dataset', keyText(keyFor('prevDs')), 'switch dataset tab', n > 1 && (() => stepDS(-1))],
     ['Close all datasets', '', 'close', n > 0 && (() => closeMany(S.ds.slice()))],
@@ -23885,7 +23893,7 @@ function applyLang() {
   $$('#langSeg button').forEach(b => b.classList.toggle('on', b.dataset.lang === S.lang));
   $('#langSeg').setAttribute('aria-label', L('Language'));
   if (typeof fitBar === 'function') fitBar();
-  $('#brandVersion').title = L('About this app, and a copy for offline use');
+  $('#brandVersion').title = typeof S.openAbout === 'function' ? L('About') : L('About this app, and a copy for offline use');
   stopI18nObserver();
   untrTree(document.body);
   // longer passages with markup are swapped as a whole
