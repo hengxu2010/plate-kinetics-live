@@ -790,6 +790,7 @@ p.hint, div.hint { font-size: var(--fs-2); }
 .tag { font: 400 var(--fs-1) var(--font-sans); padding: 0 6px; border-radius: var(--r-pill); border: 1px solid var(--hair-2); color: var(--ink-2); line-height: 17px; white-space: nowrap; }
 .tag.role { border-color: var(--accent); color: var(--accent-strong); }
 .tag.pos { border-color: currentColor; color: var(--pos); }
+.tag.inc { border-color: currentColor; color: var(--warn); }
 .gempty { padding: 16px 14px; color: var(--muted); }
 .gfoot { padding: 8px 14px 12px; border-top: 1px solid var(--hair); color: var(--muted); font-size: var(--fs-2); display: flex; gap: 10px; align-items: center; flex-wrap: wrap; }
 .gsets { display: flex; align-items: center; gap: 4px; flex-wrap: wrap; padding: 7px 12px 7px 14px; border-bottom: 1px solid var(--hair); background: var(--surface-2); }
@@ -988,6 +989,12 @@ table.data td .sw { display: inline-block; width: 10px; height: 10px; border-rad
    in front of it, as on the button of the analysis settings; its tip says what */
 table.data td.fl::before { content: "!"; margin-right: var(--sp-1); color: var(--warn); font-family: var(--font-sans); font-weight: var(--fw-strong); }
 .res-foot { padding: 8px 14px; color: var(--muted); font-size: var(--fs-2); border-top: 1px solid var(--hair); }
+/* the run check: how many wells of the negative and the positive control are positive (facts, no verdict); a part
+   selects its wells */
+.run-check { display: flex; flex-wrap: wrap; align-items: baseline; gap: var(--sp-1) var(--sp-3); padding: var(--sp-2) 14px; border-bottom: 1px solid var(--hair); font-size: var(--fs-2); color: var(--ink-2); }
+.run-check > b { font-weight: var(--fw-strong); color: var(--ink); }
+.run-check .lnk { color: var(--ink-2); }
+.run-check .lnk.odd { color: var(--warn); }
 .btn.active { border-color: var(--accent); background: var(--accent-wash); color: var(--accent-strong); font-weight: var(--fw-strong); }
 /* the button that opens the analysis settings strip */
 .btn.set-toggle::after { content: ""; width: 6px; height: 6px; margin: -3px 1px 0 3px; border: solid currentColor; border-width: 0 1.5px 1.5px 0; transform: rotate(45deg); opacity: .7; }
@@ -1600,6 +1607,11 @@ html.setc-on, html.setc-on body { overflow: hidden; }
           <div class="field"><label for="s_smoothW">Window</label><div class="inline"><input type="number" id="s_smoothW" min="3" max="51" step="2"> <span class="hint">points (odd)</span></div></div>
         </fieldset>
         <fieldset class="fset">
+          <legend>Controls</legend>
+          <div class="field" title="The run check above the results counts its positive wells; the threshold “Neg. control mean + k × SD” uses its readings"><label for="r_neg">Negative control</label><select id="r_neg"></select></div>
+          <div class="field" title="The run check above the results counts its positive wells"><label for="r_pos">Positive control</label><select id="r_pos"></select></div>
+        </fieldset>
+        <fieldset class="fset">
           <legend>Threshold &amp; positive call</legend>
           <div class="field"><label for="s_thrMode">Threshold</label><select id="s_thrMode">
             <option value="sd">Baseline + k × SD (recommended)</option>
@@ -1610,7 +1622,6 @@ html.setc-on, html.setc-on body { overflow: hidden; }
             <option value="fixed">Fixed value</option>
           </select></div>
           <div class="field" data-show="thr:sd,neg"><label for="s_thrK">k</label><div class="inline"><input type="number" id="s_thrK" step="0.5" min="0"> <span class="hint">× SD</span></div></div>
-          <div class="field" data-show="thr:neg"><label for="r_neg">Negative control</label><select id="r_neg"></select></div>
           <div class="field" data-show="thr:add"><label for="s_thrAdd">Increment</label><div class="inline"><input type="number" id="s_thrAdd" step="any" min="0" style="width:96px"> <span class="hint">signal units; threshold = F0 + increment</span></div></div>
           <div class="field" data-show="thr:fold"><label for="s_thrFold">Factor</label><div class="inline"><input type="number" id="s_thrFold" step="0.1" min="1"> <span class="hint">× F0</span></div></div>
           <div class="field" data-show="thr:pct"><label for="s_thrPct">Percent</label><div class="inline"><input type="number" id="s_thrPct" step="1" min="0" max="100"> <span class="hint">%</span></div></div>
@@ -1618,6 +1629,7 @@ html.setc-on, html.setc-on body { overflow: hidden; }
           <div class="field"><label for="s_sustain">Sustained points</label><div class="inline"><input type="number" id="s_sustain" min="1" max="50" step="1"> <span class="hint">consecutive readings above the threshold</span></div></div>
           <div class="field"><label for="s_cutoff">Cut-off time</label><div class="inline"><input type="number" id="s_cutoff" placeholder="none" step="any" data-i18n="cutoff"> <span class="unit tu">h</span></div></div>
           <div class="field"><label for="s_grpPosPct">Group positive</label><div class="inline"><input type="number" id="s_grpPosPct" min="1" max="100" step="1"> <span class="hint">% of replicates positive makes the group positive</span></div></div>
+          <label class="chk"><input type="checkbox" id="s_grpInconc"> Call a group Inconclusive when some of its replicates are positive, but too few for a positive group</label>
           <label class="chk"><input type="checkbox" id="s_onlyPositive"> Do not report lag time, time to plateau and T50 for negative wells</label>
         </fieldset>
         <fieldset class="fset">
@@ -1807,6 +1819,7 @@ html.setc-on, html.setc-on body { overflow: hidden; }
         <span class="spacer"></span>
         <div class="res-tools" id="resTools"></div>
       </div>
+      <div class="run-check" id="runCheck" role="status" hidden></div>
       <div class="res-body" id="resBody"></div>
     </section>
   </div>
@@ -3108,6 +3121,9 @@ const LOCALES = {
       'Baseline + % of max amplitude': '基线 + 全板最大增幅 × %',
       'Fixed value': '固定值',
       'Negative control': '阴性对照',
+      'Controls': '对照',
+      'The run check above the results counts its positive wells; the threshold “Neg. control mean + k × SD” uses its readings': '结果上方的“对照检查”统计其中的阳性孔；阈值“阴性对照均值 + k × SD”用它的读数',
+      'The run check above the results counts its positive wells': '结果上方的“对照检查”统计其中的阳性孔',
       'Increment': '增量',
       'signal units; threshold = F0 + increment': '信号单位，阈值 = F0 + 增量',
       'Factor': '倍数',
@@ -3118,6 +3134,7 @@ const LOCALES = {
       'cutoff|none': '不设',
       'Group positive': '分组阳性',
       '% of replicates positive makes the group positive': '% 复孔阳性即判该组阳性',
+      'Call a group Inconclusive when some of its replicates are positive, but too few for a positive group': '组内有阳性复孔、但不够判为阳性组时，判为“不确定”',
       'Do not report lag time, time to plateau and T50 for negative wells': '阴性孔不报告起峰时间、达到平台期时间和 T50',
       'Lag · plateau · T50': '起峰 · 平台期 · T50',
       'Method': '方法',
@@ -3444,6 +3461,7 @@ const LOCALES = {
       'text with units': '带单位文本',
       'Wells with data': '有数据的孔',
       'Negative-control group': '阴性对照组',
+      'Positive-control group': '阳性对照组',
       '(not used)': '（未使用）',
       'Significance tests': '显著性检验',
       ', blank-subtracted': '，已扣空白',
@@ -3784,7 +3802,9 @@ const LOCALES = {
       'Imported {0:dataset}': '已导入 {0} 个数据集',
       'Well baseline + k×SD (k = {0})': '每孔基线 + k×SD（k = {0}）',
       '≥ {0}% of replicates positive': '组内阳性复孔比例 ≥ {0}%',
+      '≥ {0}% of replicates positive; fewer, but at least one: Inconclusive': '组内阳性复孔比例 ≥ {0}%；不足但至少一孔阳性：不确定',
       'Positive groups': '阳性分组',
+      'Inconclusive groups': '不确定分组',
       'analysis report': '分析报告',
       'Working offline': '离线使用',
       'Wells in columns': '孔在列',
@@ -3801,8 +3821,10 @@ const LOCALES = {
       'Clear the names, groups and colours of {0:well}? Exclusions are kept. You can undo this.': '要清除 {0} 孔的名称、分组、颜色吗？排除状态保留。可以撤销。',
       'Blank subtraction is off now (the blank group is gone)': '扣除空白已关闭（空白组已不存在）',
       'No negative control now (its group is gone)': '现在没有阴性对照了（它的分组已不存在）',
+      'No positive control now (its group is gone)': '现在没有阳性对照了（它的分组已不存在）',
       'The blank group goes too: blank subtraction will be off.': '空白组也会被删除：扣除空白将关闭。',
       'The negative-control group goes too: there will be no negative control.': '阴性对照组也会被删除：将不再有阴性对照。',
+      'The positive-control group goes too: there will be no positive control.': '阳性对照组也会被删除：将不再有阳性对照。',
       'The active layer is always shown': '当前分组层总是显示',
       '“{0}” is the active layer now': '“{0}”现在是当前分组层',
       'Undone: {0}': '已撤销：{0}',
@@ -3860,6 +3882,7 @@ const LOCALES = {
       'Created {0:group} from the well names': '已按名称建立 {0} 个分组',
       'This is a shared room. Imported data is temporarily saved on the server and synchronized with participants.': '当前是共享房间，导入的数据会临时保存到服务器并同步给参与者。',
       'Group call (≥{0}% of replicates positive)': '组判定（≥{0}% 复孔阳性）',
+      'Group call (≥{0}% of replicates positive; fewer, but at least one: Inconclusive)': '组判定（≥{0}% 复孔阳性；不足但至少一孔阳性：不确定）',
       'Welch’s ANOVA': 'Welch 方差分析',
       ' (normal approx.)': '（正态近似）',
       'Absorbance (OD)': '吸光度 (OD)',
@@ -3882,6 +3905,7 @@ const LOCALES = {
       'Email address copied': '邮箱已复制',
       '{0} wells · {1} with data': '{0} 孔 · {1} 孔有数据',
       'Positive group': '阳性组',
+      'Inconclusive': '不确定',
       'Ordinary analysis stays in your browser. Only the selected data is temporarily saved on the server when you create a shared room.': '普通分析在本机处理；主动创建共享时，仅所选数据临时保存到服务器。',
       'all pairs of groups': '各组两两比较',
       'This app version does not match the room. Open the original room link again; the draft on this page is kept': '当前程序版本与房间不一致，请从原协作链接重新打开；本页草稿仍保留',
@@ -4184,6 +4208,8 @@ const LOCALES = {
       'Overall difference ({0}): not computable, {1}.': '总体差异（{0}）：无法计算，{1}。',
       'short|Valid wells': '有效孔',
       'The group is positive when ≥ {0}% of its replicates are positive': '组内阳性复孔比例 ≥ {0}% 判为阳性',
+      'The group is positive when ≥ {0}% of its replicates are positive; Inconclusive when at least one is, but fewer': '组内阳性复孔比例 ≥ {0}% 判为阳性；至少一孔阳性但不足时判为不确定',
+      'Inconclusive: at least one replicate positive, but fewer.': '不确定：至少一个复孔阳性，但不够判为阳性。',
       'Group call': '组判定',
       'Add the selected wells to “{0}”{~1}': '把选中的孔加入“{0}”{~1}',
       'Columns…': '显示列…',
@@ -4400,6 +4426,13 @@ const LOCALES = {
       'Change colour': '更改颜色',
       'Change the colour of {0}': '更改 {0} 的颜色',
       'Select these wells on the plate': '在孔板上选中这些孔',
+      'Run check': '对照检查',
+      'Negative control: {0} of {1:well} positive': '阴性对照：{1} 孔中 {0} 孔阳性',
+      'Negative control: {0} of {1:well} positive ({2})': '阴性对照：{1} 孔中 {0} 孔阳性（{2}）',
+      'Negative control: no well with a call': '阴性对照：没有可判定阴阳性的孔',
+      'Positive control: {0} of {1:well} positive': '阳性对照：{1} 孔中 {0} 孔阳性',
+      'Positive control: {0} of {1:well} positive (negative: {2})': '阳性对照：{1} 孔中 {0} 孔阳性（阴性：{2}）',
+      'Positive control: no well with a call': '阳性对照：没有可判定阴阳性的孔',
       'Select these wells': '选中这些孔',
       'Show or hide': '显示或隐藏',
       'Move up': '上移',
@@ -5368,6 +5401,7 @@ const LOCALES = {
       'Points (odd).': '点数（奇数）。',
       'Consecutive readings above the threshold.': '连续多少个读数高于阈值。',
       '% of replicates positive makes the group positive.': '复孔里阳性的比例达到多少，整组算阳性。',
+      'A group with some positive replicates, but too few for a positive group, is called Inconclusive (not Negative). The counts and the tests stay the same.': '组内有阳性复孔、但不够判为阳性组时，判为“不确定”（而不是阴性）。孔数和检验不变。',
       'Times of positive wells only': '只报告阳性孔的时间',
       'Do not report lag time, time to plateau and T50 for negative wells.': '阴性孔不报告起峰时间、达到平台期时间和 T50。',
       'The analysis settings in use': '现在用的分析设置',
@@ -8130,6 +8164,7 @@ const DEFAULT_SETTINGS = {
   cutoff: null,
   onlyPositive: true,
   grpPosPct: 50,
+  grpInconc: false,             // (true: a group with some positive replicates, but fewer than grpPosPct, is 'Inconclusive' - groupCall)
   t50Def: 'halfamp',
   slopeW: 5,
   aucBase: 'f0'
@@ -8355,6 +8390,14 @@ function analyzeWell(t, y, set, ctx) {
     fixed or negative-control threshold from the first reading on. Only such wells count in the positive rates, the
     group statistics and the tests. */
 const hasCall = r => !!r && !r.excluded && r.n > 0 && !r.aboveStart;
+/** The call of a group (sample) of n replicates with a call, pos of them positive: 'pos' when the share of positive
+    replicates is ≥ set.grpPosPct; 'inc' (Inconclusive) when set.grpInconc and some are positive, but fewer; else 'neg';
+    '' without replicates. It names the group only: the counts, the intervals and the tests do not depend on it. */
+function groupCall(pos, n, set) {
+  if (!(n > 0)) return '';
+  if (pos / n * 100 >= set.grpPosPct) return 'pos';
+  return set.grpInconc && pos > 0 ? 'inc' : 'neg';
+}
 /** Median time to an event when some wells never showed it while they were watched (right-censored at the times in
     `censored`): the Kaplan–Meier median, the time by which half of the wells had their event. A level stretch at exactly
     one half gives the middle of that stretch, as an ordinary median does. `reached` is false when the median is not
@@ -8908,7 +8951,7 @@ const API = {
   LETTERS, wellId, parseWell, parseWellTagged, num, parseTimeCell, unitFromLabel, guessUnit, convertTimes,
   decodeText, textToTable, parseDelimited, detectDelimiter, unzip, inflateJS, loadXlsx, readFileBuffer,
   detectBlocks, describeBlock, extractBlock, transpose, manualGrid,
-  smooth, localSlopes, crossing, trapz, boltz, fitBoltzmann, prepWell, plateContext, analyzeWell, hasCall, stats, median,
+  smooth, localSlopes, crossing, trapz, boltz, fitBoltzmann, prepWell, plateContext, analyzeWell, hasCall, groupCall, stats, median,
   welchT, mannWhitney, welchAnova, kruskal, pAdjust, betaInc, gammaQ,
   DEFAULT_SETTINGS, buildXlsx, buildXlsxAsync, zipStore, zipDeflate, toCSV, toTSV, crc32, makeDemo, mulberry32, daysToHms, kmMedian, fisherExact, wilson,
   LOCALES, setLanguage, language: () => LANG, locale: () => PACK, T, Tc, tr, plural
@@ -9435,7 +9478,7 @@ function newDataset(ex, meta) {
   const ds = {
     id: uid('d'), name: meta.name || L('Data'), file: meta.file || '', sheet: meta.sheet || '', channel: ex.channel || '',
     plate: { rows: ex.plate.rows, cols: ex.plate.cols }, t: Float64Array.from(ex.t), wells: {}, order: [],
-    groups: [], roles: { blank: null, neg: null }, sel: new Set(), anchor: null, cursor: null,
+    groups: [], roles: { blank: null, neg: null, pos: null }, sel: new Set(), anchor: null, cursor: null,
     sets: [newSet(L('Layer 1'))], gs: 0,
     undo: [], redo: [], ver: 1, res: null, resKey: '', ctx: null,
     warnings: ex.warnings || [], timeInfo: ex.timeInfo || {}, sourceInfo: ex.sourceInfo || null, isDemo: !!meta.isDemo
@@ -9543,7 +9586,7 @@ function allGroups(ds) {
   return out;
 }
 function findGroupAny(ds, gid) { return gid ? allGroups(ds).find(x => x.g.id === gid) || null : null; }
-/** Well ids in group gid, whichever set it belongs to (blank / negative-control roles can come from any set). */
+/** Well ids in group gid, whichever set it belongs to (blank / negative- and positive-control roles can come from any set). */
 function roleIds(ds, gid) {
   const f = findGroupAny(ds, gid);
   if (!f) return null;
@@ -9552,20 +9595,20 @@ function roleIds(ds, gid) {
   return ids;
 }
 function pruneRoles(ds) {
-  // -> the roles cleared ('blank', 'neg'): their group is gone, and the action that removed it says so (rolesGoneText)
+  // -> the roles cleared ('blank', 'neg', 'pos'): their group is gone, and the action that removed it says so (rolesGoneText)
   const gone = [];
-  for (const k of ['blank', 'neg']) if (ds.roles[k] && !findGroupAny(ds, ds.roles[k])) { ds.roles[k] = null; gone.push(k); }
+  for (const k of ['blank', 'neg', 'pos']) if (ds.roles[k] && !findGroupAny(ds, ds.roles[k])) { ds.roles[k] = null; gone.push(k); }
   return gone;
 }
 /** The words of an action (before), and after them what pruneRoles cleared (gone), joined with " · ". */
 function rolesGoneText(gone, before) {
-  const said = (gone || []).map(k => (k === 'blank' ? L('Blank subtraction is off now (the blank group is gone)') : L('No negative control now (its group is gone)')));
+  const said = (gone || []).map(k => (k === 'blank' ? L('Blank subtraction is off now (the blank group is gone)') : k === 'pos' ? L('No positive control now (its group is gone)') : L('No negative control now (its group is gone)')));
   return [before].concat(said).filter(Boolean).join(' · ');
 }
 /** For the question before groups (ids gids) are deleted: what goes with them (HTML, '' when nothing). */
 function rolesHitHtml(ds, gids) {
-  return ['blank', 'neg'].filter(k => ds.roles[k] && gids.includes(ds.roles[k]))
-    .map(k => '<br><b>' + esc(k === 'blank' ? L('The blank group goes too: blank subtraction will be off.') : L('The negative-control group goes too: there will be no negative control.')) + '</b>').join('');
+  return ['blank', 'neg', 'pos'].filter(k => ds.roles[k] && gids.includes(ds.roles[k]))
+    .map(k => '<br><b>' + esc(k === 'blank' ? L('The blank group goes too: blank subtraction will be off.') : k === 'pos' ? L('The positive-control group goes too: there will be no positive control.') : L('The negative-control group goes too: there will be no negative control.')) + '</b>').join('');
 }
 function switchSet(ds, i) {
   if (!ds || i === ds.gs || !ds.sets[i]) return;
@@ -10687,7 +10730,8 @@ function layerRowsHtml(ds, dark, dmap) {
     let head;
     if (g) {
       const info = groupInfo(ds, g), nm = gName(g), mk = markOf(g.color), isEmpty = info.n === 0;
-      const tags = (ds.roles.blank === g.id ? `<span class="tag role">${esc(L('Blank'))}</span>` : '') + (ds.roles.neg === g.id ? `<span class="tag role">${esc(L('Negative control'))}</span>` : '') + (info.gpos ? `<span class="tag pos">${esc(L('Positive group'))}</span>` : '');
+      const tags = (ds.roles.blank === g.id ? `<span class="tag role">${esc(L('Blank'))}</span>` : '') + (ds.roles.neg === g.id ? `<span class="tag role">${esc(L('Negative control'))}</span>` : '') + (ds.roles.pos === g.id ? `<span class="tag role">${esc(L('Positive control'))}</span>` : '')
+        + (info.gpos ? `<span class="tag pos">${esc(L('Positive group'))}</span>` : info.call === 'inc' ? `<span class="tag inc">${esc(L('Inconclusive'))}</span>` : '');
       head = `<div class="grow ghead${g.visible ? '' : ' hid'}${isEmpty ? ' empty' : ''}" data-g="${g.id}" title="${esc(isEmpty ? L('No wells assigned yet — select wells on the plate and tick the box to assign them here') : L('Click row to select wells of this group (Ctrl/⌘ or Shift for more); tick the box after selecting wells to assign them here'))}">${caret}`
         + `<input type="checkbox" class="gtick" aria-label="${esc(L('Tick to assign the selected wells to {0} (untick to remove them)', nm))}">`
         + `<button class="gsw${mk && mk !== 'f' ? ' m-' + mk : ''}" type="button" data-act="color" style="--c:${resolveColor(g.color, dark)}" title="${esc(L('Change colour'))}" aria-label="${esc(L('Change the colour of {0}', nm))}">${dmap[g.id] && !mk ? '<i class="dash"></i>' : gNumHtml(ds, g, dark)}</button>`
@@ -13339,8 +13383,8 @@ function groupInfo(ds, g) {
   const res = ds.res || {};
   const ws = groupWells(ds, g);
   const wd = ws.filter(w => w.y && !w.excluded && C.hasCall(res[w.id]));
-  const pos = wd.filter(w => res[w.id].positive).length;
-  return { n: ws.length, nd: wd.length, pos, ex: ws.filter(w => w.y && w.excluded).length, gpos: wd.length > 0 && pos / wd.length * 100 >= S.set.grpPosPct };
+  const pos = wd.filter(w => res[w.id].positive).length, call = C.groupCall(pos, wd.length, S.set);
+  return { n: ws.length, nd: wd.length, pos, ex: ws.filter(w => w.y && w.excluded).length, call, gpos: call === 'pos' };
 }
 function deleteGroups(ds, gids) {
   // -> the roles that went with them (pruneRoles)
@@ -13474,7 +13518,8 @@ function renderGroups() {
     list.innerHTML = ds.groups.map((g, i) => {
       const info = groupInfo(ds, g);
       const color = resolveColor(g.color, dark), nm = gName(g), isEmpty = info.n === 0;
-      const tags = (ds.roles.blank === g.id ? '<span class="tag role">Blank</span>' : '') + (ds.roles.neg === g.id ? '<span class="tag role">Negative control</span>' : '') + (info.gpos ? '<span class="tag pos">Positive group</span>' : '');
+      const tags = (ds.roles.blank === g.id ? '<span class="tag role">Blank</span>' : '') + (ds.roles.neg === g.id ? '<span class="tag role">Negative control</span>' : '') + (ds.roles.pos === g.id ? '<span class="tag role">Positive control</span>' : '')
+        + (info.gpos ? '<span class="tag pos">Positive group</span>' : info.call === 'inc' ? '<span class="tag inc">Inconclusive</span>' : '');
       return `<div class="grow${g.visible ? '' : ' hid'}${isEmpty ? ' empty' : ''}" data-g="${g.id}" title="${esc(isEmpty ? L('No wells assigned yet — select wells on the plate and tick the box to assign them here') : L('Click row to select wells of this group (Ctrl/⌘ or Shift for more); tick the box after selecting wells to assign them here'))}">
         <input type="checkbox" class="gtick" aria-label="${esc(L('Tick to assign the selected wells to {0} (untick to remove them)', nm))}">
         <button class="gsw${(m => (m && m !== 'f' ? ' m-' + m : ''))(markOf(g.color))}" type="button" data-act="color" style="--c:${color}" title="Change colour" aria-label="${L('Change the colour of {0}', esc(nm))}">${dmap[g.id] && !markOf(g.color) ? '<i class="dash"></i>' : gNumHtml(ds, g, dark)}</button>
@@ -13664,7 +13709,7 @@ function renderSettings() {
   if (document.activeElement !== $('#v_sigLabel')) $('#v_sigLabel').value = S.view.sigLabel;
   $$('.tu').forEach(n => { n.textContent = TU(); });
   const gopt = g => (g.name ? `<option value="${g.id}" translate="no">${esc(g.name)}</option>` : `<option value="${g.id}" translate="no" style="color:${resolveColor(g.color, isDark())}">■</option>`);
-  const usedIn = (V) => V.groups.filter(g => g.id === ds.roles.blank || g.id === ds.roles.neg || ds.order.some(id => V.gid(ds.wells[id]) === g.id));
+  const usedIn = (V) => V.groups.filter(g => g.id === ds.roles.blank || g.id === ds.roles.neg || g.id === ds.roles.pos || ds.order.some(id => V.gid(ds.wells[id]) === g.id));
   const opts = ds.sets.length > 1
     ? ds.sets.map((s, si) => { const V = setView(ds, si), gs = usedIn(V); return gs.length ? `<optgroup label="${esc(s.name)}" translate="no">${gs.map(gopt).join('')}</optgroup>` : ''; }).join('')
     : usedIn(setView(ds, ds.gs)).map(gopt).join('');
@@ -13672,6 +13717,8 @@ function renderSettings() {
   $('#r_blank').value = ds.roles.blank || '';
   $('#r_neg').innerHTML = '<option value="">(not set)</option>' + opts;
   $('#r_neg').value = ds.roles.neg || '';
+  $('#r_pos').innerHTML = '<option value="">(not set)</option>' + opts;
+  $('#r_pos').value = ds.roles.pos || '';
   $$('[data-show]').forEach(n => {
     const [k, vals] = n.dataset.show.split(':');
     n.hidden = !vals.split(',').includes(k === 'thr' ? S.set.thrMode : k === 'plat' ? S.set.plateauMethod : S.set.lagMethod);
@@ -13761,10 +13808,12 @@ function onSetting(e) {
     if (SET_STEP_KEYS.includes(k) || setStepHolds(k)) dropSetSteps();       // a typed value is never overwritten by an undo
     clearTimeout(setTimer);
     setTimer = setTimeout(() => inv('plate', 'groups', 'settings', 'chart', 'results'), e.type === 'input' ? 280 : 0);
-  } else if (id === 'r_blank' || id === 'r_neg') {
-    pushUndo(ds, id === 'r_blank' ? 'Blank subtraction' : 'Negative control');
-    ds.roles[id === 'r_blank' ? 'blank' : 'neg'] = el.value || null;
-    if (id === 'r_neg' && el.value && S.set.thrMode !== 'neg') { S.set.thrMode = 'neg'; S.setVer++; }
+  } else if (id === 'r_blank' || id === 'r_neg' || id === 'r_pos') {
+    // (a control set for the run check leaves the threshold as it was chosen: "Neg. control mean + k × SD" is a
+    // choice of its own)
+    const k = { r_blank: 'blank', r_neg: 'neg', r_pos: 'pos' }[id];
+    pushUndo(ds, { blank: 'Blank subtraction', neg: 'Negative control', pos: 'Positive control' }[k]);
+    ds.roles[k] = el.value || null;
     ds.ver++;
     inv('plate', 'groups', 'settings', 'chart', 'results');
   } else if (id === 'v_timeUnit') {
@@ -15146,24 +15195,29 @@ function yCache(ds) {
     let iMax = 0;
     for (let i = 1; i < n; i++) if (s[i] > s[iMax]) iMax = i;
     const fm = s[iMax], dF = fm - f0;
-    if (dF > 1e-9 * Math.max(Math.abs(f0), Math.abs(fm))) wells.push({ id, tt: p.tt, s, f0, dF });
+    wells.push({ id, tt: p.tt, s, f0, dF, up: dF > 1e-9 * Math.max(Math.abs(f0), Math.abs(fm)) });   // (a flat well can still be above a fixed level from the start)
   }
   TB.ym = null;
   return (TB.yc = { key, wells, maxDF: ctx.maxDF, sustain: sp.sustain, mode: m.mode });
 }
-/** When each rising well crosses the threshold at the level shown (absent: never), made once per level. */
+/** When each rising well crosses the threshold at the level shown (absent: never), made once per level; with it (TB.ym.above)
+    the wells above a fixed level from their first reading on, which have no call, as analyzeWell has it. */
 function yMap(ds) {
   const c = yCache(ds), v = TB.yv;
   if (TB.ym && TB.ym.c === c && TB.ym.v === v) return TB.ym.map;
-  const map = new Map();
+  const map = new Map(), above = new Set();
   for (const w of c.wells) {
     const thr = c.mode === 'fixed' ? v : c.mode === 'add' ? w.f0 + v : c.mode === 'fold' ? (w.f0 > 0 ? w.f0 * v : NaN) : w.f0 + (v / 100) * (isFinite(c.maxDF) ? c.maxDF : w.dF);
     const cx = isFinite(thr) ? C.crossing(w.tt, w.s, thr, c.sustain) : null;
-    if (cx && !(c.mode === 'fixed' && cx.i === 0)) map.set(w.id, cx.t);       // (above a fixed level from the first reading on: no call, as analyzeWell has it)
+    if (!cx) continue;
+    if (c.mode === 'fixed' && cx.i === 0) above.add(w.id);
+    else if (w.up) map.set(w.id, cx.t);
   }
-  TB.ym = { c, v, map };
+  TB.ym = { c, v, map, above };
   return map;
 }
+/** The wells with no call at the level shown: above a fixed level from their first reading on. */
+function yAbove(ds) { yMap(ds); return TB.ym.above; }
 /** Positive with the level shown (if any) and the cut-off t shown (if any; Infinity: none): the call analyzeWell would
     make with those settings. Without either, the call of the analysis. */
 function previewPos(ds, id, r, t) {
@@ -15174,27 +15228,31 @@ function previewPos(ds, id, r, t) {
 }
 /** Positive by the analysis from before the line moved (TB.refRes). */
 function refPos(id) { const r = TB.refRes && TB.refRes[id]; return !!(r && !r.excluded && r.n && r.positive); }
-/** The wells that count (data, not excluded, analysed), those positive as previewPos says, and the negative controls. */
+/** The wells that count (data, not excluded, analysed, with a call - with the level shown, as yMap finds it), those positive
+    as previewPos says, and the negative controls; none: the wells left out for having no call. */
 function previewCalls(ds, t) {
-  const res = ds.res || {}, negIds = ds.roles && ds.roles.neg ? roleIds(ds, ds.roles.neg) : null, pos = new Set();
+  const res = ds.res || {}, negIds = ds.roles && ds.roles.neg ? roleIds(ds, ds.roles.neg) : null, pos = new Set(), none = new Set();
+  const above = TB.yv != null ? yAbove(ds) : null;
   let n = 0, negN = 0, negPos = 0;
   for (const id of ds.order) {
     const w = ds.wells[id], r = res[id];
     if (!w.y || w.excluded || !r || !(r.n > 0)) continue;
+    if (above ? above.has(id) : !C.hasCall(r)) { none.add(id); continue; }       // (above the threshold from the start: no call, not a negative)
     n++;
     const neg = !!(negIds && negIds.has(id));
     if (neg) negN++;
     if (previewPos(ds, id, r, t)) { pos.add(id); if (neg) negPos++; }
   }
-  return { n, pos, negN, negPos };
+  return { n, pos, negN, negPos, none };
 }
-/** The wells whose call changes against the analysis from before (up: turn positive, down: turn negative). */
+/** The wells whose call changes against the analysis from before (up: turn positive, down: turn negative); a well that
+    has no call with the line where it is turns neither way. */
 function tbCallDiff(ds, c) {
   const up = [], down = [];
   if (!TB.refRes || !c) return { up, down };
   for (const id of ds.order) {
     const w = ds.wells[id];
-    if (!w.y || w.excluded) continue;
+    if (!w.y || w.excluded || (c.none && c.none.has(id))) continue;
     const a = c.pos.has(id), b = refPos(id);
     if (a && !b) up.push(id); else if (b && !a) down.push(id);
   }
@@ -16610,6 +16668,40 @@ function analysisWarnings(ds) {
   if (!ds || ds.layout) return [];
   return ((ds.ctx && ds.ctx.warnings) || []).map(w => tr(w)).concat(plateNotes(ds));
 }
+/** The run check: for the negative and the positive control that are set (their groups, in any layer), how many of
+    their wells with a call are positive; odd: the wells that are not what the control expects (the positive ones of
+    the negative control, the others of the positive control); ids: all its wells with data. Facts only, no verdict on
+    the run; [] when no control is set. The whole plate: never only the selected wells. */
+function runCheck(ds) {
+  const res = (ds && ds.res) || {}, out = [];
+  if (!ds || !ds.roles || ds.layout) return out;
+  for (const k of ['neg', 'pos']) {
+    const set = ds.roles[k] ? roleIds(ds, ds.roles[k]) : null;
+    if (!set) continue;
+    const ids = ds.order.filter(id => set.has(id) && ds.wells[id].y), called = ids.filter(id => !ds.wells[id].excluded && C.hasCall(res[id]));
+    const pos = called.filter(id => res[id].positive);
+    out.push({ k, ids, n: called.length, pos: pos.length, odd: k === 'neg' ? pos : called.filter(id => !res[id].positive) });
+  }
+  return out;
+}
+/** One part of the run check in words, e.g. "Negative control: 1 of 4 wells positive (C12)" (full: every odd well,
+    else the first twelve). */
+function runCheckText(c, full) {
+  const neg = c.k === 'neg', list = !full && c.odd.length > 12 ? L('{0} and others', c.odd.slice(0, 12).join(L(', '))) : c.odd.join(L(', '));
+  if (!c.n) return neg ? L('Negative control: no well with a call') : L('Positive control: no well with a call');
+  if (!c.odd.length) return neg ? L('Negative control: {0} of {1:well} positive', c.pos, c.n) : L('Positive control: {0} of {1:well} positive', c.pos, c.n);
+  return neg ? L('Negative control: {0} of {1:well} positive ({2})', c.pos, c.n, list) : L('Positive control: {0} of {1:well} positive (negative: {2})', c.pos, c.n, list);
+}
+/** The line of the run check above the results: shown only while a control is set; a part selects the wells it names
+    (else the control's wells). Drawn again only when its words change (new readings of a run keep the focus). */
+let runCheckShown = '';
+function renderRunCheck(ds) {
+  const el = $('#runCheck');
+  if (!el) return;
+  const rc = runCheck(ds), html = rc.length ? `<b>${esc(L('Run check'))}</b>` + rc.map(c => `<button class="lnk${c.odd.length ? ' odd' : ''}" type="button" data-rc="${c.k}" title="${esc(L('Select these wells on the plate'))}" translate="no">${esc(runCheckText(c))}</button>`).join('') : '';
+  el.hidden = !rc.length;
+  if (html !== runCheckShown) { el.innerHTML = html; runCheckShown = html; }
+}
 /** The wells the result tabs are made of: with "Selected only" ticked and wells selected, only those; otherwise all.
     Exports and reports pass their own range to the functions below instead (null = all wells). */
 const statScope = ds => (S.view.onlySel && ds.sel.size ? ds.sel : null);
@@ -16657,7 +16749,8 @@ function groupStatsList(ds, si, dark, scope, layered) {
     // was watched, which the median can use (the mean cannot)
     const ev = {}, tf = TF();
     for (const k of PARAM_KEYS) if (PARAMS[k].ev) ev[k] = C.kmMedian(valid.map(w => pval(res[w.id], k)), valid.filter(w => res[w.id].noRise && !isFinite(res[w.id][k])).map(w => res[w.id].tObs * tf));
-    return { label, color, gid, n: valid.length, pos, ci: C.wilson(pos, valid.length), gpos: valid.length > 0 && pos / valid.length * 100 >= S.set.grpPosPct, ws: valid, st, ev };
+    const call = C.groupCall(pos, valid.length, S.set);
+    return { label, color, gid, n: valid.length, pos, ci: C.wilson(pos, valid.length), call, gpos: call === 'pos', ws: valid, st, ev };
   };
   const out = [];
   const lc = layered && si == null ? layerStatGroups(ds, dark, layered === 'nofilt') : null;      // ('nofilt': the exports, without the filters of the view)
@@ -16680,7 +16773,7 @@ function groupStatsList(ds, si, dark, scope, layered) {
 }
 function groupStatRows(ds, keys, allSets, scope, noFilt) {
   const multi = allSets && ds.sets.length > 1;
-  const head = (multi ? ['Grouping layer'] : []).concat(['Group', 'Valid wells', 'Positive wells', 'Positive rate (%)', 'Positive rate, 95% CI lower (%)', 'Positive rate, 95% CI upper (%)', L('Group call (≥{0}% of replicates positive)', S.set.grpPosPct)]);
+  const head = (multi ? ['Grouping layer'] : []).concat(['Group', 'Valid wells', 'Positive wells', 'Positive rate (%)', 'Positive rate, 95% CI lower (%)', 'Positive rate, 95% CI upper (%)', S.set.grpInconc ? L('Group call (≥{0}% of replicates positive; fewer, but at least one: Inconclusive)', S.set.grpPosPct) : L('Group call (≥{0}% of replicates positive)', S.set.grpPosPct)]);
   keys.forEach(k => { const u = punit(k) ? ' (' + punit(k) + ')' : ''; head.push(L('{~0} mean', PARAMS[k].label) + u, L('{~0} SD', PARAMS[k].label), L('{~0} SEM', PARAMS[k].label), L('{~0} n', PARAMS[k].label)); if (PARAMS[k].ev) head.push(L('{~0} median (wells without a rise as later than the end)', PARAMS[k].label) + u, L('{~0} wells without a rise', PARAMS[k].label)); });
   const rows = [head];
   const num = v => (isFinite(v) ? +v.toPrecision(10) : null);
@@ -16694,7 +16787,7 @@ function groupStatRows(ds, keys, allSets, scope, noFilt) {
   if (!multi && lc) head[0] = ud(L('Group · ') + layerStatNames(ds, noFilt));
   for (const [tag, list] of blocks) {
     for (const g of list) {
-      const row = (multi ? [tag] : []).concat([g.gid ? (g.label ? ud(g.label) : { v: '', nt: 1, fill: g.fill }) : g.label, g.n, g.pos, g.n ? +(g.pos / g.n * 100).toFixed(1) : null, g.n ? +(g.ci.lo * 100).toFixed(1) : null, g.n ? +(g.ci.hi * 100).toFixed(1) : null, g.n ? (g.gpos ? 'Positive' : 'Negative') : '']);
+      const row = (multi ? [tag] : []).concat([g.gid ? (g.label ? ud(g.label) : { v: '', nt: 1, fill: g.fill }) : g.label, g.n, g.pos, g.n ? +(g.pos / g.n * 100).toFixed(1) : null, g.n ? +(g.ci.lo * 100).toFixed(1) : null, g.n ? +(g.ci.hi * 100).toFixed(1) : null, { pos: 'Positive', inc: 'Inconclusive', neg: 'Negative' }[g.call] || '']);
       keys.forEach(k => { const st = g.st[k], e = g.ev[k]; row.push(num(st.mean), num(st.sd), num(st.sem), st.n); if (e) row.push(!e.n ? null : e.reached ? num(e.median) : ud('> ' + +e.after.toPrecision(10)), e.n - e.events); });
       rows.push(row);
     }
@@ -16710,6 +16803,7 @@ function rawRows(ds, ws) {
 
 function renderResults() {
   const ds = curDS();
+  renderRunCheck(ds);
   $$('.tabs .tab').forEach(b => { const on = b.dataset.tab === S.view.tab; b.classList.toggle('on', on); b.setAttribute('aria-selected', String(on)); });
   const tools = $('#resTools');
   const tab = S.view.tab;
@@ -16822,9 +16916,9 @@ function groupTableHtml(ds, keys, dark, scope) {
   const sub = (GSTAT.find(x => x[0] === mode) || GSTAT[0])[1];
   const dec = {};
   keys.forEach(k => { let mx = 0; list.forEach(g => { const v = Math.abs(g.st[k][centre]); if (isFinite(v) && v > mx) mx = v; }); dec[k] = decFor(mx, PARAMS[k].kind); });
-  const head = `<th class="txt">Group${layerStack(ds) ? `<span class="u" translate="no">${esc(layerStatNames(ds))}</span>` : ''}</th>` + `<th data-i18n="short">Valid wells</th><th data-i18n="short">Positive wells</th><th class="txt" title="${L('The group is positive when ≥ {0}% of its replicates are positive', S.set.grpPosPct)}">Group call</th>` + keys.map(k => `<th title="${esc(PARAMS[k].tip)}">${esc(PARAMS[k].label)}<span class="u" translate="no">${esc(tr(sub))}${punit(k) ? ' · ' + esc(punit(k)) : ''}</span></th>`).join('');
+  const head = `<th class="txt">Group${layerStack(ds) ? `<span class="u" translate="no">${esc(layerStatNames(ds))}</span>` : ''}</th>` + `<th data-i18n="short">Valid wells</th><th data-i18n="short">Positive wells</th><th class="txt" title="${esc(S.set.grpInconc ? L('The group is positive when ≥ {0}% of its replicates are positive; Inconclusive when at least one is, but fewer', S.set.grpPosPct) : L('The group is positive when ≥ {0}% of its replicates are positive', S.set.grpPosPct))}">Group call</th>` + keys.map(k => `<th title="${esc(PARAMS[k].tip)}">${esc(PARAMS[k].label)}<span class="u" translate="no">${esc(tr(sub))}${punit(k) ? ' · ' + esc(punit(k)) : ''}</span></th>`).join('');
   const dim = s => ` <span class="dim">${s}</span>`;
-  const body = list.map(g => { return `<tr data-g="${g.ids ? '' : g.gid || ''}"${g.ids ? ` data-ids="${g.ids.join(' ')}"` : ''}><td class="txt"><span class="sw" style="--c:${g.color}"></span>${g.sq ? `<span class="sqs">${g.sq}</span>` : ''}${g.gid || g.ids ? `<span translate="no">${esc(g.label)}</span>` : esc(g.label)}</td><td>${g.n}</td><td${g.n ? ` title="${esc(L('Positive rate {0}%, 95% confidence interval {1}–{2}% (Wilson)', (g.pos / g.n * 100).toFixed(0), (g.ci.lo * 100).toFixed(0), (g.ci.hi * 100).toFixed(0)))}"` : ''}>${g.pos}/${g.n}</td><td class="txt">${g.n ? (g.gpos ? '<span class="call pos">+ Positive</span>' : '<span class="call neg">− Negative</span>') : ''}</td>` + keys.map(k => {
+  const body = list.map(g => { return `<tr data-g="${g.ids ? '' : g.gid || ''}"${g.ids ? ` data-ids="${g.ids.join(' ')}"` : ''}><td class="txt"><span class="sw" style="--c:${g.color}"></span>${g.sq ? `<span class="sqs">${g.sq}</span>` : ''}${g.gid || g.ids ? `<span translate="no">${esc(g.label)}</span>` : esc(g.label)}</td><td>${g.n}</td><td${g.n ? ` title="${esc(L('Positive rate {0}%, 95% confidence interval {1}–{2}% (Wilson)', (g.pos / g.n * 100).toFixed(0), (g.ci.lo * 100).toFixed(0), (g.ci.hi * 100).toFixed(0)))}"` : ''}>${g.pos}/${g.n}</td><td class="txt">${g.n ? (g.gpos ? '<span class="call pos">+ Positive</span>' : g.call === 'inc' ? `<span class="call warn">${esc(L('Inconclusive'))}</span>` : '<span class="call neg">− Negative</span>') : ''}</td>` + keys.map(k => {
     const s = g.st[k], e = g.ev[k];
     if (mode === 'median' && e && e.n > e.events) {
       // some wells did not rise: they count as later than the time they were watched for
@@ -16844,7 +16938,8 @@ function groupTableHtml(ds, keys, dark, scope) {
   }[mode] || '';
   const note = what + (mode === 'median'
     ? L('. Wells that did not rise have no lag time, T50 or time to plateau; the median counts them as later than the end of their run and reads “> end time” when half of the wells or more did not rise, with (n = wells that rose / all wells). Group call: positive when ≥ {0}% of its replicates are positive. ', S.set.grpPosPct)
-    : L('. The means of lag time, time to plateau and T50 use only the wells that rose; (n=…) is their number. To count the wells that did not rise as well, see “Median” or 1/lag time (0 for a well that did not rise). Group call: positive when ≥ {0}% of its replicates are positive. ', S.set.grpPosPct));
+    : L('. The means of lag time, time to plateau and T50 use only the wells that rose; (n=…) is their number. To count the wells that did not rise as well, see “Median” or 1/lag time (0 for a well that did not rise). Group call: positive when ≥ {0}% of its replicates are positive. ', S.set.grpPosPct))
+    + (S.set.grpInconc ? L('Inconclusive: at least one replicate positive, but fewer.') + ' ' : '');
   return { table: `<table class="data"><thead><tr>${head}</tr></thead><tbody>${body}</tbody></table>`, note };
 }
 function renderGroupTable(ds) {
@@ -17232,6 +17327,11 @@ function setupResults() {
     if (!t) return;
     S.view.tab = t.dataset.tab;
     inv('results');
+  });
+  // the run check: a part selects the wells it names (Ctrl/⌘-click adds them or takes them out, as in the tables)
+  $('#runCheck').addEventListener('click', e => {
+    const b = e.target.closest('[data-rc]'), ds = curDS(), c = b && ds ? runCheck(ds).find(x => x.k === b.dataset.rc) : null;
+    if (c) selectIds(c.odd.length ? c.odd : c.ids, e.ctrlKey || e.metaKey);
   });
   $('#resTools').addEventListener('change', e => {
     if (e.target.id === 'onlySel') { S.view.onlySel = e.target.checked; inv('results'); }
@@ -17810,7 +17910,7 @@ function openImport(files, sorted) {
 /** Copy names, colours, exclusions, every grouping set, the roles and the frames from src to dst. */
 function copyLayout(src, dst, keepNames) {
   dst.sets = JSON.parse(JSON.stringify(syncedSets(src))).map(s => { (s.groups || []).forEach(g => { delete g.super; }); return s; });
-  dst.roles = Object.assign({ blank: null, neg: null }, src.roles || {});
+  dst.roles = Object.assign({ blank: null, neg: null, pos: null }, src.roles || {});
   for (const id of dst.order) {
     const a = src.wells[id], b = dst.wells[id];
     if (!a) continue;
@@ -18898,14 +18998,17 @@ function infoRows(ds, scope, noNotes) {       // noNotes: the report gives the n
     ['Baseline F0', L('Mean of the first {0} readings in the time window', s.baselineN)],
     ['Smoothing', { none: 'None', ma: L('Moving average, {0} points', s.smoothW), sg: L('Savitzky–Golay (local quadratic), {0} points', s.smoothW) }[s.smooth]],
     ['Positive threshold', thr],
-    ['Negative-control group', s.thrMode === 'neg' ? ud(gname(ds.roles.neg)) : '(not used)'],
+    ['Negative-control group', s.thrMode === 'neg' || ds.roles.neg ? ud(gname(ds.roles.neg)) : '(not used)'],
+    ['Positive-control group', ds.roles.pos ? ud(gname(ds.roles.pos)) : '(not set)'],
+    // the run check: how many wells of each control are positive (facts, every well it names)
+    ...runCheck(ds).map(c => ['Run check', ud(runCheckText(c, true))]),
     ['Sustained points', L('{0} consecutive readings ≥ threshold', s.sustain)],
     ['Cut-off time', s.cutoff != null ? `${+(s.cutoff * tf).toFixed(3)} ${tu}` : Lc('cutoff', 'none')],
     ['Negative wells', s.onlyPositive ? 'Lag time and T50 not reported' : 'Lag time and T50 still computed'],
     ['Lag time', lag],
     ['T50', s.t50Def === 'halfmax' ? 'Time ½Fmax is reached on the rise to the maximum' : 'Time F0 + ½ΔF is reached on the rise to the maximum'],
     ['Time to plateau', { pct: L('Plateau entry: first sustained time at F0 + {0}%·ΔF', s.plateauPct), tangent: 'Max-slope tangent intersecting F = Fmax', fit: 'Boltzmann fit t½ + 2τ' }[s.plateauMethod]],
-    ['Group positive', L('≥ {0}% of replicates positive', s.grpPosPct)],
+    ['Group positive', s.grpInconc ? L('≥ {0}% of replicates positive; fewer, but at least one: Inconclusive', s.grpPosPct) : L('≥ {0}% of replicates positive', s.grpPosPct)],
     ...(S.view.cols.includes('tMax') ? [['Time of Fmax', 'Time at which Fmax (the maximum of the smoothed curve) occurs']] : []),
     ['Max slope', L('Maximum dF/dt from a {0}-point sliding linear regression', s.slopeW)],
     ['AUC', s.aucBase === 'f0' ? 'Trapezoidal integral of (F − F0)' : 'Trapezoidal integral of F'],
@@ -19276,6 +19379,8 @@ function buildReport(ds, o) {
     fact(L('Time range'), `${+(ds.t[0] * tf).toFixed(3)} – ${+(ds.t[ds.t.length - 1] * tf).toFixed(3)} ${tu} · ${ds.t.length} ${L('time points')}`) +
     fact(Lc('short', 'Positive wells'), `${valid.filter(w => res[w.id].positive).length} / ${valid.length}`) +
     (groups.length ? fact(L('Positive groups'), `${groups.filter(g => g.gpos).length} / ${groups.length}` + (ds.sets.length > 1 ? L(' (layer: {0})', ds.sets[ds.gs].name) : '')) : '') +
+    (groups.length && S.set.grpInconc ? fact(L('Inconclusive groups'), `${groups.filter(g => g.call === 'inc').length} / ${groups.length}`) : '') +
+    fact(L('Run check'), runCheck(ds).map(c => runCheckText(c, true)).join(' · ')) +
     '</dl>');
   if (ds.notes) out.push(section(L('Experiment notes'), typeof renderNotesHtml === 'function' ? renderNotesHtml(ds.notes) : `<p translate="no" style="white-space:pre-wrap;margin:0">${esc(ds.notes)}</p>`));
   if (o.layout) {
@@ -19716,9 +19821,9 @@ function applyLayout(ds, l, parts) {
   const cell = id => (Object.prototype.hasOwnProperty.call(l.wells, id) ? l.wells[id] : null);
   if (parts.names) for (const id of ds.order) ds.wells[id].name = (cell(id) && cell(id).name) || '';
   if (parts.groups) {
-    // the blank and the negative control stay with a group of the same name
+    // the blank and the controls stay with a group of the same name
     const role = {};
-    for (const k of ['blank', 'neg']) { const g = gById(ds, ds.roles[k]); if (g) role[k] = g.name; }
+    for (const k of ['blank', 'neg', 'pos']) { const g = gById(ds, ds.roles[k]); if (g) role[k] = g.name; }
     const order = (l.groups || []).map(g => g.name), listed = new Map((l.groups || []).map(g => [g.name, g]));
     for (const id of ds.order) { const c = cell(id); if (c && c.group && !order.includes(c.group)) order.push(c.group); }
     const lorder = layerSlotOrder(ds);                    // (a colour the layout does not give: one no other layer uses first)
@@ -19884,7 +19989,7 @@ function openApplyLayout(ds, l) {
     const had = Object.assign({}, ds.roles);
     if (!d || !applyLayout(d, l, setPartsOf(m.el))) { m.close(); return; }
     m.close();
-    const gone = ['blank', 'neg'].filter(k => had[k] && !ds.roles[k]);      // (no group of the layout has the role's name)
+    const gone = ['blank', 'neg', 'pos'].filter(k => had[k] && !ds.roles[k]);      // (no group of the layout has the role's name)
     toast(rolesGoneText(gone, L('Layout “{0}” applied (undo available)', l.name)), gone.length ? 7000 : undefined);
   };
 }
@@ -20086,7 +20191,7 @@ function openPasteLayout(text) {
     const had = Object.assign({}, ds.roles);
     if (!pasteLayout(ds, map, { names, clear: q('#plClear').checked, group })) { toast(L('Tick what to apply: the groups of “{0}” or the names of the wells', layer)); return; }
     m.close();
-    const gone = ['blank', 'neg'].filter(k => had[k] && !ds.roles[k]);      // (groups no pasted name keeps went, and a role with them)
+    const gone = ['blank', 'neg', 'pos'].filter(k => had[k] && !ds.roles[k]);      // (groups no pasted name keeps went, and a role with them)
     toast(rolesGoneText(gone, !multi || !group ? L('Plate layout applied (undo available)') : names ? L('Groups of “{0}” and the names of the wells made from the pasted table (undo available)', layer)
       : L('Groups of “{0}” made from the pasted table; the names of the wells stay (undo available)', layer)), gone.length ? 7000 : undefined);
   };
@@ -20939,7 +21044,7 @@ function projectDatasets(o) {
     const ds = {
       id: datasetId, name: okText(d.name, '') || 'Data', file: okText(d.file, ''), sheet: okText(d.sheet, ''), channel: okText(d.channel, ''),
       plate: big ? { rows: 16, cols: 24 } : { rows: 8, cols: 12 },
-      t: Float64Array.from(Array.isArray(d.t) || ArrayBuffer.isView(d.t) ? d.t : [], v => (v == null ? NaN : v)), wells: {}, order: [], groups: [], roles: { blank: null, neg: null },
+      t: Float64Array.from(Array.isArray(d.t) || ArrayBuffer.isView(d.t) ? d.t : [], v => (v == null ? NaN : v)), wells: {}, order: [], groups: [], roles: { blank: null, neg: null, pos: null },
       sel: new Set(), anchor: null, cursor: null, undo: [], redo: [], ver: 1, res: null, resKey: '', ctx: null, loaded: true,
       // what the import assumed or changed, as the file kept it (importNotes, by dataset like the experiment notes):
       // texts only, of a sensible number and length. The bar after an import is not shown again for them: the
@@ -20986,7 +21091,7 @@ function projectDatasets(o) {
     else ds.sets = [cleanSet(null, 0, d.groups, assign)];
     const setIds = new Set();
     ds.sets.forEach(s => { if (setIds.has(s.id)) s.id = uid('s'); setIds.add(s.id); });
-    if (isObj(d.roles)) for (const k of ['blank', 'neg']) { const r = d.roles[k]; ds.roles[k] = typeof r === 'string' ? (renamed.has(r) ? renamed.get(r) : r) : null; }
+    if (isObj(d.roles)) for (const k of ['blank', 'neg', 'pos']) { const r = d.roles[k]; ds.roles[k] = typeof r === 'string' ? (renamed.has(r) ? renamed.get(r) : r) : null; }
     loadSet(ds, clamp(Number.isInteger(d.gs) ? d.gs : 0, 0, ds.sets.length - 1));
     pruneRoles(ds);
     if (isObj(o.frames) && Object.prototype.hasOwnProperty.call(o.frames, d.id)) ds.frames = cleanFrames(o.frames[d.id], ds);
@@ -21198,18 +21303,22 @@ function projFp(old) {
   // a standard name of the signal axis is written in the language in use: it is the same name in every language
   if (typeof view.sigLabel === 'string' && sigNameIndex(view.sigLabel) >= 0) view.sigLabel = '#' + sigNameIndex(view.sigLabel);
   const pick = (m, id) => (m && Object.prototype.hasOwnProperty.call(m, id) ? m[id] : null);
+  // (3.25: the Inconclusive call only while it is on, a positive control only when there is one - a project kept by a
+  // page of before, which knew neither, reads as it did: no "●" after the update)
+  const kept = s => { if (!s || typeof s !== 'object' || s.grpInconc) return s; const c = Object.assign({}, s); delete c.grpInconc; return c; };
   const list = o.datasetOrder.filter(id => ids.has(id)).map(id => {
     const d = Object.assign({}, o.datasets[id], { timeInfo: null, sourceInfo: null, t: null, wells: {} });
     for (const [w, x] of Object.entries(o.datasets[id].wells)) d.wells[w] = [x.name, x.color, x.excluded];
+    if (d.roles && d.roles.pos == null) { d.roles = Object.assign({}, d.roles); delete d.roles.pos; }
     const sd = pick(o.setData, id);
     // (which grouping layer is the active one is a view, no change: with two layers or more neither its id nor its
     // frames, when every layer says its own in setData; old: as the pages of before the layers made it - the active
     // layer's id and frames always, no setData - to know again what such a page kept, projResume)
-    if (old) return [d, pick(o.activeSets, id), pick(o.notes, id), pick(o.datasetSettings, id), pick(o.frames, id)];
+    if (old) return [d, pick(o.activeSets, id), pick(o.notes, id), kept(pick(o.datasetSettings, id)), pick(o.frames, id)];
     const many = (o.datasets[id].setOrder || []).length > 1, own = !!sd && Object.values(sd).some(e => e && Object.prototype.hasOwnProperty.call(e, 'frames'));
-    return [d, many ? null : pick(o.activeSets, id), pick(o.notes, id), pick(o.datasetSettings, id), many && own ? null : pick(o.frames, id)].concat(sd ? [sd] : []);
+    return [d, many ? null : pick(o.activeSets, id), pick(o.notes, id), kept(pick(o.datasetSettings, id)), many && own ? null : pick(o.frames, id)].concat(sd ? [sd] : []);
   });
-  return JSON.stringify([o.settingsPerDataset ? null : o.set, !!o.settingsPerDataset, view, list]);
+  return JSON.stringify([o.settingsPerDataset ? null : kept(o.set), !!o.settingsPerDataset, view, list]);
 }
 /** The marker's question: whether the file of the dataset in front has changes that are not in it (a dataset in no file:
     whether it has work). */
@@ -21943,6 +22052,7 @@ function analysisGroups(ds, si) {
     const o = { name: g.name, wells: ds.order.filter(id => V.gid(ds.wells[id]) === g.id), color: g.color, visible: g.visible !== false, id: g.id };
     if (ds.roles.blank === g.id) o.role = 'blank';
     else if (ds.roles.neg === g.id) o.role = 'negative control';
+    else if (ds.roles.pos === g.id) o.role = 'positive control';
     return o;
   }).filter(o => o.wells.length > 0 || o.role);
 }
@@ -21996,7 +22106,7 @@ function getDatasetAnalysis(id) {
   const ds = dsById(id);
   if (!ds) return null;
   const a = layoutAnalysisOf(ds), zh = C.LOCALES.zh ? C.LOCALES.zh.text : {};
-  return {
+  const out = {
     format: ANALYSIS_FORMAT, savedAt: new Date().toISOString(),
     samples: a.samples, groups: a.groups, notes: ds.notes || '', settings: Object.assign({}, setOf(ds)),
     results: getDatasetResults(id),
@@ -22004,6 +22114,10 @@ function getDatasetAnalysis(id) {
     resultColumns: layerResultColumns(ds, zh).concat(PARAM_KEYS.map(k => ({ key: k, label: PARAMS[k].label, labelZh: zh[PARAMS[k].label] || PARAMS[k].label, unit: resultUnit(k) }))),
     page: Object.assign({ program: provenance(ds).program }, a.page)
   };
+  // (the Inconclusive call only while it is on: an experiment annotated before 3.25 does not read as changed after the
+  // update; cleanSettings puts the default back)
+  if (!out.settings.grpInconc) delete out.settings.grpInconc;
+  return out;
 }
 function applyDatasetAnalysis(id, a, opt) {
   const ds = dsById(id);
@@ -22024,7 +22138,7 @@ function applyDatasetAnalysis(id, a, opt) {
   }
   // the grouping sets of the page, or the groups as one set
   const given = Array.isArray(p.groupingSets) && p.groupingSets.some(isObj) ? p.groupingSets.filter(isObj).slice(0, MAX_SETS) : [{ name: okText(p.groupingSet, ''), active: true, groups: a.groups }];
-  ds.roles = { blank: null, neg: null };
+  ds.roles = { blank: null, neg: null, pos: null };
   // the ids of its layers and groups are kept (the view of the layers, page.layerView, refers to them), each once
   const keptS = new Set(), keptG = new Set();
   let active = 0;
@@ -22039,6 +22153,7 @@ function applyDatasetAnalysis(id, a, opt) {
       for (const wid of Array.isArray(g.wells) ? g.wells : []) if (typeof wid === 'string' && ds.wells[wid] && !taken.has(wid)) { taken.add(wid); set.assign[wid] = grp.id; }
       if (g.role === 'blank' && !ds.roles.blank) ds.roles.blank = grp.id;
       if (/^neg(?:ative control)?$/.test(String(g.role)) && !ds.roles.neg) ds.roles.neg = grp.id;
+      if (/^pos(?:itive control)?$/.test(String(g.role)) && !ds.roles.pos) ds.roles.pos = grp.id;
     });
     if (s.active === true) active = si;
     // the layer's own frames: an analysis of now says every layer's (null: none), and so did one of the layout build
@@ -22698,6 +22813,7 @@ function pageSections() {
       anaItem('smoothW', 'Smoothing window', 'Points (odd).', { type: 'number', min: 3, max: 51, step: 2, odd: true, words: 'window 窗口' }),
       anaItem('sustain', 'Sustained points', 'Consecutive readings above the threshold.', { type: 'number', min: 1, max: 50, step: 1, words: 'sustained 连续' }),
       anaItem('grpPosPct', 'Group positive', '% of replicates positive makes the group positive.', { type: 'number', min: 1, max: 100, step: 1, unit: '%', words: 'group positive 分组 阳性' }),
+      anaItem('grpInconc', 'Inconclusive groups', 'A group with some positive replicates, but too few for a positive group, is called Inconclusive (not Negative). The counts and the tests stay the same.', { type: 'toggle', words: 'inconclusive group 不确定 分组' }),
       anaItem('onlyPositive', 'Times of positive wells only', 'Do not report lag time, time to plateau and T50 for negative wells.', { type: 'toggle', words: 'negative 阴性' }),
       { id: 'analysis.useNow', type: 'action', label: 'The analysis settings in use', desc: 'Make the settings of the analysis in front the defaults.', button: 'Use as defaults', run: () => { const d = cleanSettings(setOf(curDS())); UI.anaDef = setcSame(d, C.DEFAULT_SETTINGS) ? null : d; saveUi(); setcRefresh(); toast(L('These analysis settings are the defaults now')); }, disabled: () => (curDS() ? '' : L('Import data first')), words: 'current use 当前 默认' },
       uiItem('analysis.autoGroup', 'autoGroup', 'Group new data by name', 'The import puts wells with the same name into one group (the box in the import window starts ticked).', { type: 'toggle', words: 'auto group 自动分组 按名称' })
@@ -24423,7 +24539,7 @@ const PKCollabCore = (() => {
       if (!d || !safeId(d.id) || own(out.datasets, d.id)) throw new Error('A dataset identifier is invalid or duplicated');
       const x = { id: d.id, name: d.name || 'Data', file: d.file || '', sheet: d.sheet || '', channel: d.channel || '', plate: clone(d.plate),
         isDemo: !!d.isDemo, timeInfo: clone(d.timeInfo || {}), sourceInfo: clone(d.sourceInfo || null), t: Array.from(d.t || [], v => Number.isFinite(v) ? v : null),
-        wells: {}, roles: Object.assign({ blank: null, neg: null }, clone(d.roles || {})), sets: {}, setOrder: [] };
+        wells: {}, roles: Object.assign({ blank: null, neg: null, pos: null }, clone(d.roles || {})), sets: {}, setOrder: [] };
       const ws = Array.isArray(d.wells) ? d.wells : Object.values(d.wells || {});
       for (const w of ws) {
         if (!safeId(w.id)) throw new Error('A well identifier is invalid');
@@ -24694,9 +24810,9 @@ const COLLAB = (() => {
     const settings = { tStart: 'Time window start', tEnd: 'Time window end', baselineN: 'Baseline points', smooth: 'Smoothing method', smoothW: 'Window',
       lagMethod: 'Lag-time method', lagPct: 'Lag amplitude %', thrMode: 'Threshold method', thrK: 'Threshold k (× SD)', thrFixed: 'Fixed threshold',
       thrAdd: 'Threshold increment', thrFold: 'Threshold factor (× baseline)', thrPct: 'Threshold %', sustain: 'Sustained points', plateauMethod: 'Plateau method',
-      plateauPct: 'Plateau amplitude %', cutoff: 'Cut-off time', onlyPositive: 'Time parameters for positive wells only', grpPosPct: 'Group-positive share',
+      plateauPct: 'Plateau amplitude %', cutoff: 'Cut-off time', onlyPositive: 'Time parameters for positive wells only', grpPosPct: 'Group-positive share', grpInconc: 'Inconclusive groups',
       t50Def: 'T50 definition', slopeW: 'Slope window', aucBase: 'AUC baseline' };
-    const labels = { name: 'Name', color: 'Colour', excluded: 'Exclusion', visible: 'Visibility', roles: 'Control roles', blank: Lc('field', 'Blank'), neg: 'Negative control',
+    const labels = { name: 'Name', color: 'Colour', excluded: 'Exclusion', visible: 'Visibility', roles: 'Control roles', blank: Lc('field', 'Blank'), neg: 'Negative control', pos: 'Positive control',
       assign: 'Well groups', sets: 'Grouping layer', groups: 'Group', groupOrder: 'Group order', setOrder: 'Layer order', datasetOrder: 'Dataset order',
       plate: 'Plate format', rows: 'Rows', cols: 'Columns', t: 'Time axis', y: 'Signal data', wells: 'wells', file: 'Source file', sheet: 'Sheet',
       channel: 'Channel', isDemo: 'Example flag', timeInfo: 'Time source', sourceInfo: 'Import source', ovf: Lc('field', 'Overflow readings'), id: 'Identifier',
