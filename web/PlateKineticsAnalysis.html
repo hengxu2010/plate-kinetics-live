@@ -5400,7 +5400,7 @@ const LOCALES = {
       'The browser did not allow the page to read “{0}”. Open it with “Open”.': '浏览器没有允许页面读取“{0}”。请用“打开”来打开它。',
       '“{0}” is not there any more (moved, renamed or deleted). Take it off the list, or open it where it is now with “Open”.': '“{0}”已经不在原来的地方了（被移动、改名或删除）。可以把它从列表里去掉，或者用“打开”到新位置打开。',
       'cmd|Start page': '开始页 主页 欢迎 最近文件',
-      'Recent files, new, open, the example data, first steps and what is new.': '最近文件、新建、打开、示例数据、入门和更新说明。',
+      'Recent files, new, open, the example data, the tour and what is new.': '最近文件、新建、打开、示例数据、入门引导和更新说明。',
       'Show the start page': '显示开始页',
       // the desktop program's own settings
       'Updates': '更新',
@@ -22252,7 +22252,7 @@ function pageSections() {
         note: () => (S.langSet ? '' : L('The system’s language: {0}', (lang.find(o => o[0] === sysLang()) || lang[0])[1])), words: 'language system 语言 中文 english 跟随系统' },
       uiItem('general.start', 'startWith', 'When the page opens', 'Show the work of last time, or the start page with the recent files (the work of last time is still there: “Continue”).',
         { type: 'choice', options: [['last', 'Continue where I left off'], ['start', 'Start page']], when: () => !sideShell(), words: 'start page home welcome recent 开始页 欢迎 最近' }),
-      { id: 'general.home', type: 'action', label: 'Start page', desc: 'Recent files, new, open, the example data, first steps and what is new.', button: 'Show the start page', run: () => { setcClose(); openHome(); }, when: () => !sideShell(), words: 'home start 开始页' },
+      { id: 'general.home', type: 'action', label: 'Start page', desc: 'Recent files, new, open, the example data, the tour and what is new.', button: 'Show the start page', run: () => { setcClose(); openHome(); }, when: () => !sideShell(), words: 'home start 开始页' },
       { id: 'general.tour', type: 'action', label: 'Tour', desc: 'The short tour of the first start: import, select wells, see the results, save.', button: 'Show the tour again', run: () => { setcClose(); openTour(0, true); }, words: 'tour guide 引导 入门' }
     ] },
     { id: 'appearance', order: 20, title: 'Appearance', icon: 'brush', items: [

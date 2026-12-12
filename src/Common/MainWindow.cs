@@ -1155,7 +1155,7 @@ namespace SAAControl
             {
                 Log.Warning("the report could not be packed (" + error.Message + ")");
                 Post(new Dictionary<string, object> { ["cmd"] = "reportPacked", ["ok"] = false, ["error"] = error.Message,
-                                                      ["errorZh"] = "\u652f\u6301\u6587\u4ef6\u6ca1\u80fd\u751f\u6210\uff08" + error.Message + "\uff09" });
+                                                      ["errorZh"] = error.Message });
             }
         }
 
