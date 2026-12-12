@@ -1628,6 +1628,7 @@ html.setc-on, html.setc-on body { overflow: hidden; }
         <div class="defs" id="defs" hidden>
           <dl translate="no" data-i18n-html="defs">
             <dt>Baseline F0</dt><dd>Mean of the first N readings in the time window (after blank subtraction). SD is the standard deviation of those N readings.</dd>
+            <dt>Smoothing</dt><dd>Moving average = the mean of the w readings centred on each point (fewer near the two ends of the curve, so that the window stays centred). Savitzky–Golay = a parabola fitted by least squares to the w readings around each point, at their real times; its value at the point is taken.</dd>
             <dt>Fmax / Tmax</dt><dd>Maximum of the (smoothed) curve and the time it occurs; ΔF = Fmax − F0, fold = Fmax / F0.</dd>
             <dt>Threshold &amp; call</dt><dd>A curve crosses the threshold when n consecutive readings are ≥ the threshold; the crossing time is interpolated linearly between neighbouring points. Readings above the threshold at the very end of a run that are fewer than n do not count. Wells that cross before the cut-off time with ΔF &gt; 0 are positive. “Negative-control mean + k×SD” uses all readings of the negative-control group. With “baseline + k×SD”, a baseline whose readings are all identical (SD = 0) is given the rounding noise of the readings instead (smallest step ÷ √12).</dd>
             <dt>Lag time</dt><dd>Threshold = time the threshold is crossed (time to threshold); amplitude % = first time <code>F0 + p%·ΔF</code> is reached; tangent = the max-slope tangent meeting <code>F = F0</code>, <code>t_lag = t_ms − (F_ms − F0) / k_max</code>; sigmoid fit <code>F = A1 + (A2 − A1) / (1 + e^((t½ − t)/τ))</code> (Levenberg–Marquardt), lag time = t½ − 2τ, apparent rate k = 1/τ.</dd>
@@ -1638,6 +1639,9 @@ html.setc-on, html.setc-on body { overflow: hidden; }
             <dt>Max slope</dt><dd>dF/dt from a sliding linear regression over w points of the smoothed curve; the maximum is reported with its time and signal.</dd>
             <dt>Group positive</dt><dd>A group (sample) is positive when the share of positive replicates is ≥ the setting (default 50%, e.g. ≥ 2 of 4 wells).</dd>
             <dt>AUC</dt><dd>Trapezoidal integral over the time window; with baseline removal it integrates F − F0. Units: signal × time.</dd>
+            <dt>Tests between groups</dt><dd>Every test is two-sided and compares the replicate wells of two groups. Welch’s t-test (unequal variances) compares the means; the 95% confidence interval of the difference is <code>difference ± t(0.975, df) × SE</code>, of that one comparison (not adjusted for the number of comparisons). The Mann–Whitney U test compares ranks: its p is exact when both groups have fewer than 50 values and no two values are equal, and, with equal values, when the two groups have at most 20 values together (every way to split the ranks is counted); otherwise it is the normal approximation with tie and continuity corrections. Fisher’s exact test compares the numbers of positive and negative wells: its p is the sum over all tables with the same totals that are no more likely than the one observed. As R’s <code>t.test</code>, <code>wilcox.test</code> and <code>fisher.test</code>; with equal values R’s <code>wilcox.test</code> always uses the normal approximation, so its p can differ for small groups.</dd>
+            <dt>Test across all groups</dt><dd>With three or more groups an overall test is given as well: with the t-test Welch’s one-way ANOVA (unequal variances; groups with fewer than two values are left out, and there is no result when all values of a group are equal), with the Mann–Whitney test the Kruskal–Wallis rank test with tie correction (p from the χ² distribution). As R’s <code>oneway.test</code> and <code>kruskal.test</code>.</dd>
+            <dt>Adjustment and stars</dt><dd>The p-values of all comparisons of one parameter are adjusted together by Holm’s method (the default) or Bonferroni’s, as R’s <code>p.adjust</code>; comparisons that cannot be tested are not counted. Stars follow the adjusted p: ns &gt; 0.05, * ≤ 0.05, ** ≤ 0.01, *** ≤ 0.001, **** ≤ 0.0001. “n too small” takes the place of “ns” where the test could not reach 0.05 whatever the values: an exact test of n1 against n2 values (Fisher’s; Mann–Whitney with at most 20 values together) cannot give a p below <code>1 / C(n1 + n2, n1)</code>, twice that for two groups of the same size (0.10 for 3 against 3, 0.029 for 4 against 4), and the adjustment multiplies this by the number of comparisons (Holm: the smallest one among the comparisons). It does not mean that there is no difference.</dd>
           </dl>
         </div>
       </div>
@@ -3291,6 +3295,18 @@ const LOCALES = {
       'Group B': '组 B',
       'df': '自由度',
       'Significance': '显著性',
+      'n too small': '复孔太少',
+      'no values': '没有数值',
+      'no spread': '组内没有差异',
+      'no valid wells': '没有有效孔',
+      'all values equal': '数值全部相同',
+      'fewer than 2 values': '少于 2 个数值',
+      'p adjustment': 'p 值校正',
+      '{0}, {1:comparison}': '{0}，{1} 次比较',
+      '{0} ({1:comparison})': '{0}（{1} 次比较）',
+      '95% CI of the difference': '差值的 95% 置信区间',
+      'Lower 95% CI of the difference (unadjusted)': '差值 95% 置信区间下限（未校正）',
+      'Upper 95% CI of the difference (unadjusted)': '差值 95% 置信区间上限（未校正）',
       'not recognized': '未识别',
       'Time points': '时间点',
       'Dataset': '数据集',
@@ -3803,6 +3819,13 @@ const LOCALES = {
       'Add example groups': '加上示例分组',
       '  Grouping set: ': '　当前分组层：',
       'Welch’s t-test': 'Welch t 检验',
+      'Welch’s t-test, two-sided': 'Welch t 检验，双侧',
+      'Fisher’s exact test, two-sided': 'Fisher 精确检验，双侧',
+      'Mann–Whitney U test, two-sided': 'Mann–Whitney U 检验，双侧',
+      'Mann–Whitney U test, two-sided, exact': 'Mann–Whitney U 检验，双侧，精确',
+      'Mann–Whitney U test, two-sided, normal approximation': 'Mann–Whitney U 检验，双侧，正态近似',
+      'Welch’s ANOVA (statistic F)': 'Welch 方差分析（统计量 F）',
+      'Kruskal–Wallis test (statistic H)': 'Kruskal–Wallis 检验（统计量 H）',
       'Row {0}': '第 {0} 行',
       'First reading time': '首个读数时间',
       'Source cycle range': '原始循环范围',
@@ -4472,6 +4495,12 @@ const LOCALES = {
       'All {0} wells × {1} time points (raw readings, no blank subtraction)': '全部 {0} 孔 × {1} 个时间点（未扣空白的原始读数）',
       'the values are all equal or too few': '数值全部相同或太少',
       'it needs at least two groups with two or more values and some spread': '需要至少两个各有 2 个以上数值且组内有差异的组',
+      'all values of group {0} are equal': '分组 {0} 的数值全部相同',
+      'all values are equal within each of the groups {0}': '{0} 这几个分组各自的数值全部相同',
+      ' The Kruskal–Wallis test can be used instead: choose the Mann–Whitney test under “Significance tests…”.': '可以改用 Kruskal–Wallis 检验：在“显著性检验…”里选 Mann–Whitney 检验。',
+      'n too small = with this few replicates (and this many comparisons) the test cannot reach p ≤ 0.05': '复孔太少 = 复孔这么少（比较又这么多）时，这种检验达不到 p ≤ 0.05',
+      '“n too small”: with this few replicates and {0} comparisons the test cannot reach p ≤ 0.05, whatever the values. It does not mean “no difference”: use more replicates or fewer comparisons.': '“复孔太少”：复孔这么少、又要做 {0} 次比较时，无论数值如何，这种检验都达不到 p ≤ 0.05。这不表示“没有差异”：请增加复孔，或减少比较次数。',
+      '“n too small”: with this few replicates the test cannot reach p ≤ 0.05, whatever the values. It does not mean “no difference”: use more replicates.': '“复孔太少”：复孔这么少时，无论数值如何，这种检验都达不到 p ≤ 0.05。这不表示“没有差异”：请增加复孔。',
       ' ({0} of them stopped being read early, cannot be ranked and are left out)': '（其中 {0} 个孔的读数提前结束，无法排序，未计入）',
       'The wells that did not rise ({0}) cannot be ranked here: a measured time is later than the time they were watched for (a cut-off time, for example). The U test compares only the wells that rose.': '没起峰的 {0} 个孔在这里无法排序：有测得的时间晚于这些孔被观察到的时间（比如设了截止时间）。U 检验只比较了起峰的孔。',
       'cycles|{0} wells × {1} readings{2} · Reading interval required': '{0} 个孔 × {1} 个循环{2} · 待填写读数间隔',
@@ -5646,6 +5675,7 @@ const LOCALES = {
     ],
     html: {
       defs: '<dt>F0 基线</dt><dd>时间窗内前 N 个读数的平均值（已扣除空白）。SD 为这 N 个读数的标准差。</dd>' +
+        '<dt>平滑</dt><dd>移动平均 = 以每个点为中心的 w 个读数的平均值（靠近曲线两端时读数减少，窗口保持居中）。Savitzky–Golay = 用每个点附近的 w 个读数，按实际时间做最小二乘二次拟合，取拟合曲线在该点的值。</dd>' +
         '<dt>Fmax / Tmax</dt><dd>（平滑后）曲线的最大值及其出现时间；ΔF = Fmax − F0，倍数 = Fmax / F0。</dd>' +
         '<dt>阈值与阳性</dt><dd>曲线连续 n 个读数 ≥ 阈值即视为越过阈值，越过时刻由相邻两点线性插值得到；曲线末尾高于阈值但不足 n 个的读数不算越过。在截止时间之前越过、且 ΔF &gt; 0 的孔判为阳性。“阴性对照均值 + k×SD”使用阴性对照组全部读数计算。“每孔基线 + k×SD”遇到基线读数完全相同（SD = 0）时，改用读数分辨率对应的舍入噪声（最小步长 ÷ √12）。</dd>' +
         '<dt>起峰时间</dt><dd>阈值法 = 越过阈值的时间（time to threshold）；振幅百分比法 = 首次达到 <code>F0 + p%·ΔF</code> 的时间；切线法 = 最大斜率处切线与 <code>F = F0</code> 的交点，<code>t_lag = t_ms − (F_ms − F0) / k_max</code>；S 型拟合 <code>F = A1 + (A2 − A1) / (1 + e^((t½ − t)/τ))</code>（Levenberg–Marquardt），起峰时间 = t½ − 2τ，表观速率 k = 1/τ。</dd>' +
@@ -5655,7 +5685,10 @@ const LOCALES = {
         '<dt>达到平台期时间</dt><dd>曲线进入平台期的时间。默认 = 首次持续达到 <code>F0 + 90%·ΔF</code> 的时间；切线法 = 最大斜率切线与 <code>F = Fmax</code> 的交点，<code>t = t_ms + (Fmax − F_ms) / k_max</code>；拟合法 = t½ + 2τ，如果落在最后一个读数之后（平台期没有被测到）则不报告。Fmax 出现的时刻在平台期有噪声时会前后跳动，不代表进入平台期，默认不显示（可在“显示列…”中勾选）。</dd>' +
         '<dt>最大斜率</dt><dd>在平滑后曲线上以 w 个点做滑动线性回归得到 dF/dt，取最大值，同时给出该点的时间和荧光值。</dd>' +
         '<dt>分组阳性</dt><dd>组内阳性复孔比例 ≥ 设定值（默认 50%，如 4 孔中 ≥ 2 孔）即判该组（样品）阳性。</dd>' +
-        '<dt>AUC</dt><dd>时间窗内梯形法积分；扣除基线时积分 F − F0。单位为 信号 × 时间。</dd>'
+        '<dt>AUC</dt><dd>时间窗内梯形法积分；扣除基线时积分 F − F0。单位为 信号 × 时间。</dd>' +
+        '<dt>组间检验</dt><dd>各种检验都是双侧的，比较两个分组的复孔。Welch t 检验（不假定等方差）比较均值；差值的 95% 置信区间为 <code>差值 ± t(0.975, df) × SE</code>，只针对这一次比较（不按比较次数校正）。Mann–Whitney U 检验比较秩次：两组都少于 50 个数值且没有相同的数值时，p 是精确值；有相同的数值、两组合计不超过 20 个数值时也是精确值（数出秩次的每一种分法）；其余情况用正态近似（做相同数值校正和连续性校正）。Fisher 精确检验比较阳性孔数和阴性孔数：p 是合计数相同、出现概率不高于实际这张表的所有表的概率之和。与 R 的 <code>t.test</code>、<code>wilcox.test</code>、<code>fisher.test</code> 一致；有相同的数值时，R 的 <code>wilcox.test</code> 一律用正态近似，所以分组较小时 p 可能与它不同。</dd>' +
+        '<dt>全部分组的检验</dt><dd>有三个或更多分组时，还给出总体检验：选 t 检验时是 Welch 单因素方差分析（不假定等方差；少于 2 个数值的组不参加，某一组的数值全部相同时无法计算），选 Mann–Whitney 检验时是 Kruskal–Wallis 秩和检验（做相同数值校正，p 取自 χ² 分布）。与 R 的 <code>oneway.test</code>、<code>kruskal.test</code> 一致。</dd>' +
+        '<dt>多重校正与星号</dt><dd>同一个参数的全部比较一起校正 p 值：Holm 法（默认）或 Bonferroni 法，与 R 的 <code>p.adjust</code> 一致；无法检验的比较不计入。星号按校正后的 p：ns &gt; 0.05，* ≤ 0.05，** ≤ 0.01，*** ≤ 0.001，**** ≤ 0.0001。无论数值如何，检验都达不到 0.05 时，写“复孔太少”而不写“ns”：n1 个对 n2 个数值的精确检验（Fisher 检验；合计不超过 20 个数值的 Mann–Whitney 检验），p 不可能小于 <code>1 / C(n1 + n2, n1)</code>，两组一样大时是它的 2 倍（3 对 3 为 0.10，4 对 4 为 0.029），多重校正还要再乘以比较次数（Holm 法：乘在各次比较中最小的那个上）。这不表示没有差异。</dd>'
     }
   }
 };
@@ -8327,6 +8360,15 @@ const tTwoSided = (t, df) => betaInc(df / (df + t * t), df / 2, 0.5);
 const fUpper = (F, d1, d2) => (F > 0 ? betaInc(d2 / (d2 + d1 * F), d2 / 2, d1 / 2) : 1);
 const chi2Upper = (x, k) => gammaQ(k / 2, x / 2);
 const normTwoSided = z => gammaQ(0.5, z * z / 2);
+/** The t whose two-sided p is alpha with df degrees of freedom (alpha 0.05: the 97.5% point of t, R's qt(0.975, df)):
+    found by halving, the p falls as t grows. */
+function tCrit(df, alpha) {
+  if (!(df > 0) || !(alpha > 0) || !(alpha < 1)) return NaN;
+  let lo = 0, hi = 1;
+  while (tTwoSided(hi, df) > alpha && hi < 1e15) hi *= 2;
+  for (let i = 0; i < 200 && hi - lo > 1e-14 * hi; i++) { const mid = (lo + hi) / 2; if (tTwoSided(mid, df) > alpha) lo = mid; else hi = mid; }
+  return (lo + hi) / 2;
+}
 const finiteVals = a => { const o = []; for (const v of a) if (Number.isFinite(v)) o.push(v); return o; };
 function meanVar(v) {
   const n = v.length;
@@ -8336,16 +8378,22 @@ function meanVar(v) {
   for (const x of v) s += (x - m) * (x - m);
   return { n, mean: m, v: n > 1 ? s / (n - 1) : NaN };
 }
-/** Welch's unequal-variance t-test, two-sided. est = mean(a) − mean(b). */
+/** Welch's unequal-variance t-test, two-sided. est = mean(a) − mean(b); se its standard error; lo … hi the 95%
+    confidence interval of that difference, est ± t(0.975, df)·se (of this one comparison: not adjusted for how many
+    comparisons there are). */
 function welchT(a, b) {
   const x = meanVar(finiteVals(a)), y = meanVar(finiteVals(b));
-  const out = { test: 'welch', n1: x.n, n2: y.n, est: x.mean - y.mean, stat: NaN, df: NaN, p: NaN, exact: false };
+  const out = { test: 'welch', n1: x.n, n2: y.n, est: x.mean - y.mean, stat: NaN, df: NaN, p: NaN, exact: false, se: NaN, lo: NaN, hi: NaN };
   if (x.n < 2 || y.n < 2) return out;
   const ex = x.v / x.n, ey = y.v / y.n, se = Math.sqrt(ex + ey);
   if (!(se > 10 * 2.220446049250313e-16 * Math.max(Math.abs(x.mean), Math.abs(y.mean)))) return out;   // essentially constant data
   out.stat = (x.mean - y.mean) / se;
   out.df = (ex + ey) * (ex + ey) / (ex * ex / (x.n - 1) + ey * ey / (y.n - 1));
   out.p = tTwoSided(out.stat, out.df);
+  out.se = se;
+  const half = tCrit(out.df, 0.05) * se;
+  out.lo = out.est - half;
+  out.hi = out.est + half;
   return out;
 }
 /** Mid-ranks of the pooled values and the tie term Σ(t³ − t). */
@@ -8439,11 +8487,14 @@ function mannWhitney(a, b) {
   out.p = normTwoSided(Math.max(0, Math.abs(u1 - n1 * n2 / 2) - 0.5) / sigma);
   return out;
 }
-/** Welch's one-way ANOVA (unequal variances). Groups with fewer than two values are left out; k is the number used. */
+/** Welch's one-way ANOVA (unequal variances). Groups with fewer than two values are left out; k is the number used.
+    flat: the places in `groups` of those whose values are all equal - with one of them there is no result (its weight
+    n / variance has no value; R's oneway.test gives NaN as well). */
 function welchAnova(groups) {
-  const g = groups.map(a => meanVar(finiteVals(a))).filter(s => s.n >= 2);
-  const k = g.length, out = { test: 'welch-anova', k, stat: NaN, df1: NaN, df2: NaN, p: NaN };
-  if (k < 2 || g.some(s => !(s.v > 0))) return out;
+  const all = groups.map(a => meanVar(finiteVals(a))), g = all.filter(s => s.n >= 2);
+  const k = g.length, out = { test: 'welch-anova', k, stat: NaN, df1: NaN, df2: NaN, p: NaN, flat: [] };
+  all.forEach((s, i) => { if (s.n >= 2 && !(s.v > 0)) out.flat.push(i); });
+  if (k < 2 || out.flat.length) return out;
   let W = 0, mw = 0, A = 0, B = 0;
   for (const s of g) { s.w = s.n / s.v; W += s.w; mw += s.w * s.mean; }
   mw /= W;
@@ -8482,6 +8533,26 @@ function pAdjust(p, method) {
     idx.forEach((i, k) => { run = Math.max(run, Math.min(1, (n - k) * p[i])); out[i] = run; });
   }
   return out;
+}
+/** The smallest two-sided p a test of two groups of n1 and n2 values can give, whatever the values are. Fisher's exact
+    test and the exact Mann–Whitney test (up to 20 values in all, with or without equal values) count the
+    C(n1 + n2, n1) ways to split the values, so their p is never below 1 / C - 2 / C for two groups of the same size,
+    where the split at the other end is as far out. 0 where there is no such limit (Welch's t-test) or none is known
+    (the normal approximation of the Mann–Whitney test). */
+function minP(test, n1, n2) {
+  if (!(n1 >= 1) || !(n2 >= 1)) return NaN;
+  if (test === 'fisher') return fisherExact(n1, 0, 0, n2).p;
+  if (test !== 'mwu' || n1 + n2 > 20) return 0;
+  let ways = 1;
+  for (let i = 1; i <= n1; i++) ways = ways * (n2 + i) / i;
+  return Math.min(1, (n1 === n2 ? 2 : 1) / ways);
+}
+/** The lowest value each adjusted p can take when no p can be below its entry of `least` (see minP): Bonferroni m × its
+    own; Holm m × the lowest of the family (its smallest p is multiplied by m, and no adjusted p is below that one) and
+    never below its own; 'none' its own. Non-finite entries stay out of the family, as in pAdjust. */
+function pAdjustFloor(least, method) {
+  const fam = least.filter(v => Number.isFinite(v)), m = fam.length, lowest = Math.min(...fam);
+  return least.map(v => (!Number.isFinite(v) ? NaN : method === 'bonferroni' ? Math.min(1, m * v) : method === 'holm' ? Math.max(v, Math.min(1, m * lowest)) : v));
 }
 
 /* ---------------------------------------------------------------- writers */
@@ -8777,7 +8848,7 @@ const API = {
   decodeText, textToTable, parseDelimited, detectDelimiter, unzip, inflateJS, loadXlsx, readFileBuffer,
   detectBlocks, describeBlock, extractBlock, transpose, manualGrid,
   smooth, localSlopes, crossing, trapz, boltz, fitBoltzmann, prepWell, plateContext, analyzeWell, stats, median,
-  welchT, mannWhitney, welchAnova, kruskal, pAdjust, betaInc, gammaQ,
+  welchT, mannWhitney, welchAnova, kruskal, pAdjust, betaInc, gammaQ, tCrit, minP, pAdjustFloor,
   DEFAULT_SETTINGS, buildXlsx, buildXlsxAsync, zipStore, zipDeflate, toCSV, toTSV, crc32, makeDemo, mulberry32, daysToHms, kmMedian, fisherExact, wilson,
   LOCALES, setLanguage, language: () => LANG, locale: () => PACK, T, Tc, tr, plural
 };
@@ -16564,10 +16635,13 @@ function drawDots(o) {
   const marks = [], brackets = [];
   let levels = 0, hiddenPairs = 0;
   if (sig && sig.mode === 'ctrl') {
-    for (const r of sig.rows) { const i = items.indexOf(r.a); if (i >= 0 && r.stars) marks.push({ i, label: r.stars }); }
+    for (const r of sig.rows) { const i = items.indexOf(r.a); if (i >= 0 && r.stars) marks.push({ i, label: r.stars, words: r.small }); }
     const c = items.indexOf(sig.list[sig.ctrl]);
     if (c >= 0) marks.push({ i: c, label: L('ref'), ref: true });
-    levels = 1;
+    // "n too small" is wider than a narrow column: the marks then take turns on two rows or more (four at most)
+    const wide = Math.max(0, ...marks.filter(mk => mk.words).map(mk => textUnits(mk.label) * 5.8 + 8));
+    levels = Math.max(1, Math.min(4, Math.ceil(wide / bw0)));
+    for (const mk of marks) mk.lv = mk.i % levels;
   } else if (sig) {
     const used = [];
     const pairs = sig.rows.filter(r => r.padj <= 0.05).map(r => { const i = items.indexOf(r.a), j = items.indexOf(r.b); return { i: Math.min(i, j), j: Math.max(i, j), label: r.stars }; }).filter(b => b.i >= 0);
@@ -16581,11 +16655,13 @@ function drawDots(o) {
     }
     levels = used.length;
   }
-  const caption = big && sig ? statCaption(sig) : '';
+  // under an exported figure: what the marks stand for, and (on a line of its own) what "n too small" does
+  const captions = big && sig ? [statCaption(sig)].concat(sig.small ? [statSmallLegend()] : []) : [];
+  const capH = captions.length ? 4 + 16 * captions.length : 0;
   const extraTop = levels ? levels * 17 + 6 : 0;
   m.t += extraTop;
-  if (caption) m.b += 20;
-  const H = o.H + extraTop + (caption ? 20 : 0);
+  m.b += capH;
+  const H = o.H + extraTop + capH;
   const pw = W - m.l - m.r, ph = Math.max(60, H - m.t - m.b), bw = pw / Math.max(1, G);
   let lo = Infinity, hi = -Infinity;
   items.forEach(it => { it.vals.forEach(p => { if (p.v < lo) lo = p.v; if (p.v > hi) hi = p.v; }); const s = it.st; if (isFinite(s.mean) && isFinite(s.sd)) { lo = Math.min(lo, s.mean - s.sd); hi = Math.max(hi, s.mean + s.sd); } });
@@ -16645,14 +16721,16 @@ function drawDots(o) {
   const cxOf = i => m.l + bw * (i + 0.5);
   for (const mk of marks) {
     const star = mk.label[0] === '*';
-    P.push(`<text x="${cxOf(mk.i).toFixed(1)}" y="${m.t - (star ? 3 : 8)}" text-anchor="middle" font-size="${star ? (big ? 16 : 14.5) : (big ? 12 : 11)}" font-weight="${star ? 700 : 400}" fill="${star ? col.ink : col.muted}">${esc(mk.label)}</text>`);
+    P.push(`<text x="${cxOf(mk.i).toFixed(1)}" y="${m.t - (star ? 3 : 8) - mk.lv * 17}" text-anchor="middle" font-size="${star ? (big ? 16 : 14.5) : (big ? 12 : 11)}" font-weight="${star ? 700 : 400}" fill="${star ? col.ink : col.muted}">${esc(mk.label)}</text>`);
   }
   for (const b of brackets) {
     const y = m.t - 9 - b.lv * 17, x1 = cxOf(b.i) + 4, x2 = cxOf(b.j) - 4;
     P.push(`<path d="M${x1.toFixed(1)},${y + 4}V${y}H${x2.toFixed(1)}V${y + 4}" fill="none" stroke="${col.ink}" stroke-width="1.1"/>`);
     P.push(`<text x="${((x1 + x2) / 2).toFixed(1)}" y="${y - 1}" text-anchor="middle" font-size="${big ? 15 : 13.5}" font-weight="700" fill="${col.ink}">${esc(b.label)}</text>`);
   }
-  if (caption) P.push(`<text x="${m.l}" y="${H - 9}" font-size="11.5" fill="${col.muted}" translate="no">${esc(caption)}</text>`);
+  // (a line longer than the figure is wide is drawn narrower, never cut off)
+  const capRoom = W - m.l - 8;
+  captions.forEach((c, k) => P.push(`<text x="${m.l}" y="${H - 9 - 16 * (captions.length - 1 - k)}" font-size="11.5" fill="${col.muted}" translate="no"${textUnits(c) * 5.8 > capRoom ? ` textLength="${capRoom}" lengthAdjust="spacingAndGlyphs"` : ''}>${esc(c)}</text>`));
   P.push('</svg>');
   return { svg: P.join(''), pts, W, H, hiddenPairs, shownPairs: brackets.length };
 }
@@ -16753,26 +16831,59 @@ function compareStats(ds, key, items) {
     return r;
   });
   const adj = C.pAdjust(rows.map(r => r.p), st.adjust);
-  rows.forEach((r, k) => { r.padj = adj[k]; r.stars = sigStars(r.padj); });
+  // an exact test of a few replicates has a smallest p it can give at all (C.minP): where even that, adjusted, stays
+  // above 0.05 the comparison could never be significant - it reads "n too small", not "ns"
+  const floor = C.pAdjustFloor(rows.map(r => (isFinite(r.p) ? C.minP(r.test, r.n1, r.n2) : NaN)), st.adjust);
+  rows.forEach((r, k) => {
+    r.padj = adj[k];
+    r.small = floor[k] > 0.05;
+    r.stars = r.small ? L('n too small') : sigStars(r.padj);
+    // why a comparison has no p (the row's own reason)
+    r.why = isFinite(r.p) ? '' : st.test === 'fisher' ? L('no valid wells') : st.test === 'mwu' ? (r.n1 && r.n2 ? L('all values equal') : L('no values')) : r.n1 < 2 || r.n2 < 2 ? L('fewer than 2 values') : L('no spread');
+  });
   const overall = list.length > 2 && st.test !== 'fisher' ? (st.test === 'mwu' ? C.kruskal(vals) : C.welchAnova(vals)) : null;
-  return { rows, overall, list, ctrl, mode: st.mode, test: st.test, adjust: st.adjust, nCens, ranked, unranked: st.test === 'mwu' ? nCens - late.reduce((a, b) => a + b, 0) : 0 };
+  // m: the comparisons that were adjusted together (those without a p are not counted)
+  return { rows, overall, list, ctrl, mode: st.mode, test: st.test, adjust: st.adjust, m: rows.filter(r => isFinite(r.p)).length, small: rows.some(r => r.small), nCens, ranked, unranked: st.test === 'mwu' ? nCens - late.reduce((a, b) => a + b, 0) : 0 };
 }
 /** One line saying what the significance marks stand for (exported figure, table footer, export notes). */
 function statCaption(sig) {
   const test = sig.test === 'fisher' ? L('Fisher’s exact test (positive wells)') : sig.test === 'mwu' ? L('Mann–Whitney U test') : L('Welch’s t-test');
-  const adj = { holm: L('Holm-adjusted'), bonferroni: L('Bonferroni-adjusted'), none: L('no multiplicity adjustment') }[sig.adjust];
+  let adj = { holm: L('Holm-adjusted'), bonferroni: L('Bonferroni-adjusted'), none: L('no multiplicity adjustment') }[sig.adjust];
+  if (sig.adjust !== 'none' && sig.m) adj = L('{0} ({1:comparison})', adj, sig.m);
   const c = sig.list[sig.ctrl];
   const what = sig.mode === 'ctrl' ? L('each group vs “{0}”', c ? c.label || '■' : '') : L('all pairs of groups');
   return L('{0} · {1} (two-sided) · {2} · ns p > 0.05, * p ≤ 0.05, ** ≤ 0.01, *** ≤ 0.001, **** ≤ 0.0001', what, test, adj);
+}
+/** What “n too small” stands for: as an entry of a legend (an exported figure, the notes of a workbook) … */
+const statSmallLegend = () => L('n too small = with this few replicates (and this many comparisons) the test cannot reach p ≤ 0.05');
+/** … and in a sentence under the table, where a comparison reads so ('' where none does). */
+function statSmallText(sig) {
+  if (!sig || !sig.small) return '';
+  return sig.adjust !== 'none' && sig.m > 1
+    ? L('“n too small”: with this few replicates and {0} comparisons the test cannot reach p ≤ 0.05, whatever the values. It does not mean “no difference”: use more replicates or fewer comparisons.', sig.m)
+    : L('“n too small”: with this few replicates the test cannot reach p ≤ 0.05, whatever the values. It does not mean “no difference”: use more replicates.');
 }
 function statOverallText(sig) {
   const o = sig.overall;
   if (!o) return '';
   const name = o.test === 'kruskal' ? 'Kruskal–Wallis' : L('Welch’s ANOVA');
-  if (!isFinite(o.p)) return L('Overall difference ({0}): not computable, {1}.', name, o.test === 'kruskal' ? L('the values are all equal or too few') : L('it needs at least two groups with two or more values and some spread'));
+  if (!isFinite(o.p)) {
+    // Welch's ANOVA has no result when all values of one group are equal (1/lag time of a negative control: all 0)
+    const flat = (o.flat || []).map(i => sig.list[i]).filter(Boolean).map(it => `“${it.label || '■'}”`);
+    const why = o.test === 'kruskal' ? L('the values are all equal or too few')
+      : flat.length === 1 ? L('all values of group {0} are equal', flat[0])
+      : flat.length ? L('all values are equal within each of the groups {0}', flat.join(L(', ')))
+      : L('it needs at least two groups with two or more values and some spread');
+    return L('Overall difference ({0}): not computable, {1}.', name, why) + (flat.length ? L(' The Kruskal–Wallis test can be used instead: choose the Mann–Whitney test under “Significance tests…”.') : '');
+  }
   const stat = o.test === 'kruskal' ? `H(${o.df1}) = ${fmtStat(o.stat)}` : `F(${o.df1}, ${o.df2.toFixed(1)}) = ${fmtStat(o.stat)}`;
   const p = o.p < 0.0001 ? 'p < 0.0001' : 'p = ' + o.p.toFixed(4);
   return L('Overall difference ({0}, {1} groups): {2}, {3}.', name, o.k, stat, p);
+}
+/** The notes under a table of tests in a report: the overall test, and what “n too small” stands for. */
+function statNoteHtml(sig) {
+  const t = [statOverallText(sig), statSmallText(sig)].filter(Boolean).join(' ');
+  return t ? `<p class="note" translate="no">${esc(t)}</p>` : '';
 }
 function statTableHtml(key, sig) {
   if (!sig.rows.length) return `<div class="empty" style="min-height:70px">${L('At least two groups (shown in the plot) are needed for a comparison.')}</div>`;
@@ -16781,28 +16892,41 @@ function statTableHtml(key, sig) {
   sig.rows.forEach(r => { const v = Math.abs(r.est); if (isFinite(v) && v > mx) mx = v; });
   const dec = fi ? 1 : decFor(mx, PARAMS[key].kind);
   const adjName = { holm: 'Holm', bonferroni: 'Bonferroni', none: L('unadjusted') }[sig.adjust];
+  // (the interval of the difference: Welch's t-test only; one comparison's own, whatever the adjustment of p)
   const head = `<th class="txt">${L('Comparison')}</th><th>${fi ? L('Positive / valid wells') : 'n'}</th><th>${fi ? L('Difference in positive rate') : mw ? L('Median difference') : L('Mean difference')}<span class="u" translate="no">${fi ? '%' : esc(punit(key) || ' ')}</span></th>` +
-    `<th>${L('Statistic')}</th><th>p</th><th>${L('Adjusted p')}<span class="u">${adjName}</span></th><th class="txt">${L('Significance')}</th>`;
+    (fi || mw ? '' : `<th>${L('95% CI of the difference')}<span class="u">${L('unadjusted')}</span></th>`) +
+    `<th>${L('Statistic')}</th><th>p</th><th>${L('Adjusted p')}<span class="u">${sig.adjust !== 'none' && sig.m > 1 ? L('{0}, {1:comparison}', adjName, sig.m) : adjName}</span></th><th class="txt">${L('Significance')}</th>`;
   const untestable = fi ? L('Not testable: a group has no valid wells') : mw ? L('Not testable: every value is the same, or a group has no values') : L('Not testable: a group has fewer than two values, or there is no spread');
   const body = sig.rows.map(r => {
     const stat = fi ? (isFinite(r.p) ? L('exact') : '—') : !isFinite(r.stat) ? '—' : mw ? `U = ${+r.stat.toFixed(1)}${r.exact || !isFinite(r.p) ? '' : L(' (normal approx.)')}` : `t = ${r.stat.toFixed(2)}, df = ${r.df.toFixed(1)}`;
     const pids = [...(r.a.ids || []), ...(r.b.ids || [])].join(' ');
+    const words = r.small || !r.stars;            // "n too small", or why there is no p: words, not stars
     return `<tr data-pair="${esc(r.a.gid)}||${esc(r.b.gid)}" data-pair-ids="${esc(pids)}"${isFinite(r.p) ? '' : ` title="${esc(untestable)}"`}><td class="txt"><span class="sw" style="--c:${r.a.color}"></span>${r.a.sq ? `<span class="sqs">${r.a.sq}</span>` : ''}${esc(r.a.label)} <span class="hint">vs</span> <span class="sw" style="--c:${r.b.color};margin-left:4px"></span>${r.b.sq ? `<span class="sqs">${r.b.sq}</span>` : ''}${esc(r.b.label)}</td>` +
-      `<td>${fi ? `${r.a.pos}/${r.a.nAll} <span class="hint">vs</span> ${r.b.pos}/${r.b.nAll}` : `${r.n1} / ${r.n2}`}</td><td${isFinite(r.est) ? '' : ' class="na"'}>${esc(fmt(r.est, dec))}</td><td${isFinite(r.stat) || (fi && isFinite(r.p)) ? '' : ' class="na"'}>${stat}</td><td${isFinite(r.p) ? '' : ' class="na"'}>${fmtP(r.p)}</td><td${isFinite(r.padj) ? '' : ' class="na"'}>${fmtP(r.padj)}</td>` +
-      `<td class="txt sigc${r.stars && r.stars !== 'ns' ? ' yes' : ''}">${r.stars || '—'}</td></tr>`;
+      `<td>${fi ? `${r.a.pos}/${r.a.nAll} <span class="hint">vs</span> ${r.b.pos}/${r.b.nAll}` : `${r.n1} / ${r.n2}`}</td><td${isFinite(r.est) ? '' : ' class="na"'}>${esc(fmt(r.est, dec))}</td>` +
+      (fi || mw ? '' : isFinite(r.lo) && isFinite(r.hi) ? `<td>[${esc(fmt(r.lo, dec))}, ${esc(fmt(r.hi, dec))}]</td>` : '<td class="na">—</td>') +
+      `<td${isFinite(r.stat) || (fi && isFinite(r.p)) ? '' : ' class="na"'}>${stat}</td><td${isFinite(r.p) ? '' : ' class="na"'}>${fmtP(r.p)}</td><td${isFinite(r.padj) ? '' : ' class="na"'}>${fmtP(r.padj)}</td>` +
+      `<td class="txt ${words ? 'na' : 'sigc' + (r.stars !== 'ns' ? ' yes' : '')}">${esc(r.stars || r.why || '—')}</td></tr>`;
   }).join('');
   return `<div class="table-wrap stat-wrap" translate="no"><table class="data"><thead><tr>${head}</tr></thead><tbody>${body}</tbody></table></div>`;
 }
-/** Test results as plain rows for copying and for the exported workbook: one line per comparison and parameter. */
+/** Test results as plain rows for copying and for the exported workbook: one line per comparison and parameter; every
+    row names its test and the adjustment of its p (a pasted table says how it was made). The columns added later -
+    from "Test" on - come last, so the others keep their places. */
 function statRows(ds, keys, scope) {
   const mw = S.view.stat.test === 'mwu', fi = S.view.stat.test === 'fisher', num = v => (isFinite(v) ? +v.toPrecision(10) : null), gLab = it => (it.label ? ud(it.label) : { v: '', nt: 1, fill: it.fill });
-  const rows = [['Parameter', 'Group A', 'Group B', 'n (A)', 'n (B)', fi ? ud(L('Difference in positive rate (A − B, %)')) : mw ? 'Median difference (A − B)' : 'Mean difference (A − B)', fi ? ud(L('Positive wells (A, B)')) : mw ? 'U' : 't', 'df', 'p', 'Adjusted p', 'Significance']];
+  const rows = [['Parameter', 'Group A', 'Group B', 'n (A)', 'n (B)', fi ? ud(L('Difference in positive rate (A − B, %)')) : mw ? 'Median difference (A − B)' : 'Mean difference (A − B)', fi ? ud(L('Positive wells (A, B)')) : mw ? 'U' : 't', 'df', 'p', 'Adjusted p', 'Significance',
+    'Test', 'p adjustment', 'Lower 95% CI of the difference (unadjusted)', 'Upper 95% CI of the difference (unadjusted)']];
+  const testName = r => (fi ? L('Fisher’s exact test, two-sided') : !mw ? L('Welch’s t-test, two-sided') : !isFinite(r.p) ? L('Mann–Whitney U test, two-sided') : r.exact ? L('Mann–Whitney U test, two-sided, exact') : L('Mann–Whitney U test, two-sided, normal approximation'));
   for (const key of fi ? keys.slice(0, 1) : keys) {
     const sig = compareStats(ds, key, compareItems(ds, key, undefined, scope));
     if (!sig) continue;
-    for (const r of sig.rows) rows.push([fi ? ud(L('Positive wells')) : plabel(key), gLab(r.a), gLab(r.b), r.n1, r.n2, num(r.est), fi ? ud(`${r.a.pos}, ${r.b.pos}`) : num(r.stat), mw || fi ? null : num(r.df), num(r.p), num(r.padj), r.stars || '']);
+    const adjName = sig.adjust === 'none' ? Lc('adjust', 'None') : L('{0}, {1:comparison}', sig.adjust === 'holm' ? 'Holm' : 'Bonferroni', sig.m);
+    for (const r of sig.rows) rows.push([fi ? ud(L('Positive wells')) : plabel(key), gLab(r.a), gLab(r.b), r.n1, r.n2, num(r.est), fi ? ud(`${r.a.pos}, ${r.b.pos}`) : num(r.stat), mw || fi ? null : num(r.df), num(r.p), num(r.padj), ud(r.stars || r.why || ''),
+      ud(testName(r)), isFinite(r.p) ? ud(adjName) : null, num(r.lo), num(r.hi)]);
+    // the test across all groups: a row of the same table, named by its test (its statistic, F or H, is in the column of t or U)
     const o = sig.overall;
-    if (o) rows.push([plabel(key), 'All groups', ud(o.test === 'kruskal' ? 'Kruskal–Wallis' : L('Welch’s ANOVA')), o.k, null, null, num(o.stat), isFinite(o.df2) ? ud(`${o.df1}, ${+o.df2.toFixed(2)}`) : isFinite(o.df1) ? o.df1 : null, num(o.p), null, sigStars(o.p)]);
+    if (o) rows.push([plabel(key), 'All groups', ud(L('{0:group}', o.k)), null, null, null, num(o.stat), isFinite(o.df2) ? ud(`${o.df1}, ${+o.df2.toFixed(2)}`) : isFinite(o.df1) ? o.df1 : null, num(o.p), null, sigStars(o.p),
+      ud(o.test === 'kruskal' ? L('Kruskal–Wallis test (statistic H)') : L('Welch’s ANOVA (statistic F)')), null, null, null]);
   }
   return rows;
 }
@@ -16859,7 +16983,7 @@ function renderCompare(ds) {
   if (nCens) foot += `<span translate="no">&emsp;${esc(L('△ = wells that did not rise ({0}): they have no {1} and are not part of the mean.', nCens, tr(PARAMS[key].label).toLowerCase()))}</span>`;
   if (sig) {
     $('#cmpStat').innerHTML = statTableHtml(key, sig);
-    const extra = [L('Significance: ') + statCaption(sig) + L('.'), statOverallText(sig)];
+    const extra = [L('Significance: ') + statCaption(sig) + L('.'), statSmallText(sig), statOverallText(sig)];
     if (sig.ranked) extra.push(L('Wells that did not rise take part in the rank test as later than every measured time{0}.', sig.unranked ? L(' ({0} of them stopped being read early, cannot be ranked and are left out)', sig.unranked) : ''));
     else if (sig.test === 'mwu' && sig.unranked) extra.push(L('The wells that did not rise ({0}) cannot be ranked here: a measured time is later than the time they were watched for (a cut-off time, for example). The U test compares only the wells that rose.', sig.unranked));
     else if (sig.nCens && sig.test === 'welch') extra.push(sig.nCens === 1 ? L('The t-test compares only the wells that rose; {0} well without a rise is left out. The Mann–Whitney or Fisher’s exact test can count it.', 1) : L('The t-test compares only the wells that rose; {0} wells without a rise are left out. The Mann–Whitney or Fisher’s exact test can count them.', sig.nCens));
@@ -18545,7 +18669,8 @@ function infoRows(ds, scope, noNotes) {       // noNotes: the report gives the n
   if (scope) rows.push([L('Wells in the statistics'), L('Only the {0} wells selected for this export (group statistics and significance tests are computed from them)', scopeCount(ds, scope))]);
   if (S.view.stat.mode !== 'none') {
     const sig = compareStats(ds, S.view.cmpParam, compareItems(ds, S.view.cmpParam, undefined, scope));
-    rows.push(['Significance tests', ud(statCaption(sig) + L('; active grouping layer, groups shown in the plot only'))]);
+    // (the sheet of the tests has every parameter: with a test that can read "n too small", the notes say what it stands for)
+    rows.push(['Significance tests', ud(statCaption(sig) + (sig.test === 'welch' ? '' : ' · ' + statSmallLegend()) + L('; active grouping layer, groups shown in the plot only'))]);
   }
   return { rows, widths: [16, 90] };
 }
@@ -18622,7 +18747,7 @@ function buildExport(ds, o) {
     const rows = statRows(ds, paramCols().filter(k => k !== 'thr'), scope);
     if (rows.length > 1) {
       rows[0] = rows[0].map(v => ({ v, bold: true }));
-      sheets.push({ name: 'Significance tests', rows, freeze: { r: 1, c: 1 }, widths: [24, 20, 20, 7, 7, 17, 12, 12, 12, 12, 9] });
+      sheets.push({ name: 'Significance tests', rows, freeze: { r: 1, c: 1 }, widths: [24, 20, 20, 7, 7, 17, 12, 12, 12, 12, 13, 46, 24, 38, 38] });
     }
   }
   if (o.curves) {
@@ -18963,7 +19088,7 @@ function buildReport(ds, o) {
       if (!(items.some(it => it.gid) || scope) || !items.some(it => it.vals.length)) continue;
       const sig = o.stat ? compareStats(ds, k, items) : null;
       gh += `<figure>${drawDots({ W: 960, H: 480, items, col, key: k, forExport: true, sig, title: L('{0} (mean ± SD)', tr(PARAMS[k].label)) }).svg}</figure>`;
-      if (sig && sig.rows.length) { tested.add(k); gh += `<div class="scroll">${statTableHtml(k, sig)}</div>` + (sig.overall ? `<p class="note" translate="no">${esc(statOverallText(sig))}</p>` : ''); }
+      if (sig && sig.rows.length) { tested.add(k); gh += `<div class="scroll">${statTableHtml(k, sig)}</div>` + statNoteHtml(sig); }
     }
     if (o.stat) {
       for (const k of keys.filter(k => k !== 'thr' && !tested.has(k))) {
@@ -18971,7 +19096,7 @@ function buildReport(ds, o) {
         if (!items.some(it => it.gid) || !items.some(it => it.vals.length)) continue;
         const sig = compareStats(ds, k, items);
         if (!sig || !sig.rows.length) continue;
-        gh += `<h3 class="sub-h">${esc(tr(PARAMS[k].label))}</h3><div class="scroll">${statTableHtml(k, sig)}</div>` + (sig.overall ? `<p class="note" translate="no">${esc(statOverallText(sig))}</p>` : '');
+        gh += `<h3 class="sub-h">${esc(tr(PARAMS[k].label))}</h3><div class="scroll">${statTableHtml(k, sig)}</div>` + statNoteHtml(sig);
       }
     }
   }
