@@ -7,6 +7,90 @@ the desktop analysis program (Plate Kinetics Analysis) and the analysis page sha
 the programs counted 2.x and the page 3.x (both are given below). Downloads: the
 [Releases](https://github.com/hengxu2010/plate-kinetics-live/releases) page, each with its `SHA256SUMS.txt`.
 
+## 3.25.0 - 2026-12-13
+
+A round of improvements to the whole program: the analysis, the statistics, the import, the plate, the charts, the
+exports and reports, the recording program, the backup, the installer and the online view.
+
+**Analysis**
+- **No call for a well above the threshold from its first reading** (a fixed or negative-control threshold): it reads
+  "Above threshold from the start", has no lag time and is left out of the positive rates, the group statistics and
+  the tests (before: Positive, with the first reading as its lag time). Projects with such wells get other calls.
+- **T50 lies on the rise to the maximum** (going back from the maximum): an early spike or a first reading above the
+  level no longer gives a T50 at the first reading. A curve that crosses the level once keeps its T50.
+- **"!" on numbers to read with care**: still rising when the run ended (Fmax, ΔF, T50, time to plateau), a baseline
+  that is not flat, a lag time before the first reading, "Baseline × factor" without a baseline, a time window with
+  fewer than 3 readings. The analysis settings name the wells and say what to change; exports have a column
+  "Analysis notes".
+- **Controls**: the negative and the positive control are chosen in the analysis settings (a group of any layer); the
+  "Run check" line says how many control wells are positive and selects them. Choosing a negative control no longer
+  changes the threshold method.
+- **Inconclusive** (optional, off at first): a group with some positive replicates, but too few, is called
+  Inconclusive instead of Negative.
+- **Analysis presets**: named sets of analysis settings, applied in one step with Undo, kept in the settings file.
+  "Use as defaults" no longer takes the time window or the cut-off time.
+
+**Statistics**
+- **"n too small" instead of "ns"** where the test could not reach 0.05 with these replicates and comparisons,
+  whatever the values.
+- Welch's t-test gives the **95% confidence interval** of the difference; copied and exported results name the test
+  (exact or normal approximation) and the adjustment; a test without a result says why.
+- **Comparison plot**: mean ± SD, mean ± SEM or median [range]; "Copy values" and CSV as one column per group (for
+  Prism or Excel); a dot lights up its well; group statistics exports add CV, median, minimum and maximum.
+- **Cross table: log SD50** (Spearman–Kärber) of a dilution series named by its groups, with its standard error.
+- The Definitions and the manual describe the smoothing and the tests in full, in the same words.
+
+**Import**
+- Clock times like 0:30 are checked (hours:minutes or minutes:seconds); "Time unit" offers only what fits the column.
+- **Import notes stay with the data**: saved with the project, written into exports and reports, shown again under
+  "Import notes…"; the export notes give the file's date and size, the time of import and how the times were read.
+- Each file says what it still needs; "Use for all files read the same way"; Ctrl+V adds a copied table or files;
+  manual mapping shows the source sheet; a file that is no table says what it is.
+
+**Plate and groups**
+- **Paste layout** reads a list of wells copied from another plate (Ctrl+C) and can start at the selected well.
+- Quick groups name a dilution series (1e-3, 1e-4 …); deleting a group, excluding, ungrouping, applying or pasting a
+  layout have Undo in their message; "Ungrouped: n wells" selects them; the 96 / 384 switch can be undone.
+
+**Charts, exports and reports**
+- The chart's controls are under one **"Display options"** button; axis numbers are written alike.
+- Figures: the export size in cm or px, the text size in pt, the title switched off or your own.
+- **All datasets in one table** with several datasets; exports say whether curve values are raw or as plotted and
+  carry the Name column where names say more than groups.
+- Reports: the dataset and "page / pages" on every page, an optional "Organisation / laboratory" line, wide cross
+  tables in blocks that fit the paper.
+
+**The page everywhere**
+- "Find a command" (Ctrl+K) in the gear menu and on the start page, finding more; keys on the start page no longer
+  change the datasets behind it.
+- Menus work with the keyboard; notes at 12 px; the Windows accent colour and contrast themes stay readable.
+- A failure is said in plain words with what to do; in the programs the zip for whoever helps you is the
+  **support file** everywhere.
+- About says **how to cite** the program, with "Copy citation"; on the website Help and F1 open the manual's chapter.
+
+**Plate Kinetics Live**
+- The tile shows the last and the next reading and the next experiment planned; looking back is framed, with
+  "Back to live"; a banner leads to where its problem is dealt with.
+- When the background program does not answer, no advice to restart the PC: since when, that the instrument goes on,
+  and "Restart the service…".
+- **Backup**: the archived months too, only changed files read again, every copy checked once a week ("Check the
+  backup now"); workbooks that waited for disk room are made once there is room.
+- A file that cannot be opened, or a save that fails, says which file and why, in both languages.
+- CFX and Archimed: a run whose readings cannot be read is said on its card; curves named by the channel's own dye.
+- Laptops: a warning when closing the lid would stop the recording, and while a run measures on battery.
+
+**Installing and updating**
+- The installer and the uninstaller speak one language; uninstall never cuts a measuring run short; the desktop
+  program can go back to the version before; a failed update says why; an update on a nearly full disk is refused
+  before the recording pauses.
+
+**Online view**
+- "Sign out" asks first; the tab title and the app icon count the instruments that need a look; a PC that has not
+  answered for a few minutes says "Delayed"; clearer messages for a busy network and for pages that are not ready.
+
+**Wording**
+- Chinese uses one word for one thing (数据集, 共享房间, 时间窗, 振幅 …); clearer English in settings and messages.
+
 ## 3.24.3 - 2026-12-04
 
 - **Numbers in small wells**: in a heat map or "Wells: value at a time" on a 96-well plate the number fits its well;
@@ -172,6 +256,70 @@ Versions before 2.2.1 were named SAAControl and not published.
 ## 更新记录
 
 每个发布版本的主要变化，新的在前。从 3.21.1 起，记录程序（Plate Kinetics Live）、桌面分析程序（Plate Kinetics Analysis）和分析页面用**同一个版本号**；以前程序是 2.x、页面是 3.x（下面两个都写）。下载：[Releases](https://github.com/hengxu2010/plate-kinetics-live/releases) 页面，每个版本附 `SHA256SUMS.txt`。
+
+### 3.25.0 - 2026-12-13
+
+对整个程序的一轮改进：分析、统计、导入、孔板、图、导出和报告、记录程序、备份、安装和在线查看。
+
+**分析**
+- **从第一个读数起就高于阈值的孔不再给判定**（固定值或阴性对照阈值）：显示“一开始就高于阈值”，没有起峰时间，不计入阳性率、
+  分组统计和检验（以前判为阳性，起峰时间是第一个读数）。有这种孔的旧项目，判定会变。
+- **T50 取在升到最大值的那一段上**（从最大值往回找）：开头的尖峰或第一个读数偏高，不会再让 T50 落在第一个读数上。只穿过一次
+  的曲线 T50 不变。
+- **需要留意的数值标“!”**：实验结束时还在上升（Fmax、ΔF、T50、达到平台期时间）、基线不平稳、起峰时间早于第一个读数、
+  “每孔基线 × 倍数”没有基线、时间窗里不到 3 个读数。分析设置里列出这些孔并说明该改什么；导出多一列“分析提示”。
+- **对照**：在分析设置里选阴性对照和阳性对照（任一分组层的分组）；“对照检查”一行列出对照孔有几孔阳性，点一下选中它们。
+  选阴性对照不再自动改阈值方式。
+- **不确定**（可选，默认关闭）：有阳性复孔但不够判为阳性的组，判为“不确定”而不是阴性。
+- **分析预设**：有名字的一套分析设置，一步套用、可撤销，保存在设置文件里。“设为默认值”不再带上时间窗和截止时间。
+
+**统计**
+- 复孔和比较次数使检验无论数值如何都达不到 0.05 时，写**“复孔太少”而不是“ns”**。
+- Welch t 检验给出差值的 **95% 置信区间**；复制和导出的结果写明检验方法（精确值还是正态近似）和校正方法；没有结果的检验写明原因。
+- **参数对比图**：可选均值 ± SD、均值 ± SEM 或中位数 [范围]；“复制数值”和 CSV 按每组一列（可直接用于 Prism 或 Excel）；
+  指向点时对应的孔会高亮；导出的分组统计多了 CV、中位数、最小值和最大值。
+- **交叉表：log SD50**（Spearman–Kärber 法），稀释系列按分组名读取，带标准误。
+- “参数定义”和说明书用同样的文字写全了平滑方法和检验方法。
+
+**导入**
+- 会核对“0:30”这样的时间（时:分还是分:秒）；“时间单位”只列出适用的选项。
+- **导入说明随数据保留**：存进项目文件，写进导出和报告，可以在“导入说明…”里再看；导出说明写出文件的日期和大小、导入时间和
+  时间的读法。
+- 每个文件标明还缺什么；“用于所有读法相同的文件”；Ctrl+V 加入复制的表格或文件；手动映射显示原表；不是表格的文件会说明是什么。
+
+**孔板和分组**
+- **粘贴孔板布局**能读取从另一块板复制（Ctrl+C）的孔列表，也可以从选中的孔开始放。
+- 快速分组可按稀释梯度命名（1e-3、1e-4 …）；删除分组、排除、移出分组、套用或粘贴布局后提示里有“撤销”；“未分组：n 个孔”
+  点一下即选中；96 / 384 切换可撤销。
+
+**图、导出和报告**
+- 图上方的控件收进一个**“显示选项”**按钮；同一根轴上的数字写法一致。
+- 导出图片：尺寸可用 cm 或 px，文字大小按 pt，标题可关掉或自己填。
+- 多个数据集可导出成**一张合并的表**；导出注明曲线数值是原始读数还是与图一致；孔名称比分组名多信息时带“名称”列。
+- 报告：每页有数据集名称和“页码 / 总页数”，可加一行“单位 / 实验室”，太宽的交叉表分块排在纸上。
+
+**页面通用**
+- 齿轮菜单和开始页上有“查找命令”（Ctrl+K），能找到的更多；在开始页按键不再改动后面打开的数据集。
+- 菜单可以用键盘操作；说明文字 12 px；Windows 强调色和对比度主题下都看得清。
+- 出错时用平常话说明该怎么做；在程序里，给帮你的人的 zip 统一叫**支持文件**。
+- “关于”里写了**怎样引用**本程序，并有“复制引用”；在网站上，“帮助”和 F1 打开说明书里对应的章节。
+
+**Plate Kinetics Live**
+- 仪器卡片显示上次和下次读数、下一个实验的安排；回看时有边框和“回到实时”；顶部提示条能直接打开处理问题的地方。
+- 后台程序没有响应时不再建议重启电脑：说明从几点起、仪器照常测量，并提供“重启服务…”。
+- **备份**：已归档的月份也备份，只重读改过的文件，每周核对一遍每一份（“立即核对备份”）；磁盘腾出空间后自动补上 Excel 文件。
+- 打不开的文件、保存失败，都会用中英文说明是哪个文件、为什么。
+- CFX 和 Archimed：读不了读数的实验在卡片上直接说明；曲线按实际通道的染料命名。
+- 笔记本电脑：合上盖子会停止记录时提醒，实验测量时用电池也提醒。
+
+**安装和更新**
+- 安装和卸载只用一种语言；有仪器在测量时不会卸载；桌面程序也能退回上一个版本；更新失败会说明原因；磁盘快满时，更新在暂停记录之前就停下。
+
+**在线查看**
+- “退出”会先问一句；标签页标题和 App 图标显示需注意的台数；几分钟没有回应的电脑显示“数据延迟”；网络忙、页面没准备好时说明更清楚。
+
+**用词**
+- 中文一个东西只用一个词（数据集、共享房间、时间窗、振幅 …）；英文的设置和提示更自然。
 
 ### 3.24.3 - 2026-12-04
 
