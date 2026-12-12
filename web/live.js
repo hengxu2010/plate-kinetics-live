@@ -1811,6 +1811,13 @@ function instrumentProblems(state, key, zh) {
   return (isObj(state) && Array.isArray(state.problems) ? state.problems : []).filter(p => isObj(p) && p.instrument === key && p.code !== 'unreadable')
     .map(p => String((zh ? p.messageZh || p.message : p.message || p.messageZh) || p.code || ''));
 }
+/** What the instrument's program says on its tile ("message"), in the language in use: in Chinese its own "messageZh"
+    where it words one, else the English through the page's tables (translate); '' for an instrument not recorded. */
+function instrumentMessage(inst, zh, translate) {
+  if (!isObj(inst) || inst.state === 'off' || !inst.message) return '';
+  if (zh && inst.messageZh) return String(inst.messageZh);
+  return typeof translate === 'function' ? String(translate(String(inst.message)) || '') : String(inst.message);
+}
 /** The analysis to save: the page's, with who saves it and who ran the experiment, and the channel it came from. */
 function analysisToSave(a, extra) {
   const x = extra || {}, out = Object.assign({}, a);
@@ -2949,7 +2956,7 @@ const logic = { ZH, PROGRAM, PROGRAMS, ME, say: (fmt, ...args) => say(fmt, ...ar
   miniCurves, axisSteps, shortNumber, lookBackAt, lookBackPlace, lookBackStep, interruptionText, interruptionLine,
   searchWords, instrumentText, statusText, experimentList, experimentRows, paletteExperiments, experimentMeta, experimentStatus, experimentProblem, instrumentsOf, operatorsOf, removedRows, archivedMonths,
   omegaRows, omegaTitle, omegaMeta, omegaName, runOf, safeId, bytesText, storageProblem, placeOf, inFolder,
-  problemLines, instrumentProblems, eventKey, newEvents, PROBLEM_KINDS, problemEvents, eventTitle, eventText, wanted, runOfDataset, isRunId, stableJson, analysisSig, analysisSigV1, SIG_VERSION, analysisView, hasSettings, analysisToSave,
+  problemLines, instrumentProblems, instrumentMessage, eventKey, newEvents, PROBLEM_KINDS, problemEvents, eventTitle, eventText, wanted, runOfDataset, isRunId, stableJson, analysisSig, analysisSigV1, SIG_VERSION, analysisView, hasSettings, analysisToSave,
   layoutNames, namesAnalysis, xlsxText, SYNC, textHash, revKey, versionOf, baseRevOf, conflictOf, KEEPALIVE_BYTES, keepaliveFits, sameAnnotation, createSync, syncTexts,
   FOLD_MS, runStartMs, datasetEndMs, foldable,
   wellId, wellPos, plateWells, wellRange, newLayout, editLayout, layoutTaken, layoutGroups, layoutMeta, settingsOf, settingsChanges, nextText, backupOf, sameDisk, backupLine, missingLine,

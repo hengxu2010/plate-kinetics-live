@@ -1155,7 +1155,7 @@ function updateTile(t, inst) {
     if (protocols.has(run.id)) renderProtocol(t.protocolBox, protocols.get(run.id));
   }
   // what the instrument's problems, its run's end and its software say: a line each (the style sheet keeps the breaks)
-  const message = [inst.state === 'finished' ? X.interruptionLine(run) : '', X.missingLine(run, inChinese()), inst.state === 'off' ? '' : tr(inst.message), stale, ...X.instrumentProblems(state, inst.key, inChinese())].filter(Boolean).join(LF);
+  const message = [inst.state === 'finished' ? X.interruptionLine(run) : '', X.missingLine(run, inChinese()), X.instrumentMessage(inst, inChinese(), tr), stale, ...X.instrumentProblems(state, inst.key, inChinese())].filter(Boolean).join(LF);
   setText(t.message, message);
   show(t.message, !!message);
 
