@@ -384,9 +384,6 @@ function mount(pkApp) {
   if (app && app.S) {
     app.S.openSettings = where => { if (mode === 'shell') openSettings(typeof where === 'string' ? where : ''); };
     app.S.openHelp = topic => openHelp(view === 'analysis' && !ps.moveOpen ? topic : '');
-    // the page's About (its gear menu, its version badge) is the program's own here, with the program's versions and
-    // its check for updates: no offer to download the web page inside an installed program (false: the page's own)
-    app.S.openAbout = () => { if (mode !== 'shell') return false; go('about'); return true; };
     // the shell's own commands in the page's command palette (Ctrl+K), after the page's
     app.S.commands = () => shellCommands();
     // and the experiments it finds once something is typed (beside the settings, the datasets, the recent files)
@@ -431,6 +428,10 @@ function mount(pkApp) {
   };
   const parts = app ? pageParts() : null;
   mode = parts ? 'shell' : 'classic';
+  // the page's About (its gear menu, its version badge) is the program's own here, with the program's versions and
+  // its check for updates: no offer to download the web page inside an installed program (a page whose parts are not
+  // found has no views, no About of the shell: there the page keeps its own, its label and its palette entry)
+  if (parts && app.S) app.S.openAbout = () => { go('about'); return true; };
   document.documentElement.classList.add(parts ? 'saa-mode-shell' : 'saa-mode-classic');
   if (online) document.documentElement.classList.add('saa-view-only');
   buildOverview();
@@ -809,16 +810,18 @@ function renderBanners() {
       onclick: () => { prefs.dismissed[p.key] = p.since; savePrefs(); bannerSig = ''; renderBanners(); } }, icon('close')) : null)),
     ...(upd.el ? [upd.el] : []));        // (the notice of an update stays, after them: renderUpdate)
 }
-/** Where the banner of a problem leads, with one button: [label, run], or null. An instrument that cannot be read: its
-    tile (its curves when they are on the page). What the settings deal with: their section - the data folder for a
-    disk that is nearly full or a save that failed, the backup, the service for a recorder that hangs (not online:
-    nothing is set there). */
+/** Where the banner of a problem leads, with one button: [label, run], or null. An instrument that cannot be read, or
+    whose software saves to a disk that is nearly full (not the data folder's: the data folder cannot help there): its
+    tile (its curves when they are on the page), as the bell's list leads; "Check this PC" when it is not known here.
+    What the settings deal with: their section - the data folder for its own disk that is nearly full or a save that
+    failed, the backup, the service for a recorder that hangs (not online: nothing is set there). */
 const PROBLEM_SECTIONS = { 'disk-low': 'data', 'disk-critical': 'data', 'storage-failed': 'data', 'backup-failed': 'backup', 'recorder-stuck': 'service' };
 function problemAction(p) {
-  const inst = p.code === 'unreadable' && p.instrument ? readerOf(p.instrument) : null;
+  const ofInstrument = p.code === 'unreadable' || ((p.code === 'disk-low' || p.code === 'disk-critical') && !!p.instrument);
+  const inst = ofInstrument && p.instrument ? readerOf(p.instrument) : null;
   if (inst) return [say('Show {0}', title(inst)), () => openReader(inst.key)];
   if (online || mode !== 'shell') return null;
-  if (p.code === 'unreadable') return [say('Check this PC'), () => openSettings('support')];
+  if (ofInstrument) return [say('Check this PC'), () => openSettings('support')];
   const sec = X.PROGRAM_SECTIONS.find(s => s.id === PROBLEM_SECTIONS[p.code]);
   return sec ? [say('Settings: {0}', say(sec.title)), () => openSettings(sec.id)] : null;
 }
@@ -1188,9 +1191,12 @@ function updateTile(t, inst) {
     setText(t.times, times.since);
     setText(t.eta, times.eta);
     show(t.eta, !!times.eta);
-    setText(t.reading, times.reading);
-    show(t.reading, !!times.reading);
-    const lastData = X.stampMs(run.updatedAt), tip = fin(lastData) ? say('Latest data: {0}', X.clockText(lastData, now)) : '';
+    // (while the program does not answer: only when the newest reading came - how long ago and the next one would be
+    // told from its last answer, times that have gone by)
+    const lastData = X.stampMs(run.updatedAt), reading = offline && times.reading && fin(lastData) ? say('Last reading {0}', X.clockText(lastData, Date.now())) : times.reading;
+    setText(t.reading, reading);
+    show(t.reading, !!reading);
+    const tip = fin(lastData) ? say('Latest data: {0}', X.clockText(lastData, now)) : '';
     if (t.progress.title !== tip) t.progress.title = tip;
     // a run that should be going but has brought nothing for two cycles: say so (not while the program does not
     // answer: then it is this window that hears nothing, not the instrument that brings nothing)
