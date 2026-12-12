@@ -1096,6 +1096,17 @@ kbd { display: inline-block; min-width: 20px; padding: 0 5px; font: var(--fs-1)/
 .opts { display: flex; flex-wrap: wrap; gap: 6px 16px; }
 .preview-wrap { max-height: 240px; overflow: auto; border: 1px solid var(--hair); border-radius: var(--r-card); }
 .preview-wrap table.data td, .preview-wrap table.data th { padding: 3px 8px; font-size: var(--fs-1); cursor: default; }
+/* the Import dialog, manual mapping: the source sheet - the row numbers and the column letters stay in view and fill the
+   field in focus on a click; tinted: the header (h), the data range (d), the chosen columns (c) */
+.preview-wrap.src { max-height: 300px; }
+table.data.src tbody th { top: auto; left: 0; }
+table.data.src thead th:first-child { left: 0; z-index: 2; }
+table.data.src th[data-r], table.data.src th[data-c] { cursor: pointer; }
+table.data.src td { max-width: 220px; overflow: hidden; text-overflow: ellipsis; }
+table.data.src tbody tr:hover td { background: transparent; }
+table.data.src tbody tr td.h { background: var(--warn-wash); }
+table.data.src tbody tr td.d { background: var(--accent-wash); }
+table.data.src tbody tr td.c { background: var(--accent-wash-2); }
 .minigrid { display: grid; gap: 2px; font-size: var(--fs-1); }
 .minigrid div { background: var(--surface-2); border-radius: 3px; padding: 2px 3px; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; min-height: 18px; }
 .minigrid .h { background: transparent; color: var(--muted); text-align: center; font-family: var(--font-mono); }
@@ -3247,6 +3258,14 @@ const LOCALES = {
       'No actual times were found; reading numbers are shown for preview. Enter the real sampling interval before any time-based analysis.': '没有找到实际时间，当前保留读数序号预览。请填写真实采样间隔后再进行时间相关分析。',
       'Signal column {0}': '信号列 {0}',
       'This is a compressed container, but it holds no supported instrument curves or workbook: export Excel or CSV from the original software.': '已识别为压缩容器，但未找到支持的仪器曲线或工作簿；请从原软件导出 Excel 或 CSV。',
+      'This is a PDF, not a data table: export the readings as Excel or CSV from the instrument software.': '这是 PDF 文件，不是数据表格；请从仪器软件把读数导出为 Excel 或 CSV。',
+      'This is a picture, not a data table: export the readings as Excel or CSV from the instrument software.': '这是图片，不是数据表格；请从仪器软件把读数导出为 Excel 或 CSV。',
+      'This is a text document (RTF), not a data table: export the readings as Excel or CSV from the instrument software.': '这是文字文档（RTF），不是数据表格；请从仪器软件把读数导出为 Excel 或 CSV。',
+      'This is a program file, not a data table: export the readings as Excel or CSV from the instrument software.': '这是程序文件，不是数据表格；请从仪器软件把读数导出为 Excel 或 CSV。',
+      'This is a compressed archive (gzip, 7z or RAR): unpack it, then add the data file that is in it.': '这是压缩包（gzip、7z 或 RAR）；请先解压，再添加里面的数据文件。',
+      'This file is empty: export the readings again from the instrument software.': '这个文件是空的；请从仪器软件重新导出读数。',
+      'This file holds no numbers, so there are no readings in it: choose the file with the readings.': '这个文件里没有数字，所以没有读数；请选择有读数的文件。',
+      'This Excel file cannot be opened: it is incomplete or damaged. Open it in Excel and save it again, or export it once more.': '这个 Excel 文件打不开：文件不完整或已损坏。请用 Excel 打开后重新保存，或重新导出一次。',
       'The wells are written number first (“1A”) and were read as A1, A2 …; use manual mapping if these are sample names instead.': '孔位写作“1A”的形式（数字在前），已读作 A1、A2…；如果这些其实是样品名称，请用手动映射。',
       'This block was inferred from repeated wells and a shared time axis; no complete standard header was found. Check the well, time and signal columns, and use manual mapping if needed.': '此数据块根据重复孔位与共享时间轴推断，未找到完整标准表头；请核对孔位、时间列和信号列，必要时使用手动映射。',
       'The threshold is “negative-control mean + k·SD” but no negative-control group is set (or it has no data); using well baseline + k·SD instead': '阈值方式为“阴性对照均值 + k·SD”，但没有指定阴性对照组（或组内无数据），已改用每孔基线 + k·SD',
@@ -3431,6 +3450,7 @@ const LOCALES = {
       'Delete all groups': '删除全部分组',
       'Image rendering failed': '图片渲染失败',
       'Paste data first': '请先粘贴数据',
+      'The pasted text holds no numbers: copy the table with the readings': '粘贴的内容里没有数字；请复制有读数的表格',
       'Time (h)': '时间 (h)',
       'Kinetic curve charts': '动力学曲线图',
       'No wells in the range': '范围内没有孔',
@@ -3951,7 +3971,11 @@ const LOCALES = {
       'The structure of the datasets or groups was changed by someone else, so these edits cannot be merged safely. Download the draft, then load the latest content of the room and redo them.': '数据集或分组结构已有其他更新，无法安全自动合并本批修改。请先下载草稿，再加载房间最新内容重新操作。',
       '  ({0:well})': '  ({0} 孔)',
       'more|… {0} more groups': '… 另外 {0} 组',
-      'Refresh source preview and column labels': '更新原表预览与列标题',
+      'To fill in a row or a column, click into its field above, then on the row number or the column letter in this table.': '要填行或列的位置：先点上面对应的输入框，再点这张表里的行号或列字母。',
+      'The table shows {0} of the {1} rows and {2} of the {3} columns.': '表里显示了 {1} 行中的 {0} 行、{3} 列中的 {2} 列。',
+      'Click into a row or column field of the mapping first, then on the table': '请先点映射里填行或列的输入框，再点表格',
+      'This field takes a row: click a row number': '这一项填的是行：请点行号',
+      'This field takes a column: click a column letter': '这一项填的是列：请点列字母',
       'shared-room_private-owner-key.json': '协作房间_私有管理凭据.json',
       '; {0:well} cannot be drawn in this y-axis mode (no valid baseline or amplitude)': '；{0} 孔在当前纵轴模式下无法显示（无有效基线或增幅）',
       '{0:well} cannot be drawn in this y-axis mode (no valid baseline or amplitude)': '{0} 孔在当前纵轴模式下无法显示（无有效基线或增幅）',
@@ -4045,7 +4069,22 @@ const LOCALES = {
       'New grouping set “{0}”: select wells on the plate to group them': '已新建分组层“{0}”，在孔板上选孔分组即可',
       'The names would cover one another at the curve ends, so the legend is used here': '曲线末端的名称会互相遮挡，这里改用图例',
       'Not testable: a group has fewer than two values, or there is no spread': '某一组少于 2 个数值，或组内没有差异，无法做 t 检验',
-      'Apply the mapping, check the preview, or complete the reading interval first.': '请先应用手动映射、核对预览或补全读数间隔。',
+      'cannot be read': '无法读取',
+      'mapping not applied': '手动映射未应用',
+      'interval needed': '需填读数间隔',
+      'check needed': '需核对',
+      'too few readings': '读数太少',
+      'Still reading “{0}” …': '正在读取“{0}”…',
+      '“{0}” cannot be read.': '“{0}”无法读取。',
+      '“{0}” cannot be read. Remove it to import the others.': '“{0}”无法读取。删除它，才能导入其余的。',
+      '“{0}”: click “Read and preview this mapping” first, or close the manual mapping.': '“{0}”：请先点“按此映射读取并预览”，或收起手动映射。',
+      '“{0}” was not recognized: use “Map data range and columns manually”, or remove it.': '“{0}”未识别：请用“手动指定数据区域与列”，或删除它。',
+      '“{0}”: the first reading time must be zero or positive.': '“{0}”：首个读数时间须为 0 或正数。',
+      '“{0}”: enter the reading interval first.': '“{0}”：请先填写读数间隔。',
+      '“{0}”: check the preview, then tick “I have checked …”.': '“{0}”：请核对预览，然后勾选“已核对…”。',
+      '“{0}” has fewer than two readings and cannot be imported.': '“{0}”不足两个读数，无法导入。',
+      '“{0}” has fewer than two readings. Remove it to import the others.': '“{0}”不足两个读数。删除它，才能导入其余的。',
+      'Show it': '查看',
       '{0} positive / {1} wells with data': '阳性 {0} 孔 / 有数据 {1} 孔',
       'Calling rules: Analysis settings → Threshold & positive call': '判定规则见“分析设置 → 阈值与阳性判定”',
       'Mann–Whitney U test (non-parametric; can count wells without a rise)': 'Mann–Whitney U 检验（非参数，可计入未起峰的孔）',
@@ -4129,7 +4168,7 @@ const LOCALES = {
       'export|Grouping set': '按哪套分组',
       'The columns (or the rows, when the curves run along rows) are placed into A1, A2 … in order, with their titles as names; the preview has to be checked before importing': '按列（曲线沿行排列时按行）的顺序放入 A1、A2…，标题作为名称；导入前需要核对预览',
       '{0:group}{1}: ': '将建立 {0} 个分组{1}：',
-      'Refresh the preview after changing row numbers. Shows up to 8 data rows and 12 columns. Wells must be A1–P24. Duplicate well IDs or well/time pairs produce an error.': '修改行号后可更新预览。最多显示 8 行、12 列。孔位必须为 A1–P24；重复孔位或同孔同时间记录会提示错误。',
+      'Coloured: the header, the data range and, stronger, the chosen columns. Wells must be A1–P24. Duplicate well IDs or well/time pairs produce an error.': '着色的是表头、数据区域，颜色更深的是选中的列。孔位必须为 A1–P24；重复孔位或同孔同时间记录会提示错误。',
       'Add to another group': '加入其余分组',
       '{0} more groups…': '其余 {0} 组…',
       '{0:well} × {1} time points': '{0} 孔 × {1} 个时间点',
@@ -4344,7 +4383,7 @@ const LOCALES = {
       'or': '或',
       'Choose files': '选择文件',
       'QPS · QPSX · PCRD · RUC · Excel · CSV / TXT, several files at once': 'QPS · QPSX · PCRD · RUC · Excel · CSV / TXT，可一次选多个文件',
-      'Or paste a table (in Excel select the data including the well headers and the time column, copy, then paste)': '或者粘贴表格（在 Excel 中选中数据区域，包括孔位表头和时间列，复制后粘贴）',
+      'Or paste a table (in Excel select the data including the well headers and the time column, copy, then press Ctrl+V in this window)': '或者粘贴表格（在 Excel 中选中数据区域，包括孔位表头和时间列，复制后在这个窗口里按 Ctrl+V）',
       'Read pasted data': '识别粘贴内容',
       'Import plate-reader data to start': '导入读板仪数据开始分析',
       'Time-course data from 96- or 384-well plates: fluorescence, absorbance or luminescence.': '96 / 384 孔板的时间–信号动力学数据，荧光、吸光度、发光都可以。',
@@ -4383,6 +4422,11 @@ const LOCALES = {
       'Auto-detect (now: {~0})': '自动识别（当前：{~0}）',
       'Fixed reading interval': '按固定读数间隔',
       'One reading every {0} {1}': '每 {0} {1} 读一次',
+      'Last used: {0} {1}': '上次用的：{0} {1}',
+      'The reading interval of the last import. Click to use it here.': '上次导入时用的读数间隔。点一下就用在这里。',
+      'Use for all files read the same way': '用于所有读法相同的文件',
+      'The other files with the same kind of time axis and as many readings get this time unit, reading interval and first reading time: ': '时间轴类型相同、读数个数相同的其他文件，都改用这里的时间单位、读数间隔和首个读数时间：',
+      'Time settings also used for {0:file}': '时间设置已同样用于 {0} 个文件',
       'Axes & appearance': '坐标轴与外观',
       'Min': '最小',
       'Max': '最大',
@@ -4564,7 +4608,7 @@ const LOCALES = {
       'Number of grids (0: as many as follow)': '板图个数（0：一直读到没有数据为止）',
       'Plate grids: one grid of the plate per reading': '板图：每次读数一张整板的格子',
       'Physical time, from the label over each grid': '实际时间（取自每个板图上方的标注）',
-      'Refresh the preview after changing row numbers. Each grid is read as plate rows A, B, C … from its first row, and the wells as columns 1, 2, 3 … from well A1. A grid without values ends the reading when the number of grids is 0.': '修改行号后请刷新预览。每个板图从第一行起依次作为 A、B、C… 行，从 A1 孔起依次作为第 1、2、3… 列。板图个数为 0 时，遇到没有数值的板图即停止读取。',
+      'Coloured: the first grid and, lighter, the grids after it. Each grid is read as plate rows A, B, C … from its first row, and the wells as columns 1, 2, 3 … from well A1. A grid without values ends the reading when the number of grids is 0.': '着色的是第一个板图，颜色浅一些的是后面的板图。每个板图从第一行起依次作为 A、B、C… 行，从 A1 孔起依次作为第 1、2、3… 列。板图个数为 0 时，遇到没有数值的板图即停止读取。',
       'BMG content codes: B blank, N negative control, P positive control, S standard, X sample': 'BMG 内容代码：B 空白，N 阴性对照，P 阳性对照，S 标准品，X 样品',
       'Use the content codes of the file for the roles: the “{0}” wells as the blank (subtracted from every curve), the “{1}” wells as the negative control': '按文件中的内容代码设置角色：“{0}”孔作为空白（从每条曲线中扣除），“{1}”孔作为阴性对照',
       'Use the content codes of the file for the roles: the “{0}” wells as the blank (subtracted from every curve)': '按文件中的内容代码设置角色：“{0}”孔作为空白（从每条曲线中扣除）',
@@ -6457,13 +6501,38 @@ function joinCycleSheets(sheets) {
   if (timed < parts.length - 1) return sheets;
   return [{ name: tx('All {0} sheets, one cycle each', parts.length), rows, importWarnings: [], sourceFormat: parts[0].sh.sourceFormat }].concat(sheets);
 }
+/** A file that is no table at all, known by its first bytes (a PDF report, a screenshot, a document, an archive, a
+    program): what to say about it; null for any other file. Only what the first bytes say for certain: zero bytes
+    alone tell nothing (UTF-16 text is full of them). */
+function notATable(u8) {
+  const at=(bytes,p)=>bytes.every((b,i)=>u8[(p||0)+i]===b);
+  if(at([0x25,0x50,0x44,0x46])) return 'This is a PDF, not a data table: export the readings as Excel or CSV from the instrument software.';
+  if(at([0x89,0x50,0x4e,0x47]) || at([0xff,0xd8,0xff]) || at([0x47,0x49,0x46,0x38])) return 'This is a picture, not a data table: export the readings as Excel or CSV from the instrument software.';
+  if(at([0x7b,0x5c,0x72,0x74,0x66])) return 'This is a text document (RTF), not a data table: export the readings as Excel or CSV from the instrument software.';
+  if(at([0x1f,0x8b,0x08]) || at([0x37,0x7a,0xbc,0xaf,0x27,0x1c]) || at([0x52,0x61,0x72,0x21,0x1a,0x07])) return 'This is a compressed archive (gzip, 7z or RAR): unpack it, then add the data file that is in it.';
+  if(at([0x4d,0x5a]) && u8.length>=0x40) {                       // "MZ" and, where its header points, "PE": a Windows program
+    const p=(u8[0x3c]|u8[0x3d]<<8|u8[0x3e]<<16|u8[0x3f]<<24)>>>0;
+    if(p+4<=u8.length && at([0x50,0x45,0,0],p)) return 'This is a program file, not a data table: export the readings as Excel or CSV from the instrument software.';
+  }
+  return null;
+}
 /** Read supported tables and native instrument archives locally. */
 async function readFileBuffer(buf, fileName) {
   const u8=buf instanceof Uint8Array ? buf : new Uint8Array(buf);
   const ext=String(fileName||'').split('.').pop().toLowerCase();
   const excel=async()=>joinCycleSheets(await readExcelCompatible(u8,fileName));
+  if(!u8.length) throw new Error('This file is empty: export the readings again from the instrument software.');
+  const other=notATable(u8);
+  if(other) throw new Error(other);
   if(u8[0]===0x50 && u8[1]===0x4b) {
-    const z=unzip(u8), leaves=z.names.map(n=>n.replace(/\\/g,'/').split('/').pop().toLowerCase());
+    let z;
+    try { z=unzip(u8); }
+    catch(err) {
+      // (an Excel file is a ZIP inside: said as what the user knows it as)
+      if(['xlsx','xlsm','xlsb','xltx','xltm'].includes(ext)) throw new Error('This Excel file cannot be opened: it is incomplete or damaged. Open it in Excel and save it again, or export it once more.');
+      throw err;
+    }
+    const leaves=z.names.map(n=>n.replace(/\\/g,'/').split('/').pop().toLowerCase());
     if(leaves.includes('filterdata.xml')) return readQps(u8,fileName);
     if(leaves.includes('orgindata.json') || leaves.includes('origindata.json')) return readQpsx(u8,fileName);
     if(leaves.some(n=>n.endsWith('.pcrd'))) return readPcrdArchive(z,fileName);
@@ -6476,6 +6545,9 @@ async function readFileBuffer(buf, fileName) {
   if(['qps','qpsx','pcrd','ruc'].includes(ext)) throw new Error('The instrument file is not a complete compressed data file: make sure it was saved completely in the original software.');
   if((u8[0]===0xd0 && u8[1]===0xcf) || ['xlsx','xlsm','xlsb','xls','xltx','xltm','xlt','ods','fods'].includes(ext)) return excel();
   const text=decodeText(u8);
+  // (a text without anything in it, or without a single number, holds no readings: said so, no mapping by hand offered)
+  if(!text.trim()) throw new Error('This file is empty: export the readings again from the instrument software.');
+  if(!/\p{Nd}/u.test(text)) throw new Error('This file holds no numbers, so there are no readings in it: choose the file with the readings.');
   if(/urn:schemas-microsoft-com:office:spreadsheet|<office:document/i.test(text)) return excel();
   if(/^\s*</.test(text) && /<table/i.test(text)) { const rows=htmlTableToRows(text); if(rows) return rows; }
   const runs=splitRuns(text);
@@ -17134,25 +17206,84 @@ function changeManualMapping(e, id, readValue) {
   e.manualError = '';
   return true;
 }
+/** The choices of a column list of the manual mapping ("Well column" …): none, then every column by its letter (a
+    row by its number where the wells are in rows) with what the header says of it. */
+function manualColumnOptions(e, selected) {
+  const m = manualMappingState(e), sh = e.sheets[e.sheetIdx || 0], isRows = m.layout === 'rows';
+  const table = isRows ? C.transpose(sh.rows) : sh.rows;
+  const width = table.reduce((n, row) => Math.max(n, (row || []).length), 0);
+  const head = table[Math.max(0, m.header - 1)] || [];
+  const option = (v, label) => `<option value="${esc(v)}"${v === selected ? ' selected' : ''}>${esc(label)}</option>`;
+  return option(-1, Lc('column', 'None')) + Array.from({ length: width }, (_, c) => option(c, (isRows ? L('Row {0}', c + 1) : manualColName(c)) + (m.header > 0 && head[c] != null ? ' · ' + String(head[c]).trim().slice(0, 60) : '')).replace('<option ', '<option translate="no" ')).join('');
+}
+/** How a field of the manual mapping counts in the source sheet: 'row' (a click on a row number of the source table
+    fills it), 'col' (a click on a column letter), '' (no position: the plate format, the number of grids …). */
+function manualFieldAxis(layout, key) {
+  const rows = layout === 'rows';
+  if (layout === 'grid') return key === 'start' ? 'row' : key === 'from' ? 'col' : '';
+  if (['header', 'start', 'end'].includes(key)) return rows ? 'col' : 'row';
+  if (['from', 'to'].includes(key)) return layout === 'long' ? '' : rows ? 'row' : 'col';
+  if (key === 'axis') return rows ? 'row' : 'col';
+  return layout === 'long' && ['well', 'value', 'name', 'filter'].includes(key) ? 'col' : '';
+}
+// the source table of the manual mapping: so many rows and columns of the sheet at most
+const MANUAL_SRC_ROWS = 300, MANUAL_SRC_COLS = 120;
+/** The source sheet as the manual mapping shows it: its first rows and columns (and, further down, the header row and
+    the first data rows when they lie beyond), under the column letters and beside the row numbers, which stay in
+    view. Tinted: the header (h), the data range (d) and in it the chosen columns - of plate grids the first grid -
+    (c). { html, rows, cols, allRows, allCols }. */
+function manualSourceTable(e) {
+  const m = manualMappingState(e), T = e.sheets[e.sheetIdx || 0].rows;
+  const isRows = m.layout === 'rows', isGrid = m.layout === 'grid', long = m.layout === 'long';
+  const allRows = T.length, allCols = T.reduce((n, row) => Math.max(n, (row || []).length), 0);
+  const cols = Math.min(MANUAL_SRC_COLS, allCols);
+  // (rows beyond the first ones: the header row and eight rows from where the data start)
+  const far = isRows ? (m.from || 1) - 1 : (m.start || 1) - 1;
+  const shown = [...new Set([...Array.from({ length: Math.min(MANUAL_SRC_ROWS, allRows) }, (_, i) => i), ...(m.header > 0 && !isRows && !isGrid ? [m.header - 1] : []), ...Array.from({ length: 8 }, (_, i) => far + i)])]
+    .filter(r => Number.isInteger(r) && r >= 0 && r < allRows).sort((a, b) => a - b);
+  const plateCols = MANUAL_PLATES[m.plate] || 12, plateRows = (+m.plate || 96) / plateCols;
+  const chosen = long ? [m.well, m.axis, m.value, m.name, m.filter].filter(c => c >= 0) : [];
+  const tint = (r, c) => {
+    if (isGrid) {
+      const k = Math.floor((r - (m.start - 1)) / m.pitch);
+      if (!(r >= m.start - 1 && (r - (m.start - 1)) % m.pitch < plateRows && (m.count === 0 || k < m.count) && c >= m.from - 1 && c < m.from - 1 + plateCols)) return '';
+      return k === 0 ? 'c' : 'd';
+    }
+    const a = isRows ? c : r, b = isRows ? r : c;                // (a: along the readings, b: across the wells)
+    if (a === m.header - 1) return 'h';
+    if (!(a >= m.start - 1 && a <= m.end - 1)) return '';
+    return (long ? chosen.includes(b) : (b >= m.from - 1 && b <= m.to - 1) || b === m.axis) ? 'c' : 'd';
+  };
+  let body = '', last = -1;
+  for (const r of shown) {
+    if (r !== last + 1) body += `<tr><th>⋮</th><td colspan="${cols}"></td></tr>`;
+    const row = T[r] || [];
+    let cells = '';
+    for (let c = 0; c < cols; c++) { const k = tint(r, c); cells += `<td${k ? ` class="${k}"` : ''}>${esc(String(row[c] ?? '').slice(0, 60))}</td>`; }
+    body += `<tr><th data-r="${r}">${r + 1}</th>${cells}</tr>`;
+    last = r;
+  }
+  const html = `<table class="data src"><thead><tr><th>${L('Source row')}</th>${Array.from({ length: cols }, (_, c) => `<th data-c="${c}">${manualColName(c)}</th>`).join('')}</tr></thead><tbody translate="no">${body}</tbody></table>`;
+  return { html, rows: shown.length, cols, allRows, allCols };
+}
 function manualMappingHTML(e) {
+  const toggle = `<div class="opts"><button class="btn sm" id="impManualToggle" type="button">${L('Map data range and columns manually')}</button></div>`;
+  if (!e.manualOpen) return toggle;
   const m = manualMappingState(e), sh = e.sheets[e.sheetIdx || 0];
   const table = m.layout === 'rows' ? C.transpose(sh.rows) : sh.rows;
   const width = table.reduce((n, row) => Math.max(n, (row || []).length), 0);
-  const head = table[Math.max(0, m.header - 1)] || [];
   const isRows = m.layout === 'rows', isGrid = m.layout === 'grid', axisWord = isRows ? L('column') : L('row');
-  const coordinate = i => isRows ? L('Row {0}', i + 1) : manualColName(i);
   const option = (v, label, selected) => `<option value="${esc(v)}"${v === selected ? ' selected' : ''}>${esc(label)}</option>`;
-  const columnOptions = selected => option(-1, Lc('column', 'None'), selected) + Array.from({ length: width }, (_, c) => option(c, coordinate(c) + (m.header > 0 && head[c] != null ? ' · ' + String(head[c]).trim().slice(0, 60) : ''), selected).replace('<option ', '<option translate="no" ')).join('');
-  const column = (k, label) => `<label class="lab" for="mm-${k}">${label}</label><select id="mm-${k}">${columnOptions(m[k])}</select>`;
+  const column = (k, label) => `<label class="lab" for="mm-${k}">${label}</label><select id="mm-${k}">${manualColumnOptions(e, m[k])}</select>`;
   const number = (k, label, min, max) => `<label class="lab" for="mm-${k}">${label}</label><input type="number" id="mm-${k}" min="${min}" max="${max}" step="1" value="${Number.isFinite(m[k]) ? m[k] : ''}">`;
-  const sourceStart = Math.max(0, Math.min(sh.rows.length - 1, isRows ? (m.from || 1) - 1 : (m.start || 1) - 1));
-  const previewRows = [...new Set([...(m.header > 0 && !isRows && !isGrid ? [m.header - 1] : []), ...Array.from({ length: Math.min(8, sh.rows.length - sourceStart) }, (_, i) => sourceStart + i)])];
-  const shownCols = Math.min(12, sh.rows.reduce((n, row) => Math.max(n, (row || []).length), 0));
-  const preview = `<div class="preview-wrap"><table class="data"><thead><tr><th>${L('Source row')}</th>${Array.from({ length: shownCols }, (_, c) => `<th>${manualColName(c)}</th>`).join('')}</tr></thead><tbody translate="no">${previewRows.map(r => `<tr><th>${r + 1}</th>${Array.from({ length: shownCols }, (_, c) => `<td>${esc(String((sh.rows[r] || [])[c] ?? '').slice(0, 90))}</td>`).join('')}</tr>`).join('')}</tbody></table></div>`;
+  // (the source table is made only while the mapping is open: it can be large)
+  const src = manualSourceTable(e);
+  const preview = `<div class="preview-wrap src" id="impSrcBox">${src.html}</div>`;
+  const cut = src.rows < src.allRows || src.cols < src.allCols ? ' ' + L('The table shows {0} of the {1} rows and {2} of the {3} columns.', src.rows, src.allRows, src.cols, src.allCols) : '';
   const gridFields = () => number('start', L('Row of plate row A in the first grid'), 1, table.length) + number('from', L('Column of well A1 (A=1)'), 1, width)
     + `<label class="lab" for="mm-plate">${L('Plate format')}</label><select id="mm-plate">${Object.keys(MANUAL_PLATES).map(n => option(+n, L('{0:well}', n), +m.plate)).join('')}</select>`
     + number('pitch', L('Rows from one grid to the next'), 1, table.length) + number('count', L('Number of grids (0: as many as follow)'), 0, table.length);
-  return `<div class="opts"><button class="btn sm" id="impManualToggle" type="button">${L('Map data range and columns manually')}</button></div>${e.manualOpen ? `
+  return `${toggle}
     <div class="hint">${L('Use this when detection is incorrect or headers are absent. Select the sheet, map source positions, then click “Read and preview this mapping”. The source file is unchanged.')}</div>
     <div class="formgrid">
       <label class="lab" for="mm-layout">${L('Layout')}</label><select id="mm-layout">${option('long', L('Long: one well reading per row'), m.layout)}${option('cols', L('Wide: wells in columns'), m.layout)}${option('rows', L('Wide: wells in rows'), m.layout)}${option('grid', L('Plate grids: one grid of the plate per reading'), m.layout)}</select>
@@ -17164,8 +17295,8 @@ function manualMappingHTML(e) {
       ${m.layout === 'long' ? column('filter', L('Filter column (channel / stage, optional)')) + `<label class="lab" for="mm-filterValue">${L('Keep rows equal to this value')}</label><input id="mm-filterValue" type="text" value="${esc(m.filterValue)}">` : ''}
       <label class="lab" for="mm-decimal">${L('Decimal separator')}</label><select id="mm-decimal">${option('auto', L('Auto'), m.decimal)}${option('dot', L('Dot (1.25)'), m.decimal)}${option('comma', L('Comma (1,25)'), m.decimal)}</select>
       <label class="lab" for="mm-channel">${L('Channel name (optional)')}</label><input id="mm-channel" type="text" value="${esc(m.channel)}">
-    </div><button type="button" class="btn sm" id="impManualPreview">${L('Refresh source preview and column labels')}</button>${preview}<p class="hint">${isGrid ? L('Refresh the preview after changing row numbers. Each grid is read as plate rows A, B, C … from its first row, and the wells as columns 1, 2, 3 … from well A1. A grid without values ends the reading when the number of grids is 0.') : L('Refresh the preview after changing row numbers. Shows up to 8 data rows and 12 columns. Wells must be A1–P24. Duplicate well IDs or well/time pairs produce an error.')}</p>
-    ${e.manualError ? `<p class="err">${esc(e.manualError)}</p>` : ''}<button type="button" class="btn" id="impManualApply">${L('Read and preview this mapping')}</button>` : ''}`;
+    </div>${preview}<p class="hint">${L('To fill in a row or a column, click into its field above, then on the row number or the column letter in this table.')} ${isGrid ? L('Coloured: the first grid and, lighter, the grids after it. Each grid is read as plate rows A, B, C … from its first row, and the wells as columns 1, 2, 3 … from well A1. A grid without values ends the reading when the number of grids is 0.') : L('Coloured: the header, the data range and, stronger, the chosen columns. Wells must be A1–P24. Duplicate well IDs or well/time pairs produce an error.')}${cut}</p>
+    ${e.manualError ? `<p class="err" id="impManualErr">${esc(e.manualError)}</p>` : ''}<button type="button" class="btn" id="impManualApply">${L('Read and preview this mapping')}</button>`;
 }
 function applyManualMapping(e, readValue) {
   const m = readValue ? readManualMapping(e, readValue) : manualMappingState(e);
@@ -17301,8 +17432,77 @@ function extractEntry(e) {
   // choice under "Time unit" settles either -, a block that was guessed)
   e.requiresReview = !!(e.ex && (e.ex.timeInfo.guessed || e.ex.timeInfo.unitBy === 'assumed' || (!b.manual && (b.inferred || b.quality === 'low' || b.orient === 'generic'))));
 }
+/** What still keeps an entry of the import dialog from being imported ('' when it is ready): 'loading' while the file
+    is read, 'unreadable' (the file gave no table), 'mapping' (its manual mapping is open and not applied), 'unknown'
+    (no plate data found in its tables), 'interval' (the reading interval, or the first reading time, missing or
+    wrong), 'review' (the preview is to be checked), 'short' (fewer than two readings). */
+function importBlock(e) {
+  if (e.loading) return 'loading';
+  if (!e.sheets) return 'unreadable';
+  if (e.manualOpen) return 'mapping';
+  if (e.error || !e.ex) return 'unknown';
+  if (e.validation || e.ex.timeInfo.needsInterval) return 'interval';
+  if (e.requiresReview && !e.reviewed) return 'review';
+  return e.ex.t.length < 2 ? 'short' : '';
+}
 function importReady(e) {
-  return !!(e.ex && !e.loading && !e.error && !e.validation && !e.manualOpen && (!e.requiresReview || e.reviewed) && !e.ex.timeInfo.needsInterval && e.ex.t.length >= 2);
+  return !importBlock(e);
+}
+/** The state of an entry in the list of the import dialog: recognized, or the one thing that is still to do. */
+function importStateWord(e) {
+  const b = importBlock(e);
+  return b === 'loading' ? '…' : b === 'unreadable' ? L('cannot be read') : b === 'mapping' ? L('mapping not applied') : b === 'unknown' ? L('not recognized')
+    : b === 'interval' ? L('interval needed') : b === 'review' ? L('check needed') : b === 'short' ? L('too few readings') : L('✓ recognized');
+}
+/** The note beside "Import" while an entry keeps the import back: the one thing that is missing - of the entry in
+    front when it is one of those, else of the first one. { text, at } (at: that entry's place in the list), or null
+    when every entry is ready. */
+function importNote(list, focus) {
+  const at = list[focus] && importBlock(list[focus]) ? focus : list.findIndex(e => importBlock(e));
+  if (at < 0) return null;
+  const e = list[at], b = importBlock(e), name = e.name.length > 48 ? e.name.slice(0, 30) + '…' + e.name.slice(-15) : e.name, alone = list.length < 2;
+  const text = b === 'loading' ? L('Still reading “{0}” …', name)
+    : b === 'unreadable' ? (alone ? L('“{0}” cannot be read.', name) : L('“{0}” cannot be read. Remove it to import the others.', name))
+    : b === 'mapping' ? L('“{0}”: click “Read and preview this mapping” first, or close the manual mapping.', name)
+    : b === 'unknown' ? L('“{0}” was not recognized: use “Map data range and columns manually”, or remove it.', name)
+    : b === 'interval' ? (e.unit === 'interval' && Number.isFinite(+e.interval) && +e.interval > 0 ? L('“{0}”: the first reading time must be zero or positive.', name) : L('“{0}”: enter the reading interval first.', name))
+    : b === 'review' ? L('“{0}”: check the preview, then tick “I have checked …”.', name)
+    : alone ? L('“{0}” has fewer than two readings and cannot be imported.', name) : L('“{0}” has fewer than two readings. Remove it to import the others.', name);
+  return { text, at };
+}
+/** The other entries of the list that are read the way e is - the same kind of time axis, as many readings, a time
+    column that can take its unit - and do not have its time settings yet: those "Use for all files read the same
+    way" sets. None while e reads its times by itself, or while its own settings are not complete. */
+function readAlike(e, list) {
+  if (!e || !e.ex || e.unit === 'auto' || e.validation) return [];
+  const ti = e.ex.timeInfo, same = x => x.unit === e.unit && String(x.interval) === String(e.interval) && x.intUnit === e.intUnit && String(x.start) === String(e.start);
+  return list.filter(x => x !== e && x.ex && !x.loading && x.ex.timeInfo.sourceKind === ti.sourceKind && x.ex.t.length === e.ex.t.length && timeUnitChoices(x.ex.timeInfo).some(c => c[0] === e.unit) && !same(x));
+}
+/** The time unit, the reading interval and the first reading time of e for the entries read alike (the tick "I have
+    checked" stays each file's own). Returns what puts their settings back: null when there was none to set. */
+function useTimeForAll(e, list) {
+  const before = readAlike(e, list).map(x => ({ x, unit: x.unit, interval: x.interval, intUnit: x.intUnit, start: x.start }));
+  if (!before.length) return null;
+  for (const { x } of before) { x.unit = e.unit; x.interval = e.interval; x.intUnit = e.intUnit; x.start = e.start; extractEntry(x); }
+  const undo = () => { for (const o of before) { o.x.unit = o.unit; o.x.interval = o.interval; o.x.intUnit = o.intUnit; o.x.start = o.start; extractEntry(o.x); } };
+  undo.count = before.length;
+  return undo;
+}
+/** Another sheet (channel) or block of an entry is chosen. The time unit, the reading interval and the first reading
+    time that were set stay when the new one has the same kind of time axis and can take the unit; else the times are
+    read by themselves again. The manual mapping and the tick "I have checked" belong to the block that was left. */
+function switchBlock(e, sheetIdx, blockIdx) {
+  const kept = e.ex && e.unit !== 'auto' ? { kind: e.ex.timeInfo.sourceKind, unit: e.unit, interval: e.interval, intUnit: e.intUnit, start: e.start } : null;
+  e.sheetIdx = sheetIdx; e.blockIdx = blockIdx; e.unit = 'auto'; e.interval = ''; e.start = 0; e.manual = null; e.manualError = ''; e.reviewed = false;
+  extractEntry(e);
+  if (!kept || !e.ex || e.ex.timeInfo.sourceKind !== kept.kind || !timeUnitChoices(e.ex.timeInfo).some(c => c[0] === kept.unit)) return;
+  e.unit = kept.unit; e.interval = kept.interval; e.intUnit = kept.intUnit; e.start = kept.start;
+  extractEntry(e);
+}
+/** The reading interval that was used last (kept with the preferences of this browser), to be offered in the import
+    dialog: { v, u } (u: 's', 'min' or 'h'), or null. */
+function okLastInterval(o) {
+  return o && typeof o === 'object' && Number.isFinite(o.v) && o.v > 0 && ['s', 'min', 'h'].includes(o.u) ? { v: o.v, u: o.u } : null;
 }
 /** The choices of "Time unit" after "Auto-detect", for what the time column holds (its timeInfo): a unit for plain
     numbers; hours:minutes or minutes:seconds for clock times of two parts ("0:30"); a fixed interval for any. A clock
@@ -17365,7 +17565,7 @@ function openImport(files, sorted) {
     body: `<div class="drop" id="impDrop"><div class="big">Drop instrument files or Excel / table files here</div>
       <div>or <button class="btn sm" type="button" id="impPick">Choose files</button> QPS · QPSX · PCRD · RUC · Excel · CSV / TXT, several files at once</div>
       <div class="hint" style="margin-top:6px">${L('Reads QPS, QPSX, Bio-Rad PCRD and BMG RUC native data, plus XLSX, XLSM, XLSB, legacy XLS, ODS and text tables. Locates wells, channels and time; select each channel separately. Ordinary analysis stays in your browser. Data is temporarily saved on the server only when creating or editing a shared room.')}</div></div>
-      <details id="impPasteBox"><summary style="cursor:pointer;color:var(--ink-2)">Or paste a table (in Excel select the data including the well headers and the time column, copy, then paste)</summary>
+      <details id="impPasteBox"><summary style="cursor:pointer;color:var(--ink-2)">Or paste a table (in Excel select the data including the well headers and the time column, copy, then press Ctrl+V in this window)</summary>
       <textarea id="impPaste" rows="6" placeholder="Time&#9;A1&#9;A2&#9;…" style="margin-top:8px"></textarea>
       <div style="margin-top:6px"><button class="btn sm" type="button" id="impPasteGo">Read pasted data</button></div></details>
       ${COLLAB.active ? '' : '<p class="imp-lay"><span>No measurement data yet?</span><button class="btn sm" type="button" id="impNewLay">New plate layout…</button><span>Name and group the wells first, import the data later.</span></p>'}
@@ -17391,15 +17591,33 @@ function openImport(files, sorted) {
   drop.addEventListener('dragover', e => { e.preventDefault(); drop.classList.add('over'); });
   drop.addEventListener('dragleave', () => drop.classList.remove('over'));
   drop.addEventListener('drop', e => { e.preventDefault(); e.stopPropagation(); drop.classList.remove('over'); openImport([...e.dataTransfer.files]); });
-  q('#impPasteGo').onclick = () => {
-    const text = q('#impPaste').value;
-    if (!text.trim()) { toast('Paste data first'); return; }
-    const T = C.textToTable(text);
-    const e = { name: L('Pasted data'), sheets: [{ name: L('Paste'), rows: T }] };
+  /** A table that was pasted becomes an entry of the list, in front (false: the text holds no numbers, nothing added). */
+  function addText(text) {
+    if (!/\p{Nd}/u.test(text)) { toast('The pasted text holds no numbers: copy the table with the readings', 4000); return false; }
+    const e = { name: L('Pasted data'), sheets: [{ name: L('Paste'), rows: C.textToTable(text) }] };
     prepareEntry(e);
     st.list.push(e); st.focus = st.list.length - 1;
     render();
+    return true;
+  }
+  q('#impPasteGo').onclick = () => {
+    const box = q('#impPaste');
+    if (!box.value.trim()) { toast('Paste data first'); return; }
+    if (addText(box.value)) box.value = '';                     // (read: the box is empty again, a second click adds nothing twice)
   };
+  /** Ctrl+V anywhere in the dialog - not in a field that takes the text itself, nor under a question that lies over
+      the dialog: the table on the clipboard, or the files copied in the file manager, become entries of the list. */
+  function paste(ev) {
+    const t = ev.target, tag = (t && t.tagName || '').toLowerCase();
+    if (tag === 'input' || tag === 'textarea' || tag === 'select' || (t && t.isContentEditable)) return;
+    const all = document.querySelectorAll('.modal-back');
+    if (all[all.length - 1] !== m.el) return;
+    const cd = ev.clipboardData, text = cd && cd.getData('text/plain') || '';
+    // (the text first: with cells copied in Excel the clipboard also holds a picture of them, which comes as a file)
+    if (/\t|\n/.test(text.trim())) { ev.preventDefault(); addText(text); return; }
+    const files = cd && cd.files ? [...cd.files] : [];
+    if (files.length) { ev.preventDefault(); openImport(files); }
+  }
   q('[data-cancel]').onclick = m.close;
   q('[data-go]').onclick = () => {
     if (st.list.some(e => !importReady(e)) || !st.list.some(importReady)) return;
@@ -17417,7 +17635,7 @@ function openImport(files, sorted) {
       render(true);
     }
   }
-  IMPORT = { add };
+  IMPORT = { add, paste };
   /** The other blocks of the same file that look like further channels of the chosen one - the same layout, the same
       number of wells and of readings - and are not in the list yet. */
   function siblings(e) {
@@ -17444,10 +17662,10 @@ function openImport(files, sorted) {
     const pending = st.list.filter(e => !importReady(e));
     q('[data-go]').disabled = !ok.length || !!pending.length;
     q('[data-go]').textContent = ok.length > 1 ? L('Import {0:dataset}', ok.length) : 'Import';
-    if (!st.list.length) { res.innerHTML = ''; return; }
+    if (!st.list.length) { res.innerHTML = ''; q('#impNote').textContent = ''; return; }
     const e = st.list[st.focus];
     const shared = x => !!(x.ex && x.ex.channel && st.list.some(y => y !== x && y.sheets && y.sheets === x.sheets));     // one of several entries of a file
-    let html = '<div class="flist">' + st.list.map((x, i) => `<div class="fitem${i === st.focus ? ' on' : ''}" data-i="${i}"><span class="fn" translate="no">${esc(x.name)}${shared(x) ? ' · ' + esc(x.ex.channel) : ''}</span><span class="hint">${x.ex && !x.error ? L('✓ recognized') : x.loading ? '…' : L('not recognized')}</span>${!x.loading ? `<button class="btn sm" type="button" data-remove-import="${i}">${L('Remove')}</button>` : ''}${x.error ? `<span class="err">${esc(x.error)}</span>` : `<span class="fs">${esc(summary(x, shared(x)))}</span>`}</div>`).join('') + '</div>';
+    let html = '<div class="flist">' + st.list.map((x, i) => `<div class="fitem${i === st.focus ? ' on' : ''}" data-i="${i}"><span class="fn" translate="no">${esc(x.name)}${shared(x) ? ' · ' + esc(x.ex.channel) : ''}</span><span class="hint">${importStateWord(x)}</span>${!x.loading ? `<button class="btn sm" type="button" data-remove-import="${i}">${L('Remove')}</button>` : ''}${x.error ? `<span class="err">${esc(x.error)}</span>` : `<span class="fs">${esc(summary(x, shared(x)))}</span>`}</div>`).join('') + '</div>';
     const a = document.activeElement, flist = res.querySelector('.flist'), listHtml = html;
     const keepPanel = !!(soft && flist && a && res.contains(a) && !flist.contains(a) && /^(INPUT|SELECT|TEXTAREA)$/.test(a.tagName) && !/^(checkbox|radio|button|submit)$/.test(a.type || ''));
     if (e && e.sheets) {
@@ -17462,6 +17680,9 @@ function openImport(files, sorted) {
       const lay = !!(x && prev && !prev.isDemo && prev.plate.rows === x.plate.rows && prev.plate.cols === x.plate.cols), byLay = lay && st.applyLayout;
       const ti = x ? x.timeInfo : {};
       const intervalBox = e.unit === 'interval' || ti.needsInterval;
+      // (the interval of the last import: offered while none is entered, never filled in by itself)
+      const lastInt = x && intervalBox && String(e.interval).trim() === '' ? okLastInterval(UI.lastInterval) : null;
+      const alike = readAlike(e, st.list);
       const sib = siblings(e), chans = sib.length > 0 && new Set(sib.map(b => b.channel).concat(x.channel || '')).size === sib.length + 1;
       if (sh.nativeMeta) html += `<div class="hint" style="margin:10px 0;padding:10px;border:1px solid var(--line);border-radius:8px"><b>${esc(sh.nativeMeta.format || '')}</b>${(sh.nativeMeta.notes || []).map(n => `<div style="margin-top:4px">${esc(n)}</div>`).join('')}${e.sheets.length > 1 ? `<div style="margin-top:4px">${L('Choose the channel below. Add the same file again to import another channel.')}</div>` : ''}</div>`;
       html += `<div class="formgrid">
@@ -17471,7 +17692,7 @@ function openImport(files, sorted) {
         <span class="lab">Time unit</span><div class="inline"><select id="impUnit" style="width:auto">
           <option value="auto"${e.unit === 'auto' ? ' selected' : ''}>${L('Auto-detect (now: {~0})', esc(timeUnitNow(ti)))}</option>
           ${timeUnitChoices(ti).map(([v, text]) => `<option value="${v}"${e.unit === v ? ' selected' : ''}>${text}</option>`).join('')}</select>
-          <span id="impIntBox"${intervalBox ? '' : ' hidden'}>${L('One reading every {0} {1}', `<input type="number" id="impInt" value="${esc(e.interval)}" placeholder="${L('Actual interval')}" min="0" step="any">`, `<select id="impIntU" style="width:auto"><option value="s"${e.intUnit === 's' ? ' selected' : ''}>seconds</option><option value="min"${e.intUnit === 'min' ? ' selected' : ''}>minutes</option><option value="h"${e.intUnit === 'h' ? ' selected' : ''}>hours</option></select>`)}</span></div>
+          <span id="impIntBox"${intervalBox ? '' : ' hidden'}>${L('One reading every {0} {1}', `<input type="number" id="impInt" value="${esc(e.interval)}" placeholder="${L('Actual interval')}" min="0" step="any">`, `<select id="impIntU" style="width:auto"><option value="s"${e.intUnit === 's' ? ' selected' : ''}>seconds</option><option value="min"${e.intUnit === 'min' ? ' selected' : ''}>minutes</option><option value="h"${e.intUnit === 'h' ? ' selected' : ''}>hours</option></select>`)}</span>${lastInt ? `<button class="btn sm" type="button" id="impLast" title="${esc(L('The reading interval of the last import. Click to use it here.'))}">${L('Last used: {0} {1}', lastInt.v, lastInt.u)}</button>` : ''}${alike.length ? `<button class="btn sm" type="button" id="impTimeAll" title="${esc(L('The other files with the same kind of time axis and as many readings get this time unit, reading interval and first reading time: ') + alike.map(y => y.name).join(L(', ')))}">${L('Use for all files read the same way')}</button>` : ''}</div>
           ${intervalBox ? `<span class="lab">${L('First reading time')}</span><div><input type="number" id="impStart" value="${esc(e.start)}" min="0" step="any"> ${esc(e.intUnit)}<p class="hint">${L('The first reading is time zero by default; enter its actual elapsed time if known.')}</p></div>` : ''}` : ''}
       </div>`;
       if (x) html += `
@@ -17487,7 +17708,10 @@ function openImport(files, sorted) {
     if (e && e.sheets) html += manualMappingHTML(e);
     if (keepPanel) flist.outerHTML = listHtml;
     else res.innerHTML = html;
-    q('#impNote').textContent = pending.length ? L('Apply the mapping, check the preview, or complete the reading interval first.') : ok.length ? L('{0:dataset} will be created, one tab each', ok.length) : '';
+    // the note beside "Import": the one thing that is still missing (with a way to the entry when it is not the one in
+    // front), else what the import will make
+    const note = importNote(st.list, st.focus);
+    q('#impNote').innerHTML = note ? `<span translate="no">${esc(note.text)}</span>${note.at !== st.focus ? ` <button class="btn sm" type="button" id="impNoteGo">${L('Show it')}</button>` : ''}` : ok.length ? esc(L('{0:dataset} will be created, one tab each', ok.length)) : '';
   }
   function previewTable(x) {
     const ws = x.series.slice(0, 8), n = x.t.length;
@@ -17501,7 +17725,34 @@ function openImport(files, sorted) {
   m.el.addEventListener('click', ev => {
     const focused = st.list[st.focus];
     if (ev.target.closest('#impManualToggle') && focused) { focused.manualOpen = !focused.manualOpen; render(); return; }
-    if (ev.target.closest('#impManualPreview') && focused) { readManualMapping(focused, id => q('#' + id)?.value); render(); return; }
+    // a row number or a column letter of the source table: into the field of the mapping that has the focus
+    const cell = ev.target.closest('#impSrcBox th[data-r], #impSrcBox th[data-c]');
+    if (cell && focused) {
+      const a = document.activeElement, key = a && m.el.contains(a) && /^mm-/.test(a.id || '') ? a.id.slice(3) : '';
+      const axis = key ? manualFieldAxis(manualMappingState(focused).layout, key) : '';
+      const at = axis === 'row' ? cell.dataset.r : axis === 'col' ? cell.dataset.c : undefined;
+      if (!axis) { toast('Click into a row or column field of the mapping first, then on the table', 4000); return; }
+      if (at == null) { toast(axis === 'row' ? 'This field takes a row: click a row number' : 'This field takes a column: click a column letter', 4000); return; }
+      a.value = a.tagName === 'SELECT' ? at : +at + 1;
+      changeManualMapping(focused, a.id, id => q('#' + id)?.value);
+      refreshManual(focused);
+      return;
+    }
+    if (ev.target.closest('#impNoteGo')) {
+      const note = importNote(st.list, st.focus);
+      if (note) { st.focus = note.at; st.picked = true; render(); }
+      return;
+    }
+    if (ev.target.closest('#impLast') && focused) {
+      const last = okLastInterval(UI.lastInterval);
+      if (last) { focused.interval = String(last.v); focused.intUnit = last.u; focused.unit = 'interval'; extractEntry(focused); render(); }
+      return;
+    }
+    if (ev.target.closest('#impTimeAll') && focused) {
+      const undo = useTimeForAll(focused, st.list);
+      if (undo) toastUndo(L('Time settings also used for {0:file}', undo.count), () => { undo(); if (IMPORT && IMPORT.add === add) render(); });
+      render(); return;
+    }
     if (ev.target.closest('#impManualApply') && focused) {
       try { applyManualMapping(focused, id => q('#' + id)?.value); focused.reviewed = false; extractEntry(focused); }
       catch (err) { focused.manualError = err.message; }
@@ -17524,6 +17775,16 @@ function openImport(files, sorted) {
     const it = ev.target.closest('.fitem');
     if (it) { st.focus = +it.dataset.i; st.picked = true; render(); }
   });
+  // (the mouse going down on a row number or a column letter of the source table leaves the focus in the field)
+  m.el.addEventListener('mousedown', ev => { if (ev.target.closest('#impSrcBox th[data-r], #impSrcBox th[data-c]')) ev.preventDefault(); });
+  /** The manual mapping after one of its fields changed: the source table (its colours) and the names of the columns
+      in the lists are drawn again in place - the fields keep the focus and what is typed in them, the table its place. */
+  function refreshManual(e) {
+    const box = q('#impSrcBox'), mm = manualMappingState(e), err = q('#impManualErr');
+    if (box) box.innerHTML = manualSourceTable(e).html;
+    for (const k of ['well', 'axis', 'value', 'name', 'filter']) { const sel = q('#mm-' + k); if (sel) sel.innerHTML = manualColumnOptions(e, mm[k]); }
+    if (err) err.remove();
+  }
   // (a field of the panel taken to fill in: that entry keeps the focus while further files are read)
   m.el.addEventListener('focusin', ev => { if (ev.target.closest('#impRes') && !ev.target.closest('.flist') && /^(INPUT|SELECT|TEXTAREA)$/.test(ev.target.tagName) && !/^(checkbox|radio|button|submit)$/.test(ev.target.type || '')) st.picked = true; });
   m.el.addEventListener('change', ev => {
@@ -17534,10 +17795,11 @@ function openImport(files, sorted) {
     if (id === 'impRoles') { st.codeRoles = ev.target.checked; return; }
     if (!e || !e.sheets) return;
     if (id === 'impReview') { e.reviewed = ev.target.checked; render(); return; }
-    if (changeManualMapping(e, id, key => q('#' + key)?.value)) { if (ev.target.tagName === 'SELECT') render(); return; }
-    if (id === 'impSheet') { e.sheetIdx = +ev.target.value; e.blockIdx = 0; e.unit = 'auto'; e.interval = ''; e.start = 0; e.manual = null; e.manualError = ''; e.reviewed = false; }
-    else if (id === 'impBlock') { e.blockIdx = +ev.target.value; e.unit = 'auto'; e.interval = ''; e.start = 0; e.manual = null; e.manualError = ''; e.reviewed = false; }
-    else if (id === 'impUnit') e.unit = ev.target.value;
+    // (the mapping's layout changes its fields: all drawn again; any other field: the source table, in place)
+    if (changeManualMapping(e, id, key => q('#' + key)?.value)) { if (id === 'mm-layout') render(); else refreshManual(e); return; }
+    // (another channel or block: the time settings stay when it has the same kind of time axis)
+    if (id === 'impSheet' || id === 'impBlock') { switchBlock(e, id === 'impSheet' ? +ev.target.value : e.sheetIdx, id === 'impSheet' ? 0 : +ev.target.value); render(); return; }
+    if (id === 'impUnit') e.unit = ev.target.value;
     else if (id === 'impInt') { e.interval = ev.target.value; e.unit = 'interval'; }
     else if (id === 'impIntU') e.intUnit = ev.target.value;
     else if (id === 'impStart') e.start = ev.target.value;
@@ -17563,6 +17825,7 @@ function copyLayout(src, dst, keepNames) {
 }
 function doImport(st, prev) {
   const created = [], now = Date.now();
+  let lastInt = null;
   const taken = new Set(S.ds.filter(d => !(d.isDemo && !dsEdited(d) && !d.notes)).map(d => d.name));      // (an untouched example makes way for the import)
   for (const e of st.list) {
     if (!importReady(e)) continue;
@@ -17590,8 +17853,11 @@ function doImport(st, prev) {
       if (byName(roles.neg)) ds.roles.neg = byName(roles.neg).id;
     }
     created.push(ds);
+    if (e.unit === 'interval' && okLastInterval({ v: +e.interval, u: e.intUnit })) lastInt = { v: +e.interval, u: e.intUnit };
   }
   if (!created.length) return;
+  // (a reading interval that was entered: offered at the next import)
+  if (lastInt) { UI.lastInterval = lastInt; saveUi(); }
   const g = guessSigLabel(created[0].channel);
   if (g && sigNameIndex(S.view.sigLabel) >= 0) S.view.sigLabel = g;
   // imported into a plate layout with its layout applied: the data take the layout's place
@@ -21886,7 +22152,7 @@ function loadDemo(grouped) {
 /* Choices that belong to the browser rather than to a project, so they are kept out of S.view and of project files. */
 const UI = { theme: 'auto', contrast: false, tourDone: false, autosave: true, told: false, themeApplied: false, autoGroup: false, frameColor: FRAME_DEFAULT, frameWidth: 'medium', chartShape: 'wide', dsNames: 'file', settingsOpen: false, side: 'auto', skipEmpty: false, plateCrop: false, plateTint: true,
   // (the settings center: P 4.3)
-  zoom: 1, density: 'standard', accent: 'system', motion: 'system', textFollow: true, keepPrev: true, groupNums: true, autosaveEvery: 0, recentMax: 10, saveStart: '', decimals: 'auto', dateFmt: 'auto', startWith: 'last', recentPins: [], recentGone: [], newData: 'last', anaDef: null, exp: Object.assign({}, EXP_DEF), keys: {} };
+  zoom: 1, density: 'standard', accent: 'system', motion: 'system', textFollow: true, keepPrev: true, groupNums: true, autosaveEvery: 0, recentMax: 10, saveStart: '', decimals: 'auto', dateFmt: 'auto', startWith: 'last', recentPins: [], recentGone: [], newData: 'last', anaDef: null, exp: Object.assign({}, EXP_DEF), keys: {}, lastInterval: null };
 /** The preferences as the page comes (the "Default" of every setting kept here). */
 const UI_DEFAULTS = JSON.parse(JSON.stringify(UI));
 /** The settings center's preferences read from storage: the value to use, or undefined (the default stays). */
@@ -21909,7 +22175,8 @@ const UI_MORE = {
   newData: v => (v === 'last' || v === 'defaults' ? v : undefined),
   anaDef: v => (v === null ? null : v && typeof v === 'object' ? cleanSettings(v) : undefined),
   exp: v => (v && typeof v === 'object' ? cleanExp(v) : undefined),
-  keys: v => (v && typeof v === 'object' ? cleanKeys(v) : undefined)
+  keys: v => (v && typeof v === 'object' ? cleanKeys(v) : undefined),
+  lastInterval: v => (v === null ? null : okLastInterval(v) || undefined)          // (the reading interval of the last import: offered in the import dialog)
 };
 function loadUi() {
   try {
@@ -24978,6 +25245,7 @@ function init() {
   window.addEventListener('dragover', e => { if (e.dataTransfer && [...e.dataTransfer.types].includes('Files')) e.preventDefault(); });
   // a table pasted where nothing is typed (Ctrl+V): the plate layout from Excel, with it already in the box
   document.addEventListener('paste', e => {
+    if (IMPORT) { IMPORT.paste(e); return; }                    // (the Import dialog is open: a new entry of its list)
     const t = e.target, tag = (t && t.tagName || '').toLowerCase();
     if (tag === 'input' || tag === 'textarea' || (t && t.isContentEditable) || $('.modal-back') || setcIsOpen() || !curDS() || COLLAB.active) return;
     const text = e.clipboardData && e.clipboardData.getData('text/plain');
