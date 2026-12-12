@@ -726,7 +726,6 @@ namespace SAAControl.Bmg
         }
 
         // the instrument's messages in Chinese (the page has the same words in its tables)
-        const string ReadingFailedZh = "\u8bfb\u53d6\u51fa\u9519\uff1a";      // "Reading failed: "
         const string WaitingZh = "\u5b9e\u9a8c\u5df2\u5f00\u59cb\uff0c\u7b49\u5f85\u7b2c 1 \u8f6e\u6570\u636e\u3002";
         const string LeftOverZh = "Omega \u6ca1\u6709\u5728\u8fd0\u884c\uff0c\u8fd9\u662f\u4e0a\u6b21\u6d4b\u91cf\u7559\u4e0b\u7684\u6570\u636e\u3002";
 
@@ -804,8 +803,7 @@ namespace SAAControl.Bmg
             Install install = instrument.Install;
             bool verified = OmegaVersions.IsVerified(install.Version);
             if (instrument.State != "unreadable") Log.Warning(install.Key + ": the live data cannot be read (" + why + "; Omega " + (install.Version.Length > 0 ? install.Version : "?") + ")");
-            if (verified) return Set(instrument, "unreadable", "Reading failed: " + why, ReadingFailedZh + why);
-            var (en, zh) = OmegaVersions.UnsupportedText(install.Version, false);
+            var (en, zh) = verified ? OmegaVersions.ReadingFailedText(why) : OmegaVersions.UnsupportedText(install.Version, false);
             return Set(instrument, "unreadable", en, zh);
         }
 
@@ -983,7 +981,7 @@ namespace SAAControl.Bmg
                     if (instrument.ParseFailures < Runs.ParseFailures) return changed;
                     if (instrument.ParseFailures == Runs.ParseFailures)
                         Log.Warning(install.Key + ": " + Path.GetFileName(install.Readings) + " cannot be read (" + Py.ExceptionText(error) + ")");
-                    // (the Python program's words, which the page has in Chinese: "Reading failed: {0}")
+                    // (the card's plain words, the reason as their detail: OmegaVersions.ReadingFailedText)
                     return Unreadable(instrument, Path.GetFileName(install.Readings) + ": " + Py.ExceptionText(error)) || changed;
                 }
                 instrument.ParseFailures = 0;

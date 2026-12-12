@@ -12,9 +12,10 @@
 //        and the target temperature of record["summary"].
 //   PCR: record["pcrProtocol"], what the experiment file (*.qps / *.qpt) had: tcprotocol.xml and the detectors and dyes of
 //        plate_setup.xml (Archimed.ArchimedData.ReadProtocol), stored once when the file was found.
-// The meanings of Omega's codes are in OmegaCodes below: the only place to edit when a meaning is confirmed. A code not
-// in the tables is shown as it is ("Omega code 1", in Chinese "Omega dai-ma 1"), never guessed. The user accounts Omega keeps with
-// a protocol (UserW, UserB) are never shown.
+// The meanings of Omega's codes are in OmegaCodes below: the only place to edit when a meaning is confirmed. A setting
+// whose code is not in the tables is never guessed: its row goes to the last section, "Other settings as Omega stores
+// them", worded "not decoded (Omega value 1)" (a yes/no value as yes or no); the same for Archimed's codes and its delay
+// (unit not known). The user accounts Omega keeps with a protocol (UserW, UserB) are never shown.
 using System;
 using System.Collections.Generic;
 using System.Globalization;
@@ -32,7 +33,8 @@ namespace SAAControl
         // ---- the tables of codes (add a confirmed meaning here; everything else follows)
 
         /// <summary>Omega's codes with a confirmed meaning: field (or group of fields) -> code as Omega stores it -> words.
-        /// A code missing here is shown as "Omega code N". Groups: "ShakeMode" holds the codes of Shake1Mode, Shake2Mode and
+        /// A code missing here is shown in the section "Other settings as Omega stores them" as "not decoded (Omega value
+        /// N)". Groups: "ShakeMode" holds the codes of Shake1Mode, Shake2Mode and
         /// Shake3Mode.</summary>
         public static readonly Dictionary<string, Dictionary<string, (string En, string Zh)>> OmegaCodes =
             new Dictionary<string, Dictionary<string, (string En, string Zh)>>(StringComparer.Ordinal)
@@ -61,7 +63,7 @@ namespace SAAControl
                 {
                     ["8"] = ("900 rpm", "900 rpm"),
                 },
-                // not confirmed yet (shown as codes): the reading direction, the speed
+                // not confirmed yet (shown as not decoded): the reading direction, the speed
                 ["ReadingDir"] = new Dictionary<string, (string, string)>(),
                 ["SlowFast"] = new Dictionary<string, (string, string)>(),
             };
@@ -91,7 +93,7 @@ namespace SAAControl
                 {
                     ["Standard"] = ("Standard", "\u6807\u51c6"),
                 },
-                // not known (shown as codes)
+                // not known (shown as not decoded)
                 ["BlockID"] = new Dictionary<string, (string, string)>(),
                 ["TubeType"] = new Dictionary<string, (string, string)>(),
             };
@@ -128,6 +130,7 @@ namespace SAAControl
         static Dictionary<string, object> Omega(Dictionary<string, object> s, Dictionary<string, object> summary)
         {
             var sections = new List<object>();
+            var other = new List<object>();          // the settings whose codes are not decoded (the last section)
 
             // the protocol
             var rows = new List<object>();
@@ -136,11 +139,7 @@ namespace SAAControl
             long? plateRows = Whole(Get(s, "YAnz")), plateCols = Whole(Get(s, "XAnz"));
             string format = plateRows > 0 && plateCols > 0 ? plateRows.Value.ToString(Inv) + " \u00d7 " + plateCols.Value.ToString(Inv) : null;
             AddRow(rows, "Plate", "\u677f\u578b", plate != null && format != null ? plate + " (" + format + ")" : plate ?? format);
-            if (Get(s, "Mode") != null)
-            {
-                var (modeEn, modeZh) = OmegaCode("Mode", Get(s, "Mode"));
-                AddRow(rows, "Mode", "\u6d4b\u91cf\u6a21\u5f0f", modeEn, modeZh);
-            }
+            AddCodeRow(rows, other, s, "Mode", "Mode", "\u6d4b\u91cf\u6a21\u5f0f");
             string saved = string.Join(" ", new[] { Text(Get(s, "EditDate")), Text(Get(s, "EditTime")) }.Where(t => t != null));
             AddRow(rows, "Protocol last saved", "\u65b9\u6848\u6700\u540e\u4fdd\u5b58", saved.Length > 0 ? saved : null);
             AddRow(rows, "Omega version", "Omega \u7248\u672c", Text(Get(s, "Version")));
@@ -166,8 +165,8 @@ namespace SAAControl
             }
             if (flashes.Count > 0)
                 AddRow(rows, "Flashes per well", "\u6bcf\u5b54\u95ea\u5149\u6b21\u6570", flashes.Distinct().Count() == 1 ? flashes[0] : string.Join(" / ", flashes));
-            AddCodeRow(rows, s, "TopBottom", "Read from (top/bottom)", "\u8bfb\u677f\u4f4d\u7f6e");
-            AddCodeRow(rows, s, "ReadingDir", "Reading direction", "\u8bfb\u677f\u65b9\u5411");
+            AddCodeRow(rows, other, s, "TopBottom", "Read from (top/bottom)", "\u8bfb\u677f\u4f4d\u7f6e");
+            AddCodeRow(rows, other, s, "ReadingDir", "Reading direction", "\u8bfb\u677f\u65b9\u5411");
             // Posdelay: Omega's "Settling time" (0.0 ... 1.0 s) in tenths of a second (1 = 0.1 s, confirmed 2026-11-25)
             double? settling = Number(Get(s, "Posdelay"));
             if (settling.HasValue && settling.Value >= 0)
@@ -178,7 +177,7 @@ namespace SAAControl
                 bool on = flying is bool f ? f : Whole(flying) != 0;
                 AddRow(rows, "Flying mode", "\u98de\u884c\u6a21\u5f0f", on ? "On" : "Off", on ? "\u5f00" : "\u5173");
             }
-            AddCodeRow(rows, s, "SlowFast", "Speed", "\u901f\u5ea6");
+            AddCodeRow(rows, other, s, "SlowFast", "Speed", "\u901f\u5ea6");
             AddSection(sections, "Measurement", "\u6d4b\u91cf", rows);
 
             // the channels: excitation / emission, gain
@@ -208,12 +207,11 @@ namespace SAAControl
             {
                 foreach (var (k, code) in modes)
                 {
-                    var (en, zh) = OmegaCode("ShakeMode", code);
                     string suffix = modes.Count > 1 || k > 1 ? " (" + k.ToString(Inv) + ")" : "";
-                    AddRow(rows, "When to shake" + suffix, "\u632f\u677f\u65f6\u673a" + suffix, en, zh);
+                    AddCode(rows, other, "ShakeMode", code, "When to shake" + suffix, "\u632f\u677f\u65f6\u673a" + suffix);
                 }
-                AddCodeRow(rows, s, "IdleMode", "Shaking mode", "\u632f\u677f\u65b9\u5f0f");
-                AddCodeRow(rows, s, "IdleFrequency", "Shaking frequency", "\u632f\u677f\u9891\u7387");
+                AddCodeRow(rows, other, s, "IdleMode", "Shaking mode", "\u632f\u677f\u65b9\u5f0f");
+                AddCodeRow(rows, other, s, "IdleFrequency", "Shaking frequency", "\u632f\u677f\u9891\u7387");
                 double? on = Number(Get(s, "IdleOnTime")), off = Number(Get(s, "IdleOffTime"));
                 if (on.HasValue) AddRow(rows, "Shaking time", "\u632f\u677f\u65f6\u95f4", Plain(on.Value) + " s", Plain(on.Value) + " \u79d2");
                 if (off.HasValue) AddRow(rows, "Pause", "\u6682\u505c\u65f6\u95f4", Plain(off.Value) + " s", Plain(off.Value) + " \u79d2");
@@ -226,8 +224,12 @@ namespace SAAControl
             if (target.HasValue) AddRow(rows, "Target temperature", "\u76ee\u6807\u6e29\u5ea6", OneDecimal(target.Value) + " \u00b0C");
             AddSection(sections, "Temperature", "\u6e29\u5ea6", rows);
 
+            AddSection(sections, OtherOmega, "Omega \u539f\u6837\u4fdd\u5b58\u7684\u5176\u4ed6\u8bbe\u7f6e", other);
             return sections.Count > 0 ? new Dictionary<string, object> { ["sections"] = sections } : null;
         }
+
+        /// <summary>The title of the last section: the settings whose codes are not decoded.</summary>
+        public const string OtherOmega = "Other settings as Omega stores them", OtherArchimed = "Other settings as Archimed stores them";
 
         /// <summary>The channels Omega measured: AnzChroma when the row has it as a number (0: none shown), else the
         /// channels 1, 2, ... up to the first without a filter (Omega's row has ExFilt1..8 and EmFilt1..8, those of unused
@@ -241,21 +243,38 @@ namespace SAAControl
             return n;
         }
 
-        /// <summary>The words of an Omega code: the table's when the meaning is confirmed, else "Omega code N".</summary>
-        public static (string En, string Zh) OmegaCode(string table, object code)
+        /// <summary>The words of a value whose meaning is not decoded, never guessed: "not decoded (Omega value 6)"; a
+        /// yes/no value as yes or no ("not decoded (Omega value: yes)").</summary>
+        public static (string En, string Zh) NotDecoded(string software, object code)
         {
+            if (code is bool on)
+                return ("not decoded (" + software + " value: " + (on ? "yes" : "no") + ")",
+                        // "\u672a\u89e3\u8bfb\uff08<software> \u503c\uff1a\u662f/\u5426\uff09"
+                        "\u672a\u89e3\u8bfb\uff08" + software + " \u503c\uff1a" + (on ? "\u662f" : "\u5426") + "\uff09");
             string key = Value(code);
             if (key.Length == 0) key = "?";
-            if (OmegaCodes.TryGetValue(table, out var known) && known.TryGetValue(key, out var words)) return words;
-            return ("Omega code " + key, "Omega \u4ee3\u7801 " + key);
+            // "\u672a\u89e3\u8bfb\uff08<software> \u503c <key>\uff09"
+            return ("not decoded (" + software + " value " + key + ")", "\u672a\u89e3\u8bfb\uff08" + software + " \u503c " + key + "\uff09");
         }
 
-        static void AddCodeRow(List<object> rows, Dictionary<string, object> s, string field, string label, string labelZh)
+        /// <summary>A setting's row: in its section with the table's words when the meaning of its code is confirmed, else
+        /// in the section of the settings not decoded (other).</summary>
+        static void AddCode(List<object> rows, List<object> other, string table, object code, string label, string labelZh)
+        {
+            if (OmegaCodes.TryGetValue(table, out var known) && known.TryGetValue(Value(code), out var words))
+                AddRow(rows, label, labelZh, words.En, words.Zh);
+            else
+            {
+                var (en, zh) = NotDecoded("Omega", code);
+                AddRow(other, label, labelZh, en, zh);
+            }
+        }
+
+        static void AddCodeRow(List<object> rows, List<object> other, Dictionary<string, object> s, string field, string label, string labelZh)
         {
             object code = Get(s, field);
             if (code == null || Value(code).Length == 0) return;
-            var (en, zh) = OmegaCode(field, code);
-            AddRow(rows, label, labelZh, en, zh);
+            AddCode(rows, other, field, code, label, labelZh);
         }
 
         static bool IsSet(object code) =>
@@ -267,6 +286,7 @@ namespace SAAControl
         {
             var sections = new List<object>();
             var rows = new List<object>();
+            var other = new List<object>();          // the settings not decoded (the last section)
             double? volume = Number(Get(p, "sampleVolume"));
             if (volume.HasValue) AddRow(rows, "Sample volume", "\u53cd\u5e94\u4f53\u79ef", OneDecimal(volume.Value) + " \u00b5L");
             double? cover = Number(Get(p, "coverTemperature"));
@@ -274,21 +294,18 @@ namespace SAAControl
             string mode = Text(Get(p, "runMode"));
             if (mode != null)
             {
-                var (en, zh) = ArchimedCode("RunMode", mode, false);
+                var (en, zh) = ArchimedCode("RunMode", mode);
                 AddRow(rows, "Run mode", "\u8fd0\u884c\u6a21\u5f0f", en, zh);
             }
+            // the delay: its unit is not known, so it is not decoded
             object delay = Get(p, "delay");
-            if (delay != null) AddRow(rows, "Delay", "\u5ef6\u8fdf", Value(delay) + " (unit not confirmed)", Value(delay) + "\uff08\u5355\u4f4d\u5f85\u786e\u8ba4\uff09");
-            if (Text(Get(p, "blockId")) is string block)
+            if (delay != null && Value(delay).Length > 0)
             {
-                var (en, zh) = ArchimedCode("BlockID", block, true);
-                AddRow(rows, "Block", "\u6a21\u5757", en, zh);
+                var (en, zh) = NotDecoded("Archimed", delay);
+                AddRow(other, "Delay", "\u5ef6\u8fdf", en, zh);
             }
-            if (Text(Get(p, "tubeType")) is string tube)
-            {
-                var (en, zh) = ArchimedCode("TubeType", tube, true);
-                AddRow(rows, "Tube type", "\u7ba1\u578b", en, zh);
-            }
+            if (Text(Get(p, "blockId")) is string block) AddArchimedCode(rows, other, "BlockID", block, "Block", "\u6a21\u5757");
+            if (Text(Get(p, "tubeType")) is string tube) AddArchimedCode(rows, other, "TubeType", tube, "Tube type", "\u7ba1\u578b");
             string detectors = Names(Get(p, "detectors")), dyes = Names(Get(p, "dyes"));
             AddRow(rows, "Detectors", "\u68c0\u6d4b\u9879\u76ee", detectors);
             AddRow(rows, "Dyes", "\u67d3\u6599", dyes);
@@ -304,7 +321,7 @@ namespace SAAControl
                 number++;
                 string flag = Text(Get(stage, "flag")) ?? "";
                 long? repeats = Whole(Get(stage, "repeats"));
-                var (kindEn, kindZh) = ArchimedCode("StageFlag", flag, false);
+                var (kindEn, kindZh) = ArchimedCode("StageFlag", flag);
                 bool cycling = string.Equals(flag, "CYCLING", StringComparison.OrdinalIgnoreCase);
                 string label = "Stage " + number.ToString(Inv), labelZh = "\u9636\u6bb5 " + number.ToString(Inv);
                 if (kindEn.Length > 0)
@@ -356,6 +373,7 @@ namespace SAAControl
                 AddRow(rows, line.Label, line.LabelZh, en, zh);
             }
             AddSection(sections, "Temperature program", "\u6e29\u5ea6\u7a0b\u5e8f", rows);
+            AddSection(sections, OtherArchimed, "Archimed \u539f\u6837\u4fdd\u5b58\u7684\u5176\u4ed6\u8bbe\u7f6e", other);
 
             if (sections.Count == 0) return null;
             var details = new Dictionary<string, object> { ["sections"] = sections };
@@ -363,11 +381,24 @@ namespace SAAControl
             return details;
         }
 
-        /// <summary>The words of an Archimed code: the table's, else the code itself (asCode: "Archimed code N").</summary>
-        static (string En, string Zh) ArchimedCode(string table, string code, bool asCode)
+        /// <summary>The words of an Archimed code: the table's, else the code itself.</summary>
+        static (string En, string Zh) ArchimedCode(string table, string code)
         {
             if (ArchimedCodes.TryGetValue(table, out var known) && known.TryGetValue(code, out var words)) return words;
-            return asCode ? ("Archimed code " + code, "Archimed \u4ee3\u7801 " + code) : (code, code);
+            return (code, code);
+        }
+
+        /// <summary>An Archimed setting given as a code: in its section when the table knows it, else in the section of the
+        /// settings not decoded (other).</summary>
+        static void AddArchimedCode(List<object> rows, List<object> other, string table, string code, string label, string labelZh)
+        {
+            if (ArchimedCodes.TryGetValue(table, out var known) && known.TryGetValue(code, out var words))
+                AddRow(rows, label, labelZh, words.En, words.Zh);
+            else
+            {
+                var (en, zh) = NotDecoded("Archimed", code);
+                AddRow(other, label, labelZh, en, zh);
+            }
         }
 
         /// <summary>"80.0 \u00b0C" (the zones all alike) or "79.5\u201380.5 \u00b0C" (they differ); null when there is none.</summary>
@@ -394,7 +425,7 @@ namespace SAAControl
             double? number = Number(rate);
             if (!number.HasValue) return null;
             string u = Text(unit) ?? "";
-            var (en, _) = u.Length > 0 ? ArchimedCode("RampRateUnit", u, false) : ("", "");
+            var (en, _) = u.Length > 0 ? ArchimedCode("RampRateUnit", u) : ("", "");
             return (OneDecimal(number.Value) + " " + en).Trim();
         }
 

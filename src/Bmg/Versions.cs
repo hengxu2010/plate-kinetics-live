@@ -58,6 +58,18 @@ namespace SAAControl.Bmg
             return (en, zh);
         }
 
+        /// <summary>The card's words when the live data of an installation of a verified version cannot be read just now
+        /// (the program tries again at every look): (en, zh), the technical reason last, as a detail.</summary>
+        public static (string En, string Zh) ReadingFailedText(string why)
+        {
+            string reason = string.IsNullOrWhiteSpace(why) ? "?" : why.Trim();
+            return ("Plate Kinetics Live cannot read the live data of this reader just now: live curves are off until it can, and it keeps trying. " +
+                    "Omega and the run are not affected; the data are saved in Omega/MARS as usual. Technical reason: " + reason,
+                    // "Plate Kinetics Live \u6682\u65f6\u8bfb\u4e0d\u4e86\u8fd9\u53f0\u4eea\u5668\u7684\u5b9e\u65f6\u6570\u636e\uff1a\u5b9e\u65f6\u66f2\u7ebf\u5148\u4e0d\u663e\u793a\uff0c\u7a0b\u5e8f\u4f1a\u4e00\u76f4\u91cd\u8bd5\u3002Omega \u548c\u6b63\u5728\u8fdb\u884c\u7684\u5b9e\u9a8c\u4e0d\u53d7\u5f71\u54cd\uff0c\u6570\u636e\u7167\u5e38\u4fdd\u5b58\u5728 Omega/MARS \u91cc\u3002\u6280\u672f\u539f\u56e0\uff1a<why>"
+                    "Plate Kinetics Live \u6682\u65f6\u8bfb\u4e0d\u4e86\u8fd9\u53f0\u4eea\u5668\u7684\u5b9e\u65f6\u6570\u636e\uff1a\u5b9e\u65f6\u66f2\u7ebf\u5148\u4e0d\u663e\u793a\uff0c\u7a0b\u5e8f\u4f1a\u4e00\u76f4\u91cd\u8bd5\u3002" +
+                    "Omega \u548c\u6b63\u5728\u8fdb\u884c\u7684\u5b9e\u9a8c\u4e0d\u53d7\u5f71\u54cd\uff0c\u6570\u636e\u7167\u5e38\u4fdd\u5b58\u5728 Omega/MARS \u91cc\u3002\u6280\u672f\u539f\u56e0\uff1a" + reason);
+        }
+
         /// <summary>At the start: the problem "unverified-version" for each installation of a version not verified.</summary>
         public static void ShowProblems(IEnumerable<Install> installs)
         {
