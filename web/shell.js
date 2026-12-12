@@ -347,7 +347,7 @@ function readerOfDataset(ds) {
 }
 
 /* ===================== building ===================== */
-let shell = null, overview, analysis, tilesBox, noteBox, noteActions = null, lostActions = null, sideLost = null, sideNote, recentBox, navButtons = {}, readerBox, titleMain, titleSub,
+let shell = null, overview, analysis, tilesBox, healthBox = null, noteBox, noteActions = null, lostActions = null, sideLost = null, sideNote, recentBox, navButtons = {}, readerBox, titleMain, titleSub,
   settingsCard, dataTabs = null, sideMore = null, bannerBox, eventsBox, olderButton = null, pageSave = null;
 
 function pageParts() {
@@ -384,9 +384,6 @@ function mount(pkApp) {
   if (app && app.S) {
     app.S.openSettings = where => { if (mode === 'shell') openSettings(typeof where === 'string' ? where : ''); };
     app.S.openHelp = topic => openHelp(view === 'analysis' && !ps.moveOpen ? topic : '');
-    // the page's About (its gear menu, its version badge) is the program's own here, with the program's versions and
-    // its check for updates: no offer to download the web page inside an installed program (false: the page's own)
-    app.S.openAbout = () => { if (mode !== 'shell') return false; go('about'); return true; };
     // the shell's own commands in the page's command palette (Ctrl+K), after the page's
     app.S.commands = () => shellCommands();
     // and the experiments it finds once something is typed (beside the settings, the datasets, the recent files)
@@ -431,6 +428,10 @@ function mount(pkApp) {
   };
   const parts = app ? pageParts() : null;
   mode = parts ? 'shell' : 'classic';
+  // the page's About (its gear menu, its version badge) is the program's own here, with the program's versions and
+  // its check for updates: no offer to download the web page inside an installed program (a page whose parts are not
+  // found has no views, no About of the shell: there the page keeps its own, its label and its palette entry)
+  if (parts && app.S) app.S.openAbout = () => { go('about'); return true; };
   document.documentElement.classList.add(parts ? 'saa-mode-shell' : 'saa-mode-classic');
   if (online) document.documentElement.classList.add('saa-view-only');
   buildOverview();
@@ -582,6 +583,8 @@ function buildOverview() {
     // the background program does not answer (the installed edition): the one safe thing to do about it
     lostActions = h('div', { cls: 'saa-card-actions saa-note-acts', hidden: true }, button(en('Restart the service…'), () => restartService(), 'sm')),
     tilesBox = h('div', { cls: 'saa-tiles' }, [0, 1].map(() => h('article', { cls: 'saa-tile saa-tile-skel', 'aria-hidden': 'true' }, skeletonRows(4)))),
+    // the free space and the backup at a glance (renderHealth)
+    healthBox = h('div', { cls: 'saa-health', translate: 'no', hidden: true }),
     recentBox = h('div', { cls: 'saa-recent', hidden: true }));
 }
 
@@ -785,6 +788,7 @@ function render() {
     }
   }
   for (const group of [tiles, rows]) for (const x of group.values()) show(x.el, list.some(inst => inst.key === x.key));
+  renderHealth();
   renderTitle();
   renderStrip();
   renderLiveBits();
@@ -809,18 +813,38 @@ function renderBanners() {
       onclick: () => { prefs.dismissed[p.key] = p.since; savePrefs(); bannerSig = ''; renderBanners(); } }, icon('close')) : null)),
     ...(upd.el ? [upd.el] : []));        // (the notice of an update stays, after them: renderUpdate)
 }
-/** Where the banner of a problem leads, with one button: [label, run], or null. An instrument that cannot be read: its
-    tile (its curves when they are on the page). What the settings deal with: their section - the data folder for a
-    disk that is nearly full or a save that failed, the backup, the service for a recorder that hangs (not online:
-    nothing is set there). */
+/** Where the banner of a problem leads, with one button: [label, run], or null. An instrument that cannot be read, or
+    whose software saves to a disk that is nearly full (not the data folder's: the data folder cannot help there): its
+    tile (its curves when they are on the page), as the bell's list leads; "Check this PC" when it is not known here.
+    What the settings deal with: their section - the data folder for its own disk that is nearly full or a save that
+    failed, the backup, the service for a recorder that hangs (not online: nothing is set there). */
 const PROBLEM_SECTIONS = { 'disk-low': 'data', 'disk-critical': 'data', 'storage-failed': 'data', 'backup-failed': 'backup', 'recorder-stuck': 'service' };
 function problemAction(p) {
-  const inst = p.code === 'unreadable' && p.instrument ? readerOf(p.instrument) : null;
+  const ofInstrument = p.code === 'unreadable' || ((p.code === 'disk-low' || p.code === 'disk-critical') && !!p.instrument);
+  const inst = ofInstrument && p.instrument ? readerOf(p.instrument) : null;
   if (inst) return [say('Show {0}', title(inst)), () => openReader(inst.key)];
   if (online || mode !== 'shell') return null;
-  if (p.code === 'unreadable') return [say('Check this PC'), () => openSettings('support')];
+  if (ofInstrument) return [say('Check this PC'), () => openSettings('support')];
   const sec = X.PROGRAM_SECTIONS.find(s => s.id === PROBLEM_SECTIONS[p.code]);
   return sec ? [say('Settings: {0}', say(sec.title)), () => openSettings(sec.id)] : null;
+}
+/** The quiet line under the tiles: the free space of the data folder's disk and where the backup stands, each part
+    leading to its settings. Only where those settings are: the program's own window or browser (not online, not
+    above a page whose parts are not found). */
+let healthSig = '';
+function renderHealth() {
+  if (!healthBox) return;
+  const parts = mode === 'shell' && !online ? X.healthParts(state, Date.now()) : [];
+  const sig = JSON.stringify(parts) + document.documentElement.lang;
+  if (sig === healthSig) return;
+  healthSig = sig;
+  const secs = X.PROGRAM_SECTIONS;
+  healthBox.replaceChildren(...parts.flatMap((p, i) => {
+    const sec = secs.find(s => s.id === p.section), label = sec ? say('Settings: {0}', say(sec.title)) : '';
+    return (i ? [h('span', { cls: 'saa-health-sep', 'aria-hidden': 'true' }, '·')] : []).concat(
+      h('button', { cls: 'saa-health-part', type: 'button', title: label, onclick: () => openSettings(p.section) }, p.text));
+  }));
+  show(healthBox, parts.length > 0);
 }
 
 /* ---------- events: a notification in the window for each, once (the installed program's tray also tells Windows) ---------- */
@@ -1188,9 +1212,12 @@ function updateTile(t, inst) {
     setText(t.times, times.since);
     setText(t.eta, times.eta);
     show(t.eta, !!times.eta);
-    setText(t.reading, times.reading);
-    show(t.reading, !!times.reading);
-    const lastData = X.stampMs(run.updatedAt), tip = fin(lastData) ? say('Latest data: {0}', X.clockText(lastData, now)) : '';
+    // (while the program does not answer: only when the newest reading came - how long ago and the next one would be
+    // told from its last answer, times that have gone by)
+    const lastData = X.stampMs(run.updatedAt), reading = offline && times.reading && fin(lastData) ? say('Last reading {0}', X.clockText(lastData, Date.now())) : times.reading;
+    setText(t.reading, reading);
+    show(t.reading, !!reading);
+    const tip = fin(lastData) ? say('Latest data: {0}', X.clockText(lastData, now)) : '';
     if (t.progress.title !== tip) t.progress.title = tip;
     // a run that should be going but has brought nothing for two cycles: say so (not while the program does not
     // answer: then it is this window that hears nothing, not the instrument that brings nothing)
@@ -1625,6 +1652,7 @@ function buildStrip() {
     s.restore = button(en('Restore from instrument'), () => restoreExperiment(), 'sm'),
     s.undo = button(en('Undo last save'), () => undoLastSave(), 'sm ghost'),
     s.folder = button(en('Show in folder'), () => { const x = expOf(app.curDS()); if (x && x.file) openFolder(x.file); }, 'sm ghost'),
+    s.rename = button(en('Rename…'), () => renameCurrent(), 'sm ghost'),
     s.export = button(en('Export current data'), () => { const x = expOf(app.curDS()); if (x) exportCurrent(x.runId, x.file, app.curDS().name); }, 'sm ghost'),
     s.downloads = h('span', { cls: 'saa-exp-dl', hidden: true }),         // online: the experiment's .pkd and Excel file
     s.save = button(en('Save'), () => saveExperiment(), 'sm primary'));
@@ -1706,6 +1734,8 @@ function renderStrip() {
   show(strip.restore, st.canRestore);
   show(strip.undo, st.canUndo);
   show(strip.folder, !online && !!x.file);
+  show(strip.rename, !online && !!x.file && !fileOnly(x));
+  strip.rename.disabled = live;                            // (as in the list: not while it is measured)
   show(strip.export, !online && live);
   if (strip.downloads.dataset.run !== x.runId) { strip.downloads.dataset.run = x.runId; strip.downloads.replaceChildren(...[downloadButtons(x.runId)].filter(Boolean)); }
   show(strip.downloads, online && downloadable(x.runId));
@@ -2085,8 +2115,31 @@ async function renameFile(e) {
     const answer = await api('/api/experiments/rename?file=' + enc(e.file || '') + '&name=' + enc(name), { method: 'POST', seconds: 60 });
     toast(say('Renamed: {0}', name));
     if (e.runId && sync.known(e.runId) && answer && answer.file) sync.known(e.runId).file = String(answer.file);
+    renameOpen(e, name);
   } catch (err) { failNote(say('The experiment could not be renamed: {0}', err.message), err); }
   loadFiles();
+}
+/** The experiment e was renamed: its datasets on the page that still carry the name they were opened with get the new
+    one, made the same way (X.renamedDatasetName); a name given on the page stays. The name is no part of the analysis:
+    nothing to save, no step to undo. */
+function renameOpen(e, name) {
+  if (!app || !e || !e.runId) return;
+  const runId = String(e.runId), key = X.isRunId(runId) ? runId.replace(/-\d{8}-\d{6}$/, '') : '';
+  let changed = false;
+  for (const ds of app.S.ds) {
+    if (realRunId(ds.id) !== runId) continue;
+    const fresh = X.renamedDatasetName(ds.name, e, key, name);
+    if (fresh && fresh !== ds.name) { ds.name = fresh; changed = true; }
+  }
+  if (changed) { app.inv('tabs'); renderTitle(); }
+}
+/** Rename… in the strip above the analysis: the experiment in view, as the Experiments list has it. */
+async function renameCurrent() {
+  const x = expOf(app.curDS());
+  if (!x || !x.file || online) return;
+  const find = () => (files.list || []).find(f => f.runId === x.runId);
+  if (!find()) await loadFiles();
+  renameFile(find() || { file: x.file, name: (x.info && x.info.name) || '', runId: x.runId });
 }
 async function regenerate(e) {
   try {
