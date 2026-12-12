@@ -19973,8 +19973,8 @@ function openQuickGroup() {
   const nSel = ds.sel.size, nSelData = ds.order.filter(id => ds.sel.has(id) && ds.wells[id].y).length, nData = dataWells(ds).length, named = dataWells(ds).some(w => w.name);
   const hues = curPal().colors.slice(0, 8).concat(['#6b7072']);
   // (the choices of the last use, kept in this browser - the range and "new layer" never; what cannot be chosen now
-  // falls back: one group per well name without names; group names stay the well names where the wells have them)
-  const K = UI.quick || cleanQuick({}), mode0 = K.mode === 'name' && !named ? 'coln' : K.mode, name0 = named ? 'well' : K.naming === 'well' ? 'prefix' : K.naming;
+  // falls back: one group per well name or the well names as group names without names; on first use named wells give their names)
+  const K = UI.quick || cleanQuick({}), mode0 = K.mode === 'name' && !named ? 'coln' : K.mode, name0 = !UI.quick && named ? 'well' : K.naming === 'well' && !named ? 'prefix' : K.naming;
   const on = (a, b) => (a === b ? ' checked' : '');
   let hue = hues.includes(K.hue) ? K.hue : hues[0];
   const m = openModal({
