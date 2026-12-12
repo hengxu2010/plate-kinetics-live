@@ -725,6 +725,8 @@ label.saa-backup-row > .saa-backup-name { flex: 1 1 auto; }
    of a menu or of the list of notices that has the focus, get the system's highlight as a frame (as in the page) */
 @media (forced-colors: active) {
   .saa-nav-item.on, .saa-sc-tab.on { outline: 2px solid Highlight; outline-offset: -2px; }
+  /* (the one that is on and has the focus: a thicker frame, or the keyboard's place could not be told from "on") */
+  :is(.saa-nav-item.on, .saa-sc-tab.on):focus-visible { outline: 3px solid Highlight; outline-offset: -3px; }
   button.saa-inbox-item:focus-visible, .saa-menu button:focus-visible { outline: 3px solid Highlight; outline-offset: -3px; }
 }
 

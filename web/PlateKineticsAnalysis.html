@@ -1026,6 +1026,7 @@ table.data td .sw + .sw, table.data td .hint { font-family: var(--font-sans); }
 }
 .pop h4 { margin: 0 0 8px; font: 600 var(--fs-1) var(--font-mono); letter-spacing: 0.08em; text-transform: uppercase; color: var(--muted); }
 .swgrid { display: grid; grid-template-columns: repeat(8, 24px); gap: 5px; margin-bottom: 10px; }
+.pop.sw-pop { width: 250px; }                           /* (room for the eight columns of swatches: 227 px, the popover's own width leaves 214) */
 .sw { width: 24px; height: 24px; border-radius: var(--r-ctl); border: 1px solid var(--swatch-edge); background: var(--c); cursor: pointer; padding: 0; }
 .sw:hover { transform: scale(1.12); }
 .pop .row { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
@@ -1151,6 +1152,8 @@ html.pk-wait:lang(zh)::after { content: "\6B63\5728\52A0\8F7D\2026"; }
   .gset.on, .tab.on, .btn.active, .fitem.on, .grow.on, .plate-bar .pl-pill.on, .mp-card.on, table.data tbody tr.sel { outline: 2px solid Highlight; outline-offset: -2px; }
   .setc-swatch[aria-checked="true"] { outline: 2px solid Highlight; outline-offset: 1px; }
   :focus-visible { outline: 3px solid Highlight; }
+  /* (what is on and has the focus keeps the thicker frame of the focus: the rules above are stronger than the plain one) */
+  :is(.seg button.on, .ds-tab.on, .gset.on, .tab.on, .btn.active, .fitem.on, .grow.on, .plate-bar .pl-pill.on, .mp-card.on, .setc-swatch[aria-checked="true"], .setc-cat.on):focus-visible { outline: 3px solid Highlight; }
   .nt-ta:focus, .gname:focus { outline: 2px solid Highlight; outline-offset: -2px; }
   .toast, .modal, .pop, .card { border: 1px solid CanvasText; }
   .btn:disabled { color: GrayText; }
@@ -10795,6 +10798,7 @@ function layerColorPop(anchor, current, onPick) {
   const dark = isDark();
   openPop(anchor, `<h4>${esc(L('Marks'))}</h4><p class="hint" style="margin:0 0 8px">${esc(L('A layer without colours: its groups are marks'))}</p><div class="swgrid">${MARKS.map((m, i) => `<button class="sw mk${current === 'mark:' + (i + 1) ? ' on' : ''}" type="button" data-mk="mark:${i + 1}" title="${esc(L(MARK_NAMES[i]))}" aria-label="${esc(L(MARK_NAMES[i]))}">${vqHtml('mark:' + (i + 1), dark)}</button>`).join('')}</div>
     <div class="row"><button class="btn sm ghost" type="button" data-mkc>${esc(L('Colour instead…'))}</button></div>`, p => {
+    p.classList.add('sw-pop'); // the grid of swatches is eight wide, whatever is in it
     p.addEventListener('click', e => {
       const b = e.target.closest('[data-mk], [data-mkc]');
       if (!b) return;
@@ -11835,6 +11839,7 @@ function colorPop(anchor, current, onPick, allowClear) {
     <div class="row"><label class="lbl">Custom <input type="color" value="${esc(current && current.startsWith('#') ? current : resolveColor(current || 'slot:1', false))}"></label>
     <button class="btn sm ghost" type="button" data-c="#868d8e" data-i18n="button">Grey</button>${allowClear ? '<button class="btn sm ghost" type="button" data-clear>Follow group</button>' : ''}</div>`;
   openPop(anchor, html, p => {
+    p.classList.add('sw-pop'); // eight swatches to a row
     p.addEventListener('click', e => {
       const b = e.target.closest('[data-c],[data-clear]');
       if (!b) return;
