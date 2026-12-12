@@ -361,14 +361,10 @@ h1, h2, h3 { text-wrap: balance; }
 .well .wnm b.sn { font-weight: var(--fw-regular); color: var(--muted); }
 .well .wnm span { display: block; font: 400 10px/11px var(--font-sans); color: var(--ink-2); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .plate.nm-1 .well .wnm span, .plate.nm-0 .well .wnm, .plate.p384 .well .wnm, .well.excl .wnm span { display: none; }
-.well .wnm b.w2 { display: -webkit-box; height: auto; max-height: 24px; white-space: normal; word-break: break-all; -webkit-line-clamp: 2; -webkit-box-orient: vertical; }
-.plate.nm-1 .well .wnm b.w2 { max-height: 12px; -webkit-line-clamp: 1; }
-.plate.stack .well .wnm.n2 { top: 5.5px; }
-.plate.stack .well .wnm b.t2 { display: -webkit-box; height: auto; max-height: none; white-space: normal; word-break: normal; overflow-wrap: anywhere; text-wrap: balance; -webkit-line-clamp: 2; -webkit-box-orient: vertical; }
+/* (3.25: a name in a well is on one line, never on two over the curve - fitExpand, fitStackNames: smaller, then cut with
+   "…"; .nonm: not even three of its characters fit, so it is not shown; .noid: nor is an id that does not fit) */
 .well .wl.lx.nr, .plate.pu .well .wl.lx { right: 3px; }
-.well .wl.lx.noid .wid { display: none; }
-.well .wl.lx .wn.t2 { text-shadow: 0 0 2px var(--surface), 0 0 1px var(--surface); }
-.well .wl.lx .wn.t2 > span { display: block; }
+.well .wl.noid .wid, .well .wl.nonm .wn, .well .wnm .nonm { display: none; }
 /* ("Call", a name not whole beside the "+" of a positive well - fitExpand: every "+" up in a notch cut into the colour bar
    at the top right, every label the width of its well) */
 .plate.pu .well .wcall { top: 0; right: 4px; z-index: 2; width: 8px; height: 6px; font: 600 9px/6px var(--font-mono); text-align: center; background: var(--surface); border-radius: 0 0 2px 2px; }
@@ -396,6 +392,10 @@ h1, h2, h3 { text-wrap: balance; }
 .plate .mgb.bot, .mp-grid .mgb.bot { align-items: flex-end; }
 .plate .mgb.bot::after, .mp-grid .mgb.bot::after { top: 1px; bottom: auto; border: 1px solid var(--rule); border-top: 0; border-radius: 0 0 2px 2px; }
 .plate .mgb.e::after, .mp-grid .mgb.e::after { display: none; }
+/* (3.25, fitMargins: a label too long for its block on two lines - every label of the plate then has that room) */
+.plate.mg2 .mgb { height: 27px; }
+.plate .mgb > span.l2 { text-align: center; }
+.plate .mgb > span.l2 > span { display: block; overflow: hidden; text-overflow: ellipsis; }
 .plate .mg[data-hids], .plate .mgb[data-hids], .mp-grid .mg[data-hids], .mp-grid .mgb[data-hids] { cursor: pointer; }
 .plate .mg[data-hids]:hover, .plate .mgb[data-hids]:hover, .mp-grid .mg[data-hids]:hover, .mp-grid .mgb[data-hids]:hover { color: var(--accent-strong); }
 .plate.p384 .mg, .plate.p384 .mgb { font-size: 9px; }
@@ -1200,7 +1200,7 @@ html.pk-wait:lang(zh)::after { content: "\6B63\5728\52A0\8F7D\2026"; }
 .pop .fr-lab { margin: 10px 0 6px; font-size: var(--fs-2); color: var(--muted); }
 .pop .fr-row { margin-top: 10px; }
 .pop.fr-pop .swgrid { margin-bottom: 8px; }
-.pop.fr-pop .sw.on { outline: 2px solid var(--ink); outline-offset: 1px; }
+.pop .sw.on { outline: 2px solid var(--ink); outline-offset: 1px; }
 .pop.fr-pop .fr-note { margin: 10px 0 0; }
 /* ---------- one card for the selection and the groups: what to do with the selected wells on top, the groups below ---------- */
 #groupCard > .selbar { border-top: 0; padding: 8px 12px 9px; gap: 6px; }
@@ -1691,7 +1691,7 @@ html.setc-on, html.setc-on body { overflow: hidden; }
       <div class="card-head">
         <h2>Plate <span class="count" id="plateInfo"></span></h2>
         <span class="spacer"></span>
-        <div class="seg sm" id="plateFmt" role="group" aria-label="Plate format"><button type="button" data-v="96">96</button><button type="button" data-v="384">384</button></div>
+        <div class="seg sm" id="plateFmt" role="group" aria-label="Plate format"><button type="button" data-v="96" title="Show this dataset on a 96-well plate (8 × 12). The data stay as they are.">96</button><button type="button" data-v="384" title="Show this dataset on a 384-well plate (16 × 24). The data stay as they are.">384</button></div>
         <select id="plateMode" aria-label="Well display">
           <option value="spark">Wells: curve thumbnails</option>
           <optgroup label="Parameter heat map">
@@ -3600,7 +3600,7 @@ const LOCALES = {
       'Mean difference (A − B)': '均值差 (A − B)',
       'row': '行',
       'Choose at least one item to export': '请至少选择一项导出内容',
-      'Plate layout applied (undo available)': '孔板布局已应用（可撤销）',
+      'Plate layout applied': '孔板布局已应用',
       'A grouping-set identifier is invalid or duplicated': '分组层标识无效或重复',
       'the import notes are nested too deeply': '导入说明的层级过多',
       'the import notes have too many entries': '导入说明的项目过多',
@@ -3747,8 +3747,17 @@ const LOCALES = {
       'Disconnected · submission unconfirmed, draft kept': '连接中断 · 提交结果待确认，草稿已保留',
       'The structure has changed: download the draft, then load the latest content': '对象结构已改变，请下载草稿后加载最新内容',
       'Some wells with data lie outside a 96-well plate, so the format cannot be switched': '有数据的孔超出 96 孔板范围，不能切换',
+      'Still {0} wells: the wells outside a {1}-well plate have {2}. Clear those first.': '仍按 {0} 孔显示：{1} 孔板范围以外的孔还有{2}，请先清除。',
+      'beyond|names': '名称',
+      'beyond|groups': '分组',
+      'beyond|colours': '颜色',
+      'beyond|excluded wells': '排除的孔',
+      'beyond|frames': '框线',
+      'Plate shown as {0} wells': '孔板已按 {0} 孔显示',
+      'Show this dataset on a 96-well plate (8 × 12). The data stay as they are.': '把这个数据集按 96 孔板（8 × 12）显示，数据本身不变。',
+      'Show this dataset on a 384-well plate (16 × 24). The data stay as they are.': '把这个数据集按 384 孔板（16 × 24）显示，数据本身不变。',
       'count|{0:group}': '{0} 组',
-      'Deleted group “{0}” (undo available)': '已删除分组“{0}”（可撤销）',
+      'Deleted group “{0}”': '已删除分组“{0}”',
       'Keep hours': '保持小时',
       'Show hours': '改用小时',
       'PNG export failed: {~0}': 'PNG 导出失败：{~0}',
@@ -3899,8 +3908,8 @@ const LOCALES = {
       'The room has just been updated. Check it or resolve the conflicts, then try again; the draft on this page is kept': '房间内容刚有更新，请核对或处理冲突后重试；本页草稿仍保留',
       'The data exceeds the room limit. Select fewer datasets, or download the project and continue locally': '数据量超过房间上限，请减少所选数据集或下载到本地继续分析',
       'plate-kinetics_': '孔板动力学_',
-      'Applied the plate layout of “{0}” (undo available)': '已套用“{0}”的孔板布局（可撤销）',
-      'Created {0:group} (undo available)': '已建立 {0} 个分组（可撤销）',
+      'Applied the plate layout of “{0}”': '已套用“{0}”的孔板布局',
+      'Created {0:group}': '已建立 {0} 个分组',
       'Created {0:group} from the well names': '已按名称建立 {0} 个分组',
       'This is a shared room. Imported data is temporarily saved on the server and synchronized with participants.': '当前是共享房间，导入的数据会临时保存到服务器并同步给参与者。',
       'Group call (≥{0}% of replicates positive)': '组判定（≥{0}% 复孔阳性）',
@@ -4177,6 +4186,13 @@ const LOCALES = {
       'Apply to plate': '应用到孔板',
       'Select its well (its whole group in the group-mean view); hold {0} to add': '选中对应的孔（分组均值图里选中整组）；按住 {0} 追加',
       'Found {0:named well} with {1} distinct names.': '识别到 {0} 个带名称的孔，{1} 种名称。',
+      'Read as a list of {0:well}: the names from its second column, the groups from its third. Wells that are not listed stay as they are.': '已按孔的列表读取 {0} 个孔：名称取第二列，分组取第三列。列表里没有的孔保持不变。',
+      'Read as a list of {0:well}: the names from its second column. Wells that are not listed stay as they are.': '已按孔的列表读取 {0} 个孔：名称取第二列。列表里没有的孔保持不变。',
+      'Not on this plate, left out: {0:well} of the list.': '列表里有 {0} 个孔不在这块板上，已略过。',
+      'Beyond the edge of the plate, left out: {0:cell}.': '有 {0} 个单元格超出孔板范围，已略过。',
+      'Start at': '起始位置',
+      'The first selected well ({0})': '选中的第一个孔（{0}）',
+      'A list of wells is read too (well, name, group in three columns: what {0} on the plate copies); it changes only the wells it lists.': '也可以粘贴孔的列表（孔位、名称、分组三列，也就是在孔板上按 {0} 复制出来的内容），只改动列表里的孔。',
       'Validation failed: {~0}. The data and draft on this page are kept': '数据校验未通过：{~0}。本页数据和草稿仍保留',
       'The offline copy does everything the online one does; only shared rooms need the website.': '离线版与在线版功能相同，只有“共享协作”需要通过原网站使用。',
       'Off: work that is not saved as a project file is lost when the page is closed or reloaded.': '已关闭：没有保存成项目文件的工作，在关闭或刷新页面后会丢失。',
@@ -4598,6 +4614,14 @@ const LOCALES = {
       'Use the well names': '用孔的名称',
       'Prefix + number': '前缀 + 序号',
       'Well range (e.g. A1–D1)': '孔位（如 A1–D1）',
+      'Series (e.g. 1e-3, 1e-4 …)': '梯度（如 1e-3、1e-4 …）',
+      'series|Series': '梯度',
+      'series|Start': '起始值',
+      'Factor or step': '倍数或步长',
+      '× factor': '× 倍数',
+      '+ step': '+ 步长',
+      'Unit (text after the number)': '单位（数值后面的文字）',
+      'Series: type a number for the start and for the factor or step (for example 1e-3 and 0.1)': '梯度：起始值和倍数（或步长）要填数字，例如 1e-3 和 0.1',
       'Prefix': '前缀',
       'Numbering': '编号顺序',
       'By column (A1 → H1 → A2 …)': '按列（A1 → H1 → A2 …）',
@@ -4731,10 +4755,12 @@ const LOCALES = {
       'None of the selected wells has a frame': '选中的孔都没有框线',
       'None of the selected wells has a frame of its own; the frames of the groups go with “Frame every group”': '选中的孔没有单独的框线；分组的框线由“按组画框线”开关控制',
       'Removed {0:frame}': '已去掉 {0} 个框线',
-      'All frames cleared (undo available)': '已清除全部框线（可撤销）',
+      'All frames cleared': '已清除全部框线',
       'Frames are kept with project files and experiments; a shared room does not carry them': '框线随项目文件和实验一起保存；共享协作房间不同步框线',
       'Click to select the wells of this group; Ctrl/⌘-click or tick the box to add more groups': '点击选中这一组的孔；按住 Ctrl/⌘ 点击或勾选方框可再加选其他组',
       'Select the wells of {0}': '选中 {0} 的孔',
+      'Select these wells, ready to tick into a group (Ctrl/⌘ adds them to the selection)': '选中这些孔，接着可以勾选归入某个分组（按住 Ctrl/⌘ 则加入已选的孔）',
+      'Select the ungrouped wells': '选中未分组的孔',
       'Add the selected wells to this group{~0}': '把选中的孔加入这一组{~0}',
       'Add the selected wells to this group': '把选中的孔加入这一组',
       'In a shared room every group keeps a name': '共享协作房间里每个分组都要有名称',
@@ -4834,7 +4860,7 @@ const LOCALES = {
       'lay|Groups': '分组',
       'lay|Frames': '框线',
       'lay|Excluded wells': '排除',
-      'Layout “{0}” applied (undo available)': '已套用布局“{0}”（可撤销）',
+      'Layout “{0}” applied': '已套用布局“{0}”',
       'Grouping layers': '分组层',
       'Grouping layer': '分组层',
       'Layer ': '分组层 ',
@@ -4965,8 +4991,8 @@ const LOCALES = {
       'Also apply its excluded wells (whole plate)': '同时套用其中排除的孔（整块板）',
       'The names of the wells belong to the whole plate (shared by every layer). Without “Also write the well names”, the pasted table only groups “{0}” and the names stay.': '孔的名称属于整块板（所有分组层共用）。不勾“同时写入孔的名称”时，粘贴的表只用来给“{0}”分组，孔名不变。',
       'Tick what to apply: the groups of “{0}” or the names of the wells': '请勾选要套用的内容：“{0}”的分组或孔的名称',
-      'Groups of “{0}” and the names of the wells made from the pasted table (undo available)': '已按粘贴的表给“{0}”分组，并写入孔的名称（可撤销）',
-      'Groups of “{0}” made from the pasted table; the names of the wells stay (undo available)': '已按粘贴的表给“{0}”分组，孔的名称不变（可撤销）',
+      'Groups of “{0}” and the names of the wells made from the pasted table': '已按粘贴的表给“{0}”分组，并写入孔的名称',
+      'Groups of “{0}” made from the pasted table; the names of the wells stay': '已按粘贴的表给“{0}”分组，孔的名称不变',
       'Group ({0})': '分组（{0}）',
       '“{0}”: wells excluded in some grouping layers only are now excluded from the whole plate (every layer): {1}': '“{0}”：原来只在部分分组层排除的孔，现在整块板都排除（所有分组层都不计）：{1}',
       'Colours another layer uses come last, so that the layers do not look alike.': '其他分组层用过的颜色排在后面，免得几个分组层看起来一样。',
@@ -4978,7 +5004,7 @@ const LOCALES = {
       '; the frames belong to the active layer “{0}”: every layer has its own': '；框线属于当前分组层“{0}”，每个分组层各自一份',
       '; only their group in “{0}” is cleared (the other layers keep theirs); their names and colours belong to the whole plate and are cleared in every layer': '；只清除它们在“{0}”里的分组，其他分组层的分组不变；孔名和孔的颜色属于整块板，所有分组层一起清除',
       'Clear all frames of “{0}”': '清除“{0}”的全部框线',
-      'All frames of “{0}” cleared (undo available)': '已清除“{0}”的全部框线（可撤销）',
+      'All frames of “{0}” cleared': '已清除“{0}”的全部框线',
       'Undone in “{0}”': '已在“{0}”里撤销',
       'Redone in “{0}”': '已在“{0}”里重做',
       'Groups the wells by sample name and adds a second grouping layer “By type”': '按样品名称分好组，并附带第二个分组层“按类型”',
@@ -4990,7 +5016,7 @@ const LOCALES = {
       'Keeps the names of the wells and the excluded wells, and of the grouping layer “{0}” the groups with their colours and the frames.': '保存孔的名称和排除的孔，以及分组层“{0}”的分组和颜色、框线。',
       'Into “{0}”, grouping layer “{1}”: what is ticked replaces that part of the dataset (also when the layout has none of it); the rest stays as it is. Undo is available.': '套用到“{0}”的分组层“{1}”：勾选的部分会替换这个实验原有的内容（布局里没有的就清除），其余不变。可以撤销。',
       'Build as a new grouping layer (keep the active layer “': '建成一个新的分组层（保留当前分组层“',
-      'Created {1:group} in the new layer “{0}” (undo available)': '已在新分组层“{0}”中建立 {1} 个分组（可撤销）',
+      'Created {1:group} in the new layer “{0}”': '已在新分组层“{0}”中建立 {1} 个分组',
       'Rename a dataset tab or a grouping layer': '给数据集标签或分组层改名',
       'A grouping-layer identifier is invalid or duplicated': '分组层标识无效或重复',
       'Layer order': '分组层顺序',
@@ -5729,7 +5755,7 @@ const LOCALES = {
       'Redo ({0})': '重做（{0}）',
       'Redo: {0}': '重做：{0}',
       'The browser did not let the page copy: {~0}': '浏览器不让页面复制：{~0}',
-      '{0:well} copied (well, name, group): paste them into Excel': '已复制 {0} 个孔（孔位、名称、分组），可以粘贴到 Excel',
+      '{0:well} copied (well, name, group): paste them into another plate ({1}) or into Excel': '已复制 {0} 个孔（孔位、名称、分组），可以粘贴到另一块板（{1}）或 Excel',
       '{0:well} cut: their names and groups are on the clipboard': '已剪切 {0} 个孔：它们的名称和分组在剪贴板上',
       // round 3: the palette finds more; About; the system's language, accent and text size; the version before
       'Setting': '设置',
@@ -10509,7 +10535,9 @@ function fitStack() {
   const key = $('#plateFoot .lkey'), ds = curDS();
   if (key && key.dataset.fit !== fit.n + (fit.edge ? 'e' : '')) { const LP = ds && layerPlate(ds, null); if (LP) key.outerHTML = layerKeyHtml(ds, LP, fit); }
 }
-/** A name on two lines (in the font of ctx). */
+/** A name on two lines (in the font of ctx): broken after a space or between two Chinese characters, never inside a
+    word or a number -> { w: the width of the wider line (0: cannot be broken), a, b }. For the labels beside the plate
+    (fitMargins); a name inside a well is never on two lines. */
 function twoLines(t, ctx) {
   const cs = Array.from(String(t)), han = c => /[\u3040-\u30ff\u3400-\u4dbf\u4e00-\u9fff\uf900-\ufaff]/.test(c);
   let best = { w: 0, a: '', b: '' };
@@ -10522,12 +10550,52 @@ function twoLines(t, ctx) {
   }
   return best;
 }
-/** How a name fits into a well. */
-function nameFit(w, w2, s0, W, H, lh) {
-  if (!(W > 0) || !(w > W)) return { size: s0, two: false };
-  const q = x => Math.floor(x * 4) / 4, one = q(s0 * W / w), two = w2 > 0 ? q(Math.min(s0, s0 * W / w2, H / (2 * lh))) : 0;
-  if (two >= 7.5 && two > one) return { size: two, two: true };
-  return { size: Math.max(8, one), two: false };
+/** A name cut in the middle so that its end stays - names differ at their end ("Sample 1", "Sample 12") -: as many
+    characters as fit into W (fits: text -> does it fit), the first half before "…", the rest after it; at least one
+    character on each side ("S…1"). */
+function midCut(t, fits) {
+  const cs = Array.from(String(t).trim());
+  if (cs.length < 3 || fits(cs.join(''))) return cs.join('');
+  for (let n = cs.length - 1; n >= 2; n--) {
+    const s = cs.slice(0, Math.ceil(n / 2)).join('').trim() + '…' + cs.slice(cs.length - Math.floor(n / 2)).join('').trim();
+    if (n === 2 || fits(s)) return s;
+  }
+  return cs.join('');
+}
+/** The labels above and below the plate (the group of a block of columns: .mgb), from the width of their block (3.25):
+    whole on one line while it fits; else on two lines where the name can be broken (twoLines) and both fit - every
+    label of the plate then has the room of two lines -; else cut in the middle, the end kept (midCut). The whole name
+    is in the tooltip. */
+function fitMargins(pl) {
+  const ls = pl ? $$('.mgb[data-hids]', pl) : [];
+  if (pl) pl.classList.remove('mg2');
+  if (!ls.length) return;
+  plateInk = plateInk || document.createElement('canvas').getContext('2d');
+  plateInk.font = `400 ${pl.classList.contains('p384') ? 9 : 10}px ` + getComputedStyle(ls[0]).fontFamily;
+  const wide = t => plateInk.measureText(t).width;
+  let any2 = false;
+  for (const l of ls) {
+    const sp = l.lastElementChild, t = sp.dataset.t || sp.textContent, W = l.clientWidth - 6 - 11.5;     // (its padding, the square and the gap)
+    if (!(W > 0)) continue;
+    sp.dataset.t = t;
+    const two = wide(t) <= W ? null : twoLines(t, plateInk);
+    if (two && two.w && two.w <= W) { sp.innerHTML = `<span>${esc(two.a.trim())}</span><span>${esc(two.b.trim())}</span>`; any2 = true; }
+    else sp.textContent = midCut(t, s => wide(s) <= W);
+    sp.classList.toggle('l2', !!(two && two.w && two.w <= W));
+  }
+  pl.classList.toggle('mg2', any2);
+}
+/** A name in a well is written on one line, never over the curve on two (3.25): made smaller while that shows it whole
+    (from s0 down to 8 px; w: its width at s0, W: the room) -> the size. */
+function nameFit(w, s0, W) {
+  if (!(W > 0) || !(w > W)) return s0;
+  return Math.max(8, Math.floor(s0 * W / w * 4) / 4);
+}
+/** What is left of a name that is cut: its first three characters and "\u2026". A well with no room for that shows no
+    name at all - "S\u2026" or "A:" tells nothing; the tooltip, the labels beside the plate and the group list have it. */
+function nameCut(t) {
+  const cs = Array.from(String(t));
+  return cs.length > 3 ? cs.slice(0, 3).join('') + '\u2026' : String(t);
 }
 /** Stacked layers, 96 wells: fit first & second name lines inside each well. */
 function fitStackNames(pl, w, fit) {
@@ -10536,24 +10604,30 @@ function fitStackNames(pl, w, fit) {
   plateInk = plateInk || document.createElement('canvas').getContext('2d');
   const fam = getComputedStyle(bs[0]).fontFamily, memo = new Map(), ink = (font, t) => {
     const k = font + '|' + t;
-    if (!memo.has(k)) { plateInk.font = font + fam; memo.set(k, [plateInk.measureText(t).width, twoLines(t, plateInk).w]); }
+    if (!memo.has(k)) { plateInk.font = font + fam; memo.set(k, [plateInk.measureText(t).width, plateInk.measureText(nameCut(t)).width]); }
     return memo.get(k);
   };
-  const sqw = fit.n && !fit.edge ? fit.n * 9 + 1 : 0, W0 = w.clientWidth - 7.5, H = w.clientHeight, one = fit.nm === 'nm-1';
+  const sqw = fit.n && !fit.edge ? fit.n * 9 + 1 : 0, W0 = w.clientWidth - 7.5, one = fit.nm === 'nm-1';
+  // (each name on its one line: smaller while that shows it whole, else cut - not shown where three characters do not fit)
+  const line = (el, font, s0, W) => {
+    const [tw, t3] = ink(font, el.textContent), size = nameFit(tw, s0, W);
+    el.style.fontSize = size === s0 ? '' : size + 'px';
+    el.classList.toggle('nonm', W > 0 && tw * size / s0 > W && t3 * size / s0 > W);
+  };
   for (const b of bs) {
-    const t = b.textContent, nm = b.parentElement, alone = one || b.classList.contains('w2'), lh = /[A-Za-z]/.test(t) ? 1.1 : 1;
-    const [tw, t2] = ink('600 10.5px ', t), f = nameFit(tw, alone ? t2 : 0, 10.5, W0 - (nm.classList.contains('q') ? sqw : 0), H - 6, lh);
-    b.style.fontSize = f.size === 10.5 ? '' : f.size + 'px';
-    b.style.lineHeight = f.two ? String(lh) : '';
-    b.classList.toggle('t2', f.two);
-    nm.classList.toggle('n2', f.two);
+    line(b, '600 10.5px ', 10.5, W0 - (b.parentElement.classList.contains('q') ? sqw : 0));
     const sp = one ? null : b.nextElementSibling;
-    if (sp) { const r = nameFit(ink('400 10px ', sp.textContent)[0], 0, 10, W0, 0, 1); sp.style.fontSize = r.size === 10 ? '' : r.size + 'px'; }
+    if (sp) line(sp, '400 10px ', 10, W0);
   }
 }
-/** "Expand" with two layers or more, 96 wells: each well's group readable, from the size of the wells (fitPlate). */
+/** The labels of the wells with thumbnails, 96 wells ("Expand"), from the size of the wells (fitPlate). A name is on one
+    line, never over the curve on two (3.25): too long, it is cut with "…"; where not even three of its characters fit
+    it is not shown, and an id that does not fit is not shown either (the heads of the plate have it). One layer: the
+    id, then the name beside it (fitOwnNames). Two layers or more (.lx: the name of the well's group): the id before the
+    name only where the widest id fits with it, else the name alone, smaller while that shows it whole. */
 function fitExpand(pl) {
   if (pl) pl.classList.remove('pu');
+  if (pl) fitOwnNames(pl);
   const ls = pl ? $$('.wl.lx', pl) : [];
   if (!ls.length) return;
   plateInk = plateInk || document.createElement('canvas').getContext('2d');
@@ -10561,13 +10635,13 @@ function fitExpand(pl) {
   let idw = 0;
   for (const l of ls) idw = Math.max(idw, plateInk.measureText($('.wid', l).textContent).width);
   plateInk.font = '400 9.5px ' + getComputedStyle($('.wn', ls[0])).fontFamily;
-  const PLUS = 10, memo = new Map(), H = ls[0].parentElement.clientHeight - 7, room = new Map(), full = new Map();
-  const ink = t => { if (!memo.has(t)) memo.set(t, [plateInk.measureText(t).width, twoLines(t, plateInk)]); return memo.get(t); };
+  const PLUS = 10, memo = new Map(), room = new Map(), full = new Map();
+  const ink = t => { if (!memo.has(t)) memo.set(t, [plateInk.measureText(t).width, plateInk.measureText(nameCut(t)).width]); return memo.get(t); };
   const fit = (t, W) => {
-    const [tw, two] = ink(t), lh = /[A-Za-z]/.test(t) ? 1.1 : 1;
-    if (idw + 4 + tw <= W) return { id: true, size: 9.5, two: false, lh, whole: true };
-    const f = nameFit(tw, two.w, 9.5, W, H, lh);
-    return Object.assign(f, { id: false, lh, whole: f.two || tw * f.size / 9.5 <= W });
+    const [tw, t3] = ink(t);
+    if (idw + 4 + tw <= W) return { id: true, size: 9.5, whole: true, show: true };
+    const size = nameFit(tw, 9.5, W), whole = tw * size / 9.5 <= W;
+    return { id: false, size, whole, show: whole || t3 * size / 9.5 <= W };
   };
   const least = (m, t, W) => m.set(t, m.has(t) ? Math.min(m.get(t), W) : W);
   for (const l of ls) { const t = $('.wn', l).textContent, W = l.clientWidth - 0.5; least(room, t, W); least(full, t, l.classList.contains('nr') ? W : W + PLUS); }
@@ -10576,13 +10650,24 @@ function fitExpand(pl) {
     for (const [t, W] of full) room.set(t, W);
   }
   for (const l of ls) {
-    const n = $('.wn', l), t = n.textContent, f = fit(t, room.get(t));
-    l.classList.toggle('noid', !f.id);
+    const n = $('.wn', l), t = n.textContent, W = room.get(t), f = fit(t, W);
+    l.classList.toggle('nonm', !f.show);
+    l.classList.toggle('noid', f.show ? !f.id : idw > W);
     n.style.fontSize = f.size === 9.5 ? '' : f.size + 'px';
-    n.style.lineHeight = f.two ? String(f.lh) : '';
-    n.classList.toggle('t2', f.two);
-    if (f.two) { const two = ink(t)[1]; n.innerHTML = `<span>${esc(two.a)}</span><span>${esc(two.b)}</span>`; }
-    else if (n.firstElementChild) n.textContent = t;
+  }
+}
+/** The labels of the wells of a plate with one layer (the id, then the well's own name beside it): a name of which not
+    even three characters fit beside the id is not shown, nor an id that does not fit (very small wells). */
+function fitOwnNames(pl) {
+  const ls = $$('.wl:not(.lx)', pl), n0 = ls.length ? $('.wn', pl) : null;
+  if (!ls.length) return;
+  plateInk = plateInk || document.createElement('canvas').getContext('2d');
+  const memo = new Map(), ink = (font, t) => { const k = font + t; if (!memo.has(k)) { plateInk.font = font; memo.set(k, plateInk.measureText(t).width); } return memo.get(k); };
+  const idFont = '500 9px ' + getComputedStyle($('.wid', ls[0])).fontFamily, nmFont = n0 ? '400 9.5px ' + getComputedStyle(n0).fontFamily : '';
+  for (const l of ls) {
+    const W = l.clientWidth - 0.5, idw = ink(idFont, $('.wid', l).textContent), n = $('.wn', l);
+    l.classList.toggle('noid', W > 0 && idw > W);
+    if (n) l.classList.toggle('nonm', W > 0 && idw + 4 + Math.min(ink(nmFont, n.textContent), ink(nmFont, nameCut(n.textContent))) > W);
   }
 }
 /** The head of a card in parts, " · " ending each but the last, so that it wraps between them, never inside one. */
@@ -10787,7 +10872,7 @@ function restoreExcluded(ds) {
   ids.forEach(id => { ds.wells[id].excluded = false; });
   ds.ver++;
   inv('plate', 'sel', 'groups', 'chart', 'results');
-  toast(L('Restored {0:well}', ids.length));
+  undoToast(ds, L('Restored {0:well}', ids.length));
 }
 /** The head of the group card of stacked layers: "5 groups · 26 combinations" (it has to fit beside the buttons of the
     head); full: with the layers, "5 groups · 26 combinations (Sample × Dilution × Replicate)" (its tooltip). */
@@ -11486,14 +11571,16 @@ function setupLayers() {
     (the plate's, shared by every layer), clear: an empty cell clears the name of its well, group: one group per
     distinct text, in the active layer only and by the pasted cells - with one layer too (v3.19): a well without a cell,
     or with an empty one, keeps its group; an empty cell that clears the name of its well (names and clear) takes it
-    out of its group }. One step to undo; false: nothing ticked, nothing done. */
+    out of its group; groups: well id -> the name of its group, of a pasted list that has a column of groups: the
+    wells are grouped by it instead of by the cells of the names }. One step to undo; false: nothing ticked, nothing
+    done. */
 function pasteLayout(ds, map, o) {
   if (!o.names && !o.group) return false;
   pushUndo(ds, 'Paste layout');
   if (o.names) for (const [id, v] of Object.entries(map)) { const w = ds.wells[id]; if (!w) continue; if (v) w.name = v; else if (o.clear) w.name = ''; }
   if (o.group) {
     const by = {};
-    for (const [id, v] of Object.entries(map)) if (ds.wells[id] && (v || (o.names && o.clear))) by[id] = v ? String(v) : '';
+    for (const [id, v] of Object.entries(o.groups || map)) if (ds.wells[id] && (v || (o.names && o.clear))) by[id] = v ? String(v) : '';
     autoGroup(ds, true, true, by);
   }
   ds.ver++;
@@ -11986,11 +12073,12 @@ function openPop(anchor, html, onReady) {
   }
   return el;
 }
-/** Color picker popover: palette slots + custom color (+ optional clear). */
+/** Color picker popover: palette slots + custom color (+ optional clear). The colour in use is marked (never focused:
+    Enter would apply it once more). */
 function colorPop(anchor, current, onPick, allowClear) {
   const dark = isDark();
   const n = Math.min(16, nPal());
-  const html = `<h4>${L('Colour · {~0}', esc(curPal().name))}</h4><div class="swgrid">${Array.from({ length: n }, (_, i) => `<button class="sw" type="button" data-c="${slotSpec(i)}" style="--c:${resolveColor(slotSpec(i), dark)}" title="${L('Colour {0}{~1}', i + 1, slotDash(i) ? L(' (dashed in charts)') : '')}" aria-label="${L('Colour {0}', i + 1)}"></button>`).join('')}</div>
+  const html = `<h4>${L('Colour · {~0}', esc(curPal().name))}</h4><div class="swgrid">${Array.from({ length: n }, (_, i) => `<button class="sw${slotSpec(i) === current ? ' on' : ''}" type="button" data-c="${slotSpec(i)}"${slotSpec(i) === current ? ' aria-pressed="true"' : ''} style="--c:${resolveColor(slotSpec(i), dark)}" title="${L('Colour {0}{~1}', i + 1, slotDash(i) ? L(' (dashed in charts)') : '')}" aria-label="${L('Colour {0}', i + 1)}"></button>`).join('')}</div>
     <div class="row"><label class="lbl">Custom <input type="color" value="${esc(current && current.startsWith('#') ? current : resolveColor(current || 'slot:1', false))}"></label>
     <button class="btn sm ghost" type="button" data-c="#868d8e" data-i18n="button">Grey</button>${allowClear ? '<button class="btn sm ghost" type="button" data-clear>Follow group</button>' : ''}</div>`;
   openPop(anchor, html, p => {
@@ -12428,6 +12516,7 @@ function fitPlate() {
   el.classList.toggle('tight', tight);
   fitStack();
   fitExpand(el);
+  fitMargins(el);
   fitHeads();
   drawBlockOverlay();
   drawFrames();
@@ -12627,7 +12716,7 @@ function clearFrames() {
   ds.frames.v = {};
   ds.frames.groups = false;
   inv('plate', 'sel');
-  toast(ds.sets.length > 1 ? L('All frames of “{0}” cleared (undo available)', ds.sets[ds.gs].name) : L('All frames cleared (undo available)'));
+  undoToast(ds, ds.sets.length > 1 ? L('All frames of “{0}” cleared', ds.sets[ds.gs].name) : L('All frames cleared'));
 }
 /** "Frame every group": a frame around the wells of each group, in its colour. */
 function toggleGroupFrames(on) {
@@ -13277,8 +13366,7 @@ function renderSelBar() {
   const dark = isDark();
   const cols = new Set(sel.map(w => wellColorHex(ds, w, dark)));
   $('#btnSelColor .swi').style.setProperty('--c', cols.size === 1 && sel[0] ? (wellColorHex(ds, sel[0], dark) || 'transparent') : 'transparent');
-  const allEx = n && sel.every(w => w.excluded);
-  $('#btnExclude').textContent = allEx ? 'Restore' : 'Exclude';
+  $('#btnExclude').textContent = exclTarget(ds).restore ? 'Restore' : 'Exclude';
   updateFrameUi(ds);
   syncGroupTicks(ds);
   updateUndoButtons();
@@ -13385,7 +13473,7 @@ function addToGroup(value, opt) {
   pushUndo(ds, value === '__none' ? 'Ungroup' : value === '__new' ? 'New group' : 'Assign to group');
   if (value === '__none') {
     moved.forEach(id => { ds.wells[id].group = null; });
-    toast(ds.sets.length > 1 ? L('{0:well} removed from their groups in “{1}”', moved.length, ds.sets[ds.gs].name) : L('{0:well} removed from their groups', moved.length));
+    undoToast(ds, ds.sets.length > 1 ? L('{0:well} removed from their groups in “{1}”', moved.length, ds.sets[ds.gs].name) : L('{0:well} removed from their groups', moved.length));
   }
   else {
     let g = gById(ds, value);
@@ -13413,16 +13501,25 @@ function setSelColor(spec) {
   ds.sel.forEach(id => { ds.wells[id].color = spec; });
   inv('plate', 'sel', 'chart', 'results');
 }
+/** Exclude / Restore, for the button, the plate's menu and the action alike: it is about the selected wells with data
+    (an empty well taken along by a click decides nothing; all the selected wells only when none has data) and it
+    restores when every one of them is excluded -> { ws: those wells, restore }. */
+function exclTarget(ds) {
+  const sel = ds.order.filter(id => ds.sel.has(id)).map(id => ds.wells[id]), data = sel.filter(w => w.y), ws = data.length ? data : sel;
+  return { ws, restore: ws.length > 0 && ws.every(w => w.excluded) };
+}
 function toggleExclude() {
   const ds = curDS();
-  const sel = [...ds.sel].map(id => ds.wells[id]);
-  if (!sel.length) return;
-  const allEx = sel.every(w => w.excluded);
-  pushUndo(ds, allEx ? 'Restore' : 'Exclude');
-  sel.forEach(w => { w.excluded = !allEx; });
+  if (!ds) return;
+  const t = exclTarget(ds);
+  // (Restore takes back every selected well that is excluded, an empty one too; the message counts the wells that changed)
+  const ws = t.restore ? ds.order.filter(id => ds.sel.has(id)).map(id => ds.wells[id]).filter(w => w.excluded) : t.ws.filter(w => !w.excluded);
+  if (!ws.length) return;
+  pushUndo(ds, t.restore ? 'Restore' : 'Exclude');
+  ws.forEach(w => { w.excluded = !t.restore; });
   ds.ver++;
   inv('plate', 'sel', 'groups', 'chart', 'results');
-  toast(allEx ? L('Restored {0:well}', sel.length) : L('Excluded {0:well} (left out of the analysis)', sel.length));
+  undoToast(ds, t.restore ? L('Restored {0:well}', ws.length) : L('Excluded {0:well} (left out of the analysis)', ws.length));
 }
 /** "Clear labels": the names, groups (of the active layer) and colours of the selected wells; the excluded wells stay
     excluded (Exclude / Restore is for that). Many wells, or wells with a name or a group, are asked about first. */
@@ -13441,16 +13538,20 @@ function clearMeta() {
   go();                     // (done at once: the message that follows has Undo - P 0.2, "undo rather than ask")
 }
 /** "… · Undo": a message after an edit that can be undone; Undo takes back that very step (the dataset is shown
-    again first; a step that is no longer the last one is left to Ctrl+Z). */
-function undoToast(ds, msg) {
+    again first; a step that is no longer the last one is left to Ctrl+Z). One at a time: a new one takes the place of
+    the last, so that they never pile up. In a shared room a plain message: a step there is the room's (Ctrl+Z). */
+const UNDO_TOAST = { el: null };
+function undoToast(ds, msg, ms) {
+  if (UNDO_TOAST.el) { UNDO_TOAST.el.remove(); UNDO_TOAST.el = null; }
+  if (COLLAB.active) { toast(msg, ms); return null; }
   const step = ds.undo[ds.undo.length - 1];
-  return toastUndo(msg, () => {
+  return (UNDO_TOAST.el = toastUndo(msg, () => {
     const i = S.ds.indexOf(ds);
     if (i < 0) return;
     if (ds.undo[ds.undo.length - 1] !== step) { toast(L('Changed again since: use Undo ({0}) step by step', keyText(keyFor('undo'))), 4000); return; }
     if (S.cur !== i) switchDS(i);
     undo();
-  });
+  }, ms) || null);
 }
 
 /* ---------- groups ---------- */
@@ -13614,6 +13715,9 @@ function openCopySet(ds) {
     if (said.length) toast(said.join(' '), 6000);
   };
 }
+/** The wells with data that the active layer does not group: the foot of the group list counts them, a click on it
+    (or the command) selects them. */
+const ungroupedIds = ds => dataWells(ds).filter(w => !w.group).map(w => w.id);
 function renderGroups() {
   const ds = curDS();
   renderSets(ds);
@@ -13658,7 +13762,8 @@ function renderGroups() {
     $('#groupFoot').innerHTML = `${restoreBtn}<span class="hint">${esc(L('Combinations come from the layers by themselves; groups made here go into “{0}”', ds.sets[ds.gs].name))}</span>`;
   } else {
     // (a plate layout has no data: its wells as they are)
-    $('#groupFoot').innerHTML = `${restoreBtn}<span>${ung ? (ds.layout ? L('Ungrouped: {0:well}', ung) : L('Ungrouped: {0:well} with data', ung)) : (usedCount ? (ds.layout ? L('All wells are grouped') : L('All wells with data are grouped')) : '')}</span>${hidden ? `<button class="btn sm ghost" type="button" data-act="showall">${L('Show all ({0} hidden)', hidden)}</button>` : ''}${ds.groups.length ? '<span class="spacer"></span>' + clearAllButton(ds) : ''}`;
+    // (the wells still to group: a click selects them, as a click on a group's row selects its wells)
+    $('#groupFoot').innerHTML = `${restoreBtn}${ung ? `<button class="btn sm ghost" type="button" data-act="ungrouped" title="${esc(L('Select these wells, ready to tick into a group (Ctrl/⌘ adds them to the selection)'))}">${ds.layout ? L('Ungrouped: {0:well}', ung) : L('Ungrouped: {0:well} with data', ung)}</button>` : `<span>${usedCount ? (ds.layout ? L('All wells are grouped') : L('All wells with data are grouped')) : ''}</span>`}${hidden ? `<button class="btn sm ghost" type="button" data-act="showall">${L('Show all ({0} hidden)', hidden)}</button>` : ''}${ds.groups.length ? '<span class="spacer"></span>' + clearAllButton(ds) : ''}`;
   }
   syncGroupTicks(ds);
   if (S.focusGroup) {
@@ -13670,6 +13775,18 @@ function renderGroups() {
     S.scrollGroup = null;
     if (row) list.scrollTop = list.scrollHeight;
   }
+}
+/** A key in the name of a group (e: the key; names: the name fields of the list, in order): the field to go to next,
+    its text selected, or null. Arrow Down / Up: the name below / above, always. Enter: the name below (with Shift: above)
+    only when this name was changed here - a column of names is typed as in Excel; an Enter in an untouched name just
+    leaves the field as before, so that a key meant for the plate never lands in the next name. */
+function gnameNext(e, names, ds) {
+  const i = names.indexOf(e.target);
+  if (i < 0) return null;
+  if (e.key === 'ArrowDown' || e.key === 'ArrowUp') return names[i + (e.key === 'ArrowDown' ? 1 : -1)] || null;
+  if (e.key !== 'Enter') return null;
+  const row = e.target.closest('.grow'), g = row && ds ? gById(ds, row.dataset.g) : null, v = e.target.value.trim();
+  return g && v && v !== g.name ? names[i + (e.shiftKey ? -1 : 1)] || null : null;
 }
 function setupGroups() {
   const sets = $('#gsets');
@@ -13730,7 +13847,7 @@ function setupGroups() {
     if (act === 'color') { layerColorPop(b, g.color, spec => { pushUndo(ds, 'Group colour'); g.color = spec; rerender(); }); return; }
     if (act === 'vis') { g.visible = !g.visible; inv('groups', 'chart', 'results'); return; }
     if (act === 'up' || act === 'down') { if (moveGroup(ds, g.id, act === 'up' ? -1 : 1)) rerender(); return; }
-    if (act === 'del') { const gone = deleteGroups(ds, [g.id]); toast(rolesGoneText(gone, L('Deleted group “{0}” (undo available)', gName(g))), gone.length ? 7000 : undefined); }
+    if (act === 'del') { const gone = deleteGroups(ds, [g.id]); undoToast(ds, rolesGoneText(gone, L('Deleted group “{0}”', gName(g))), gone.length ? 7000 : undefined); }
   });
   list.addEventListener('change', e => {
     const t = e.target, row = t.closest('.grow'), ds = curDS();
@@ -13757,8 +13874,13 @@ function setupGroups() {
     inv('sel', 'chart', 'results', 'settings', 'plate');
   });
   list.addEventListener('keydown', e => {
-    if (!e.target.classList.contains('gname')) return;
-    if (e.key === 'Enter') e.target.blur();
+    if (!e.target.classList.contains('gname') || e.isComposing) return;
+    const to = gnameNext(e, $$('.gname', list), curDS());
+    if (to || e.key === 'Enter') {
+      if (to) e.preventDefault();
+      e.target.blur();                            // (a changed name is kept here: one step to undo, as always)
+      if (to && to.isConnected) { to.focus(); to.select(); }
+    }
     else if (e.key === 'Escape') {                // (takes back what was typed, as in the tab of a layer)
       const ds = curDS(), row = e.target.closest('.grow'), g = row && ds ? gById(ds, row.dataset.g) : null;
       if (g) e.target.value = g.name;
@@ -13785,6 +13907,7 @@ function setupGroups() {
       return;
     }
     if (act === 'showall') { ds.groups.forEach(g => { g.visible = true; }); inv('groups', 'chart', 'results'); }
+    if (act === 'ungrouped') { selectIds(ungroupedIds(ds), e.ctrlKey || e.metaKey); return; }
     if (act === 'clearall') confirmBox(...clearAllAsk(ds), 'Delete', () => {
       pushUndo(ds, 'Delete all groups');
       ds.groups = [];
@@ -20416,7 +20539,7 @@ function openApplyLayout(ds, l) {
     if (!d || !applyLayout(d, l, setPartsOf(m.el))) { m.close(); return; }
     m.close();
     const gone = ['blank', 'neg', 'pos'].filter(k => had[k] && !ds.roles[k]);      // (no group of the layout has the role's name)
-    toast(rolesGoneText(gone, L('Layout “{0}” applied (undo available)', l.name)), gone.length ? 7000 : undefined);
+    undoToast(ds, rolesGoneText(gone, L('Layout “{0}” applied', l.name)), gone.length ? 7000 : undefined);
   };
 }
 /** All the saved layouts into one file (list: as they are listed; else they are read). */
@@ -20536,26 +20659,51 @@ function openManageLayouts() {
   reload();
 }
 /* ---------- layout paste / gradient ---------- */
-function parseLayoutText(text, ds) {
+/** A pasted table read for the plate -> { map: well id -> the text of its cell (a name), groups: well id -> the name of
+    its group (a list with a column of groups; else null), list: read as a list of wells, beyond: cells with text (of a
+    list: wells) that this plate does not have - left out and counted -, free: the place of the table on the plate can
+    be chosen }. A table: its rows and columns are those of the plate, from A1 - or from the well `at` ({ r, c }) when
+    it is smaller than the plate and names no rows or columns. A list - what Ctrl+C on the plate copies, a sample
+    sheet -: every cell of its first column a well (A1 or A01, each once; a heading above them or none), the names in
+    its second column, the groups in its third: only the wells it lists. */
+function parseLayoutText(text, ds, at) {
+  const out = { map: {}, groups: null, list: false, beyond: 0, free: false };
   const delim = text.includes('\t') ? '\t' : text.includes(',') ? ',' : '\t';
   // an empty line between others is an empty row of the plate: it keeps its place, or the rows below would move up
   let rows = C.parseDelimited(text, delim).map(r => r.map(c => c.trim()));
   while (rows.length && !rows[rows.length - 1].some(Boolean)) rows.pop();
-  if (!rows.length) return {};
+  if (!rows.length) return out;
   const seq = arr => { const f = arr.filter(Boolean); return f.length >= 2 && f.every((c, i) => +c === i + 1); };
   const head = rows.findIndex(r => r.some(Boolean));           // a line of column numbers is a heading: it goes, with what is above it
-  if ((seq(rows[head].slice(1)) && !rows[head][0]) || seq(rows[head])) rows = rows.slice(head + 1);
+  const numbered = (seq(rows[head].slice(1)) && !rows[head][0]) || seq(rows[head]);
+  if (numbered) rows = rows.slice(head + 1);
   const lettered = rows.filter(r => r.some(Boolean));
+  // a list of wells (never a table with column numbers; a table that names every well by its id - A1, A2 … in the
+  // cells - is no list: its second column holds wells too)
+  const body = lettered.length > 1 && !C.parseWell(lettered[0][0] || '') ? lettered.slice(1) : lettered;
+  const wells = numbered ? [] : body.map(r => C.parseWell(r[0] || ''));
+  if (wells.length && wells.every(Boolean) && new Set(wells.map(w => w.id)).size === wells.length && !(body.some(r => r[1]) && body.every(r => !r[1] || C.parseWell(r[1])))) {
+    const groups = {};
+    body.forEach((r, i) => {
+      const w = wells[i];
+      if (w.r >= ds.plate.rows || w.c >= ds.plate.cols) { out.beyond++; return; }
+      out.map[w.id] = r[1] || '';
+      groups[w.id] = r[2] || '';
+    });
+    out.list = true;
+    if (Object.values(groups).some(Boolean)) out.groups = groups;
+    return out;
+  }
   const rowHdr = lettered.length > 0 && lettered.every(r => /^[A-Pa-p]$/.test(r[0] || ''));
-  const map = {};
+  out.free = !rowHdr && !numbered && (rows.length < ds.plate.rows || Math.max(...rows.map(r => r.length)) < ds.plate.cols);
+  const r0 = out.free && at ? at.r : 0, c0 = out.free && at ? at.c : 0;
   rows.forEach((r, ri) => {
     if (rowHdr && !r[0]) return;
-    const rIdx = rowHdr ? r[0].toUpperCase().charCodeAt(0) - 65 : ri;
+    const rIdx = rowHdr ? r[0].toUpperCase().charCodeAt(0) - 65 : ri + r0;
     const cells = rowHdr ? r.slice(1) : r;
-    if (rIdx >= ds.plate.rows) return;
-    cells.forEach((v, ci) => { if (ci < ds.plate.cols) map[C.wellId(rIdx, ci)] = v; });
+    cells.forEach((v, ci) => { if (rIdx < ds.plate.rows && ci + c0 < ds.plate.cols) out.map[C.wellId(rIdx, ci + c0)] = v; else if (v) out.beyond++; });
   });
-  return map;
+  return out;
 }
 function applyLayoutFromDataset(ds, src) {
   pushUndo(ds, 'Apply layout');
@@ -20572,7 +20720,7 @@ async function copyWells(cut) {
   const text = rows.map(r => r.map(v => String(v).replace(/[\t\r\n]+/g, ' ')).join('\t')).join('\n');
   try { await navigator.clipboard.writeText(text); }
   catch (e) { toast(L('The browser did not let the page copy: {~0}', e && e.message ? e.message : String(e))); return; }
-  if (!cut) { toast(L('{0:well} copied (well, name, group): paste them into Excel', ids.length)); return; }
+  if (!cut) { toast(L('{0:well} copied (well, name, group): paste them into another plate ({1}) or into Excel', ids.length, keyText('Ctrl+V')), 4000); return; }
   pushUndo(ds, 'Cut');
   ids.forEach(id => { const w = ds.wells[id]; w.name = ''; w.group = null; });
   ds.ver++;
@@ -20582,11 +20730,15 @@ async function copyWells(cut) {
 function openPasteLayout(text) {
   const ds = curDS();
   if (!ds) return;
+  // (a table smaller than the plate that names no rows or columns: at A1, or - chosen here, never by itself - from the
+  // first well selected)
+  const first = ds.order.find(id => ds.sel.has(id)), from = first && first !== ds.order[0] ? ds.wells[first] : null;
   const m = openModal({
     title: 'Paste plate layout', wide: true,
-    body: `<p style="margin:0;color:var(--ink-2)">${L('In Excel, select the table of sample names ({0} rows × {1} columns, optionally with row letters A–{2} and column numbers 1–{3}), copy it and paste it below. Wells with the same name are treated as replicates.', ds.plate.rows, ds.plate.cols, C.LETTERS[ds.plate.rows - 1], ds.plate.cols)}</p>
+    body: `<p style="margin:0;color:var(--ink-2)">${L('In Excel, select the table of sample names ({0} rows × {1} columns, optionally with row letters A–{2} and column numbers 1–{3}), copy it and paste it below. Wells with the same name are treated as replicates.', ds.plate.rows, ds.plate.cols, C.LETTERS[ds.plate.rows - 1], ds.plate.cols)} ${L('A list of wells is read too (well, name, group in three columns: what {0} on the plate copies); it changes only the wells it lists.', keyText('Ctrl+C'))}</p>
       <textarea id="plText" rows="8" placeholder="${L('Sample 1&#9;Sample 1&#9;Sample 2&#9;…')}"></textarea>
       <div class="opts">${pasteLayerOpts(ds)}<label class="chk"><input type="checkbox" id="plClear"> Empty cells clear existing names</label></div>
+      ${from ? `<div class="opts" id="plStart" role="group" aria-label="${esc(L('Start at'))}" hidden><span class="lbl">${L('Start at')}</span><label class="chk" translate="no"><input type="radio" name="plAt" value="a1" checked> ${esc(ds.order[0])}</label><label class="chk"><input type="radio" name="plAt" value="sel"> ${L('The first selected well ({0})', from.id)}</label></div>` : ''}
       ${ds.sets.length > 1 ? `<p class="hint" style="margin:0 0 8px" translate="no">${esc(L('The names of the wells belong to the whole plate (shared by every layer). Without “Also write the well names”, the pasted table only groups “{0}” and the names stay.', ds.sets[ds.gs].name))}</p>` : ''}
       <div id="plPrev"></div>
       <div class="hint">You can also <button class="btn sm" type="button" id="plFromProj">import the layout from a project file…</button> It uses the names, groups and colours of the first dataset in it.</div>`,
@@ -20595,31 +20747,41 @@ function openPasteLayout(text) {
   });
   if (typeof text === 'string' && $('#plText')) { $('#plText').value = text; $('#plText').dispatchEvent(new Event('input', { bubbles: true })); }
   const q = s => $(s, m.el);
+  // (what was pasted, where it goes: from the first selected well only when that is chosen and the table can be placed)
+  const read = () => parseLayoutText(q('#plText').value, ds, from && (q('input[name="plAt"]:checked') || {}).value === 'sel' ? from : null);
   const prevGrid = () => {
-    const map = parseLayoutText(q('#plText').value, ds);
+    const p = read(), map = p.map, gr = p.groups || {};
+    if (q('#plStart')) q('#plStart').hidden = !p.free;
     const n = Object.values(map).filter(Boolean).length;
-    if (!n) { q('#plPrev').innerHTML = ''; return; }
+    // (the wells of a list that this plate does not have, the cells beyond its edge: left out, and said)
+    const cut = p.beyond ? ' ' + (p.list ? L('Not on this plate, left out: {0:well} of the list.', p.beyond) : L('Beyond the edge of the plate, left out: {0:cell}.', p.beyond)) : '';
+    if (!n && !p.groups) { q('#plPrev').innerHTML = cut ? `<p class="hint" style="margin:6px 0 0">${cut}</p>` : ''; return; }
     const cols = ds.plate.cols;
     let h = `<div class="minigrid" style="grid-template-columns:18px repeat(${cols},minmax(0,1fr))"><div class="h"></div>` + Array.from({ length: cols }, (_, c) => `<div class="h">${c + 1}</div>`).join('');
-    for (let r = 0; r < ds.plate.rows; r++) { h += `<div class="h">${C.LETTERS[r]}</div>`; for (let c = 0; c < cols; c++) { const v = map[C.wellId(r, c)] || ''; h += `<div title="${esc(v)}" translate="no">${esc(v)}</div>`; } }
-    q('#plPrev').innerHTML = h + `</div><p class="hint" style="margin:6px 0 0">${L('Found {0:named well} with {1} distinct names.', n, new Set(Object.values(map).filter(Boolean)).size)}</p>`;
+    for (let r = 0; r < ds.plate.rows; r++) { h += `<div class="h">${C.LETTERS[r]}</div>`; for (let c = 0; c < cols; c++) { const id = C.wellId(r, c), v = map[id] || '', g = gr[id] || ''; h += `<div title="${esc(v && g ? v + ' · ' + g : v || g)}" translate="no">${esc(v || g)}</div>`; } }
+    const said = !p.list ? L('Found {0:named well} with {1} distinct names.', n, new Set(Object.values(map).filter(Boolean)).size)
+      : p.groups ? L('Read as a list of {0:well}: the names from its second column, the groups from its third. Wells that are not listed stay as they are.', Object.keys(map).length)
+      : L('Read as a list of {0:well}: the names from its second column. Wells that are not listed stay as they are.', Object.keys(map).length);
+    q('#plPrev').innerHTML = h + `</div><p class="hint" style="margin:6px 0 0">${said}${cut}</p>`;
   };
   q('#plText').addEventListener('input', prevGrid);
+  if (q('#plStart')) q('#plStart').addEventListener('change', prevGrid);
+  prevGrid();                    // (a table that came with Ctrl+V is in the box already)
   // (two layers or more: "Empty cells clear existing names" only while the names are written)
   pasteClearFollows(q);
   if (q('#plNames')) q('#plNames').addEventListener('change', () => pasteClearFollows(q));
   q('[data-cancel]').onclick = m.close;
   q('[data-ok]').onclick = () => {
-    const map = parseLayoutText(q('#plText').value, ds);
-    if (!Object.values(map).some(Boolean)) { toast('No names found'); return; }
+    const p = read(), map = p.map;
+    if (!Object.values(map).some(Boolean) && !p.groups) { toast('No names found'); return; }
     // (two layers or more: the groups of the active layer from the pasted cells; the names of the wells only when ticked)
     const multi = ds.sets.length > 1, names = !multi || q('#plNames').checked, group = q('#plGroup').checked, layer = ds.sets[ds.gs].name;
     const had = Object.assign({}, ds.roles);
-    if (!pasteLayout(ds, map, { names, clear: q('#plClear').checked, group })) { toast(L('Tick what to apply: the groups of “{0}” or the names of the wells', layer)); return; }
+    if (!pasteLayout(ds, map, { names, clear: q('#plClear').checked, group, groups: p.groups })) { toast(L('Tick what to apply: the groups of “{0}” or the names of the wells', layer)); return; }
     m.close();
     const gone = ['blank', 'neg', 'pos'].filter(k => had[k] && !ds.roles[k]);      // (groups no pasted name keeps went, and a role with them)
-    toast(rolesGoneText(gone, !multi || !group ? L('Plate layout applied (undo available)') : names ? L('Groups of “{0}” and the names of the wells made from the pasted table (undo available)', layer)
-      : L('Groups of “{0}” made from the pasted table; the names of the wells stay (undo available)', layer)), gone.length ? 7000 : undefined);
+    undoToast(ds, rolesGoneText(gone, !multi || !group ? L('Plate layout applied') : names ? L('Groups of “{0}” and the names of the wells made from the pasted table', layer)
+      : L('Groups of “{0}” made from the pasted table; the names of the wells stay', layer)), gone.length ? 7000 : undefined);
   };
   q('#plFromProj').onclick = () => {
     const fi = document.createElement('input');
@@ -20633,13 +20795,32 @@ function openPasteLayout(text) {
         if (!list.length) throw new Error('The project contains no datasets');
         applyLayoutFromDataset(ds, list[0]);
         m.close();
-        toast(L('Applied the plate layout of “{0}” (undo available)', list[0].name));
+        undoToast(ds, L('Applied the plate layout of “{0}”', list[0].name));
       } catch (e) { toast(L('Could not read the file: {~0}', e.message)); }
     };
     fi.click();
   };
 }
 /* ---------- quick grouping by plate layout ---------- */
+/** A number typed for a series ("1e-3", "0.001", "10^-3", "0,5") -> the number, NaN when it is none. */
+function seriesNum(t) {
+  const s = String(t == null ? '' : t).trim().replace(/^10\^/, '1e').replace(/\s*[×x*]\s*10\^/i, 'e').replace(',', '.');
+  return /^[+-]?(\d+\.?\d*|\.\d+)(e[+-]?\d+)?$/i.test(s) ? parseFloat(s) : NaN;
+}
+/** The series typed in Quick groups -> { start, by, op: 'mul' (start × by × by …) | 'add' (start + by + by …), exp: the
+    start was written with a power of ten, unit: the text after every number, as typed }, or null (no numbers). */
+function seriesOf(start, op, by, unit) {
+  const a = seriesNum(start), b = seriesNum(by);
+  if (!isFinite(a) || !isFinite(b)) return null;
+  return { start: a, by: b, op: op === 'add' ? 'add' : 'mul', exp: /e|\^/i.test(String(start)), unit: String(unit || '').slice(0, 40) };
+}
+/** The name of the k-th group of a series (k from 0), written as its start was: "1e-3" × 0.1 gives 1e-3, 1e-4, 1e-5 …;
+    "100" × 0.5 gives 100, 50, 25 …; "0" + 5 gives 0, 5, 10 … - then the unit. */
+function seriesName(s, k) {
+  const v = Number((s.op === 'add' ? s.start + s.by * k : s.start * Math.pow(s.by, k)).toPrecision(10));
+  const plain = String(v);
+  return (!isFinite(v) ? '?' : v !== 0 && (s.exp || plain.includes('e')) ? v.toExponential().replace('e+', 'e') : plain) + s.unit;
+}
 function qgCompute(ds, o) {
   const W = id => ds.wells[id];
   const ids = o.scope === 'sel' ? ds.order.filter(id => ds.sel.has(id))
@@ -20671,6 +20852,7 @@ function qgCompute(ds, o) {
     if (o.mode === 'name') name = W(ch[0]).name;
     else if (o.naming === 'well' && first) name = first;
     else if (o.naming === 'pos') name = ch.length > 1 ? `${ch[0]}–${ch[ch.length - 1]}` : ch[0];
+    else if (o.naming === 'series' && o.series) name = seriesName(o.series, k);
     else name = (o.prefix || '') + (k + 1);
     const cnt = used.get(name) || 0;
     used.set(name, cnt + 1);
@@ -20699,7 +20881,11 @@ function openQuickGroup() {
   if (!ds) return;
   const nSel = ds.sel.size, nSelData = ds.order.filter(id => ds.sel.has(id) && ds.wells[id].y).length, nData = dataWells(ds).length, named = dataWells(ds).some(w => w.name);
   const hues = curPal().colors.slice(0, 8).concat(['#6b7072']);
-  let hue = hues[0];
+  // (the choices of the last use, kept in this browser - the range and "new layer" never; what cannot be chosen now
+  // falls back: one group per well name or the well names as group names without names; on first use named wells give their names)
+  const K = UI.quick || cleanQuick({}), mode0 = K.mode === 'name' && !named ? 'coln' : K.mode, name0 = !UI.quick && named ? 'well' : K.naming === 'well' && !named ? 'prefix' : K.naming;
+  const on = (a, b) => (a === b ? ' checked' : '');
+  let hue = hues.includes(K.hue) ? K.hue : hues[0];
   const m = openModal({
     title: 'Quick groups: build all groups from the replicate layout', wide: true,
     body: `<div class="formgrid">
@@ -20708,19 +20894,24 @@ function openQuickGroup() {
         <label class="chk"><input type="radio" name="qgScope" value="seldata"${nSelData ? '' : ' disabled'}> ${L('Selected wells with data ({0})', nSelData)}</label>
         <label class="chk"><input type="radio" name="qgScope" value="data"${nSel ? '' : ' checked'}> ${L('All {0} wells with data', nData)}</label></div>
       <span class="lab">Replicate layout</span><div class="opts" style="flex-direction:column;align-items:flex-start;gap:7px">
-        <label class="chk"><input type="radio" name="qgMode" value="coln" checked> Down columns: every <input type="number" id="qgN1" value="${ds.plate.rows > 8 ? 4 : 4}" min="1" max="16" style="width:52px"> wells form a group (e.g. A1–D1, E1–H1)</label>
-        <label class="chk"><input type="radio" name="qgMode" value="rown"> Across rows: every <input type="number" id="qgN2" value="3" min="1" max="24" style="width:52px"> wells form a group (e.g. A1–A3, A4–A6)</label>
-        <label class="chk"><input type="radio" name="qgMode" value="col"> One group per column</label>
-        <label class="chk"><input type="radio" name="qgMode" value="row"> One group per row</label>
-        <label class="chk"><input type="radio" name="qgMode" value="name"${named ? '' : ' disabled'}> ${L('One group per well name{~0}', named ? '' : L(' (the wells have no names yet)'))}</label>
-        <label class="chk"><input type="radio" name="qgMode" value="single"> Each well its own group</label></div>
+        <label class="chk"><input type="radio" name="qgMode" value="coln"${on(mode0, 'coln')}> Down columns: every <input type="number" id="qgN1" value="${K.n1}" min="1" max="16" style="width:52px"> wells form a group (e.g. A1–D1, E1–H1)</label>
+        <label class="chk"><input type="radio" name="qgMode" value="rown"${on(mode0, 'rown')}> Across rows: every <input type="number" id="qgN2" value="${K.n2}" min="1" max="24" style="width:52px"> wells form a group (e.g. A1–A3, A4–A6)</label>
+        <label class="chk"><input type="radio" name="qgMode" value="col"${on(mode0, 'col')}> One group per column</label>
+        <label class="chk"><input type="radio" name="qgMode" value="row"${on(mode0, 'row')}> One group per row</label>
+        <label class="chk"><input type="radio" name="qgMode" value="name"${named ? on(mode0, 'name') : ' disabled'}> ${L('One group per well name{~0}', named ? '' : L(' (the wells have no names yet)'))}</label>
+        <label class="chk"><input type="radio" name="qgMode" value="single"${on(mode0, 'single')}> Each well its own group</label></div>
       <span class="lab">Group names</span><div class="opts">
-        <label class="chk"><input type="radio" name="qgName" value="well"${named ? ' checked' : ''}> Use the well names</label>
-        <label class="chk"><input type="radio" name="qgName" value="prefix"${named ? '' : ' checked'}> Prefix + number</label>
-        <label class="chk"><input type="radio" name="qgName" value="pos"> Well range (e.g. A1–D1)</label>
-        <span class="lbl">Prefix <input type="text" id="qgPrefix" value="${esc(L('Sample '))}" style="width:90px"></span></div>
-      <span class="lab">Numbering</span><div class="opts"><label class="chk"><input type="radio" name="qgOrder" value="col" checked> By column (A1 → H1 → A2 …)</label><label class="chk"><input type="radio" name="qgOrder" value="row"> By row (A1 → A12 → B1 …)</label></div>
-      <span class="lab">Colour</span><div class="opts"><label class="chk"><input type="radio" name="qgColor" value="cat" checked> A different colour per group</label><label class="chk"><input type="radio" name="qgColor" value="ramp"> Shades of one colour (concentration series)</label>${hueSwatches('qgHue', hues, hue)}</div>
+        <label class="chk"><input type="radio" name="qgName" value="well"${on(name0, 'well')}> Use the well names</label>
+        <label class="chk"><input type="radio" name="qgName" value="prefix"${on(name0, 'prefix')}> Prefix + number</label>
+        <label class="chk"><input type="radio" name="qgName" value="pos"${on(name0, 'pos')}> Well range (e.g. A1–D1)</label>
+        <label class="chk"><input type="radio" name="qgName" value="series"${on(name0, 'series')}> Series (e.g. 1e-3, 1e-4 …)</label>
+        <span class="lbl">Prefix <input type="text" id="qgPrefix" value="${esc(K.prefix == null ? L('Sample ') : K.prefix)}" style="width:90px"></span></div>
+      <span class="lab">${Lc('series', 'Series')}</span><div class="opts" id="qgSeries">
+        <span class="lbl">${Lc('series', 'Start')} <input type="text" id="qgStart" value="${esc(K.start)}" style="width:72px" translate="no"></span>
+        <span class="lbl"><select id="qgOp" aria-label="${esc(L('Factor or step'))}"><option value="mul"${K.op === 'mul' ? ' selected' : ''}>${L('× factor')}</option><option value="add"${K.op === 'add' ? ' selected' : ''}>${L('+ step')}</option></select> <input type="text" id="qgBy" aria-label="${esc(L('Factor or step'))}" value="${esc(K.by)}" style="width:60px" translate="no"></span>
+        <span class="lbl">${L('Unit (text after the number)')} <input type="text" id="qgUnit" value="${esc(K.unit)}" style="width:72px" translate="no"></span></div>
+      <span class="lab">Numbering</span><div class="opts"><label class="chk"><input type="radio" name="qgOrder" value="col"${on(K.order, 'col')}> By column (A1 → H1 → A2 …)</label><label class="chk"><input type="radio" name="qgOrder" value="row"${on(K.order, 'row')}> By row (A1 → A12 → B1 …)</label></div>
+      <span class="lab">Colour</span><div class="opts"><label class="chk"><input type="radio" name="qgColor" value="cat"${on(K.color, 'cat')}> A different colour per group</label><label class="chk"><input type="radio" name="qgColor" value="ramp"${on(K.color, 'ramp')}> Shades of one colour (concentration series)</label>${hueSwatches('qgHue', hues, hue)}</div>
     </div>
     <div id="qgPrev"></div>
     <div class="opts" style="margin-bottom:6px"><label class="chk"><input type="checkbox" id="qgNewSet"${ds.sets.length >= setCap() ? ' disabled' : ''}> Build as a new grouping layer (keep the active layer “<span translate="no">${esc(ds.sets[ds.gs].name)}</span>${L('” unchanged){~0}', ds.sets.length >= setCap() ? L(' (already {0} layers)', setCap()) : '')}</label></div>
@@ -20731,10 +20922,16 @@ function openQuickGroup() {
   const val = n => { const r = q(`input[name="${n}"]:checked`); return r ? r.value : null; };
   const opts = () => {
     const mode = val('qgMode');
-    return { scope: val('qgScope'), mode, n: Math.max(1, parseInt(q(mode === 'rown' ? '#qgN2' : '#qgN1').value, 10) || 1), naming: val('qgName'), prefix: q('#qgPrefix').value, order: val('qgOrder'), color: val('qgColor'), hue, newLayer: q('#qgNewSet').checked };
+    return { scope: val('qgScope'), mode, n: Math.max(1, parseInt(q(mode === 'rown' ? '#qgN2' : '#qgN1').value, 10) || 1), naming: val('qgName'), prefix: q('#qgPrefix').value, order: val('qgOrder'), color: val('qgColor'), hue, newLayer: q('#qgNewSet').checked,
+      series: seriesOf(q('#qgStart').value, q('#qgOp').value, q('#qgBy').value, q('#qgUnit').value) };
   };
+  // (a series is asked for and its start or its factor / step is no number: said in the foot, nothing is created)
+  const noSeries = o => o.naming === 'series' && o.mode !== 'name' && !o.series;
   const prev = () => {
-    const groups = qgCompute(ds, opts());
+    const o = opts(), bad = noSeries(o);
+    for (const id of ['#qgStart', '#qgBy']) { if (bad && !isFinite(seriesNum(q(id).value))) q(id).setAttribute('aria-invalid', 'true'); else q(id).removeAttribute('aria-invalid'); }
+    if (bad) { q('#qgPrev').innerHTML = ''; q('#qgNote').textContent = L('Series: type a number for the start and for the factor or step (for example 1e-3 and 0.1)'); return; }
+    const groups = qgCompute(ds, o);
     const dark = isDark(), cols = ds.plate.cols, cell = {};
     groups.forEach((g, k) => g.ids.forEach(id => { cell[id] = { k, c: resolveColor(g.color, dark) }; }));
     let h = `<div class="minigrid" style="grid-template-columns:18px repeat(${cols},minmax(0,1fr))"><div class="h"></div>` + Array.from({ length: cols }, (_, c) => `<div class="h">${c + 1}</div>`).join('');
@@ -20749,13 +20946,23 @@ function openQuickGroup() {
       : 'No wells in the range';
   };
   wireHue(m.el, 'qgHue', c => { hue = c; const r = q('input[name="qgColor"][value="ramp"]'); r.checked = true; prev(); });
+  // (typing a series chooses it, as picking a shade chooses the shades)
+  const pickSeries = () => { q('input[name="qgName"][value="series"]').checked = true; };
+  q('#qgSeries').addEventListener('input', pickSeries);
+  q('#qgOp').addEventListener('change', pickSeries);
   m.el.addEventListener('change', prev);
   m.el.addEventListener('input', e => { if (e.target.type === 'number' || e.target.type === 'text') prev(); });
   prev();
   q('[data-cancel]').onclick = m.close;
   q('[data-ok]').onclick = () => {
-    const groups = qgCompute(ds, opts());
+    const o = opts();
+    if (noSeries(o)) { toast(L('Series: type a number for the start and for the factor or step (for example 1e-3 and 0.1)'), 5000); return; }
+    const groups = qgCompute(ds, o);
     if (!groups.length) { toast('No wells in the range'); return; }
+    // (kept for the next time, in this browser: the prefix only when it is not the one the dialog comes with)
+    UI.quick = cleanQuick({ mode: o.mode, n1: +q('#qgN1').value, n2: +q('#qgN2').value, naming: o.naming, prefix: o.prefix === L('Sample ') ? null : o.prefix, order: o.order, color: o.color, hue,
+      start: q('#qgStart').value, op: q('#qgOp').value, by: q('#qgBy').value, unit: q('#qgUnit').value });
+    saveUi();
     if (q('#qgNewSet').checked) { if (!addSet(ds, false, true)) return; } // addSet records the undo step (a blank layer)
     else pushUndo(ds, 'Quick groups');
     groups.forEach(x => x.ids.forEach(id => { ds.wells[id].group = null; }));
@@ -20771,7 +20978,7 @@ function openQuickGroup() {
     ds.ver++;
     invAll();
     m.close();
-    toast(rolesGoneText(gone, q('#qgNewSet').checked ? L('Created {1:group} in the new layer “{0}” (undo available)', ds.sets[ds.gs].name, groups.length) : L('Created {0:group} (undo available)', groups.length)), gone.length ? 7000 : undefined);
+    undoToast(ds, rolesGoneText(gone, q('#qgNewSet').checked ? L('Created {1:group} in the new layer “{0}”', ds.sets[ds.gs].name, groups.length) : L('Created {0:group}', groups.length)), gone.length ? 7000 : undefined);
   };
 }
 
@@ -22648,8 +22855,10 @@ function makeDemoDataset(grouped) {
   if (!grouped) return ds;                       // by default nothing is grouped: wells carry their sample names only
   autoGroup(ds, true, true);
   const ctl = n => (/control|blank/i.test(english.get(n) || n) ? 1 : 0);
-  // (the Chinese collation sorts Latin names as usual and Chinese names by their reading: it serves both)
-  ds.groups.sort((a, b) => ctl(a.name) - ctl(b.name) || a.name.localeCompare(b.name, 'zh', { numeric: true }));
+  // (in the order of the English names, whatever the language in use: every group has the same place and so the same
+  // colour in Chinese and in English - 3.25; by the translated names the two controls changed colours)
+  const en = g => english.get(g.name) || g.name;
+  ds.groups.sort((a, b) => ctl(a.name) - ctl(b.name) || en(a).localeCompare(en(b), 'en', { numeric: true }));
   ds.groups.forEach((g, i) => { g.color = slotSpec(i); });
   if (grouped === 'simple') {                  // the second layer goes along the rows: its marks stand beside the row letters
     ds.sets[0].name = L('By sample');
@@ -22697,7 +22906,7 @@ function loadDemo(grouped) {
 
 /* ===================== this browser: theme, autosave, help ===================== */
 /* Choices that belong to the browser rather than to a project, so they are kept out of S.view and of project files. */
-const UI = { theme: 'auto', contrast: false, tourDone: false, autosave: true, told: false, themeApplied: false, autoGroup: false, frameColor: FRAME_DEFAULT, frameWidth: 'medium', chartShape: 'wide', dsNames: 'file', settingsOpen: false, side: 'auto', skipEmpty: false, plateCrop: false, plateTint: true,
+const UI = { theme: 'auto', contrast: false, tourDone: false, autosave: true, told: false, themeApplied: false, autoGroup: false, frameColor: FRAME_DEFAULT, frameWidth: 'medium', chartShape: 'wide', dsNames: 'file', settingsOpen: false, side: 'auto', skipEmpty: false, plateCrop: false, plateTint: true, quick: null,
   // (the settings center: P 4.3)
   zoom: 1, density: 'standard', accent: 'system', motion: 'system', textFollow: true, keepPrev: true, groupNums: true, autosaveEvery: 0, recentMax: 10, saveStart: '', decimals: 'auto', dateFmt: 'auto', startWith: 'last', recentPins: [], recentGone: [], newData: 'last', anaDef: null, exp: Object.assign({}, EXP_DEF), keys: {}, lastInterval: null };
 /** The preferences as the page comes (the "Default" of every setting kept here). */
@@ -22725,10 +22934,20 @@ const UI_MORE = {
   keys: v => (v && typeof v === 'object' ? cleanKeys(v) : undefined),
   lastInterval: v => (v === null ? null : okLastInterval(v) || undefined)          // (the reading interval of the last import: offered in the import dialog)
 };
+/** The choices of "Quick groups" as last used, kept in this browser (UI.quick): known values only, what is missing as
+    the dialog comes. prefix null: the dialog's own ("Sample ", in the language in use). The range and "new layer" are
+    not kept: they belong to the plate at hand. */
+function cleanQuick(v) {
+  v = isObj(v) ? v : {};
+  const pick = (x, list) => (list.includes(x) ? x : list[0]), int = (x, hi, d) => (Number.isInteger(x) && x >= 1 && x <= hi ? x : d), text = (x, d) => (typeof x === 'string' && x.length <= 40 ? x : d);
+  return { mode: pick(v.mode, ['coln', 'rown', 'col', 'row', 'name', 'single']), n1: int(v.n1, 16, 4), n2: int(v.n2, 24, 3), naming: pick(v.naming, ['prefix', 'well', 'pos', 'series']), prefix: text(v.prefix, null),
+    order: pick(v.order, ['col', 'row']), color: pick(v.color, ['cat', 'ramp']), hue: okColor(v.hue) || '', start: text(v.start, '1e-3'), op: pick(v.op, ['mul', 'add']), by: text(v.by, '0.1'), unit: text(v.unit, '') };
+}
 function loadUi() {
   try {
     const o = JSON.parse(localStorage.getItem('pk.ui.v1') || 'null');
     if (!o || typeof o !== 'object') return;
+    if (isObj(o.quick)) UI.quick = cleanQuick(o.quick);
     if (['auto', 'light', 'dark'].includes(o.theme)) UI.theme = o.theme;
     if (typeof o.autosave === 'boolean') UI.autosave = o.autosave;
     if (typeof o.contrast === 'boolean') UI.contrast = o.contrast;
@@ -22748,7 +22967,7 @@ function loadUi() {
   } catch (e) { /* storage unavailable */ }
 }
 function saveUi() {
-  const o = { theme: UI.theme, contrast: UI.contrast, tourDone: UI.tourDone, autosave: UI.autosave, told: UI.told, autoGroup: UI.autoGroup, frameColor: UI.frameColor, frameWidth: UI.frameWidth, chartShape: UI.chartShape, dsNames: UI.dsNames, settingsOpen: UI.settingsOpen, side: UI.side, skipWells: UI.skipEmpty, plateCrop: UI.plateCrop, plateTint: UI.plateTint };
+  const o = { theme: UI.theme, contrast: UI.contrast, tourDone: UI.tourDone, autosave: UI.autosave, told: UI.told, autoGroup: UI.autoGroup, frameColor: UI.frameColor, frameWidth: UI.frameWidth, chartShape: UI.chartShape, dsNames: UI.dsNames, settingsOpen: UI.settingsOpen, side: UI.side, skipWells: UI.skipEmpty, plateCrop: UI.plateCrop, plateTint: UI.plateTint, quick: UI.quick || undefined };
   for (const k of Object.keys(UI_MORE)) o[k] = UI[k];
   try { localStorage.setItem('pk.ui.v1', JSON.stringify(o)); } catch (e) { /* storage unavailable */ }
 }
@@ -24180,7 +24399,7 @@ function openFind(text) {
 const menuItem = (act, label, keys, off) => `<button class="mi" type="button" role="menuitem" data-mi="${act}"${off ? ' disabled' : ''}><span>${esc(L(label))}</span>${keys ? `<span class="kb">${esc(keyText(keys) || keys)}</span>` : ''}</button>`;
 /** The part of the plate's menu that edits the wells selected (its frames below it). */
 function plateMenuHtml(ds) {
-  const n = ds.sel.size, sel = ds.order.filter(id => ds.sel.has(id)).map(id => ds.wells[id]).filter(w => w.y), allEx = sel.length && sel.every(w => w.excluded);
+  const n = ds.sel.size, ex = exclTarget(ds), sel = ex.ws, allEx = ex.restore;
   return `<div class="pm-acts" role="menu" aria-label="${esc(L('Wells'))}">`
     + menuItem('name', 'Name…', '', !n) + menuItem('newgroup', 'Into a new group', 'G', !n) + menuItem('nogroup', 'Out of their group', '0', !n)
     + menuItem('colour', 'Well colour…', '', !n) + menuItem('exclude', allEx ? 'Restore' : 'Exclude', '', !sel.length) + menuItem('clear', 'Clear labels…', '', !n)
@@ -24504,6 +24723,7 @@ function paletteCommands() {
     ['Select all', keyText(keyFor('selectAll')), 'wells plate', has && btn('#btnSelAll')],
     ['Invert the selection', '', 'wells plate invert', has && btn('#btnSelInv')],
     ['Clear selection', 'Esc', 'wells plate none', has && ds.sel.size > 0 && btn('#btnSelNone')],
+    ['Select the ungrouped wells', '', 'wells plate group none forgotten', has && ungroupedIds(ds).length > 0 && (() => selectIds(ungroupedIds(ds), false))],
     ['Analysis settings', '', 'threshold lag time plateau baseline', has && btn('#btnSettings')],
     ['Settings', keyText(keyFor('settings')), 'preferences appearance theme autosave options', () => openSettingsKey()],
     ['Keyboard shortcuts', keyText(keyFor('keys')), 'keys keyboard shortcut change', () => openKeys()],
@@ -25666,16 +25886,39 @@ const COLLAB = (() => {
 })();
 
 /* ===================== wiring & boot ===================== */
-function setPlateFormat(n) {
+/** What the wells of the dataset outside `plate` hold besides data, in every layer: the words for it ('names',
+    'groups', 'colours', 'excluded wells', 'frames'), [] when nothing. The plate is not made smaller while they hold
+    anything: it would leave the plate, its exports and a layout saved from it without a word. */
+function beyondPlate(ds, plate) {
+  const out = id => { const w = ds.wells[id]; return !!w && (w.r >= plate.rows || w.c >= plate.cols); }, ws = ds.order.filter(out).map(id => ds.wells[id]);
+  const grouped = syncedSets(ds).some(s => { const ok = new Set((s.groups || []).map(g => g.id)); return Object.entries(s.assign || {}).some(([id, g]) => out(id) && ok.has(g)); });
+  const framed = ds.sets.some((s, i) => { const f = layerFrames(ds, i); return !!f && ['h', 'v'].some(m => Object.keys(f[m] || {}).some(k => edgeOn(ds.plate, k, m === 'h') && !edgeOn(plate, k, m === 'h'))); });
+  return [['names', ws.some(w => w.name)], ['groups', grouped], ['colours', ws.some(w => w.color)], ['excluded wells', ws.some(w => w.excluded)], ['frames', framed]].filter(x => x[1]).map(x => x[0]);
+}
+/** The plate of the dataset shown as 96 or 384 wells (the switch above the plate). Not to 96 while a well outside it
+    holds data, or names, groups, colours, excluded wells or frames (the message says which). Otherwise done at once
+    and said with Undo, which puts the plate of before back (back: that plate; it says nothing more): the step is not
+    one of Ctrl+Z, which keeps no plate. */
+function setPlateFormat(n, back) {
   const ds = curDS();
-  const rows = n === 384 ? 16 : 8, cols = n === 384 ? 24 : 12;
-  if (!ds || ds.plate.rows === rows) return;
-  if (n === 96 && dataWells(ds).some(w => w.r >= 8 || w.c >= 12)) { toast('Some wells with data lie outside a 96-well plate, so the format cannot be switched'); return; }
-  ds.plate = { rows, cols };
+  const plate = back || (n === 384 ? { rows: 16, cols: 24 } : { rows: 8, cols: 12 });
+  if (!ds || (ds.plate.rows === plate.rows && (!back || ds.plate.cols === plate.cols))) return;
+  if (dataWells(ds).some(w => w.r >= plate.rows || w.c >= plate.cols)) { toast('Some wells with data lie outside a 96-well plate, so the format cannot be switched'); return; }
+  const held = beyondPlate(ds, plate), was = ds.plate;
+  if (held.length) { toast(L('Still {0} wells: the wells outside a {1}-well plate have {2}. Clear those first.', was.rows * was.cols, plate.rows * plate.cols, held.map(x => Lc('beyond', x)).join(L(', '))), 7000); return; }
+  ds.plate = { rows: plate.rows, cols: plate.cols };
   ensureWells(ds);
   ds.sel = new Set([...ds.sel].filter(id => ds.order.includes(id)));
   ds.ver++;
+  S.dirty = true;                 // (the plate is kept with the project)
   invAll();
+  if (back) return;
+  toastUndo(L('Plate shown as {0} wells', n), () => {
+    const i = S.ds.indexOf(ds);
+    if (i < 0) return;
+    if (S.cur !== i) switchDS(i);
+    setPlateFormat(0, was);
+  });
 }
 function init() {
   if (window.SAAShell) { $('#btnImport').classList.remove('primary'); $('#btnExport').classList.add('primary'); }     // (its data come by themselves)
