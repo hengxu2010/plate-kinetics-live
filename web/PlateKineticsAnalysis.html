@@ -811,6 +811,9 @@ input[type="checkbox"], input[type="radio"] { accent-color: var(--accent); margi
 /* a value that cannot be taken: said beside it, the value typed stays in its box */
 .field input[aria-invalid="true"], .setc-num input[aria-invalid="true"] { border-color: var(--err); box-shadow: inset 0 0 0 1px var(--err); }
 .field-err { grid-column: 2; margin: -4px 0 4px; font-size: var(--fs-2); color: var(--err); }
+/* a value that is taken and has something to be said of it (a time window that holds no readings) */
+.field-note { margin: -4px 0 4px; font-size: var(--fs-2); color: var(--warn); }
+.setwarn > div + div { margin-top: var(--sp-1); }
 .field select { width: 100%; }
 .inline { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; min-width: 0; }
 .inline input[type="number"] { width: 64px; }
@@ -976,6 +979,10 @@ table.data td .sw { display: inline-block; width: 10px; height: 10px; border-rad
 .call.pos { color: var(--pos); font-weight: var(--fw-strong); }
 .call.neg { color: var(--muted); }
 .call.ex { color: var(--muted); font-style: italic; }
+.call.warn { color: var(--warn); }
+/* a number the analysis has something to say about (still rising at the end, a baseline that is not flat, ...): "!"
+   in front of it, as on the button of the analysis settings; its tip says what */
+table.data td.fl::before { content: "!"; margin-right: var(--sp-1); color: var(--warn); font-family: var(--font-sans); font-weight: var(--fw-strong); }
 .res-foot { padding: 8px 14px; color: var(--muted); font-size: var(--fs-1); border-top: 1px solid var(--hair); }
 .btn.active { border-color: var(--accent); background: var(--accent-wash); color: var(--accent-strong); font-weight: var(--fw-strong); }
 /* the button that opens the analysis settings strip */
@@ -1574,8 +1581,9 @@ html.setc-on, html.setc-on body { overflow: hidden; }
         <fieldset class="fset">
           <legend>Preprocessing</legend>
           <div class="field"><label for="s_tStart">Time window</label><div class="inline"><input type="number" id="s_tStart" placeholder="from" step="any"> – <input type="number" id="s_tEnd" placeholder="to" step="any"> <span class="unit tu">h</span></div></div>
+          <div class="field-note" id="winNote" role="status" hidden></div>
           <div class="field"><label for="r_blank">Blank subtraction</label><select id="r_blank"></select></div>
-          <div class="field"><label for="s_baselineN">Baseline points</label><div class="inline"><input type="number" id="s_baselineN" min="1" max="100" step="1"> <span class="hint">F0 = mean of the first N readings</span></div></div>
+          <div class="field"><label for="s_baselineN">Baseline points</label><div class="inline"><input type="number" id="s_baselineN" min="1" max="100" step="1"> <span class="hint" title="If the first readings drift (warm-up), start the time window later; if a well already rises within them, use fewer baseline points or another threshold method">F0 = mean of the first N readings, which should be flat</span></div></div>
           <div class="field"><label for="s_smooth">Smoothing</label><select id="s_smooth"><option value="none" data-i18n="smoothing">None</option><option value="ma">Moving average (recommended)</option><option value="sg">Savitzky–Golay (local quadratic)</option></select></div>
           <div class="field"><label for="s_smoothW">Window</label><div class="inline"><input type="number" id="s_smoothW" min="3" max="51" step="2"> <span class="hint">points (odd)</span></div></div>
         </fieldset>
@@ -1627,13 +1635,13 @@ html.setc-on, html.setc-on body { overflow: hidden; }
         <div class="setwarn" id="setWarn" hidden></div>
         <div class="defs" id="defs" hidden>
           <dl translate="no" data-i18n-html="defs">
-            <dt>Baseline F0</dt><dd>Mean of the first N readings in the time window (after blank subtraction). SD is the standard deviation of those N readings.</dd>
-            <dt>Fmax / Tmax</dt><dd>Maximum of the (smoothed) curve and the time it occurs; ΔF = Fmax − F0, fold = Fmax / F0.</dd>
-            <dt>Threshold &amp; call</dt><dd>A curve crosses the threshold when n consecutive readings are ≥ the threshold; the crossing time is interpolated linearly between neighbouring points. Readings above the threshold at the very end of a run that are fewer than n do not count. Wells that cross before the cut-off time with ΔF &gt; 0 are positive. “Negative-control mean + k×SD” uses all readings of the negative-control group. With “baseline + k×SD”, a baseline whose readings are all identical (SD = 0) is given the rounding noise of the readings instead (smallest step ÷ √12).</dd>
-            <dt>Lag time</dt><dd>Threshold = time the threshold is crossed (time to threshold); amplitude % = first time <code>F0 + p%·ΔF</code> is reached; tangent = the max-slope tangent meeting <code>F = F0</code>, <code>t_lag = t_ms − (F_ms − F0) / k_max</code>; sigmoid fit <code>F = A1 + (A2 − A1) / (1 + e^((t½ − t)/τ))</code> (Levenberg–Marquardt), lag time = t½ − 2τ, apparent rate k = 1/τ.</dd>
+            <dt>Baseline F0</dt><dd>Mean of the first N readings in the time window (after blank subtraction). SD is the standard deviation of those N readings. They should be flat: when they fall (a warm-up drift) or a well already rises within them, “baseline + k×SD” puts the threshold too high; where that changes a well’s call or makes its lag time late, the well is marked “!” and the analysis settings say what to change.</dd>
+            <dt>Fmax / Tmax</dt><dd>Maximum of the (smoothed) curve and the time it occurs; ΔF = Fmax − F0, fold = Fmax / F0. When the run ends while a curve is still rising (its maximum lies in the last readings and the slope there is still a fifth or more of the largest), no plateau was observed: Fmax, ΔF, T50 and the time to plateau are reported and marked “!”, as they only tell where the run ended (not said while the run is still being recorded).</dd>
+            <dt>Threshold &amp; call</dt><dd>A curve crosses the threshold when n consecutive readings are ≥ the threshold; the crossing time is interpolated linearly between neighbouring points. Readings above the threshold at the very end of a run that are fewer than n do not count. Wells that cross before the cut-off time with ΔF &gt; 0 are positive. “Negative-control mean + k×SD” uses all readings of the negative-control group. With “baseline + k×SD”, a baseline whose readings are all identical (SD = 0) is given the rounding noise of the readings instead (smallest step ÷ √12). A fixed or negative-control threshold does not follow the well’s own baseline: a well whose readings are at or above it from the first one on (a high background, not a rise that was seen) gets no call. It reads “Above threshold from the start”, has no lag time and is left out of the positive rates, the group statistics and the tests. “Baseline × factor” gives no threshold to a well whose baseline is 0 or less.</dd>
+            <dt>Lag time</dt><dd>Threshold = time the threshold is crossed (time to threshold); amplitude % = first time <code>F0 + p%·ΔF</code> is reached; tangent = the max-slope tangent meeting <code>F = F0</code>, <code>t_lag = t_ms − (F_ms − F0) / k_max</code>; sigmoid fit <code>F = A1 + (A2 − A1) / (1 + e^((t½ − t)/τ))</code> (Levenberg–Marquardt), lag time = t½ − 2τ, apparent rate k = 1/τ. A tangent or fitted lag time that lies before the first reading (a curve already rising at the start) is an extrapolation: it is reported and marked “!”.</dd>
             <dt>1/lag time</dt><dd>Reciprocal of the lag time, usable as a rate (called RAF in some papers). A well that did not rise counts as 0, so the mean of a group includes every valid well.</dd>
             <dt>Wells that do not rise</dt><dd>A negative well has no lag time, T50 or time to plateau: all that is known is that they are later than the end of its run (the end of the time window, or the cut-off time). In the group statistics the mean uses only the wells that rose and shows their number; the “Median” counts the others as later than the end and reads “&gt; end time” when half of the wells or more did not rise. Between groups, the t-test compares only the wells that rose, the Mann–Whitney test ranks the others last, and Fisher’s exact test compares the numbers of positive wells.</dd>
-            <dt>T50</dt><dd>First time the curve reaches <code>F0 + ½ΔF</code> (or <code>½ Fmax</code>), interpolated linearly.</dd>
+            <dt>T50</dt><dd>Time the curve reaches <code>F0 + ½ΔF</code> (or <code>½ Fmax</code>) on the rise that leads to its maximum: going back from the maximum, where it last came up through that level; interpolated linearly. (Not simply the first time the level is reached: an early spike, or a curve that starts above it and settles, would give the time of the first reading.)</dd>
             <dt>Time to plateau</dt><dd>Time the curve enters its plateau. Default = first sustained time at <code>F0 + 90%·ΔF</code>; tangent = the max-slope tangent meeting <code>F = Fmax</code>, <code>t = t_ms + (Fmax − F_ms) / k_max</code>; fit = t½ + 2τ, not reported when it lies after the last reading (the plateau was not observed). The instant of the maximum reading jumps around on a noisy plateau and does not mark plateau entry; it is hidden by default (tick it under “Columns…”).</dd>
             <dt>Max slope</dt><dd>dF/dt from a sliding linear regression over w points of the smoothed curve; the maximum is reported with its time and signal.</dd>
             <dt>Group positive</dt><dd>A group (sample) is positive when the share of positive replicates is ≥ the setting (default 50%, e.g. ≥ 2 of 4 wells).</dd>
@@ -3051,7 +3059,11 @@ const LOCALES = {
       'to': '结束',
       'Blank subtraction': '扣除空白',
       'Baseline points': '基线点数',
-      'F0 = mean of the first N readings': '前 N 个读数的均值 = F0',
+      'F0 = mean of the first N readings, which should be flat': '前 N 个读数的均值 = F0，这几个读数应当平稳',
+      'If the first readings drift (warm-up), start the time window later; if a well already rises within them, use fewer baseline points or another threshold method': '开头的读数有漂移（预热）时，把时间窗的开始往后调；如果有孔在这几个读数里已经在上升，就减少基线点数，或者换一种阈值方式',
+      'The time window has to start before it ends': '时间窗的开始要早于结束',
+      'The readings run from {0} to {1} {2}: the time window holds only {3} of them (3 are needed), so no well has a result': '读数的时间是 {0} 到 {1} {2}：时间窗里只有 {3} 个读数（至少要 3 个），所以每个孔都没有结果',
+      'The readings run from {0} to {1} {2}: the time window holds none of them, so no well has a result': '读数的时间是 {0} 到 {1} {2}：时间窗里一个读数也没有，所以每个孔都没有结果',
       'Smoothing': '平滑',
       'smoothing|None': '不平滑',
       'Moving average (recommended)': '移动平均（推荐）',
@@ -3233,6 +3245,19 @@ const LOCALES = {
       'This block was inferred from repeated wells and a shared time axis; no complete standard header was found. Check the well, time and signal columns, and use manual mapping if needed.': '此数据块根据重复孔位与共享时间轴推断，未找到完整标准表头；请核对孔位、时间列和信号列，必要时使用手动映射。',
       'The threshold is “negative-control mean + k·SD” but no negative-control group is set (or it has no data); using well baseline + k·SD instead': '阈值方式为“阴性对照均值 + k·SD”，但没有指定阴性对照组（或组内无数据），已改用每孔基线 + k·SD',
       'A negative-control well rises by itself, which lifts the threshold of the whole plate: check the negative controls (exclude a well that is contaminated)': '有阴性对照孔自己起峰了，整板的阈值因此被抬高：请检查阴性对照（被污染的孔可以排除）',
+      '{0:well} above the threshold from the start ({1}): a high background, not a rise that was seen. No call; left out of the positive rates, the group statistics and the tests. To have them called, use a threshold made from each well’s own baseline': '有 {0} 个孔一开始就高于阈值（{1}）：这是背景信号高，不是看到了起峰。不判阳性也不判阴性，不计入阳性率、分组统计和检验。想让它们有判定，请改用按每个孔自己的基线算的阈值',
+      '{0:well} still rising at the end of the run ({1}): no plateau was observed, so the maximum, T50 and the time to plateau only tell where the run ended': '有 {0} 个孔在实验结束时还在上升（{1}）：没有测到平台期，所以最大值、T50 和达到平台期时间只反映实验停在了哪里',
+      '{0:well} whose first readings fall ({1}): a warm-up drift, which puts the threshold too high. Start the time window later': '有 {0} 个孔开头的读数在下降（{1}）：这是预热漂移，阈值因此偏高。请把时间窗的开始往后调',
+      '{0:well} already rising within the baseline readings ({1}), which puts the threshold too high: use fewer baseline points or another threshold method': '有 {0} 个孔在基线读数里已经在上升（{1}），阈值因此偏高：请减少基线点数，或者换一种阈值方式',
+      '{0:well} with a baseline of 0 or less after blank subtraction ({1}): “Baseline × factor” gives no threshold, use “Baseline + fixed increment”': '有 {0} 个孔扣除空白后基线不大于 0（{1}）：“每孔基线 × 倍数”算不出阈值，请改用“每孔基线 + 固定增量”',
+      '{0:well} with a lag time before the first reading ({1}): the curve was already rising at the start, so the number is an extrapolation': '有 {0} 个孔的起峰时间早于第一个读数（{1}）：曲线一开始就在上升，这个数是外推出来的',
+      '{0} and others': '{0} 等',
+      'Still rising at the end of the run: no plateau was observed, so the maximum, T50 and the time to plateau only tell where the run ended': '实验结束时曲线还在上升：没有测到平台期，所以最大值、T50 和达到平台期时间只反映实验停在了哪里',
+      'The first readings fall (a warm-up drift), which puts the threshold too high: start the time window later': '开头的读数在下降（预热漂移），阈值因此偏高：请把时间窗的开始往后调',
+      'The signal already rises within the baseline readings, which puts the threshold too high: use fewer baseline points or another threshold method': '在基线读数里信号已经在上升，阈值因此偏高：请减少基线点数，或者换一种阈值方式',
+      'The baseline is 0 or less (after blank subtraction), so “Baseline × factor” gives no threshold: use “Baseline + fixed increment”': '基线不大于 0（扣除空白之后），“每孔基线 × 倍数”算不出阈值：请改用“每孔基线 + 固定增量”',
+      'The lag time lies before the first reading: the curve was already rising at the start, so the number is an extrapolation': '起峰时间早于第一个读数：曲线一开始就在上升，这个数是外推出来的',
+      'Analysis notes': '分析提示',
       'The file gives cycle numbers, not actual times; cycle numbers are shown for preview. Enter the real sampling interval before any time-based analysis: cycle numbers must not be read as minutes or hours.': '文件提供的是循环编号，尚无实际时间；当前保留循环数预览。请填写真实采样间隔后再进行时间相关分析，不能将循环数直接当作分钟或小时。',
       'The file has no complete, unique row of actual times: enter the real reading interval.': '文件中没有完整且唯一的实际时间行，请填写真实读数间隔。',
       '{0} well–cycle combinations have no measured value and are kept empty.': '有 {0} 个孔位–循环组合缺少测量值，保留为空值。',
@@ -3286,6 +3311,8 @@ const LOCALES = {
       'No data': '无数据',
       'Too few readings': '读数太少',
       'Fewer than 3 readings in the time window: no result': '时间窗口内不到 3 个读数：没有结果',
+      'Above threshold from the start': '一开始就高于阈值',
+      'The readings are at or above the threshold from the first one on: a high background, not a rise that was seen. No call and no lag time; the well is left out of the positive rates, the group statistics and the tests.': '从第一个读数起就不低于阈值：这是背景信号高，不是看到了起峰。不判阳性也不判阴性，没有起峰时间；这个孔不计入阳性率、分组统计和检验。',
       'Ungrouped': '未分组',
       'Group A': '组 A',
       'Group B': '组 B',
@@ -3541,7 +3568,7 @@ const LOCALES = {
       'excl.': '排除',
       'Lag time ({~0})': '起峰时间 ({~0})',
       'Plate Kinetics Analysis · export notes': '孔板动力学分析 · 导出说明',
-      'First time ½Fmax is reached': '首次达到 ½Fmax 的时间',
+      'Time ½Fmax is reached on the rise to the maximum': '在升到最大值的那一段上达到 ½Fmax 的时间',
       'Trapezoidal integral of (F − F0)': '梯形法积分 (F − F0)',
       'Light': '浅色',
       'click': '点击',
@@ -3591,7 +3618,7 @@ const LOCALES = {
       'Layout': '数据布局',
       'not set': '未指定',
       'Fixed value {0}': '固定值 {0}',
-      'First time F0 + ½ΔF is reached': '首次达到 F0 + ½ΔF 的时间',
+      'Time F0 + ½ΔF is reached on the rise to the maximum': '在升到最大值的那一段上达到 F0 + ½ΔF 的时间',
       'Curves ': '曲线 ',
       '_report': '_报告',
       'Could not read the file: {~0}': '读取失败：{~0}',
@@ -5285,7 +5312,7 @@ const LOCALES = {
       'The threshold a curve has to cross to be positive.': '曲线越过多高才算阳性。',
       'k (× SD)': 'k（× SD）',
       'For the thresholds with k × SD.': '用于带 k × SD 的阈值。',
-      'F0 = mean of the first N readings.': 'F0 = 前 N 个读数的平均值。',
+      'F0 = mean of the first N readings, which should be flat: with a warm-up drift, start the time window later.': 'F0 = 前 N 个读数的平均值，这几个读数应当平稳：开头有预热漂移时，把时间窗的开始往后调。',
       'Of the curves before they are measured.': '计算参数之前先把曲线平滑。',
       'Smoothing window': '平滑窗口',
       'Points (odd).': '点数（奇数）。',
@@ -5645,13 +5672,13 @@ const LOCALES = {
       ['MARS writes the times without a unit (seconds for runs up to 5 min, minutes up to 5 h, hours for longer runs); they were read as “{~0}” (change it if wrong)', 'MARS 导出的时间没有单位（运行不超过 5 分钟写秒，不超过 5 小时写分钟，更长写小时）；已按“{0}”读取，如不正确请修改']
     ],
     html: {
-      defs: '<dt>F0 基线</dt><dd>时间窗内前 N 个读数的平均值（已扣除空白）。SD 为这 N 个读数的标准差。</dd>' +
-        '<dt>Fmax / Tmax</dt><dd>（平滑后）曲线的最大值及其出现时间；ΔF = Fmax − F0，倍数 = Fmax / F0。</dd>' +
-        '<dt>阈值与阳性</dt><dd>曲线连续 n 个读数 ≥ 阈值即视为越过阈值，越过时刻由相邻两点线性插值得到；曲线末尾高于阈值但不足 n 个的读数不算越过。在截止时间之前越过、且 ΔF &gt; 0 的孔判为阳性。“阴性对照均值 + k×SD”使用阴性对照组全部读数计算。“每孔基线 + k×SD”遇到基线读数完全相同（SD = 0）时，改用读数分辨率对应的舍入噪声（最小步长 ÷ √12）。</dd>' +
-        '<dt>起峰时间</dt><dd>阈值法 = 越过阈值的时间（time to threshold）；振幅百分比法 = 首次达到 <code>F0 + p%·ΔF</code> 的时间；切线法 = 最大斜率处切线与 <code>F = F0</code> 的交点，<code>t_lag = t_ms − (F_ms − F0) / k_max</code>；S 型拟合 <code>F = A1 + (A2 − A1) / (1 + e^((t½ − t)/τ))</code>（Levenberg–Marquardt），起峰时间 = t½ − 2τ，表观速率 k = 1/τ。</dd>' +
+      defs: '<dt>F0 基线</dt><dd>时间窗内前 N 个读数的平均值（已扣除空白）。SD 为这 N 个读数的标准差。这几个读数应当平稳：如果在下降（预热漂移），或者有孔在这几个读数里已经在上升，“每孔基线 + k×SD”的阈值就会偏高；如果这改变了某个孔的判定，或者让它的起峰时间偏晚，这个孔就标“!”，分析设置里会说明该改什么。</dd>' +
+        '<dt>Fmax / Tmax</dt><dd>（平滑后）曲线的最大值及其出现时间；ΔF = Fmax − F0，倍数 = Fmax / F0。实验结束时曲线还在上升（最大值落在最后几个读数里，那里的斜率仍不小于最大斜率的五分之一）就是没有测到平台期：Fmax、ΔF、T50 和达到平台期时间照常报告并标“!”，它们只反映实验停在了哪里（实验还在记录时不提示）。</dd>' +
+        '<dt>阈值与阳性</dt><dd>曲线连续 n 个读数 ≥ 阈值即视为越过阈值，越过时刻由相邻两点线性插值得到；曲线末尾高于阈值但不足 n 个的读数不算越过。在截止时间之前越过、且 ΔF &gt; 0 的孔判为阳性。“阴性对照均值 + k×SD”使用阴性对照组全部读数计算。“每孔基线 + k×SD”遇到基线读数完全相同（SD = 0）时，改用读数分辨率对应的舍入噪声（最小步长 ÷ √12）。固定值阈值和阴性对照阈值不随每个孔自己的基线变化：如果一个孔从第一个读数起就不低于阈值（这是背景信号高，不是看到了起峰），就不判阳性也不判阴性，显示为“一开始就高于阈值”，没有起峰时间，也不计入阳性率、分组统计和检验。“每孔基线 × 倍数”遇到基线不大于 0 的孔算不出阈值。</dd>' +
+        '<dt>起峰时间</dt><dd>阈值法 = 越过阈值的时间（time to threshold）；振幅百分比法 = 首次达到 <code>F0 + p%·ΔF</code> 的时间；切线法 = 最大斜率处切线与 <code>F = F0</code> 的交点，<code>t_lag = t_ms − (F_ms − F0) / k_max</code>；S 型拟合 <code>F = A1 + (A2 − A1) / (1 + e^((t½ − t)/τ))</code>（Levenberg–Marquardt），起峰时间 = t½ − 2τ，表观速率 k = 1/τ。切线法或拟合法算出的起峰时间如果早于第一个读数（曲线一开始就在上升），是外推出来的：照常报告并标“!”。</dd>' +
         '<dt>1/起峰时间</dt><dd>起峰时间的倒数，可作为速率指标（部分文献称 RAF）。没有起峰的孔记为 0，所以分组均值包含全部有效孔。</dd>' +
         '<dt>没有起峰的孔</dt><dd>阴性孔没有起峰时间、T50 和达到平台期时间，只知道它们比观察终点（时间窗末尾或截止时间）更晚。分组统计里，均值只统计起峰的孔并标出 n；“中位数”把这些孔按晚于终点计入，过半的孔没有起峰时写作“&gt; 终点时间”。组间比较：t 检验只比较起峰的孔，Mann–Whitney 检验把它们排在最后一起比较，Fisher 精确检验比较阳性孔数。</dd>' +
-        '<dt>T50</dt><dd>曲线首次达到 <code>F0 + ½ΔF</code>（或 <code>½ Fmax</code>）的时间，线性插值。</dd>' +
+        '<dt>T50</dt><dd>曲线在升到最大值的那一段上达到 <code>F0 + ½ΔF</code>（或 <code>½ Fmax</code>）的时间：从最大值往回找，取曲线最后一次向上穿过这个值的地方，线性插值。（不是简单取首次达到的时间：开头有一个尖峰，或者曲线一开始高于这个值再落下来，都会得到第一个读数的时间。）</dd>' +
         '<dt>达到平台期时间</dt><dd>曲线进入平台期的时间。默认 = 首次持续达到 <code>F0 + 90%·ΔF</code> 的时间；切线法 = 最大斜率切线与 <code>F = Fmax</code> 的交点，<code>t = t_ms + (Fmax − F_ms) / k_max</code>；拟合法 = t½ + 2τ，如果落在最后一个读数之后（平台期没有被测到）则不报告。Fmax 出现的时刻在平台期有噪声时会前后跳动，不代表进入平台期，默认不显示（可在“显示列…”中勾选）。</dd>' +
         '<dt>最大斜率</dt><dd>在平滑后曲线上以 w 个点做滑动线性回归得到 dF/dt，取最大值，同时给出该点的时间和荧光值。</dd>' +
         '<dt>分组阳性</dt><dd>组内阳性复孔比例 ≥ 设定值（默认 50%，如 4 孔中 ≥ 2 孔）即判该组（样品）阳性。</dd>' +
@@ -8127,7 +8154,8 @@ function plateContext(t, wells, set, roles) {
 function analyzeWell(t, y, set, ctx) {
   const R = { n: 0, F0: NaN, sd0: NaN, Fmax: NaN, tMax: NaN, Fend: NaN, dF: NaN, fold: NaN, thr: NaN, ttt: NaN, positive: false,
     lag: NaN, lagLevel: NaN, raf: NaN, t50: NaN, level50: NaN, maxSlope: NaN, tMaxSlope: NaN, sMaxSlope: NaN, auc: NaN,
-    tPlateau: NaN, plateauLevel: NaN, fit: null, k: NaN, r2: NaN, error: null, tObs: NaN, noRise: false };
+    tPlateau: NaN, plateauLevel: NaN, fit: null, k: NaN, r2: NaN, error: null, tObs: NaN, noRise: false,
+    aboveStart: false, endRising: false, baseTrend: 0, lagEarly: false };
   const p = prepWell(t, y, set, ctx && ctx.blank);
   const tt = p.tt, yy = p.yy, n = tt.length;
   // fewer than 3 readings: no result at all (R.n 0, like a well without data) - never a negative well that counts
@@ -8139,6 +8167,16 @@ function analyzeWell(t, y, set, ctx) {
   R.F0 = meanRange(yy, 0, N);
   R.sd0 = sdRange(yy, 0, N);
   const s = smooth(tt, yy, set.smooth, set.smoothW);
+  // The noise of the readings from index `from` on, for the two checks below that say something and correct nothing
+  // (R.baseTrend, R.endRising): from their second differences, which leave a drift or a smooth rise out; the median,
+  // so that the steep part of a curve does not count (÷ 0.6745 √6: the SD of readings that scatter normally).
+  const noiseFrom = from => {
+    const d2 = [];
+    for (let i = Math.max(1, from); i < n - 1; i++) d2.push(Math.abs(yy[i - 1] - 2 * yy[i] + yy[i + 1]));
+    d2.sort((a, b) => a - b);
+    const h = d2.length >> 1;
+    return (d2.length % 2 ? d2[h] : (d2[h - 1] + d2[h]) / 2) / (0.6745 * Math.sqrt(6));
+  };
   let iMax = 0;
   for (let i = 1; i < n; i++) if (s[i] > s[iMax]) iMax = i;
   R.Fmax = s[iMax]; R.tMax = tt[iMax]; R.Fend = s[n - 1];
@@ -8157,20 +8195,52 @@ function analyzeWell(t, y, set, ctx) {
   else if (mode === 'fold') R.thr = R.F0 > 0 ? R.F0 * set.thrFold : NaN;      // (a baseline of zero or less has no multiple: no threshold)
   else if (mode === 'pct') R.thr = R.F0 + (set.thrPct / 100) * (isFinite(ctx && ctx.maxDF) ? ctx.maxDF : R.dF);
   const cx = isFinite(R.thr) ? crossing(tt, s, R.thr, set.sustain) : null;
+  // The baseline readings are not flat: most of their scatter is a trend (a drift, or a rise that begins inside them)
+  // and it is at least three times the noise of the well's readings (never less than their rounding noise), so
+  // "baseline + k × SD" puts the threshold too high. Where that changes the result it is said (R.baseTrend: 1 the
+  // readings rise, −1 they fall), not corrected: a well that never reaches its threshold, but after the baseline
+  // readings the one that flat readings would give it (F0 + k × noise) - its call may be wrong; and a well whose
+  // threshold lies at a tenth of its rise or more - its lag time is late.
+  if (mode === 'sd' && N >= 3 && R.sd0 > 0) {
+    let mt = 0, stt = 0, sty = 0, syy = 0;
+    for (let i = 0; i < N; i++) mt += tt[i] / N;
+    for (let i = 0; i < N; i++) { const a = tt[i] - mt, b = yy[i] - R.F0; stt += a * a; sty += a * b; syy += b * b; }
+    if (stt > 0 && sty * sty >= 0.5 * stt * syy) {
+      const noise = Math.max(noiseFrom(1), readingStep(t, y, set) / Math.sqrt(12));
+      if (R.sd0 >= 3 * noise && (cx ? set.thrK * R.sd0 >= 0.1 * R.dF : !!crossing(tt, s, R.F0 + set.thrK * noise, set.sustain, N))) R.baseTrend = sty > 0 ? 1 : -1;
+    }
+  }
+  // A fixed or negative-control threshold does not follow the well's own baseline. A well whose readings are at or
+  // above it from the first one on has a high background, or rose before the first reading: no rise was seen. It
+  // gets no call at all - not a positive well with the first reading as its lag time, not a negative one that counts
+  // in the positive rates and tests (hasCall) - and no crossing time or lag time.
+  R.aboveStart = (mode === 'neg' || mode === 'fixed') && !!cx && cx.i === 0;
   const cutoff = set.cutoff != null && isFinite(set.cutoff) ? set.cutoff : Infinity;
   R.tObs = Math.min(tt[n - 1], cutoff);                 // how long the well was watched for a rise
-  R.ttt = cx ? cx.t : NaN;
+  R.ttt = cx && !R.aboveStart ? cx.t : NaN;
   // ΔF > 0 has to be a real rise: averaging identical readings leaves rounding differences of the order of 1e-17,
   // and those must not turn a well with constant readings into a positive one
   const rises = R.dF > 1e-9 * Math.max(Math.abs(R.F0), Math.abs(R.Fmax));
-  R.positive = !!cx && cx.t <= cutoff && rises;
+  R.positive = !!cx && !R.aboveStart && cx.t <= cutoff && rises;
   const sl = localSlopes(tt, s, set.slopeW);
   let iMS = -1;
   for (let i = 0; i < n; i++) if (isFinite(sl[i]) && (iMS < 0 || sl[i] > sl[iMS])) iMS = i;
   if (iMS >= 0) { R.maxSlope = sl[iMS]; R.tMaxSlope = tt[iMS]; R.sMaxSlope = s[iMS]; }
+  // The run ended while the curve was still climbing: its maximum lies in the last readings (those the end slope is
+  // taken over), that slope is still a fifth or more of the largest one, and the rise over those readings is clear of
+  // the noise at the end of the run (their mean against the mean of as many readings before them: four standard
+  // errors), so that a noisy plateau is not taken for a rise. Fmax, ΔF, T50 and the time to plateau then only tell
+  // where the run was stopped. It is said (R.endRising), the numbers stay.
+  const wE = Math.max(2, Math.min(set.slopeW | 0, n));
+  R.endRising = R.positive && R.maxSlope > 0 && n >= 2 * wE && iMax >= n - wE && sl[n - 1] >= 0.2 * R.maxSlope
+    && meanRange(yy, n - wE, n) - meanRange(yy, n - 2 * wE, n - wE) >= 4 * noiseFrom(n - 4 * wE) * Math.sqrt(2 / wE);
   R.level50 = set.t50Def === 'halfmax' ? 0.5 * R.Fmax : R.F0 + 0.5 * R.dF;
-  const c50 = crossing(tt, s, R.level50, 1);
-  R.t50 = c50 ? c50.t : NaN;
+  // T50 lies on the rise that leads to the maximum: back from the maximum to where the curve last came up through
+  // the level, interpolated as a crossing is. (Searched from the first reading on, a curve that starts high and
+  // settles before it rises, or an early spike, gave the time of the first reading: before the lag time.)
+  let i50 = -1;
+  if (s[iMax] >= R.level50) { i50 = iMax; while (i50 > 0 && s[i50 - 1] >= R.level50) i50--; }
+  R.t50 = i50 < 0 ? NaN : i50 === 0 ? tt[0] : tt[i50 - 1] + (R.level50 - s[i50 - 1]) * (tt[i50] - tt[i50 - 1]) / (s[i50] - s[i50 - 1]);
   R.auc = trapz(tt, yy, set.aucBase === 'f0' ? R.F0 : 0);
   const wantFit = (set.lagMethod === 'fit' || set.plateauMethod === 'fit') && (R.positive || !set.onlyPositive) && rises;
   if (wantFit) {
@@ -8216,13 +8286,22 @@ function analyzeWell(t, y, set, ctx) {
     R.tPlateau = c ? c.t : NaN;
   }
   if (set.onlyPositive && !R.positive) { R.lag = NaN; R.t50 = NaN; R.tPlateau = NaN; }
+  if (R.aboveStart) R.lag = NaN;                        // (no rise was seen: no lag time by any method)
+  // A tangent or a fitted curve can put the lag time before the first reading of the time window (a curve that is
+  // rising from the start): an extrapolation. The number stays, and it is said (R.lagEarly).
+  R.lagEarly = R.lag < tt[0];
   // A well that did not rise has no lag time: all that is known is that it is longer than the well was watched
   // (R.tObs). Its rate 1/lag is therefore 0, as in the literature on seeded-aggregation assays, so that the mean rate
   // of a group counts every well; statistics of the times themselves treat such wells as censored (see kmMedian).
-  R.noRise = !R.positive;
+  // (A well above its threshold from the start is not one of them: nothing is known of when it rose.)
+  R.noRise = !R.positive && !R.aboveStart;
   R.raf = R.lag > 0 ? 1 / R.lag : (R.noRise && !isFinite(R.lag) ? 0 : NaN);
   return R;
 }
+/** The result of a well says positive or negative: the well is not excluded, has 3 readings or more, and is not above a
+    fixed or negative-control threshold from the first reading on. Only such wells count in the positive rates, the
+    group statistics and the tests. */
+const hasCall = r => !!r && !r.excluded && r.n > 0 && !r.aboveStart;
 /** Median time to an event when some wells never showed it while they were watched (right-censored at the times in
     `censored`): the Kaplan–Meier median, the time by which half of the wells had their event. A level stretch at exactly
     one half gives the middle of that stretch, as an ordinary median does. `reached` is false when the median is not
@@ -8776,7 +8855,7 @@ const API = {
   LETTERS, wellId, parseWell, parseWellTagged, num, parseTimeCell, unitFromLabel, guessUnit, convertTimes,
   decodeText, textToTable, parseDelimited, detectDelimiter, unzip, inflateJS, loadXlsx, readFileBuffer,
   detectBlocks, describeBlock, extractBlock, transpose, manualGrid,
-  smooth, localSlopes, crossing, trapz, boltz, fitBoltzmann, prepWell, plateContext, analyzeWell, stats, median,
+  smooth, localSlopes, crossing, trapz, boltz, fitBoltzmann, prepWell, plateContext, analyzeWell, hasCall, stats, median,
   welchT, mannWhitney, welchAnova, kruskal, pAdjust, betaInc, gammaQ,
   DEFAULT_SETTINGS, buildXlsx, buildXlsxAsync, zipStore, zipDeflate, toCSV, toTSV, crc32, makeDemo, mulberry32, daysToHms, kmMedian, fisherExact, wilson,
   LOCALES, setLanguage, language: () => LANG, locale: () => PACK, T, Tc, tr, plural
@@ -10546,7 +10625,7 @@ function layerRowsHtml(ds, dark, dmap) {
   const firstWithSubs = segs.find(sg => sg.ids.length > 0);
   if (!isObj(v.open) && firstWithSubs) v.open = { [firstWithSubs.key]: true };
   else if (!isObj(v.open)) v.open = {};
-  const st = ids => { const ws = ids.map(id => ds.wells[id]), ok = ws.filter(w => !w.excluded && res[w.id] && res[w.id].n); return { n: ids.length, nd: ok.length, pos: ok.filter(w => res[w.id].positive).length, ex: ws.filter(w => w.excluded).length }; };
+  const st = ids => { const ws = ids.map(id => ds.wells[id]), ok = ws.filter(w => !w.excluded && C.hasCall(res[w.id])); return { n: ids.length, nd: ok.length, pos: ok.filter(w => res[w.id].positive).length, ex: ws.filter(w => w.excluded).length }; };
   const meta = (s, short) => L('{0:well}', s.n) + (s.nd ? (short ? ` · ${s.pos}/${s.nd}` : L(' · {0}/{1} positive', s.pos, s.nd)) : '') + (s.ex ? L(' · {0:well} excluded', s.ex) : '');
   return segs.map(sg => {
     const g = sg.g, subs = sg.ids.length ? layerCombos(ds, maps, oth, sg.ids) : [], none = g ? [] : sg.ids.filter(id => maps.every(M => !M.of.get(id)));
@@ -10827,7 +10906,7 @@ function crossTableData(ds, keys, opt) {
   const calcKeys = pkeys.includes('lag') ? pkeys : (PARAMS.lag ? ['lag'].concat(pkeys) : pkeys);
   const tf = TF();
   const stat = cids => {
-    const ws = cids.map(id => ds.wells[id]), ok = ws.filter(w => !w.excluded && res[w.id] && res[w.id].n), pos = ok.filter(w => res[w.id].positive);
+    const ws = cids.map(id => ds.wells[id]), ok = ws.filter(w => !w.excluded && C.hasCall(res[w.id])), pos = ok.filter(w => res[w.id].positive);
     const st = {}, ev = {};
     for (const k of calcKeys) {
       st[k] = C.stats(ok.map(w => pval(res[w.id], k)));
@@ -11411,7 +11490,7 @@ function flush() {
   $('#btnSettings').disabled = !ds;
   try {
     if (ds) ensureAnalysis(ds);
-    $('#btnSettings').classList.toggle('warn', !!(ds && !lay && ds.ctx && ds.ctx.warnings && ds.ctx.warnings.length));
+    renderSetWarn(ds);                 // (the "!" on the button, the strip of warnings, the note at the time window)
     if (d.has('tabs')) renderTabs();
     if (d.has('notice')) renderNotice();
     updateUndoButtons();
@@ -12722,7 +12801,7 @@ function wellTip(ds, w) {
   if (!w.y) kv.push(['Data', 'None']);
   else if (w.excluded) kv.push(['Status', ds.sets.length > 1 ? 'Excluded: left out of every layer' : 'Excluded']);
   else if (r && r.n) {
-    kv.push(['Call', r.positive ? `<b style="color:var(--pos)">+ Positive</b>` : '− Negative']);
+    kv.push(['Call', r.aboveStart ? `<b style="color:var(--warn)">${esc(L('Above threshold from the start'))}</b>` : r.positive ? `<b style="color:var(--pos)">+ Positive</b>` : '− Negative']);
     for (const k of ['lag', 't50', 'Fmax', 'tPlateau', 'maxSlope', 'auc']) kv.push([PARAMS[k].label, esc(fmtAuto(pval(r, k), PARAMS[k].kind)) + (punit(k) && PARAMS[k].kind === 'T' ? ' ' + punit(k) : '')]);
   }
   if (w.y && atShown(ds)) { const v = heatVal(ds, w.id, 'at'); kv.unshift([esc(tbTime(ds.t[atIndex(ds)])), `<b>${esc(isFinite(v) ? heatFmt(v, 'at') : '—')}</b>`]); }
@@ -13142,7 +13221,7 @@ const groupWells = (ds, g) => ds.order.map(id => ds.wells[id]).filter(w => w.gro
 function groupInfo(ds, g) {
   const res = ds.res || {};
   const ws = groupWells(ds, g);
-  const wd = ws.filter(w => w.y && !w.excluded && res[w.id] && res[w.id].n);
+  const wd = ws.filter(w => w.y && !w.excluded && C.hasCall(res[w.id]));
   const pos = wd.filter(w => res[w.id].positive).length;
   return { n: ws.length, nd: wd.length, pos, ex: ws.filter(w => w.y && w.excluded).length, gpos: wd.length > 0 && pos / wd.length * 100 >= S.set.grpPosPct };
 }
@@ -13480,10 +13559,18 @@ function renderSettings() {
     const [k, vals] = n.dataset.show.split(':');
     n.hidden = !vals.split(',').includes(k === 'thr' ? S.set.thrMode : k === 'plat' ? S.set.plateauMethod : S.set.lagMethod);
   });
-  const w = (ds.ctx && ds.ctx.warnings) || [];
-  $('#setWarn').hidden = !w.length;
-  $('#setWarn').textContent = w.join(L('; '));
+  renderSetWarn(ds);
   setLayers();
+}
+/** What the analysis warns of (analysisWarnings), a line each: the strip in the analysis settings, the "!" on the
+    button that opens them (the strip may be closed), and the note at the time window when it holds no readings.
+    After every drawing: new readings of a run that is being recorded change what there is to say. */
+let setWarnShown = '';
+function renderSetWarn(ds) {
+  const w = analysisWarnings(ds), html = w.map(x => `<div>${esc(x)}</div>`).join(''), el = $('#setWarn'), note = $('#winNote');
+  $('#btnSettings').classList.toggle('warn', w.length > 0);
+  if (el) { el.hidden = !w.length; if (html !== setWarnShown || (w.length && !el.firstChild)) { el.innerHTML = html; setWarnShown = html; } }
+  if (note) { const t = ds && !ds.layout ? windowNote(ds) : ''; note.hidden = !t; if (note.textContent !== t) note.textContent = t; }
 }
 /** Where each analysis setting comes from (P 4.2): 'project' - this project's own value (it differs from the defaults
     of this PC); 'pc' - the default of this PC (Settings → Analysis defaults), which differs from the program's;
@@ -13542,9 +13629,17 @@ function onSetting(e) {
         if (SET_NUM[k] === 'odd') { v = Math.max(3, Math.round(v)); if (v % 2 === 0) v++; }
       }
     } else v = el.value;
+    // the time window has to start before it ends: said beside the field, the value in use stays. (A window that
+    // holds no readings of this dataset is taken - a run that is being recorded will have them - and said: windowNote.)
+    if ((k === 'tStart' || k === 'tEnd') && v != null) {
+      const o = S.set[k === 'tStart' ? 'tEnd' : 'tStart'];
+      if (o != null && !(k === 'tStart' ? v < o : o < v)) { bad(L('The time window has to start before it ends')); return; }
+    }
     fieldError(el, '');
     S.set[k] = v;
     S.setVer++;
+    // (the other end of the window, refused because of this one: looked at again with the value just taken)
+    if (k === 'tStart' || k === 'tEnd') { const oe = el.parentNode && el.parentNode.querySelector('input[aria-invalid="true"]'); if (oe && oe !== el) onSetting({ target: oe, type: e.type }); }
     if (SET_NUM[k] === 'int' || SET_NUM[k] === 'odd') back();
     if (SET_STEP_KEYS.includes(k) || setStepHolds(k)) dropSetSteps();       // a typed value is never overwritten by an undo
     clearTimeout(setTimer);
@@ -14928,7 +15023,7 @@ function yMap(ds) {
   for (const w of c.wells) {
     const thr = c.mode === 'fixed' ? v : c.mode === 'add' ? w.f0 + v : c.mode === 'fold' ? (w.f0 > 0 ? w.f0 * v : NaN) : w.f0 + (v / 100) * (isFinite(c.maxDF) ? c.maxDF : w.dF);
     const cx = isFinite(thr) ? C.crossing(w.tt, w.s, thr, c.sustain) : null;
-    if (cx) map.set(w.id, cx.t);
+    if (cx && !(c.mode === 'fixed' && cx.i === 0)) map.set(w.id, cx.t);       // (above a fixed level from the first reading on: no call, as analyzeWell has it)
   }
   TB.ym = { c, v, map };
   return map;
@@ -15826,7 +15921,7 @@ function renderNotesHtml(raw) {
 function notesAnalysisSummary(ds) {
   ensureAnalysis(ds);
   const res = ds.res || {}, tf = TF(), tu = TU();
-  const dw = dataWells(ds), valid = dw.filter(w => !w.excluded && res[w.id] && res[w.id].n);
+  const dw = dataWells(ds), valid = dw.filter(w => !w.excluded && C.hasCall(res[w.id]));
   const pos = valid.filter(w => res[w.id].positive).length;
   const ex = dw.filter(w => w.excluded).length;
   const gList = groupStatsList(ds, null, false, null).filter(g => g.gid);
@@ -16173,7 +16268,7 @@ function chartHover(px, py, e) {
     if (data.series.length > list.length) rows.push(`<div class="more">${L('{0} curves; showing the nearest {1}', data.series.length, list.length)}</div>`);
     if (best && best.wid) {
       const r = ds.res[best.wid];
-      if (r && r.n && !r.excluded) rows.push(`<div class="kv"><span>Call</span><span>${r.positive ? L('+ Positive') : L('− Negative')}</span><span>Lag time</span><span>${esc(fmtAuto(pval(r, 'lag'), 'T'))} ${TU()}</span><span>T50</span><span>${esc(fmtAuto(pval(r, 't50'), 'T'))} ${TU()}</span><span>Plateau reached</span><span>${esc(fmtAuto(pval(r, 'tPlateau'), 'T'))} ${TU()}</span></div>`);
+      if (r && r.n && !r.excluded) rows.push(`<div class="kv"><span>Call</span><span>${r.aboveStart ? esc(L('Above threshold from the start')) : r.positive ? L('+ Positive') : L('− Negative')}</span><span>Lag time</span><span>${esc(fmtAuto(pval(r, 'lag'), 'T'))} ${TU()}</span><span>T50</span><span>${esc(fmtAuto(pval(r, 't50'), 'T'))} ${TU()}</span><span>Plateau reached</span><span>${esc(fmtAuto(pval(r, 'tPlateau'), 'T'))} ${TU()}</span></div>`);
     }
   }
   showTip(`<div class="th">t = ${esc(+tv.toFixed(3))} ${TU()}</div>${rows.join('')}`, e.clientX, e.clientY);
@@ -16289,6 +16384,7 @@ function callText(r) {
   if (r.excluded) return 'Excluded';
   if (r.error && r.nPts) return 'Too few readings';
   if (!r.n) return 'No data';
+  if (r.aboveStart) return 'Above threshold from the start';
   return r.positive ? 'Positive' : 'Negative';      // (no sign in front: a cell that begins with "+" is a formula to Excel)
 }
 function callHtml(r) {
@@ -16296,7 +16392,87 @@ function callHtml(r) {
   if (r.excluded) return '<span class="call ex">Excluded</span>';
   if (r.error && r.nPts) return `<span class="call ex" title="${esc(L('Fewer than 3 readings in the time window: no result'))}">${esc(L('Too few readings'))}</span>`;
   if (!r.n) return '<span class="call ex">No data</span>';
+  if (r.aboveStart) return `<span class="call warn" title="${esc(L('The readings are at or above the threshold from the first one on: a high background, not a rise that was seen. No call and no lag time; the well is left out of the positive rates, the group statistics and the tests.'))}">${esc(L('Above threshold from the start'))}</span>`;
   return r.positive ? '<span class="call pos">+ Positive</span>' : '<span class="call neg">− Negative</span>';
+}
+/* What the analysis has to say about its own numbers (3.25): the numbers stay as they are, a mark ("!") with a tip
+   in the table of results, a column in its exports and a line in the analysis settings say why they may mislead.
+   The kinds: 'rising' - still rising when the run ended (R.endRising; not said while the run is still being
+   recorded, where every curve is still rising); 'down' / 'up' - the baseline readings fall / rise (R.baseTrend);
+   'nothr' - "Baseline × factor" with a baseline of 0 or less: no threshold; 'early' - a lag time before the first
+   reading (R.lagEarly). A well above its threshold from the start says so as its call (callText). */
+/** The run of a dataset is still being recorded (whoever feeds the page says so: ds.sourceInfo.provenance). */
+const dsRecording = ds => !!(ds && ds.sourceInfo && typeof ds.sourceInfo.provenance === 'string' && ds.sourceInfo.provenance.trim());
+function noteKinds(ds, r) {
+  const out = [];
+  if (!r || r.excluded || !r.n) return out;
+  if (r.endRising && !dsRecording(ds)) out.push('rising');
+  if (r.baseTrend) out.push(r.baseTrend < 0 ? 'down' : 'up');
+  if (setOf(ds).thrMode === 'fold' && !isFinite(r.thr)) out.push('nothr');
+  if (r.lagEarly) out.push('early');
+  return out;
+}
+/** The columns of the table of results a kind is marked in ('call': the call; pos: the well is positive). */
+function noteCols(kind, pos) {
+  if (kind === 'rising') return ['Fmax', 'dF', 'fold', 't50', 'tPlateau'];
+  if (kind === 'early') return ['lag', 'raf'];
+  return pos ? ['lag', 'thr'] : ['call', 'thr'];         // (a threshold too high, or none: a negative call may be wrong, a lag time is late)
+}
+/** A kind in words, for one well. */
+function noteText(kind) {
+  return {
+    rising: L('Still rising at the end of the run: no plateau was observed, so the maximum, T50 and the time to plateau only tell where the run ended'),
+    down: L('The first readings fall (a warm-up drift), which puts the threshold too high: start the time window later'),
+    up: L('The signal already rises within the baseline readings, which puts the threshold too high: use fewer baseline points or another threshold method'),
+    nothr: L('The baseline is 0 or less (after blank subtraction), so “Baseline × factor” gives no threshold: use “Baseline + fixed increment”'),
+    early: L('The lag time lies before the first reading: the curve was already rising at the start, so the number is an extrapolation')
+  }[kind];
+}
+/** What is said about one well, for a column of the table ('call' or a parameter) or, without one, for all of them. */
+function wellNote(ds, r, col) {
+  return noteKinds(ds, r).filter(k => !col || noteCols(k, r.positive).includes(col)).map(noteText).join(L('; '));
+}
+/** The time window of the settings holds fewer than 3 of the dataset's readings (no well has a result then): the
+    sentence that says so, else ''. */
+function windowNote(ds) {
+  const set = setOf(ds), t = ds && ds.t;
+  if (!t || !t.length || (set.tStart == null && set.tEnd == null)) return '';
+  const t0 = set.tStart != null ? set.tStart : -Infinity, t1 = set.tEnd != null ? set.tEnd : Infinity;
+  let n = 0;
+  for (let i = 0; i < t.length; i++) if (t[i] >= t0 && t[i] <= t1) n++;
+  if (n >= 3) return '';
+  const tf = TF(), a = +(t[0] * tf).toFixed(2), b = +(t[t.length - 1] * tf).toFixed(2);
+  return n ? L('The readings run from {0} to {1} {2}: the time window holds only {3} of them (3 are needed), so no well has a result', a, b, TU(), n)
+    : L('The readings run from {0} to {1} {2}: the time window holds none of them, so no well has a result', a, b, TU());
+}
+/** What the results of a dataset have to say about the plate, a sentence per kind with its wells (all of them for an
+    export: full; else the first twelve), in the language in use. Beside them: the warnings of the plate's context. */
+function plateNotes(ds, full) {
+  const res = ds && ds.res, out = [];
+  if (!res || ds.layout) return out;
+  const win = windowNote(ds);
+  if (win) out.push(win);
+  const by = { above: [], rising: [], down: [], up: [], nothr: [], early: [] };
+  for (const w of dataWells(ds)) {
+    const r = res[w.id];
+    if (w.excluded || !r || r.excluded || !r.n) continue;
+    if (r.aboveStart) by.above.push(w.id);
+    for (const k of noteKinds(ds, r)) by[k].push(w.id);
+  }
+  const wells = ids => (!full && ids.length > 12 ? L('{0} and others', ids.slice(0, 12).join(L(', '))) : ids.join(L(', ')));
+  const say = (ids, text) => { if (ids.length) out.push(L(text, ids.length, wells(ids))); };
+  say(by.above, '{0:well} above the threshold from the start ({1}): a high background, not a rise that was seen. No call; left out of the positive rates, the group statistics and the tests. To have them called, use a threshold made from each well’s own baseline');
+  say(by.rising, '{0:well} still rising at the end of the run ({1}): no plateau was observed, so the maximum, T50 and the time to plateau only tell where the run ended');
+  say(by.down, '{0:well} whose first readings fall ({1}): a warm-up drift, which puts the threshold too high. Start the time window later');
+  say(by.up, '{0:well} already rising within the baseline readings ({1}), which puts the threshold too high: use fewer baseline points or another threshold method');
+  say(by.nothr, '{0:well} with a baseline of 0 or less after blank subtraction ({1}): “Baseline × factor” gives no threshold, use “Baseline + fixed increment”');
+  say(by.early, '{0:well} with a lag time before the first reading ({1}): the curve was already rising at the start, so the number is an extrapolation');
+  return out;
+}
+/** Everything the analysis settings warn of for a dataset: the warnings of the plate's context, then plateNotes. */
+function analysisWarnings(ds) {
+  if (!ds || ds.layout) return [];
+  return ((ds.ctx && ds.ctx.warnings) || []).map(w => tr(w)).concat(plateNotes(ds));
 }
 /** The wells the result tabs are made of: with "Selected only" ticked and wells selected, only those; otherwise all.
     Exports and reports pass their own range to the functions below instead (null = all wells). */
@@ -16317,13 +16493,16 @@ function wellParamRows(ds, ws, keys, allSets) {
   const sis = allSets && ds.sets.length > 1 ? ds.sets.map((s, i) => i) : [ds.gs];
   const views = sis.map(si => setView(ds, si));
   const gcols = sis.length > 1 ? views.map(V => ud(L('Group · ') + V.name)) : ['Group'];
-  const head = ['Well'].concat(showName ? ['Name'] : [], gcols, ['Call'], keys.map(plabel));
+  // (what the analysis has to say about a well's numbers - the marks of the table on the screen - in a last column,
+  // which is there only when a well has something: wellNote)
+  const notes = ws.map(w => wellNote(ds, res[w.id])), noted = notes.some(Boolean);
+  const head = ['Well'].concat(showName ? ['Name'] : [], gcols, ['Call'], keys.map(plabel), noted ? ['Analysis notes'] : []);
   const rows = [head];
-  for (const w of ws) {
+  ws.forEach((w, i) => {
     const r = res[w.id];
     const gs = views.map(V => { const gid = V.gid(w), g = gid ? V.groups.find(x => x.id === gid) : null; return g ? gCell(g) : ''; });
-    rows.push([w.id].concat(showName ? [w.name ? ud(w.name) : ''] : [], gs, [callText(r)], keys.map(k => { const v = pval(r, k); return isFinite(v) ? +v.toPrecision(10) : null; })));
-  }
+    rows.push([w.id].concat(showName ? [w.name ? ud(w.name) : ''] : [], gs, [callText(r)], keys.map(k => { const v = pval(r, k); return isFinite(v) ? +v.toPrecision(10) : null; }), noted ? [notes[i] ? ud(notes[i]) : ''] : []));
+  });
   return rows;
 }
 /** The group statistics of grouping layer si (the active one when not given); layered: of stacked layers, the rows the
@@ -16334,7 +16513,7 @@ function groupStatsList(ds, si, dark, scope, layered) {
   if (scope === undefined) scope = statScope(ds);
   const inScope = w => !scope || scope.has(w.id);
   const mk = (label, color, ws, gid) => {
-    const valid = ws.filter(w => !w.excluded && res[w.id] && res[w.id].n);
+    const valid = ws.filter(w => !w.excluded && C.hasCall(res[w.id]));
     const st = {};
     for (const k of PARAM_KEYS) st[k] = C.stats(valid.map(w => pval(res[w.id], k)));
     const pos = valid.filter(w => res[w.id].positive).length;
@@ -16476,8 +16655,11 @@ function wellTableHtml(ds, ws, keys, dark) {
   const head = thHtml('well', 'Well', '', true) + (showName ? thHtml('name', 'Name', '', true) : '') + thHtml('group', 'Group', '', true) + thHtml('call', 'Call', '', true) + keys.map(k => thHtml(k, PARAMS[k].label, punit(k))).join('');
   const body = ws.map(w => {
     const r = res[w.id], g = gById(ds, w.group), c = wellColorHex(ds, w, dark);
-    return `<tr data-w="${w.id}"${ds.sel.has(w.id) ? ' class="sel"' : ''}><td class="txt"><span class="sw" style="--c:${c || 'transparent'}"></span>${w.id}</td>${showName ? `<td class="txt" title="${esc(w.name)}" translate="no">${esc(w.name)}</td>` : ''}<td class="txt" translate="no">${g ? (g.name ? esc(g.name) : `<span class="sw" style="--c:${resolveColor(g.color, dark)}"></span>`) : ''}</td><td class="txt">${callHtml(r)}</td>` +
-      keys.map(k => { const v = pval(r, k); return `<td${isFinite(v) ? '' : ' class="na"'}>${esc(fmt(v, dec[k]))}</td>`; }).join('') + '</tr>';
+    // (a cell the analysis has something to say about: marked "!", the tip says what - wellNote; a well that
+    // "Baseline × factor" gives no threshold: "none" in place of the dash)
+    const cell = (col, cls, html) => { const nt = wellNote(ds, r, col); return `<td${cls || nt ? ` class="${[cls, nt ? 'fl' : ''].filter(Boolean).join(' ')}"` : ''}${nt ? ` title="${esc(nt)}"` : ''}>${html}</td>`; };
+    return `<tr data-w="${w.id}"${ds.sel.has(w.id) ? ' class="sel"' : ''}><td class="txt"><span class="sw" style="--c:${c || 'transparent'}"></span>${w.id}</td>${showName ? `<td class="txt" title="${esc(w.name)}" translate="no">${esc(w.name)}</td>` : ''}<td class="txt" translate="no">${g ? (g.name ? esc(g.name) : `<span class="sw" style="--c:${resolveColor(g.color, dark)}"></span>`) : ''}</td>${cell('call', 'txt', callHtml(r))}` +
+      keys.map(k => { const v = pval(r, k); return cell(k, isFinite(v) ? '' : 'na', esc(k === 'thr' && noteKinds(ds, r).includes('nothr') ? L('none') : fmt(v, dec[k]))); }).join('') + '</tr>';
   }).join('');
   return `<table class="data"><thead><tr>${head}</tr></thead><tbody>${body}</tbody></table>`;
 }
@@ -16685,7 +16867,7 @@ function compareItems(ds, key, dark, scope) {
   const combos = layerCombos(ds, maps, subKeys, ids).filter(c => { const g = c.parts[0]; return !g || g.visible; });
   const out = [];
   for (const c of combos) {
-    const valid = c.ids.map(id => ds.wells[id]).filter(w => !w.excluded && res[w.id] && res[w.id].n);
+    const valid = c.ids.map(id => ds.wells[id]).filter(w => !w.excluded && C.hasCall(res[w.id]));
     if (!valid.length) continue;
     const g0 = c.parts[0], colG = g0 || c.parts.find(Boolean);
     const vals = valid.map(w => ({ wid: w.id, v: pval(res[w.id], key) })).filter(p => isFinite(p.v));
@@ -17644,6 +17826,7 @@ function layoutRows(ds, refOnly) {
     const r = res[w.id];
     if (!r || !w.y) return null;
     if (r.excluded) return { v: L('excl.'), align: 'center' };
+    if (!C.hasCall(r)) return null;                  // (too few readings, or above the threshold from the start: no call, never "−")
     return r.positive ? { v: '+', bold: true, color: '#d03b3b', align: 'center' } : { v: '−', align: 'center' };
   });
   grid(L('Lag time ({~0})', TU()), w => { const v = pval(res[w.id], 'lag'); return isFinite(v) ? { v: +v.toFixed(3), align: 'center' } : null; });
@@ -18533,7 +18716,7 @@ function infoRows(ds, scope, noNotes) {       // noNotes: the report gives the n
     ['Cut-off time', s.cutoff != null ? `${+(s.cutoff * tf).toFixed(3)} ${tu}` : Lc('cutoff', 'none')],
     ['Negative wells', s.onlyPositive ? 'Lag time and T50 not reported' : 'Lag time and T50 still computed'],
     ['Lag time', lag],
-    ['T50', s.t50Def === 'halfmax' ? 'First time ½Fmax is reached' : 'First time F0 + ½ΔF is reached'],
+    ['T50', s.t50Def === 'halfmax' ? 'Time ½Fmax is reached on the rise to the maximum' : 'Time F0 + ½ΔF is reached on the rise to the maximum'],
     ['Time to plateau', { pct: L('Plateau entry: first sustained time at F0 + {0}%·ΔF', s.plateauPct), tangent: 'Max-slope tangent intersecting F = Fmax', fit: 'Boltzmann fit t½ + 2τ' }[s.plateauMethod]],
     ['Group positive', L('≥ {0}% of replicates positive', s.grpPosPct)],
     ...(S.view.cols.includes('tMax') ? [['Time of Fmax', 'Time at which Fmax (the maximum of the smoothed curve) occurs']] : []),
@@ -18542,6 +18725,9 @@ function infoRows(ds, scope, noNotes) {       // noNotes: the report gives the n
     ['Time unit', tu],
     ['Y axis', ud(S.view.sigLabel)]
   ];
+  // what the analysis has to say about its own numbers (plateNotes: the line of warnings in the analysis settings),
+  // with every well it is about
+  for (const note of plateNotes(ds, true)) rows.push([L('Analysis notes'), ud(note)]);
   if (scope) rows.push([L('Wells in the statistics'), L('Only the {0} wells selected for this export (group statistics and significance tests are computed from them)', scopeCount(ds, scope))]);
   if (S.view.stat.mode !== 'none') {
     const sig = compareStats(ds, S.view.cmpParam, compareItems(ds, S.view.cmpParam, undefined, scope));
@@ -18567,8 +18753,9 @@ function buildExport(ds, o) {
     const keys = PARAM_KEYS.filter(k => (fitOn || !['k', 'r2'].includes(k)) && (k !== 'tMax' || S.view.cols.includes('tMax')));
     const rows = wellParamRows(ds, ws, keys, true);
     rows[0] = rows[0].map(v => (v && typeof v === 'object' ? Object.assign({ bold: true }, v) : { v, bold: true }));
-    const ng = rows[0].length - keys.length - 3;
-    sheets.push({ name: 'Per-well parameters', rows, freeze: { r: 1, c: 1 }, widths: [7, 18].concat(Array(ng).fill(16), [9], keys.map(() => 14)) });
+    const noted = rows[0][rows[0].length - 1].v === 'Analysis notes' ? 1 : 0;        // (the last column, when a well has something: wide)
+    const ng = rows[0].length - keys.length - 3 - noted;
+    sheets.push({ name: 'Per-well parameters', rows, freeze: { r: 1, c: 1 }, widths: [7, 18].concat(Array(ng).fill(16), [9], keys.map(() => 14), noted ? [70] : []) });
   }
   if (o.group) {
     const keys = ['lag', 'raf', 't50', 'Fmax', 'tPlateau', 'maxSlope', 'tMaxSlope', 'sMaxSlope', 'auc', 'F0', 'dF', 'fold'].concat(S.view.cols.includes('tMax') ? ['tMax'] : [], fitOn ? ['k', 'r2'] : []);
@@ -18833,7 +19020,7 @@ thead th{background:#f1f3f3;border-bottom:1px solid #999;font-weight:600;vertica
 th.txt,td.txt{text-align:left}th .u{display:block;font-weight:400;color:#666;font-size:9.5px}th .ar{display:none}
 td.na,.dim,.hint{color:#777}tr{break-inside:avoid}
 .sw{display:inline-block;width:9px;height:9px;border-radius:2px;background:var(--c);margin-right:6px;vertical-align:-1px;border:1px solid rgba(0,0,0,.15)}
-.call.pos{color:#c62828;font-weight:700}.call.neg,.call.ex{color:#777}td.sigc.yes{font-weight:700}
+.call.pos{color:#c62828;font-weight:700}.call.neg,.call.ex{color:#777}.call.warn{color:#955c00}td.fl::before{content:"! ";color:#955c00;font-weight:700}td.sigc.yes{font-weight:700}
 table.plate{table-layout:fixed;font-size:9px}table.plate th{background:none;border:0;color:#666;text-align:center;font-weight:500;padding:2px}
 table.plate th:first-child{width:22px}
 table.plate td{border:1px solid #c9cfce;text-align:center;height:31px;padding:2px;overflow:hidden;text-overflow:ellipsis}
@@ -18887,7 +19074,7 @@ function buildReport(ds, o) {
   const sel = o.scope === 'all' && o.ungrouped ? new Set() : new Set(ws.map(w => w.id));
   // statistics: the wells in range (the selected ones, the groups shown, without the ungrouped ones), or everything
   const scope = (o.scope == null || o.scope === 'all') && o.ungrouped !== false ? null : new Set(ws.map(w => w.id));
-  const valid = dataWells(ds).filter(w => !w.excluded && res[w.id] && res[w.id].n && (!scope || scope.has(w.id)));
+  const valid = dataWells(ds).filter(w => !w.excluded && C.hasCall(res[w.id]) && (!scope || scope.has(w.id)));
   const groups = groupStatsList(ds, null, false, scope).filter(g => g.gid);
   const anyStats = groupStatsList(ds, null, false, scope);
   const section = (title, html) => `<section><h2>${esc(title)}</h2>${html}</section>`;
@@ -18976,7 +19163,9 @@ function buildReport(ds, o) {
     }
   }
   if (gh) out.push(section(o.group ? L('Group statistics') : L('Significance tests'), gh));
-  if (o.well && ws.length) out.push(section(L('Per-well parameters'), `<div class="scroll">${wellTableHtml(ds, ws, keys, false)}</div><p class="note" translate="no">${esc(methodNote(ds))}</p>`));
+  // (what the "!" marks of the table stand for - on paper there is no tip to read: under the table, unless the report
+  // has the analysis settings, which list the same as "Analysis notes")
+  if (o.well && ws.length) out.push(section(L('Per-well parameters'), `<div class="scroll">${wellTableHtml(ds, ws, keys, false)}</div><p class="note" translate="no">${esc(methodNote(ds))}</p>` + (o.info ? '' : plateNotes(ds, true).map(n => `<p class="note" translate="no">! ${esc(n)}</p>`).join(''))));
   if (o.info) {
     const rows = trRows(infoRows(ds, scope, true).rows).slice(1);
     const cell = c => esc(c && typeof c === 'object' ? (c.v == null ? '' : c.v) : c == null ? '' : c);
@@ -21540,6 +21729,8 @@ async function openProjectFile(f, handle, desk, how) {
      unless undo is false);
    getDatasetResults(id): the per-well results alone, [{ well, name, group, call, lag, t50, … }] (with two grouping
      layers or more group1, group2, … - the group of the well in each layer, named in resultColumns - instead of group).
+     call: 'positive', 'negative', 'excluded', 'no result' (fewer than 3 readings: nothing else), or 'above threshold
+     from the start' (no call: its numbers, without a lag time).
    Groups are written as names with their wells (the active grouping layer), so that another program can read them;
    the ids of the layers and groups go with them (put back as they were: the view of the layers refers to them);
    all grouping sets, colours, exclusions and frames stand under `page`, for an exact restore. Times are in hours. Saving again
@@ -21574,7 +21765,8 @@ function getDatasetResults(id) {
     else o.group = g ? g.name : '';
     if (w.excluded || r.excluded) { o.call = 'excluded'; return o; }
     if (r.error || !r.n) { o.call = 'no result'; return o; }
-    o.call = r.positive ? 'positive' : 'negative';
+    // (above a fixed or negative-control threshold from the first reading on: no call, the numbers that it has)
+    o.call = r.aboveStart ? 'above threshold from the start' : r.positive ? 'positive' : 'negative';
     for (const k of PARAM_KEYS) o[k] = val(r[k]);
     o.observedUntil = val(r.tObs);
     return o;
@@ -22306,7 +22498,7 @@ function pageSections() {
       anaItem('lagMethod', 'Lag time method', 'How the lag time of a curve is found.', { type: 'select', options: [['threshold', 'Threshold crossing (recommended)'], ['pct', 'Amplitude: F0 + p%·ΔF'], ['tangent', 'Max-slope tangent to baseline'], ['fit', 'Boltzmann fit: t½ − 2τ']], words: 'lag algorithm 起峰 算法' }),
       anaItem('thrMode', 'Threshold', 'The threshold a curve has to cross to be positive.', { type: 'select', options: [['sd', 'Baseline + k × SD (recommended)'], ['neg', 'Neg. control mean + k × SD'], ['add', 'Baseline + fixed increment'], ['fold', 'Baseline × factor'], ['pct', 'Baseline + % of max amplitude'], ['fixed', 'Fixed value']], words: 'threshold 阈值' }),
       anaItem('thrK', 'k (× SD)', 'For the thresholds with k × SD.', { type: 'number', min: 0, max: 1000, step: 0.5, words: 'sd k 阈值' }),
-      anaItem('baselineN', 'Baseline points', 'F0 = mean of the first N readings.', { type: 'number', min: 1, max: 100, step: 1, words: 'baseline f0 基线' }),
+      anaItem('baselineN', 'Baseline points', 'F0 = mean of the first N readings, which should be flat: with a warm-up drift, start the time window later.', { type: 'number', min: 1, max: 100, step: 1, words: 'baseline f0 基线' }),
       anaItem('smooth', 'Smoothing', 'Of the curves before they are measured.', { type: 'select', options: [['none', 'None'], ['ma', 'Moving average (recommended)'], ['sg', 'Savitzky–Golay (local quadratic)']], words: 'smoothing 平滑' }),
       anaItem('smoothW', 'Smoothing window', 'Points (odd).', { type: 'number', min: 3, max: 51, step: 2, odd: true, words: 'window 窗口' }),
       anaItem('sustain', 'Sustained points', 'Consecutive readings above the threshold.', { type: 'number', min: 1, max: 50, step: 1, words: 'sustained 连续' }),

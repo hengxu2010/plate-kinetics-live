@@ -1152,7 +1152,13 @@ function createFeed(env) {
       }
       if (j.payload) again = apply(j) || again;
       if (!j.measuring) {                           // a run that has ended: its exports no longer call it in progress
-        for (let i = 0, ds; (ds = find(datasetId(j.id, i))); i++) if (ds.sourceInfo && ds.sourceInfo.provenance) delete ds.sourceInfo.provenance;
+        for (let i = 0, ds; (ds = find(datasetId(j.id, i))); i++) {
+          if (!ds.sourceInfo || !ds.sourceInfo.provenance) continue;
+          delete ds.sourceInfo.provenance;
+          // (drawn once more: what the page holds back while a run is recorded - a curve still rising at its end -
+          // is said from now on)
+          if (ds === app.curDS()) redraw('results'); else app.inv('tabs');
+        }
       }
       if (!j.live && !j.manual && !j.loading && !j.payload) jobs.delete(j.id);
     }
@@ -1364,7 +1370,9 @@ function quietSeconds(run, nowMs) {
     a group's `time` is when it became positive: the rise of the replicate that made the call. */
 function runSummary(ds, res, grpPosPct, colour, at) {
   // at (hours): the run as it was then - a well counts as positive once it had crossed its threshold (null: now)
-  const wells = ds.order.map(id => ds.wells[id]).filter(w => w && w.y && !w.excluded && res[w.id] && res[w.id].n > 0);
+  // (a well above a fixed or negative-control threshold from its first reading on has no call: it does not count,
+  // as in the page's positive rates - the core's hasCall)
+  const wells = ds.order.map(id => ds.wells[id]).filter(w => w && w.y && !w.excluded && res[w.id] && res[w.id].n > 0 && !res[w.id].aboveStart);
   const isPos = w => !!res[w.id].positive && (at == null || (fin(res[w.id].ttt) && res[w.id].ttt <= at + 1e-9));
   const time = w => { const r = res[w.id]; return fin(r.lag) ? r.lag : fin(r.ttt) ? r.ttt : NaN; };
   const earliest = ws => ws.filter(isPos).map(time).filter(fin).reduce((a, b) => Math.min(a, b), Infinity);
