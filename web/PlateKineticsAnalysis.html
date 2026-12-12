@@ -15010,24 +15010,29 @@ function yCache(ds) {
     let iMax = 0;
     for (let i = 1; i < n; i++) if (s[i] > s[iMax]) iMax = i;
     const fm = s[iMax], dF = fm - f0;
-    if (dF > 1e-9 * Math.max(Math.abs(f0), Math.abs(fm))) wells.push({ id, tt: p.tt, s, f0, dF });
+    wells.push({ id, tt: p.tt, s, f0, dF, up: dF > 1e-9 * Math.max(Math.abs(f0), Math.abs(fm)) });   // (a flat well can still be above a fixed level from the start)
   }
   TB.ym = null;
   return (TB.yc = { key, wells, maxDF: ctx.maxDF, sustain: sp.sustain, mode: m.mode });
 }
-/** When each rising well crosses the threshold at the level shown (absent: never), made once per level. */
+/** When each rising well crosses the threshold at the level shown (absent: never), made once per level; with it (TB.ym.above)
+    the wells above a fixed level from their first reading on, which have no call, as analyzeWell has it. */
 function yMap(ds) {
   const c = yCache(ds), v = TB.yv;
   if (TB.ym && TB.ym.c === c && TB.ym.v === v) return TB.ym.map;
-  const map = new Map();
+  const map = new Map(), above = new Set();
   for (const w of c.wells) {
     const thr = c.mode === 'fixed' ? v : c.mode === 'add' ? w.f0 + v : c.mode === 'fold' ? (w.f0 > 0 ? w.f0 * v : NaN) : w.f0 + (v / 100) * (isFinite(c.maxDF) ? c.maxDF : w.dF);
     const cx = isFinite(thr) ? C.crossing(w.tt, w.s, thr, c.sustain) : null;
-    if (cx && !(c.mode === 'fixed' && cx.i === 0)) map.set(w.id, cx.t);       // (above a fixed level from the first reading on: no call, as analyzeWell has it)
+    if (!cx) continue;
+    if (c.mode === 'fixed' && cx.i === 0) above.add(w.id);
+    else if (w.up) map.set(w.id, cx.t);
   }
-  TB.ym = { c, v, map };
+  TB.ym = { c, v, map, above };
   return map;
 }
+/** The wells with no call at the level shown: above a fixed level from their first reading on. */
+function yAbove(ds) { yMap(ds); return TB.ym.above; }
 /** Positive with the level shown (if any) and the cut-off t shown (if any; Infinity: none): the call analyzeWell would
     make with those settings. Without either, the call of the analysis. */
 function previewPos(ds, id, r, t) {
@@ -15038,27 +15043,31 @@ function previewPos(ds, id, r, t) {
 }
 /** Positive by the analysis from before the line moved (TB.refRes). */
 function refPos(id) { const r = TB.refRes && TB.refRes[id]; return !!(r && !r.excluded && r.n && r.positive); }
-/** The wells that count (data, not excluded, analysed), those positive as previewPos says, and the negative controls. */
+/** The wells that count (data, not excluded, analysed, with a call - with the level shown, as yMap finds it), those positive
+    as previewPos says, and the negative controls; none: the wells left out for having no call. */
 function previewCalls(ds, t) {
-  const res = ds.res || {}, negIds = ds.roles && ds.roles.neg ? roleIds(ds, ds.roles.neg) : null, pos = new Set();
+  const res = ds.res || {}, negIds = ds.roles && ds.roles.neg ? roleIds(ds, ds.roles.neg) : null, pos = new Set(), none = new Set();
+  const above = TB.yv != null ? yAbove(ds) : null;
   let n = 0, negN = 0, negPos = 0;
   for (const id of ds.order) {
     const w = ds.wells[id], r = res[id];
     if (!w.y || w.excluded || !r || !(r.n > 0)) continue;
+    if (above ? above.has(id) : !C.hasCall(r)) { none.add(id); continue; }       // (above the threshold from the start: no call, not a negative)
     n++;
     const neg = !!(negIds && negIds.has(id));
     if (neg) negN++;
     if (previewPos(ds, id, r, t)) { pos.add(id); if (neg) negPos++; }
   }
-  return { n, pos, negN, negPos };
+  return { n, pos, negN, negPos, none };
 }
-/** The wells whose call changes against the analysis from before (up: turn positive, down: turn negative). */
+/** The wells whose call changes against the analysis from before (up: turn positive, down: turn negative); a well that
+    has no call with the line where it is turns neither way. */
 function tbCallDiff(ds, c) {
   const up = [], down = [];
   if (!TB.refRes || !c) return { up, down };
   for (const id of ds.order) {
     const w = ds.wells[id];
-    if (!w.y || w.excluded) continue;
+    if (!w.y || w.excluded || (c.none && c.none.has(id))) continue;
     const a = c.pos.has(id), b = refPos(id);
     if (a && !b) up.push(id); else if (b && !a) down.push(id);
   }
