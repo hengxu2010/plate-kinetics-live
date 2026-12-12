@@ -283,6 +283,16 @@ h1, h2, h3 { text-wrap: balance; }
 .pop.lay-menu .lm-item.off, .pop.lay-menu .lm-item.off .nm { color: var(--muted); }
 .pop.lay-menu .mi-note { margin: 4px 10px 6px; line-height: 1.45; }
 .pop.lay-menu .lm-sep { border-top: 1px solid var(--hair); margin: 4px 6px; }
+/* the presets of the analysis settings: a preset (a click applies it) with Rename and Delete beside it; naming one */
+.pop.lay-menu .lm-prow { display: flex; align-items: center; gap: 2px; }
+.pop.lay-menu .lm-prow .mi { flex: 1 1 auto; min-width: 0; }
+.pop.lay-menu .lm-prow .mi .nm { min-width: 0; overflow-wrap: anywhere; }
+.pop.lay-menu .lm-prow .mi[aria-current="true"] .nm { font-weight: var(--fw-strong); }
+.pop.lay-menu .lm-name { padding: 6px 8px; }
+.pop.lay-menu .lm-name .lab { display: block; color: var(--ink-2); font-weight: var(--fw-strong); }
+.pop.lay-menu .lm-name input { width: 100%; margin: 4px 0 8px; }
+.pop.lay-menu .lm-name .hint { margin: 0 0 8px; line-height: 1.45; }
+.pop.lay-menu .lm-name .lm-bad { color: var(--err); }
 .lm-top { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; margin-bottom: 12px; }
 .lm-rows { display: grid; gap: 6px; }
 .lm-row { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; padding: 7px 10px; border: 1px solid var(--hair); border-radius: var(--r-card); }
@@ -808,6 +818,10 @@ input[type="checkbox"], input[type="radio"] { accent-color: var(--accent); margi
 .field[data-layer="project"] > label::after { content: "\25CF"; margin-left: 4px; font-size: 8px; vertical-align: 2px; color: var(--accent); }
 .set-layer { margin: 0; padding: var(--sp-2) 14px 0; display: flex; flex-wrap: wrap; align-items: baseline; gap: var(--sp-1) var(--sp-3); }
 .set-layer .btn { margin-left: auto; }
+/* the preset whose settings are in use, named on "Presets" (until a value differs) */
+.set-preset { max-width: 180px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--ink); font-weight: var(--fw-strong); }
+.set-preset:empty { display: none; }
+.set-preset::before { content: "\00B7"; margin-right: 6px; color: var(--muted); }
 /* a value that cannot be taken: said beside it, the value typed stays in its box */
 .field input[aria-invalid="true"], .setc-num input[aria-invalid="true"] { border-color: var(--err); box-shadow: inset 0 0 0 1px var(--err); }
 .field-err { grid-column: 2; margin: -4px 0 4px; font-size: var(--fs-2); color: var(--err); }
@@ -1433,6 +1447,7 @@ html.setc-on, html.setc-on body { overflow: hidden; }
 .setc-sec h3 { margin: 0 0 4px; font-size: var(--fs-6); font-weight: var(--fw-strong); }
 .setc-note { margin: 0 0 12px; }
 .setc-items { display: flex; flex-direction: column; gap: 4px; margin-top: 10px; }
+.setc-sub { margin: 14px 0 2px; font-size: var(--fs-4); font-weight: var(--fw-strong); color: var(--ink-2); }
 /* a row: the words, the control, "Default" - the control beside the words while both fit (the words keep 220 px at
    least), else under them; each row by its own width */
 .setc-item { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 16px; padding: 12px 14px; border: 1px solid var(--hair); border-radius: var(--r-card); background: var(--surface); }
@@ -1566,6 +1581,7 @@ html.setc-on, html.setc-on body { overflow: hidden; }
         <h2>Analysis settings</h2>
         <span class="spacer"></span>
         <label class="lbl" for="setScope" title="Whether the analysis settings are the same for every dataset or each dataset has its own">Apply to <select id="setScope"><option value="all">all datasets alike</option><option value="each">each dataset separately</option></select></label>
+        <button class="btn sm ghost" id="btnPresets" type="button" aria-haspopup="menu" title="Named sets of analysis settings: apply one, or save the settings as they are now">Presets<span class="set-preset" id="setPresetName" translate="no"></span><svg class="dd" data-icon="chevronDown" viewBox="0 0 16 16" aria-hidden="true"></svg></button>
         <button class="btn sm ghost" id="btnDefs" type="button" aria-expanded="false">Definitions</button>
         <button class="btn sm ghost" id="btnResetSet" type="button">Reset to defaults</button>
       </div>
@@ -5294,9 +5310,62 @@ const LOCALES = {
       'Times of positive wells only': '只报告阳性孔的时间',
       'Do not report lag time, time to plateau and T50 for negative wells.': '阴性孔不报告起峰时间、达到平台期时间和 T50。',
       'The analysis settings in use': '现在用的分析设置',
-      'Make the settings of the analysis in front the defaults.': '把当前分析用的设置设为默认值。',
+      'Make the settings of the analysis in front the defaults. Its time window and cut-off time are not taken: they belong to one experiment.': '把当前分析用的设置设为默认值。它的时间窗和截止时间不会带上：它们只属于某一个实验。',
       'Use as defaults': '设为默认值',
       'These analysis settings are the defaults now': '这套分析设置现在是默认值了',
+      'the time window and the cut-off time are not taken: they belong to this experiment': '时间窗和截止时间没有带上：它们只属于这个实验',
+      'The analysis defaults are as they were before': '分析默认值已恢复成原来的样子',
+      'More analysis defaults': '更多分析默认值',
+      'Threshold: fixed increment': '阈值：固定增量',
+      'For “Baseline + fixed increment”: in signal units, threshold = F0 + increment.': '用于“每孔基线 + 固定增量”：信号单位，阈值 = F0 + 增量。',
+      'Threshold: factor': '阈值：倍数',
+      'For “Baseline × factor”: threshold = factor × F0.': '用于“每孔基线 × 倍数”：阈值 = 倍数 × F0。',
+      'Threshold: percent': '阈值：百分比',
+      'For “Baseline + % of max amplitude”.': '用于“基线 + 全板最大增幅 × %”。',
+      'Threshold: fixed value': '阈值：固定值',
+      'For “Fixed value”: the signal a curve has to cross.': '用于“固定值”：曲线要越过的信号值。',
+      'Lag time: percent of the amplitude': '起峰时间：振幅百分比',
+      'For the lag time method “Amplitude: F0 + p%·ΔF”.': '用于起峰时间算法“振幅百分比：达到 F0 + p%·ΔF”。',
+      'How the time a curve enters its plateau is found.': '怎样求出曲线进入平台期的时间。',
+      'Plateau: percent of the amplitude': '平台期：振幅百分比',
+      'For “Plateau at F0 + p%·ΔF” (90 or 95 is common).': '用于“进入平台：达到 F0 + p%·ΔF”（常用 90 或 95）。',
+      'Definition of T50': 'T50 的定义',
+      'The signal a curve has to reach for its T50.': '曲线达到多高的信号时记为 T50。',
+      'Points of the sliding linear regression that finds the max slope.': '求最大斜率时滑动线性回归用的点数。',
+      'Area under the curve (AUC)': '曲线下面积（AUC）',
+      'Above the baseline (F − F0), or from 0.': '从基线以上算（F − F0），还是从 0 算起。',
+      'Analysis presets': '分析预设',
+      'Named sets of analysis settings, saved and applied with “Presets” in the analysis settings. They are part of the settings file: Export settings… and Import settings… take them to another PC (an import adds them to those here).': '起了名字的几套分析设置，在分析设置里用“预设”保存和套用。它们包含在设置文件里：用“导出设置…”和“导入设置…”可以带到另一台电脑（导入时加到这里已有的预设里）。',
+      'Presets': '预设',
+      'Preset': '预设',
+      'Named sets of analysis settings: apply one, or save the settings as they are now': '起了名字的几套分析设置：套用其中一套，或把现在的设置存成一套',
+      'This browser cannot keep presets: they last until the page is closed. “Export settings…” (Settings) puts them into a file.': '这个浏览器不能保存预设：关闭页面后就没有了。用“设置”里的“导出设置…”可以把它们存进文件。',
+      'Presets are kept on this PC; “Export settings…” (Settings) takes them to another one.': '预设保存在这台电脑上；用“设置”里的“导出设置…”可以带到另一台电脑。',
+      'Presets are kept in this browser; “Export settings…” (Settings) takes them to another one.': '预设保存在这个浏览器里；用“设置”里的“导出设置…”可以带到另一个浏览器。',
+      'The analysis settings are those of this preset, value for value': '现在的分析设置和这个预设完全一样',
+      'The analysis settings are those of “{0}” already': '现在的分析设置已经和“{0}”一样了',
+      'Apply preset': '套用预设',
+      'Preset “{0}” applied to the analysis settings of “{1}”': '已把预设“{0}”套用到“{1}”的分析设置',
+      'Preset “{0}” applied to the analysis settings of all {1} datasets': '已把预设“{0}”套用到全部 {1} 个数据集的分析设置',
+      'Preset “{0}” applied to the analysis settings': '已把预设“{0}”套用到分析设置',
+      '{0} presets are kept at most: delete one first': '最多保存 {0} 个预设，请先删除一个',
+      'Preset “{0}” now holds the current settings': '预设“{0}”已换成现在的设置',
+      'The preset “{0}” is as it was': '预设“{0}”已恢复成原来的样子',
+      'Preset “{0}” saved': '预设“{0}”已保存',
+      'Give the preset a name': '请给预设起个名字',
+      'Another preset has this name': '已有别的预设用了这个名字',
+      'Preset “{0}” deleted (no analysis changed)': '预设“{0}”已删除（各数据集的分析没有变）',
+      'The preset “{0}” is back': '预设“{0}”已恢复',
+      'Apply this preset to the analysis settings (it can be undone)': '把这个预设套用到分析设置（可以撤销）',
+      'Rename the preset “{0}”': '给预设“{0}”改名',
+      'Delete the preset “{0}”': '删除预设“{0}”',
+      'No preset has been saved yet. Set the analysis settings for an assay, then save them here under its name.': '还没有保存过预设。先把某种实验的分析设置调好，再在这里用它的名字保存。',
+      'Save the current settings as a preset…': '把现在的设置存为预设…',
+      'Save the current settings as a preset': '把现在的设置存为预设',
+      'Rename the preset': '给预设改名',
+      'Name, for example of the assay': '名字，比如实验方法的名字',
+      'A preset of this name is there: it will hold the current settings instead (Undo follows).': '已经有这个名字的预设：它会换成现在的设置（之后可以撤销）。',
+      'Keeps every analysis setting as it is now, also the time window and the cut-off time.': '保存现在的每一项分析设置，时间窗和截止时间也在内。',
       'Group new data by name': '新数据按名称自动分组',
       'The import puts wells with the same name into one group (the box in the import window starts ticked).': '导入时把同名的孔放进同一组（导入窗口里的这个勾默认勾上）。',
       'What the Export window and the figure exports start with. Each export can still be changed in its window.': '“导出”窗口和导出图片时的初始选择。每次导出时仍可以在窗口里改。',
@@ -13483,6 +13552,7 @@ function renderSettings() {
   const w = (ds.ctx && ds.ctx.warnings) || [];
   $('#setWarn').hidden = !w.length;
   $('#setWarn').textContent = w.join(L('; '));
+  presetShow();
   setLayers();
 }
 /** Where each analysis setting comes from (P 4.2): 'project' - this project's own value (it differs from the defaults
@@ -13592,6 +13662,7 @@ function setupSettings() {
       confirmBox('Analysis settings', L('All datasets will use the settings of “{0}”; the settings of the other datasets are replaced.', esc(curDS() ? curDS().name : '')), 'Use for all', () => setScope(false), true);
     } else setScope(each);
   });
+  $('#btnPresets').addEventListener('click', e => presetMenu(e.currentTarget));
   $('#btnResetSet').addEventListener('click', () => {
     const ds = curDS(), n = S.ds.length;
     // asked first, naming what it resets; then one step to undo (every setting as it was), as the chart's lines make theirs
@@ -13607,6 +13678,178 @@ function setupSettings() {
       toast('Analysis settings reset to defaults');
     }, true);
   });
+}
+
+/* ---------- analysis presets: named sets of the analysis settings ----------
+   A preset: { name, set } - every analysis setting as it was when the preset was saved (cleanSettings; also the time
+   window and the cut-off time: an assay may have its own). "Presets ▾" in the head of the analysis settings lists them:
+   a click applies one to the settings in view (one step to undo, as "Reset to defaults" is; no question: the message
+   has Undo), Rename and Delete beside each (Delete with Undo; it changes no analysis), and "Save the current settings
+   as a preset…" (a preset of the same name is replaced: said before, Undo after). The button names the preset whose
+   settings are in use, value for value, until one differs. Kept in this browser (localStorage "pk.anaPresets.v1"; a
+   browser that keeps nothing: until the page is closed), in the settings file (the setting "analysis.presets": an
+   import adds the file's presets to those here) and, by name, in the notes of an export (infoRows). */
+const PRESET_KEY = 'pk.anaPresets.v1';
+const PRESET_MAX = 50;                  // how many are kept at most
+const PRESETS = { mem: null };          // the presets of a browser that keeps nothing (this page only)
+const presetName = v => (typeof v === 'string' ? v.replace(/[\u0000-\u001f\u007f]/g, ' ').trim().slice(0, 60) : '');
+const presetSameName = (a, b) => a.toLowerCase() === b.toLowerCase();
+/** Presets made safe: a name (each once, whatever its capitals), every setting of the right type; by name. */
+function cleanPresets(v) {
+  const out = [];
+  for (const p of Array.isArray(v) ? v.slice(0, 500) : []) {
+    const name = isObj(p) ? presetName(p.name) : '';
+    if (name && isObj(p.set) && !out.some(x => presetSameName(x.name, name))) out.push({ name, set: cleanSettings(p.set) });
+  }
+  return out.sort((a, b) => a.name.localeCompare(b.name, 'zh', { numeric: true, sensitivity: 'base' }));
+}
+function presetList() {
+  if (PRESETS.mem) return PRESETS.mem;
+  try { const o = JSON.parse(localStorage.getItem(PRESET_KEY) || 'null'); return cleanPresets(isObj(o) ? o.presets : null); }
+  catch (e) { return (PRESETS.mem = []); }
+}
+/** Keeps the presets (the whole list) and draws again what shows them. */
+function presetsKeep(list) {
+  list = cleanPresets(list);
+  if (PRESETS.mem) PRESETS.mem = list;
+  else {
+    try { localStorage.setItem(PRESET_KEY, JSON.stringify({ v: 1, presets: list })); }
+    catch (e) { PRESETS.mem = list; toastStay(L('This browser cannot keep presets: they last until the page is closed. “Export settings…” (Settings) puts them into a file.')); }
+  }
+  if (curDS()) inv('settings');
+  setcRefresh();
+}
+/** Where the presets are kept, in words. */
+function presetWhere() {
+  if (PRESETS.mem) return L('This browser cannot keep presets: they last until the page is closed. “Export settings…” (Settings) puts them into a file.');
+  return inProgramWindow() ? L('Presets are kept on this PC; “Export settings…” (Settings) takes them to another one.') : L('Presets are kept in this browser; “Export settings…” (Settings) takes them to another one.');
+}
+/** The preset whose settings are these, value for value; null: none. */
+function presetOf(set) {
+  const s = setcJson(cleanSettings(set));
+  return presetList().find(p => setcJson(p.set) === s) || null;
+}
+/** "Presets" in the head of the analysis settings names the preset in use (none: a value differs from every preset). */
+function presetShow() {
+  const n = $('#setPresetName');
+  if (!n) return;
+  const p = curDS() ? presetOf(S.set) : null;
+  n.textContent = p ? p.name : '';
+  n.title = p ? L('The analysis settings are those of this preset, value for value') : '';
+}
+/** Applies a preset to the analysis settings in view (all datasets alike, or the dataset in front when each has its
+    own): one step to undo that keeps every setting, as "Reset to defaults" makes it; the message has Undo. */
+function presetApply(p) {
+  const d = curDS();
+  if (!d || !p) return false;
+  if (setcSame(cleanSettings(S.set), p.set)) { toast(L('The analysis settings are those of “{0}” already', p.name)); return false; }
+  tbChartStep(d, Object.keys(Object.assign({}, C.DEFAULT_SETTINGS, S.set)), 'Apply preset');
+  S.set = Object.assign({}, p.set);
+  S.setVer++;
+  tbQuiet();
+  if (S.each) d.set = S.set;          // each dataset its own: the preset is this dataset's
+  inv('plate', 'groups', 'settings', 'chart', 'results');
+  const n = S.ds.length;
+  const msg = eachOn() ? L('Preset “{0}” applied to the analysis settings of “{1}”', p.name, d.name) : n > 1 ? L('Preset “{0}” applied to the analysis settings of all {1} datasets', p.name, n) : L('Preset “{0}” applied to the analysis settings', p.name);
+  if (COLLAB.active) toast(msg, 4000); else undoToast(d, msg);          // (a shared room keeps its own history)
+  return true;
+}
+/** Puts a preset (back) among the others, in place of one of its name. */
+function presetPut(p) { presetsKeep(presetList().filter(x => !presetSameName(x.name, p.name)).concat([p])); }
+/** Keeps the settings `set` as the preset `name`; a preset of that name (whatever its capitals) is replaced, and the
+    message has Undo. false: not kept (no name, or as many presets as are kept at most). */
+function presetSave(name, set) {
+  name = presetName(name);
+  if (!name) return false;
+  const list = presetList().slice(), i = list.findIndex(p => presetSameName(p.name, name)), was = i >= 0 ? list[i] : null, p = { name, set: cleanSettings(set) };
+  if (!was && list.length >= PRESET_MAX) { toast(L('{0} presets are kept at most: delete one first', PRESET_MAX), 5000); return false; }
+  if (was) list[i] = p; else list.push(p);
+  presetsKeep(list);
+  if (was && !setcSame(was.set, p.set)) toastUndo(L('Preset “{0}” now holds the current settings', name), () => { presetPut(was); toast(L('The preset “{0}” is as it was', was.name)); }, 10000);
+  else toast(L('Preset “{0}” saved', name));
+  return true;
+}
+/** Renames a preset: '' when done, else why not (no name, the name of another preset). */
+function presetRename(old, name) {
+  name = presetName(name);
+  if (!name) return L('Give the preset a name');
+  const list = presetList(), p = list.find(x => x.name === old);
+  if (!p) return '';
+  if (list.some(x => x !== p && presetSameName(x.name, name))) return L('Another preset has this name');
+  if (name !== old) presetsKeep(list.map(x => (x === p ? { name, set: x.set } : x)));
+  return '';
+}
+/** Deletes a preset (the settings of the datasets stay as they are); the message has Undo. */
+function presetDelete(name) {
+  const list = presetList(), p = list.find(x => x.name === name);
+  if (!p) return;
+  presetsKeep(list.filter(x => x !== p));
+  toastUndo(L('Preset “{0}” deleted (no analysis changed)', name), () => { presetPut(p); toast(L('The preset “{0}” is back', p.name)); }, 10000);
+}
+/** The presets of a settings file with those here: the file's are added, one of the same name takes its place. */
+const presetsMerged = v => cleanPresets((Array.isArray(v) ? v : []).concat(presetList()));
+/** "Presets ▾": the presets (a click applies one), Rename and Delete beside each, "Save the current settings as a
+    preset…"; a name is typed in the same menu. */
+function presetMenu(anchor) {
+  if (popEl && popEl.classList.contains('preset-menu')) { closePop(); return; }
+  let el = null, shown = [], naming = null;          // naming: null - the list; { old } - a name is typed (old '': a new preset, else Rename)
+  const listHtml = () => {
+    const cur = curDS() ? presetOf(S.set) : null;
+    return (shown.length ? `<div class="lm-list">${shown.map((p, i) => {
+      const on = !!cur && cur.name === p.name;
+      return `<div class="lm-prow"><button class="mi" type="button" role="menuitem" data-pm="use" data-i="${i}"${on ? ' aria-current="true"' : ''} title="${esc(on ? L('The analysis settings are those of this preset, value for value') : L('Apply this preset to the analysis settings (it can be undone)'))}"><span class="nm">${esc(p.name)}</span>${on ? '<span class="lm-arr" aria-hidden="true">✓</span>' : ''}</button>`
+        + `<button class="btn icon ghost sm" type="button" data-pm="rename" data-i="${i}" title="${esc(L('Rename'))}" aria-label="${esc(L('Rename the preset “{0}”', p.name))}">${iconSvg('rename')}</button>`
+        + `<button class="btn icon ghost sm" type="button" data-pm="del" data-i="${i}" title="${esc(L('Delete'))}" aria-label="${esc(L('Delete the preset “{0}”', p.name))}">${iconSvg('delete')}</button></div>`;
+    }).join('')}</div>` : `<p class="hint mi-note">${esc(L('No preset has been saved yet. Set the analysis settings for an assay, then save them here under its name.'))}</p>`)
+      + `<div class="lm-sep"></div><button class="mi" type="button" role="menuitem" data-pm="save">${esc(L('Save the current settings as a preset…'))}</button>`
+      + `<div class="lm-sep"></div><p class="hint mi-note">${esc(presetWhere())}</p>`;
+  };
+  const nameHtml = () => `<div class="lm-name"><label class="lab" for="presetNameIn">${esc(naming.old ? L('Rename the preset') : L('Save the current settings as a preset'))}</label>
+    <input type="text" id="presetNameIn" maxlength="60" value="${esc(naming.old)}" placeholder="${esc(L('Name, for example of the assay'))}" autocomplete="off" spellcheck="false">
+    <p class="hint" data-pm-note></p>
+    <div class="row"><button class="btn sm primary" type="button" data-pm="ok"></button><button class="btn sm" type="button" data-pm="back">${esc(L('Cancel'))}</button></div></div>`;
+  // the name as it is typed: a new preset of a name that is there says that it replaces it; Rename never does
+  const sync = () => {
+    const name = presetName($('#presetNameIn', el).value), ok = $('[data-pm="ok"]', el), note = $('[data-pm-note]', el);
+    const same = shown.some(p => p.name !== naming.old && presetSameName(p.name, name));
+    ok.disabled = !name || (!!naming.old && same);
+    ok.textContent = naming.old ? L('Rename') : same ? L('Replace') : L('Save');
+    note.classList.toggle('lm-bad', !!naming.old && same);
+    note.textContent = naming.old ? (same ? L('Another preset has this name') : '')
+      : same ? L('A preset of this name is there: it will hold the current settings instead (Undo follows).') : L('Keeps every analysis setting as it is now, also the time window and the cut-off time.');
+  };
+  const draw = focus => {
+    shown = presetList();
+    if (!naming) { el.setAttribute('role', 'menu'); el.innerHTML = listHtml(); const f = focus && $('.mi', el); if (f) f.focus(); return; }
+    el.removeAttribute('role');
+    el.innerHTML = nameHtml();
+    sync();
+    const inp = $('#presetNameIn', el);
+    try { inp.focus({ preventScroll: true }); inp.select(); } catch (e) { /* ignore */ }
+  };
+  const go = () => {
+    const inp = $('#presetNameIn', el), name = presetName(inp.value);
+    if (!name || $('[data-pm="ok"]', el).disabled) { inp.focus(); return; }
+    if (!naming.old) { closePop(); presetSave(name, S.set); return; }
+    if (presetRename(naming.old, name)) { shown = presetList(); sync(); return; }
+    naming = null;
+    draw(true);
+  };
+  openPop(anchor, '', p => { el = p; p.classList.add('lay-menu', 'preset-menu'); p.setAttribute('translate', 'no'); draw(); });
+  el.addEventListener('click', e => {
+    const b = e.target.closest('[data-pm]');
+    if (!b || b.disabled) return;
+    const k = b.dataset.pm, p = b.dataset.i != null ? shown[+b.dataset.i] : null;
+    if (k === 'use' && p) { closePop(); presetApply(p); }
+    else if (k === 'save') { naming = { old: '' }; draw(); }
+    else if (k === 'rename' && p) { naming = { old: p.name }; draw(); }
+    else if (k === 'del' && p) { presetDelete(p.name); draw(true); }
+    else if (k === 'back') { naming = null; draw(true); }
+    else if (k === 'ok') go();
+  });
+  el.addEventListener('input', e => { if (e.target.id === 'presetNameIn') sync(); });
+  el.addEventListener('keydown', e => { if (e.key === 'Enter' && e.target.id === 'presetNameIn') { e.preventDefault(); go(); } });
+  setTimeout(() => { const f = el && $('.mi', el); if (f && popEl === el && !naming) f.focus(); }, 0);
 }
 
 /* ---------- dataset tabs, notice, empty state ---------- */
@@ -18523,6 +18766,7 @@ function infoRows(ds, scope, noNotes) {       // noNotes: the report gives the n
     ['Time range', `${+(ds.t[0] * tf).toFixed(3)} – ${+(ds.t[ds.t.length - 1] * tf).toFixed(3)} ${tu}`],
     [],
     [{ v: 'Analysis settings', bold: true }],
+    ...(presetOf(s) ? [['Preset', ud(presetOf(s).name)]] : []),          // (the preset these settings are, value for value)
     ['Time window', `${s.tStart != null ? +(s.tStart * tf).toFixed(3) : L('start')} – ${s.tEnd != null ? +(s.tEnd * tf).toFixed(3) : L('end')} ${tu}`],
     ['Blank subtraction', !ds.roles.blank ? 'No' : ctx && !ctx.blank ? L('Not subtracted: the blank group “{0}” has no usable wells', gname(ds.roles.blank)) : L('Subtract the mean curve of “{0}”', gname(ds.roles.blank))],
     ['Baseline F0', L('Mean of the first {0} readings in the time window', s.baselineN)],
@@ -21792,7 +22036,7 @@ const UI_MORE = {
   recentPins: v => (Array.isArray(v) ? v.filter(x => typeof x === 'string' && x.length <= 1000).slice(-50) : undefined),
   recentGone: v => (Array.isArray(v) ? v.filter(x => typeof x === 'string' && x.length <= 1000).slice(-100) : undefined),
   newData: v => (v === 'last' || v === 'defaults' ? v : undefined),
-  anaDef: v => (v === null ? null : v && typeof v === 'object' ? cleanSettings(v) : undefined),
+  anaDef: v => (v === null ? null : v && typeof v === 'object' ? anaDefOf(v) : undefined),
   exp: v => (v && typeof v === 'object' ? cleanExp(v) : undefined),
   keys: v => (v && typeof v === 'object' ? cleanKeys(v) : undefined)
 };
@@ -22210,8 +22454,28 @@ function gNumHtml(ds, g, dark) {
   const n = UI.groupNums === false ? 0 : ds.groups.indexOf(g) + 1, col = resolveColor(g.color, dark), mk = markOf(g.color);
   return n > 0 && (!mk || mk === 'f') && /^#[0-9a-f]{6}$/i.test(col || '') ? `<b class="gnum" style="color:${inkOn(col)}">${n}</b>` : '';
 }
+/** The analysis settings that are never defaults: the time window and the cut-off time belong to one experiment. */
+const ANA_OWN = ['tStart', 'tEnd', 'cutoff'];
+/** A set of analysis settings as defaults: every value but those of ANA_OWN, which are the program's (none). Also for
+    a set an earlier version kept with them: they are left out when it is read. */
+function anaDefOf(set) {
+  const d = cleanSettings(set);
+  for (const k of ANA_OWN) d[k] = C.DEFAULT_SETTINGS[k];
+  return d;
+}
 /** The analysis defaults: the program's, with the ones chosen here over them. */
-const anaDefaults = () => Object.assign({}, C.DEFAULT_SETTINGS, UI.anaDef ? cleanSettings(UI.anaDef) : {});
+const anaDefaults = () => (UI.anaDef ? anaDefOf(UI.anaDef) : Object.assign({}, C.DEFAULT_SETTINGS));
+/** "Use as defaults": the settings of the analysis in front become the defaults (not its time window and cut-off
+    time); the message has Undo, which puts the defaults back as they were. */
+function anaUseNow() {
+  const ds = curDS();
+  if (!ds) return;
+  const now = setOf(ds), was = UI.anaDef, d = anaDefOf(now);
+  const put = v => { UI.anaDef = v; saveUi(); setcRefresh(); if (curDS()) inv('settings'); };
+  put(setcSame(d, C.DEFAULT_SETTINGS) ? null : d);
+  toastUndo(L('These analysis settings are the defaults now') + (ANA_OWN.some(k => now[k] != null) ? L('; ') + L('the time window and the cut-off time are not taken: they belong to this experiment') : ''),
+    () => { put(was); toast(L('The analysis defaults are as they were before')); }, 8000);
+}
 /** One analysis default (an item of "Analysis defaults"). */
 function anaItem(k, label, desc, more) {
   anaItem.cur = anaItem.cur || {};
@@ -22312,8 +22576,24 @@ function pageSections() {
       anaItem('sustain', 'Sustained points', 'Consecutive readings above the threshold.', { type: 'number', min: 1, max: 50, step: 1, words: 'sustained 连续' }),
       anaItem('grpPosPct', 'Group positive', '% of replicates positive makes the group positive.', { type: 'number', min: 1, max: 100, step: 1, unit: '%', words: 'group positive 分组 阳性' }),
       anaItem('onlyPositive', 'Times of positive wells only', 'Do not report lag time, time to plateau and T50 for negative wells.', { type: 'toggle', words: 'negative 阴性' }),
-      { id: 'analysis.useNow', type: 'action', label: 'The analysis settings in use', desc: 'Make the settings of the analysis in front the defaults.', button: 'Use as defaults', run: () => { const d = cleanSettings(setOf(curDS())); UI.anaDef = setcSame(d, C.DEFAULT_SETTINGS) ? null : d; saveUi(); setcRefresh(); toast(L('These analysis settings are the defaults now')); }, disabled: () => (curDS() ? '' : L('Import data first')), words: 'current use 当前 默认' },
-      uiItem('analysis.autoGroup', 'autoGroup', 'Group new data by name', 'The import puts wells with the same name into one group (the box in the import window starts ticked).', { type: 'toggle', words: 'auto group 自动分组 按名称' })
+      { id: 'analysis.useNow', type: 'action', label: 'The analysis settings in use', desc: 'Make the settings of the analysis in front the defaults. Its time window and cut-off time are not taken: they belong to one experiment.', button: 'Use as defaults', run: () => anaUseNow(), disabled: () => (curDS() ? '' : L('Import data first')), words: 'current use 当前 默认' },
+      uiItem('analysis.autoGroup', 'autoGroup', 'Group new data by name', 'The import puts wells with the same name into one group (the box in the import window starts ticked).', { type: 'toggle', words: 'auto group 自动分组 按名称' }),
+      // (presets are the user's own: no default to go back to, so never a dot, "Default" or a line of "Reset all")
+      { id: 'analysis.presets', type: 'custom', label: 'Analysis presets', desc: 'Named sets of analysis settings, saved and applied with “Presets” in the analysis settings. They are part of the settings file: Export settings… and Import settings… take them to another PC (an import adds them to those here).', scope: 'browser',
+        get: () => presetList(), def: () => presetList(), set: v => presetsKeep(v), merge: v => presetsMerged(v), text: v => (Array.isArray(v) && v.length ? v.map(p => p.name).join(', ') : '—'),
+        ok: v => Array.isArray(v) && v.length <= 500 && v.every(p => isObj(p) && !!presetName(p.name) && isObj(p.set)),
+        render: (el, it) => { el.textContent = it.text(presetList()); }, words: 'preset assay 预设 方案' },
+      // (the values a method uses: the other analysis settings "Use as defaults" keeps)
+      anaItem('thrAdd', 'Threshold: fixed increment', 'For “Baseline + fixed increment”: in signal units, threshold = F0 + increment.', { type: 'number', min: 0, max: 1e9, group: 'More analysis defaults', words: 'threshold increment 阈值 增量' }),
+      anaItem('thrFold', 'Threshold: factor', 'For “Baseline × factor”: threshold = factor × F0.', { type: 'number', min: 1, max: 1000, step: 0.1, words: 'threshold factor fold 阈值 倍数' }),
+      anaItem('thrPct', 'Threshold: percent', 'For “Baseline + % of max amplitude”.', { type: 'number', min: 0, max: 100, step: 1, unit: '%', words: 'threshold percent 阈值 百分比' }),
+      anaItem('thrFixed', 'Threshold: fixed value', 'For “Fixed value”: the signal a curve has to cross.', { type: 'number', min: -1e9, max: 1e9, words: 'threshold fixed 阈值 固定值' }),
+      anaItem('lagPct', 'Lag time: percent of the amplitude', 'For the lag time method “Amplitude: F0 + p%·ΔF”.', { type: 'number', min: 1, max: 99, step: 1, unit: '%', words: 'lag amplitude 起峰 振幅' }),
+      anaItem('plateauMethod', 'Time to plateau', 'How the time a curve enters its plateau is found.', { type: 'select', options: [['pct', 'Plateau at F0 + p%·ΔF (recommended)'], ['tangent', 'Max-slope tangent to Fmax'], ['fit', 'Boltzmann fit: t½ + 2τ']], words: 'plateau 平台期' }),
+      anaItem('plateauPct', 'Plateau: percent of the amplitude', 'For “Plateau at F0 + p%·ΔF” (90 or 95 is common).', { type: 'number', min: 50, max: 99.9, step: 1, unit: '%', words: 'plateau amplitude 平台期 振幅' }),
+      anaItem('t50Def', 'Definition of T50', 'The signal a curve has to reach for its T50.', { type: 'select', options: [['halfamp', 'F0 + ½ΔF (half amplitude, recommended)'], ['halfmax', '½ Fmax (used by older projects)']], words: 't50 half 半振幅' }),
+      anaItem('slopeW', 'Slope window', 'Points of the sliding linear regression that finds the max slope.', { type: 'number', min: 2, max: 51, step: 1, words: 'slope window 斜率 窗口' }),
+      anaItem('aucBase', 'Area under the curve (AUC)', 'Above the baseline (F − F0), or from 0.', { type: 'select', options: [['f0', 'F − F0 (recommended)'], ['raw', 'F (from 0)']], words: 'auc area 面积' })
     ] },
     { id: 'export', order: 60, title: 'Export', icon: 'export', note: 'What the Export window and the figure exports start with. Each export can still be changed in its window.', items: [
       expItem('fmt', 'File format', 'The format the Export window starts with.', { type: 'select', options: [['xlsx', 'Excel workbook .xlsx'], ['pdf', 'PDF report'], ['html', 'Report .html'], ['zip', 'CSV files in a .zip'], ['csv', 'Single CSV (curves only)']], words: 'format excel pdf 格式' }),
@@ -22436,7 +22716,9 @@ function setcPlan(file) {
     const f = setcFind(id);
     if (!f || !setcValued(f.it) || f.it.export === false) { unknown++; continue; }
     if (!setcOk(f.it, vals[id])) { wrong++; continue; }
-    if (!setcSame(setcGet(f.it), vals[id])) changes.push({ it: f.it, sec: f.sec, from: setcGet(f.it), to: vals[id] });
+    // (a setting that is a list of the user's own - the analysis presets - takes the file's in beside its own: it.merge)
+    const to = typeof f.it.merge === 'function' ? f.it.merge(vals[id]) : vals[id];
+    if (!setcSame(setcGet(f.it), to)) changes.push({ it: f.it, sec: f.sec, from: setcGet(f.it), to });
   }
   return { changes, unknown, wrong };
 }
@@ -22444,6 +22726,7 @@ function setcPlan(file) {
 const setcResetPlan = () => setcAll().filter(({ it }) => setcChanged(it)).map(({ it, sec }) => ({ it, sec, from: setcGet(it), to: setcDef(it) }));
 /** A value as the user reads it: the label of its option, On / Off, the number with its unit. */
 function setcText(it, v) {
+  if (typeof it.text === 'function') return it.text(v);
   if (Array.isArray(it.options)) { const o = it.options.find(x => setcSame(x[0], v)); if (o) return L(String(o[1])); }
   if (typeof v === 'boolean') return v ? L('On') : L('Off');
   if (Array.isArray(v)) return v.length ? v.join(', ') : '—';
@@ -22753,7 +23036,7 @@ function setcRender() {
     const own = typeof sec.render === 'function';
     if (terms.length && !items.length && !titleHit && !own) continue;
     parts.push(`<section class="setc-sec" data-sec-body="${esc(sec.id)}" aria-labelledby="setc-h-${esc(sec.id)}"><h3 id="setc-h-${esc(sec.id)}">${setcMark(L(sec.title), terms)}</h3>${sec.note && !terms.length ? `<p class="hint setc-note">${esc(L(sec.note))}</p>` : ''}
-      <div class="setc-items">${items.map(it => setcItemHtml(it, terms)).join('')}</div>${own ? '<div class="setc-own-part"></div>' : ''}${sec.save ? `<div class="setc-savebar" hidden><span>${esc(L('The settings have unsaved changes'))}</span><span class="spacer"></span><button type="button" class="btn sm ghost" data-discard>${esc(L('Discard changes'))}</button><button type="button" class="btn sm primary" data-save>${esc(L('Save settings'))}</button></div>` : ''}</section>`);
+      <div class="setc-items">${items.map(it => (it.group && !terms.length ? `<h4 class="setc-sub">${esc(L(it.group))}</h4>` : '') + setcItemHtml(it, terms)).join('')}</div>${own ? '<div class="setc-own-part"></div>' : ''}${sec.save ? `<div class="setc-savebar" hidden><span>${esc(L('The settings have unsaved changes'))}</span><span class="spacer"></span><button type="button" class="btn sm ghost" data-discard>${esc(L('Discard changes'))}</button><button type="button" class="btn sm primary" data-save>${esc(L('Save settings'))}</button></div>` : ''}</section>`);
   }
   body.innerHTML = parts.length ? parts.join('') : `<div class="setc-none"><p>${esc(L('No setting matches “{0}”.', SETC.q.trim()))}</p><p class="hint">${esc(L('Try another word, in English or Chinese.'))}</p></div>`;
   for (const sec of show) {
