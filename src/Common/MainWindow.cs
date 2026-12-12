@@ -62,6 +62,7 @@ namespace SAAControl
         bool closeConfirmed;                   // the page has been left (or may be): the window may close
         bool closeAsked;                       // the page is being asked whether it may be left
         bool stopAsked;                        // the user agreed that closing stops recording
+        string restartAfterClose;              // gone back to this version by hand: the window starts again once closed
         readonly Timer closeTimeout = new Timer { Interval = 8000 };
         ulong? pageNavigation;                 // the latest navigation to the page itself
         readonly Timer reload = new Timer { Interval = 3000 };    // the page could not be loaded: it is tried again
@@ -1026,7 +1027,7 @@ namespace SAAControl
                 || e.CloseReason == CloseReason.TaskManagerClosing || StartFailure != null) return;
             // the recording program's window (the service records): what closing does is the user's choice (settings:
             // general.closeAction); neither choice stops recording
-            if (e.CloseReason == CloseReason.UserClosing && !RecordsHere && !Standalone && !AnalysisOnly && !closeAsked)
+            if (e.CloseReason == CloseReason.UserClosing && !RecordsHere && !Standalone && !AnalysisOnly && !closeAsked && restartAfterClose == null)
             {
                 string action = ReadCloseAction();
                 if (action == "ask")
@@ -1319,7 +1320,14 @@ namespace SAAControl
                         BeginInvoke(new Action(() =>
                         {
                             Answer(done, false, done ? "" : "going back failed (see the log)", done ? "" : "\u9000\u56de\u5931\u8d25\uff08\u8bf7\u770b\u65e5\u5fd7\uff09");
-                            if (done) MessageBox.Show(this, Runtime.Say("\u5df2\u7ecf\u9000\u56de\u5230\u7248\u672c " + kept + "\u3002\u8bf7\u5173\u6389\u8fd9\u4e2a\u7a97\u53e3\u518d\u6253\u5f00\u3002", "The program went back to version " + kept + ". Please close this window and open it again."), Text);
+                            if (!done) return;
+                            // the window starts again by itself, as after an update (the page has said so): it closes - the
+                            // page may still warn about unsaved work, closing to the tray does not apply - and once its
+                            // process has ended the version put back is started (OnFormClosed)
+                            Log.Info("went back to version " + kept + " by hand: the window closes and starts again");
+                            restartAfterClose = kept;
+                            stopAsked = true;          // (a window that records: the question said that the program stops for a moment)
+                            Close();
                         }));
                     }
                 }
@@ -1477,6 +1485,7 @@ namespace SAAControl
             if (!left)
             {
                 stopAsked = false;             // the user chose to stay on the page
+                restartAfterClose = null;      // (and the window stays: it is not started again)
                 return;
             }
             closeConfirmed = true;
@@ -1904,6 +1913,15 @@ namespace SAAControl
         {
             try { gone.Cancel(); } catch (Exception) { }
             if (!autosave.Complete(TimeSpan.FromSeconds(3))) Log.Warning("the page's last autosave was not written within 3 s");
+            // after going back by hand: the version put back starts once this process has ended
+            if (restartAfterClose != null)
+                try
+                {
+                    int pid;
+                    using (Process me = Process.GetCurrentProcess()) pid = me.Id;
+                    Rollback.StartAfterExit(pid, Application.ExecutablePath, "");
+                }
+                catch (Exception error) { Log.Warning("the window could not be started again after going back (" + error.Message + ")"); }
             base.OnFormClosed(e);
         }
 

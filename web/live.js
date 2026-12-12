@@ -494,6 +494,7 @@ const ZH = {
     'Check automatically when the window opens': '打开窗口时自动检查更新',
     'Checking for updates…': '正在检查更新…',
     'Already up to date (v{0})': '已是最新版本 (v{0})',
+    'No published version of this edition was found on GitHub. New versions come from whoever installed the program.': 'GitHub 上找不到这个程序已发布的版本。新版本由给你安装程序的人提供。',
     'Update check failed: {0}': '检查更新失败：{0}',
     'New version v{0} is available': '发现新版本 v{0}',
     'Downloading update v{0}… {1}%': '正在下载更新 v{0}… {1}%',
@@ -847,7 +848,7 @@ const ZH = {
     'Windows\' Startup apps have turned the program\'s icon off: turn it on under Windows Settings, Apps, Startup.': 'Windows 的"启动应用"关掉了程序图标：请在 Windows 设置 → 应用 → 启动 里打开。',
     'The program\'s icon in the taskbar does not start with Windows (turned off under Windows Settings, Apps, Startup): Windows notifications come only while the window is open.': '任务栏里的程序图标没有随 Windows 启动（在 Windows 设置 → 应用 → 启动 里被关掉了）：只有窗口开着时才有 Windows 通知。',
     'Go back to v{0}…': '退回到 v{0}…',
-    'Going back to the version before: the program starts again in a moment.': '正在退回到上一个版本，程序马上会重新启动。',
+    'The version before is back: the window opens again in a moment.': '已经退回到上一个版本，窗口马上会重新打开。',
     'The version before could not be put back: {0}': '没能退回到上一个版本：{0}'
   },
   // messages of the backends with variable parts: {0} any text, {#0} a number, {~0} a message that is translated too
@@ -2981,7 +2982,8 @@ function updateTaken(prev, m) {
     version: String(o.version || p.version || ''), url: typeof o.url === 'string' && /^https:\/\//i.test(o.url) ? o.url : p.url || '',
     canInstall: typeof o.canInstall === 'boolean' ? o.canInstall : !!p.canInstall,
     progress: fin(+o.progress) ? Math.max(0, Math.min(100, Math.round(+o.progress))) : 0,
-    error: typeof o.error === 'string' ? o.error : '', errorZh: typeof o.errorZh === 'string' ? o.errorZh : '' };
+    error: typeof o.error === 'string' ? o.error : '', errorZh: typeof o.errorZh === 'string' ? o.errorZh : '',
+    noRelease: o.noRelease === true };
 }
 /** The buttons of the notice. */
 const UPDATE_ACTIONS = { retry: en('Retry'), notes: en('Release notes'), install: en('Update now'), page: en('Download page'), later: en('Later') };
@@ -3029,7 +3031,10 @@ function updateLine(u, o) {
   const error = (o.zh && u.errorZh) || u.error;
   if (error) return u.manual ? say('Update check failed: {0}', error) : '';
   if (u.available && u.version) return say('New version v{0} is available', u.version);
-  return u.manual ? say('Already up to date (v{0})', o.current || '') : '';
+  if (!u.manual) return '';
+  // no published release of this program on GitHub: whether a newer version exists is not known (never "up to date")
+  return u.noRelease ? say('No published version of this edition was found on GitHub. New versions come from whoever installed the program.')
+    : say('Already up to date (v{0})', o.current || '');
 }
 /** The name of a file in a Content-Disposition header (filename*=UTF-8''... first). */
 function fileNameOf(header) {

@@ -95,7 +95,7 @@ namespace SAAControl
             if (argv != null && argv.Contains(Rollback.Option))
             {
                 if (Rollback.KeptVersion(Files.ProgramDir, appName + ".exe") == null) return 2;
-                try { Rollback.PutBack(Files.ProgramDir, appName, ProgramVersion(), "asked for by hand", null); return 0; }
+                try { Rollback.PutBack(Files.ProgramDir, appName, ProgramVersion(), Rollback.ByHand, null); return 0; }
                 catch (Exception) { return 1; }
             }
 

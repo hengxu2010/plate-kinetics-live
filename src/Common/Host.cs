@@ -138,7 +138,7 @@ namespace SAAControl
             var args = new Args(argv, withValue);
             Runtime.AppName = appName;
             Runtime.ProgramName = InstallShared.DisplayName(appName);
-            if (args.Has("--uninstall")) return Uninstaller.Run(appName);
+            if (args.Has("--uninstall")) return Uninstaller.Run(appName, int.TryParse(args.Value("--port"), out int uninstallPort) ? uninstallPort : defaultPort);
             // --export: experiment files as workbooks, without a window (nothing of the recording is touched)
             if (CliExport.Asks(argv)) return CommandLine.Export(argv, InstallShared.DisplayName(appName));
             // the service's own starts come before everything else: a registered service is always the recorder, also
@@ -277,7 +277,7 @@ namespace SAAControl
                             sc.Stop();
                             sc.WaitForStatus(ServiceControllerStatus.Stopped, TimeSpan.FromSeconds(60));
                         }
-                Rollback.PutBack(Files.ProgramDir, appName, Experiments.ProgramVersion(), "asked for by hand", layout.SystemDir);
+                Rollback.PutBack(Files.ProgramDir, appName, Experiments.ProgramVersion(), Rollback.ByHand, layout.SystemDir);
                 if (service) ServiceMode.Start(appName, 60);
                 return 0;
             }
@@ -582,7 +582,7 @@ namespace SAAControl
             }
             service.Watcher = watcher;                 // from now on the page gets answers
             // a version an update brought confirms itself after 60 s of recording (else its crashes put the one before back)
-            Rollback.ShowNote(layout.SystemDir);
+            Rollback.ShowNote(layout.SystemDir, Experiments.ProgramVersion());
             if (asService && Rollback.Unconfirmed(Files.ProgramDir, Experiments.ProgramVersion()))
                 new Thread(() => { if (!stop.WaitOne(Rollback.ConfirmAfter)) Rollback.Confirm(Files.ProgramDir, Experiments.ProgramVersion()); }) { IsBackground = true, Name = "confirm" }.Start();
             // turning off the recording of an instrument that measures needs the user's yes (the settings refuse it otherwise)

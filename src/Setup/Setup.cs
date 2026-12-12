@@ -53,8 +53,8 @@
 // program reads what it missed from the instrument software's own files.
 //
 // Command line:
-//   (nothing)      a small window; its texts are Chinese with the English beneath
-//   /S             silent: no window at all; exit code 0 = installed, else see Exit; one line goes into
+//   (nothing)      a small window in one language (the program's setting, else Windows'; /LANG=zh|en chooses)
+//   /S             silent: no window at all (with /RELAUNCH only the update's own); exit code 0 = installed, else see Exit; one line goes into
 //                  %TEMP%\<name>-setup.log and to the standard output (when the caller captures it)
 //   /NODESKTOP     silent: no desktop shortcut where there is none (an existing one is kept)
 //   /ANALYSISONLY  a Live program as the analysis window only: no service, no tray (the file analysis-only.mode in its
@@ -67,7 +67,11 @@
 //   /UNSURE        silent: go on when the program runs but does not say whether an instrument measures (without it:
 //                  exit code 10, nothing changed)
 //   /RELAUNCH      silent: afterwards the program is started again as the signed-in user (the program's own updater
-//                  gives it); after a failure the program that is in the folder, with --update-failed=<exit code>
+//                  gives it); after a failure the program that is in the folder, with --update-failed=<exit code>.
+//                  Meanwhile a small window without buttons says that the update runs and its step (UpdateWindow); plain
+//                  /S never shows one
+//   /LANG=zh|en    the language of the window and its messages (the program's updater gives the program's own); without
+//                  it the installed program's setting, else Windows' display language
 //   --move-to [<folder>]   move the installed program into this folder (default: the standard one under Program Files)
 //   /D=<folder>    install into this folder; the rest of the command line, quotes optional (the rule of NSIS installers)
 using System;
@@ -98,6 +102,12 @@ namespace SAAControl.Setup
                          NoSpace = 8, MovedBack = 9, Unsure = 10;
     }
 
+    /// <summary>The steps of an installation, in their order (Installer.Step; T.StepText says each).</summary>
+    static class Steps
+    {
+        public const int Stopping = 1, Closing = 2, Keeping = 3, Copying = 4, Starting = 5, Finishing = 6, Count = 6;
+    }
+
     static class Program
     {
         [STAThread]
@@ -115,6 +125,9 @@ namespace SAAControl.Setup
             string moveArgument = Options.MoveTarget(args, out bool move);
             string name = Path.GetFileNameWithoutExtension(Application.ExecutablePath);
             if (name.EndsWith("-Setup", StringComparison.OrdinalIgnoreCase)) name = name.Substring(0, name.Length - 6);
+            // one language: /LANG=, else the installed program's setting (read once the settings say which program), else Windows'
+            string language = InstallShared.LanguageArgument(args);
+            T.Zh = InstallShared.Chinese(null, language);
             try
             {
                 if (!silent)
@@ -124,6 +137,7 @@ namespace SAAControl.Setup
                 }
                 SetupSettings settings = SetupSettings.Load();
                 name = settings.Name;
+                T.Zh = InstallShared.Chinese(LanguageFolder(settings, folderArgument), language);
                 if (!silent && args.Any(a => a == "/?" || a == "-h" || a == "--help"))
                 {
                     MessageBox.Show(string.Format(T.Usage, settings.Name), settings.DisplayName, MessageBoxButtons.OK, MessageBoxIcon.Information);
@@ -136,9 +150,9 @@ namespace SAAControl.Setup
                     Report(settings.Name, "install FAILED (exit " + Exit.Missing + "): " + missing.English, silent);
                     if (!silent)
                     {
-                        string text = missing.Chinese + "\n" + missing.English + (missing.Link != null ? "\n\n" + T.OpenPage : "");
+                        string text = T.Say(missing.Chinese, missing.English) + (missing.Link != null ? "\n\n" + T.OpenPage : "");
                         if (MessageBox.Show(text, settings.DisplayName, missing.Link != null ? MessageBoxButtons.YesNo : MessageBoxButtons.OK,
-                                MessageBoxIcon.Error) == DialogResult.Yes)
+                                missing.Restart ? MessageBoxIcon.Information : MessageBoxIcon.Error) == DialogResult.Yes)
                             OpenLink(missing.Link);
                     }
                     return Exit.Missing;
@@ -182,7 +196,10 @@ namespace SAAControl.Setup
             }
             try
             {
-                InstallResult result = Installer.Install(settings, payload, folder, noDesktop ? DesktopChoice.KeepOnly : DesktopChoice.Default, analysisOnly, unsureOk);
+                Func<InstallResult> install = () => Installer.Install(settings, payload, folder, noDesktop ? DesktopChoice.KeepOnly : DesktopChoice.Default, analysisOnly, unsureOk);
+                // the program's own updater (/RELAUNCH) has closed the program's window: a small window says that the
+                // update runs, and its steps, until the program opens again; plain /S (the deployment scripts, SSH) shows nothing
+                InstallResult result = relaunch ? UpdateWindow.While(settings, install) : install();
                 if (!result.AnalysisOnly) StartTray(result);
                 if (relaunch) RelaunchProgram(result);
                 Detail(settings.Name, result);
@@ -223,6 +240,14 @@ namespace SAAControl.Setup
                 Report(settings.Name, "move FAILED (exit " + code + "): " + error.Message + " [from " + installed + " to " + folder + "]" + again, true);
                 return code;
             }
+        }
+
+        /// <summary>The folder whose program's language setting the installer follows: where the program is installed now
+        /// (where an update goes), else the folder given; null for none.</summary>
+        static string LanguageFolder(SetupSettings settings, string folderArgument)
+        {
+            try { return Installer.InstalledFolder(settings) ?? (folderArgument != null ? Installer.FullFolder(folderArgument) : null); }
+            catch (Exception) { return null; }
         }
 
         /// <summary>Launch the newly updated app as the signed-in shell user (used by /RELAUNCH after auto-update).</summary>
@@ -325,7 +350,7 @@ namespace SAAControl.Setup
             for (bool again = true; again;)
             {
                 again = false;
-                foreach (string option in new[] { "/S", "/NODESKTOP", "/ANALYSISONLY", "/FULL", "/RELAUNCH" })
+                foreach (string option in new[] { "/S", "/NODESKTOP", "/ANALYSISONLY", "/FULL", "/RELAUNCH", "/LANG=zh", "/LANG=en" })
                     if (value.EndsWith(" " + option, StringComparison.OrdinalIgnoreCase) || value.EndsWith("\t" + option, StringComparison.OrdinalIgnoreCase))
                     {
                         value = value.Substring(0, value.Length - option.Length).TrimEnd();
@@ -386,8 +411,8 @@ namespace SAAControl.Setup
             Chinese = chinese;
         }
 
-        /// <summary>The message as the window shows it: Chinese, the English beneath.</summary>
-        public string Text => Chinese + "\n" + Message;
+        /// <summary>The message as the window shows it: in the installer's language.</summary>
+        public string Text => T.Zh ? Chinese : Message;
     }
 
     sealed class SetupSettings
@@ -433,6 +458,15 @@ namespace SAAControl.Setup
         public string Chinese, English, Link;
         public string Kind;             // "windows", "net48", "webview2"
         public string Shown;            // its name in texts
+        public bool Restart;            // installed from the package; Windows finishes it after a restart
+
+        /// <summary>What is installed from the package but is there only after a restart of Windows: said so, without
+        /// the download page (the installer ends with exit code 7 all the same).</summary>
+        public static Requirement RestartFirst(Requirement installed) => new Requirement
+        {
+            Chinese = string.Format(T.RestartFirstZh, installed.Shown), English = string.Format(T.RestartFirstEn, installed.Shown),
+            Kind = installed.Kind, Shown = installed.Shown, Restart = true,
+        };
 
         /// <summary>What this PC lacks, or null: 64-bit Windows 10 or 11 (build 14393 or later; the programs are 64-bit
         /// programs), the .NET Framework 4.8 and the WebView2 Runtime (the program's window shows its page with it).</summary>
@@ -545,7 +579,7 @@ namespace SAAControl.Setup
             {
                 string file = Find(missing.Kind, setupFolder);
                 if (file == null) return missing;
-                if (!silent && MessageBox.Show(string.Format(T.PrerequisiteAskZh, missing.Shown) + "\n\n" + string.Format(T.PrerequisiteAskEn, missing.Shown),
+                if (!silent && MessageBox.Show(T.Say(string.Format(T.PrerequisiteAskZh, missing.Shown), string.Format(T.PrerequisiteAskEn, missing.Shown)),
                         settings.DisplayName, MessageBoxButtons.OKCancel, MessageBoxIcon.Information) != DialogResult.OK)
                     return missing;
                 string problem = Run(missing.Kind, file, silent, out bool restart);
@@ -554,16 +588,22 @@ namespace SAAControl.Setup
                 if (problem != null)
                 {
                     if (!silent)
-                        MessageBox.Show(string.Format(T.PrerequisiteFailedZh, missing.Shown, problem) + "\n" + string.Format(T.PrerequisiteFailedEn, missing.Shown, problem),
+                        MessageBox.Show(T.Say(string.Format(T.PrerequisiteFailedZh, missing.Shown, T.DetailZh(problem)), string.Format(T.PrerequisiteFailedEn, missing.Shown, problem)),
                             settings.DisplayName, MessageBoxButtons.OK, MessageBoxIcon.Error);
                     return missing;
                 }
                 Requirement next = Requirement.Missing();
-                if (next != null && next.Kind == missing.Kind) return next;     // installed, but not there yet (a restart first)
+                if (next != null && next.Kind == missing.Kind) return StillMissing(missing, restart, next);
                 missing = next;
             }
             return missing;
         }
+
+        /// <summary>What is still missing after one was installed from the package: next, what the PC lacks now. The one
+        /// just installed that Windows finishes only after a restart is said as such - restart, then run the installer
+        /// again -, never as missing with its download page.</summary>
+        public static Requirement StillMissing(Requirement installed, bool restart, Requirement next) =>
+            next != null && next.Kind == installed.Kind && restart ? Requirement.RestartFirst(installed) : next;
 
         /// <summary>Runs one redistributable silently (the .NET Framework with its progress bar when the window is used);
         /// null when it installed, else why not. restart: Windows wants a restart to finish (the program usually runs
@@ -777,6 +817,16 @@ namespace SAAControl.Setup
         /// <summary>/DOWNGRADE: an older version may be installed over a newer one.</summary>
         public static bool AllowDowngrade;
 
+        /// <summary>Told each step of an installation as it begins (Steps; on the installing thread): the window of an
+        /// update (/RELAUNCH) and the installer's window show it. Null: nobody listens (/S).</summary>
+        public static volatile Action<int> Step;
+
+        static void Tell(int step)
+        {
+            try { Step?.Invoke(step); }
+            catch (Exception) { }          // (a window that cannot show it never stops the installation)
+        }
+
         /// <summary>Why this installer does not install over the program in the folder: it is older (and /DOWNGRADE was not
         /// given); null: it may.</summary>
         public static Tuple<string, string> Downgrade(SetupSettings settings, string folder)
@@ -921,15 +971,7 @@ namespace SAAControl.Setup
             return null;
         }
 
-        public static bool ServiceRunning(string name)
-        {
-            try
-            {
-                using (var sc = new System.ServiceProcess.ServiceController(name))
-                    return sc.Status != System.ServiceProcess.ServiceControllerStatus.Stopped;
-            }
-            catch (Exception) { return false; }      // not installed
-        }
+        public static bool ServiceRunning(string name) => InstallShared.ServiceRunning(name);
 
         static bool ServiceStopped(string name)
         {
@@ -998,7 +1040,7 @@ namespace SAAControl.Setup
         {
             return StartService(name, 30, out string state)
                 ? Tuple.Create(T.ServiceRunsZh, T.ServiceRunsEn)
-                : Tuple.Create(string.Format(T.ServiceDownZh, state), string.Format(T.ServiceDownEn, state));
+                : Tuple.Create(string.Format(T.ServiceDownZh, T.DetailZh(state)), string.Format(T.ServiceDownEn, state));
         }
 
         /// <summary>After a failed update, the recorder as it was: the service started again when it is still
@@ -1063,19 +1105,19 @@ namespace SAAControl.Setup
                     runs = StartService(settings.Name, 30, out string now);
                     if (runs && (now = WaitReady(settings, Path.GetDirectoryName(exe), 120)) != null) runs = false;
                     return runs ? Tuple.Create(T.ServiceRunsZh, T.ServiceRunsEn)
-                                : Tuple.Create(string.Format(T.ServiceDownZh, now), string.Format(T.ServiceDownEn, now));
+                                : Tuple.Create(string.Format(T.ServiceDownZh, T.DetailZh(now)), string.Format(T.ServiceDownEn, now));
                 }
                 if (!InstallShared.IsManagedExe(exe))
-                    return Tuple.Create(string.Format(T.ServiceDownZh, "not registered"), string.Format(T.ServiceDownEn, "not registered"));
+                    return Tuple.Create(string.Format(T.ServiceDownZh, T.DetailZh("not registered")), string.Format(T.ServiceDownEn, "not registered"));
                 string problem = RegisterService(settings, exe);
                 runs = problem == null;
                 if (runs) return Tuple.Create(T.ServiceAgainZh, T.ServiceAgainEn);
                 string why = "registering it again: " + problem;
-                return Tuple.Create(string.Format(T.ServiceDownZh, why), string.Format(T.ServiceDownEn, why));
+                return Tuple.Create(string.Format(T.ServiceDownZh, T.DetailZh(why)), string.Format(T.ServiceDownEn, why));
             }
             catch (Exception error)
             {
-                return Tuple.Create(string.Format(T.ServiceDownZh, error.Message), string.Format(T.ServiceDownEn, error.Message));
+                return Tuple.Create(string.Format(T.ServiceDownZh, T.DetailZh(error.Message)), string.Format(T.ServiceDownEn, error.Message));
             }
         }
 
@@ -1157,182 +1199,34 @@ namespace SAAControl.Setup
             return status;
         }
 
-        /// <summary>GET /api/state on the port, when it answers with a state (status "ready" or "starting"); else null,
-        /// and status says what stands in the way. The token the request needs is the one the program keeps in the
-        /// folder's data folder (its name now, or an earlier one; System\api-token or, before the program moved it,
-        /// api-token), else the one its page carries.</summary>
-        public static Dictionary<string, object> ReadState(int port, string folder, out string status)
-        {
-            status = "no answer";
-            var tried = new List<string>();
-            var tokens = new List<Func<string>>();
-            foreach (string data in new[] { InstallShared.DataFolder }.Concat(InstallShared.OldDataFolders))
-            {
-                string dir = folder == null ? null : Path.Combine(folder, data);
-                tokens.Add(() => dir == null ? null : File.ReadAllText(Path.Combine(dir, InstallShared.SystemFolder, "api-token")).Trim());
-                tokens.Add(() => dir == null ? null : File.ReadAllText(Path.Combine(dir, "api-token")).Trim());
-            }
-            tokens.Add(() => PageToken(port));
-            foreach (Func<string> source in tokens)
-            {
-                string token;
-                try { token = source(); }
-                catch (Exception) { continue; }
-                if (string.IsNullOrEmpty(token) || tried.Contains(token)) continue;
-                tried.Add(token);
-                try
-                {
-                    var request = (HttpWebRequest)WebRequest.Create("http://127.0.0.1:" + port + "/api/state");
-                    request.Proxy = null;
-                    request.Timeout = 5000;
-                    request.ReadWriteTimeout = 5000;
-                    request.Headers["X-SAA-Token"] = token;
-                    using (var response = (HttpWebResponse)request.GetResponse())
-                    using (var reader = new StreamReader(response.GetResponseStream(), Encoding.UTF8))
-                    {
-                        if (!(Json.Parse(reader.ReadToEnd()) is Dictionary<string, object> state))
-                        {
-                            status = "an answer that is not a state";
-                            return null;
-                        }
-                        status = state.TryGetValue("starting", out object starting) && Truthy(starting) ? "starting" : "ready";
-                        return state;
-                    }
-                }
-                catch (WebException error) when (error.Response is HttpWebResponse http)
-                {
-                    using (http)
-                    {
-                        if ((int)http.StatusCode == 404)
-                        {
-                            status = "starting";      // it answers before its watcher is going
-                            return null;
-                        }
-                        status = "answer " + (int)http.StatusCode;              // 403: another token
-                    }
-                }
-                catch (Exception error)
-                {
-                    status = "no answer (" + error.Message + ")";
-                    return null;
-                }
-            }
-            return null;
-        }
+        /// <summary>GET /api/state on the port (InstallShared.ReadState: the uninstaller asks it too).</summary>
+        public static Dictionary<string, object> ReadState(int port, string folder, out string status) => InstallShared.ReadState(port, folder, out status);
 
         /// <summary>The keys of the instruments a state lists (null for no state), and those that measure now.</summary>
-        public static List<string> Instruments(Dictionary<string, object> state, out List<string> measuring)
-        {
-            measuring = new List<string>();
-            if (state == null) return null;
-            var keys = new List<string>();
-            if (state.TryGetValue("instruments", out object list) && list is List<object> instruments)
-                foreach (Dictionary<string, object> instrument in instruments.OfType<Dictionary<string, object>>())
-                {
-                    string key = instrument.TryGetValue("key", out object k) && k != null ? Convert.ToString(k) : "";
-                    if (key.Length == 0) continue;
-                    keys.Add(key);
-                    if (instrument.TryGetValue("state", out object s) && s as string == "measuring") measuring.Add(key);
-                }
-            return keys;
-        }
+        public static List<string> Instruments(Dictionary<string, object> state, out List<string> measuring) => InstallShared.Instruments(state, out measuring);
 
         /// <summary>The instruments that measure now, as the program that answers on the port says; none when it does not
         /// answer.</summary>
         public static List<string> MeasuringNow(SetupSettings settings, string folder) => MeasuringNow(settings, folder, out _);
 
-        /// <summary>The instruments that measure now. unsure: that is not known - the program's service runs (or something
-        /// answers on its port) but its state cannot be read, or its watcher has not looked yet: then "none" must not be
-        /// taken for "nothing measures".</summary>
-        public static List<string> MeasuringNow(SetupSettings settings, string folder, out bool unsure)
-        {
-            unsure = false;
-            try
-            {
-                Dictionary<string, object> state = ReadState(settings.Port, folder, out _);
-                if (state != null)
-                {
-                    Instruments(state, out List<string> measuring);
-                    unsure = measuring.Count == 0 && state.TryGetValue("starting", out object starting) && Truthy(starting);
-                    return measuring;
-                }
-            }
-            catch (Exception) { }
-            try { unsure = ServiceRunning(settings.Name) || Ping(settings) != null; }
-            catch (Exception) { unsure = true; }
-            return new List<string>();
-        }
+        /// <summary>The instruments that measure now. unsure: that is not known (InstallShared.MeasuringNow).</summary>
+        public static List<string> MeasuringNow(SetupSettings settings, string folder, out bool unsure) =>
+            InstallShared.MeasuringNow(settings.Name, settings.Port, folder, out unsure);
 
-        /// <summary>The API token the program's page carries (its meta tag "saa-token"), or null.</summary>
-        static string PageToken(int port)
-        {
-            try
-            {
-                var request = (HttpWebRequest)WebRequest.Create("http://127.0.0.1:" + port + "/");
-                request.Proxy = null;
-                request.Timeout = 10000;
-                request.ReadWriteTimeout = 10000;
-                using (var response = (HttpWebResponse)request.GetResponse())
-                using (var reader = new StreamReader(response.GetResponseStream(), Encoding.UTF8))
-                {
-                    string page = reader.ReadToEnd();
-                    const string mark = "saa-token\" content=\"";
-                    int at = page.IndexOf(mark, StringComparison.Ordinal);
-                    int end = at < 0 ? -1 : page.IndexOf('"', at + mark.Length);
-                    return end < 0 ? null : page.Substring(at + mark.Length, end - at - mark.Length);
-                }
-            }
-            catch (Exception)
-            {
-                return null;
-            }
-        }
-
-        /// <summary>The program's own test for another instance: GET /api/ping on its port, the answer's "app" must be
-        /// the program's name. "running", "closing", or null for none.</summary>
-        static string Ping(SetupSettings settings)
-        {
-            if (settings.Port <= 0 || settings.Port > 65535) return null;
-            try
-            {
-                var request = (HttpWebRequest)WebRequest.Create("http://127.0.0.1:" + settings.Port + "/api/ping");
-                request.Proxy = null;
-                request.Timeout = 2000;
-                request.ReadWriteTimeout = 2000;
-                using (var response = (HttpWebResponse)request.GetResponse())
-                using (var reader = new StreamReader(response.GetResponseStream(), Encoding.UTF8))
-                {
-                    if (!(Json.Parse(reader.ReadToEnd()) is Dictionary<string, object> answer) ||
-                        !(answer.TryGetValue("app", out object app) && app is string text && text == settings.Name))
-                        return null;
-                    return answer.TryGetValue("closing", out object closing) && Truthy(closing) ? "closing" : "running";
-                }
-            }
-            catch (Exception)
-            {
-                return null;
-            }
-        }
-
-        static bool Truthy(object value)
-        {
-            switch (value)
-            {
-                case null: return false;
-                case bool b: return b;
-                case long l: return l != 0;
-                case double d: return d != 0;
-                case string s: return s.Length > 0;
-                case System.Collections.ICollection c: return c.Count > 0;
-                default: return true;
-            }
-        }
+        /// <summary>The program's own test for another instance: "running", "closing", or null for none.</summary>
+        static string Ping(SetupSettings settings) => InstallShared.Ping(settings.Port, settings.Name);
 
         /// <summary>True when "analysis only" comes from the folder's marker file alone (asked: /ANALYSISONLY was given
         /// by an administrator) although the program's service is registered: a recorder with a stray marker file, which
         /// stays a recorder.</summary>
         public static bool RecorderWins(SetupSettings settings, bool analysisOnly, bool asked) =>
             analysisOnly && !settings.IsStandaloneAnalysis && !asked && InstallShared.ServiceRegistered(settings.Name);
+
+        /// <summary>Whether this installation keeps the whole version installed now (ProgramSnapshot) before it changes
+        /// anything: every update does - the recorder's, an analysis-only installation's and the desktop analysis
+        /// program's -, so that a copying that stops half way is put back and About can go back to it. The kind of program
+        /// (settings) makes no difference.</summary>
+        public static bool KeepsWhole(SetupSettings settings, InstallResult result) => result.Updated;
 
         /// <summary>"Analysis only" where the recorder's service is registered removes that service - which would end a
         /// run in progress for good (nothing reads the instrument any more). The refusal while these instruments measure.</summary>
@@ -1383,6 +1277,10 @@ namespace SAAControl.Setup
             if (analysisOnly && !settings.IsStandaloneAnalysis && measuring.Count > 0 && InstallShared.ServiceRegistered(settings.Name))
                 throw MeasuringKeepsRecorder(measuring);
 
+            // the space it needs - the new files and, on an update, the copy of the version installed now that it keeps
+            // first - is looked at before anything is stopped: a drive that is too full never pauses the recording
+            CheckSpace(folder, SpaceNeeded(settings, payload, folder, info.OurInstall || info.NewProgram));
+
             // The services are stopped for the copying (each catches up on what happened meanwhile when it starts
             // again): the former program's first, then the program's own. One that does not stop in time is started
             // again and nothing is changed (Exit.Running). Should the installation fail from here on, the program's
@@ -1390,6 +1288,7 @@ namespace SAAControl.Setup
             // before the error is reported, so that the PC goes on recording.
             var paused = Stopwatch.StartNew();
             bool formerRegistered = former != null && InstallShared.ServiceRegistered(former);
+            if (formerRegistered || (!settings.IsStandaloneAnalysis && InstallShared.ServiceRunning(settings.Name))) Tell(Steps.Stopping);
             bool formerWasRunning = formerRegistered && StopService(former);
             bool serviceWasRunning = false;
             if (!settings.IsStandaloneAnalysis)
@@ -1419,6 +1318,7 @@ namespace SAAControl.Setup
                 // The installation does not wait for the others (over SSH it runs in session 0, the user's windows in
                 // session 1): a file such a window holds is renamed aside (WriteFile).
                 string processName = Path.GetFileNameWithoutExtension(settings.Exe);
+                Tell(Steps.Closing);
                 InstallShared.CloseWindows(processName, -1, 15, folder);
                 if (former != null) InstallShared.CloseWindows(former, -1, 15, null);
 
@@ -1435,18 +1335,21 @@ namespace SAAControl.Setup
                 if (former != null) result.OpenWindows.AddRange(InstallShared.UserSessionProcesses(former, -1, null));
 
                 // the whole version installed now, kept before anything of it changes: should the new one not run, or the
-                // copying stop half way, all of it goes back (RestoreService); without it nothing is changed
-                if (result.Updated && !settings.IsStandaloneAnalysis)
+                // copying stop half way, all of it goes back (RestoreService); without it nothing is changed. Every
+                // update keeps it, the desktop analysis program's too (its About offers "Go back to version ...")
+                if (KeepsWhole(settings, result))
                 {
+                    Tell(Steps.Keeping);
                     try { result.Kept = ProgramSnapshot.Save(folder, settings.Name, payload.Files.Select(f => f.Path)); }
                     catch (Exception error)
                     {
                         ProgramSnapshot.Remove(folder);
-                        throw new SetupException(Exit.Failed, string.Format(T.NotKeptZh, error.Message), string.Format(T.NotKeptEn, error.Message));
+                        throw new SetupException(Exit.Failed, string.Format(T.NotKeptZh, T.DetailZh(error.Message)), string.Format(T.NotKeptEn, error.Message));
                     }
                     result.Details.Add("the version installed before was kept whole (" + result.Kept + " files in " + ProgramSnapshot.FolderName + ")");
                 }
                 else ProgramSnapshot.Remove(folder);       // (a version kept by an earlier update is not this one's)
+                Tell(Steps.Copying);
                 CopyFiles(settings, payload, folder, info, result);
                 result.Copied = true;
 
@@ -1482,9 +1385,10 @@ namespace SAAControl.Setup
                     if (File.Exists(modeMarker) && !InstallShared.TryDelete(modeMarker))
                         throw new SetupException(Exit.Failed, string.Format(T.MarkerStaysZh, InstallShared.AnalysisOnlyMarker), string.Format(T.MarkerStaysEn, InstallShared.AnalysisOnlyMarker));
                     // the program's service: registered for the installed program file, started, its watcher going
+                    Tell(Steps.Starting);
                     string serviceError = RegisterService(settings, result.ExePath);
                     if (serviceError != null)
-                        throw new SetupException(Exit.ServiceFailed, string.Format(T.ServiceFailedZh, settings.DisplayName, serviceError),
+                        throw new SetupException(Exit.ServiceFailed, string.Format(T.ServiceFailedZh, settings.DisplayName, T.DetailZh(serviceError)),
                                                  string.Format(T.ServiceFailedEn, settings.DisplayName, serviceError));
                     result.Service = true;
                     if (serviceWasRunning || formerWasRunning) result.PausedSeconds = paused.Elapsed.TotalSeconds;
@@ -1527,6 +1431,7 @@ namespace SAAControl.Setup
             }
             // the program runs: its rights, shortcuts, entry, file type and tray; then the former program goes, and the
             // data folder gets its name
+            Tell(Steps.Finishing);
             Finish(settings, folder, result, payload, desktop, former != null && info.FormerProgram, formerDesktop);
             if (!analysisOnly && former != null)
             {
@@ -1783,8 +1688,9 @@ namespace SAAControl.Setup
             catch (Exception error) { notes.Add(error.Message); }
             bool runs = StartService(former, 30, out string state);
             string extra = notes.Count > 0 ? " (" + string.Join("; ", notes) + ")" : "";
-            return runs ? Tuple.Create(string.Format(T.FormerBackZh, former) + extra, string.Format(T.FormerBackEn, former) + extra)
-                        : Tuple.Create(string.Format(T.ServiceDownZh, former + ": " + state + extra), string.Format(T.ServiceDownEn, former + ": " + state + extra));
+            string extraZh = notes.Count > 0 ? "\uff08" + string.Join("\uff1b", notes.Select(n => T.DetailZh(n))) + "\uff09" : "";
+            return runs ? Tuple.Create(string.Format(T.FormerBackZh, former) + extraZh, string.Format(T.FormerBackEn, former) + extra)
+                        : Tuple.Create(string.Format(T.ServiceDownZh, former + ": " + T.DetailZh(state) + extraZh), string.Format(T.ServiceDownEn, former + ": " + state + extra));
         }
 
         /// <summary>What a failed replacement of the former program had added goes again: the new program's shortcuts,
@@ -1949,7 +1855,7 @@ namespace SAAControl.Setup
                     File.Delete(old);
                 }
                 catch (Exception) { }
-            CheckSpace(folder, payload.Size);
+            CheckSpace(folder, payload.Size + SpareBytes);
 
             // the old one-file program keeps its place in the folder, under another name
             if (info.OldProgram) result.RenamedOld = Path.GetFileName(MoveAside(result.ExePath, settings.Name + "-python-old", ".exe"));
@@ -2090,18 +1996,45 @@ namespace SAAControl.Setup
             }
         }
 
-        static void CheckSpace(string folder, long size)
+        /// <summary>What an installation leaves free beyond its files.</summary>
+        const long SpareBytes = 4L << 20;
+
+        /// <summary>The space an installation into this folder needs on its drive: the program's files, and on an update
+        /// (keeps) the copy of the version installed now that it keeps first (ProgramSnapshot: the files of its list and
+        /// those of the new version that are there), with 4 MB to spare.</summary>
+        public static long SpaceNeeded(SetupSettings settings, Payload payload, string folder, bool keeps)
+        {
+            long bytes = payload.Size + SpareBytes;
+            if (!keeps) return bytes;
+            InstallShared.Manifest manifest = InstallShared.ReadManifest(folder, settings.Name);
+            var files = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+            foreach (string rel in (manifest != null ? manifest.Files : new List<string>()).Concat(payload.Files.Select(f => f.Path)))
+                if (InstallShared.IsSafeRelative(rel)) files.Add(rel);
+            foreach (string rel in files)
+                try
+                {
+                    var file = new FileInfo(Path.Combine(folder, rel));
+                    if (file.Exists) bytes += file.Length;
+                }
+                catch (Exception) { }
+            return bytes;
+        }
+
+        /// <summary>Not enough space on the folder's drive (Exit.NoSpace): the drive, what is needed, what is free.</summary>
+        public static SetupException NoSpace(string folder, long needed, long free)
+        {
+            string neededMb = ((needed + (1L << 20) - 1) >> 20).ToString(), freeMb = (Math.Max(0, free) >> 20).ToString();
+            return new SetupException(Exit.NoSpace, string.Format(T.NoSpaceMoveZh, folder, neededMb, freeMb), string.Format(T.NoSpaceMoveEn, folder, neededMb, freeMb));
+        }
+
+        static void CheckSpace(string folder, long needed)
         {
             try
             {
                 string root = Path.GetPathRoot(folder);
                 if (string.IsNullOrEmpty(root) || root.StartsWith(@"\\")) return;
                 var drive = new DriveInfo(root);
-                if (drive.IsReady && drive.AvailableFreeSpace < size + (4L << 20))
-                {
-                    long megabytes = (size >> 20) + 4;
-                    throw new SetupException(Exit.NoSpace, string.Format(T.NoSpaceZh, megabytes), string.Format(T.NoSpaceEn, megabytes));
-                }
+                if (drive.IsReady && drive.AvailableFreeSpace < needed) throw NoSpace(folder, needed, drive.AvailableFreeSpace);
             }
             catch (SetupException)
             {
@@ -2535,7 +2468,7 @@ namespace SAAControl.Setup
                     serviceError = host.RegisterService(settings, newExe, true);
                 }
                 if (serviceError != null)
-                    throw new SetupException(Exit.ServiceFailed, string.Format(T.ServiceFailedZh, settings.DisplayName, serviceError), string.Format(T.ServiceFailedEn, settings.DisplayName, serviceError));
+                    throw new SetupException(Exit.ServiceFailed, string.Format(T.ServiceFailedZh, settings.DisplayName, T.DetailZh(serviceError)), string.Format(T.ServiceFailedEn, settings.DisplayName, serviceError));
 
                 // 6. ... answering with every instrument the old one showed
                 string missing = WaitInstruments(host, settings, target, before, options);
@@ -2556,7 +2489,7 @@ namespace SAAControl.Setup
                 bool touched = stopped || registered || switched;
                 Tuple<string, string> back = Back(settings, host, options, source, target, newExe, existed, leftovers, touched, registered, switched, out bool oldRuns);
                 var failure = error as SetupException;
-                string zh = failure != null ? failure.Chinese : error.Message, en = error.Message;
+                string zh = failure != null ? failure.Chinese : T.DetailZh(error.Message), en = error.Message;
                 host.Log("move FAILED: " + en + "; " + back.Item2);
                 int code = !touched ? failure?.Code ?? Exit.Failed : oldRuns ? Exit.MovedBack : failure?.Code ?? Exit.Failed;
                 throw new SetupException(code, string.Format(T.MoveFailedZh, zh) + " " + back.Item1, string.Format(T.MoveFailedEn, en) + " " + back.Item2);
@@ -2698,12 +2631,13 @@ namespace SAAControl.Setup
                 bool started = host.StartService(source.Service, 60);
                 string ready = started ? host.WaitReady(settings, source.Folder, options.BackSeconds, source.Service) : "it does not start";
                 oldRuns = started && ready == null;
-                if (!oldRuns) notes.Add(source.Service + ": " + ready);
+                if (!oldRuns) notes.Add("the service " + source.Service + ": " + ready);
             }
             string extra = notes.Count > 0 ? " (" + string.Join("; ", notes.Where(n => !string.IsNullOrEmpty(n))) + ")" : "";
-            if (!touched && oldRuns) return Tuple.Create(T.NothingChangedZh + extra, T.NothingChangedEn + extra);
-            return oldRuns ? Tuple.Create(string.Format(T.MovedBackZh, source.Folder) + extra, string.Format(T.MovedBackEn, source.Folder) + extra)
-                           : Tuple.Create(string.Format(T.ServiceDownZh, source.Service + extra), string.Format(T.ServiceDownEn, source.Service + extra));
+            string extraZh = notes.Count > 0 ? "\uff08" + string.Join("\uff1b", notes.Where(n => !string.IsNullOrEmpty(n)).Select(n => T.DetailZh(n))) + "\uff09" : "";
+            if (!touched && oldRuns) return Tuple.Create(T.NothingChangedZh + extraZh, T.NothingChangedEn + extra);
+            return oldRuns ? Tuple.Create(string.Format(T.MovedBackZh, source.Folder) + extraZh, string.Format(T.MovedBackEn, source.Folder) + extra)
+                           : Tuple.Create(string.Format(T.ServiceDownZh, source.Service + extraZh), string.Format(T.ServiceDownEn, source.Service + extra));
         }
 
         /// <summary>Removes what is in the folder (not the folder).</summary>
@@ -3107,6 +3041,7 @@ namespace SAAControl.Setup
         readonly CheckBox desktopBox = new CheckBox();
         readonly RadioButton modeFullRadio = new RadioButton(), modeAnalysisRadio = new RadioButton();
         readonly Label hintLabel = new Label(), statusLabel = new Label();
+        readonly ProgressBar progress = new ProgressBar();       // the steps of an installation (Installer.Step), while it runs
         bool busy;
         string installedExe;
         string moveFrom;           // the folder the program is in now, when installing into the chosen one moves it
@@ -3199,6 +3134,10 @@ namespace SAAControl.Setup
             statusLabel.AutoSize = true;
             statusLabel.MaximumSize = new Size(wrapWidth, 0);
             statusLabel.Margin = new Padding(0, 0, 0, u / 2);
+            progress.Size = new Size(textWidth, u);
+            progress.Maximum = Steps.Count;
+            progress.Margin = new Padding(0, 0, 0, u / 2);
+            progress.Visible = false;
 
             var buttons = new FlowLayoutPanel
             {
@@ -3238,6 +3177,7 @@ namespace SAAControl.Setup
             if (!settings.IsStandaloneAnalysis) Wide(modePanel);
             Wide(desktopBox);
             Wide(statusLabel);
+            Wide(progress);
             Wide(buttons);
             Controls.Add(table);
             AcceptButton = installButton;
@@ -3266,6 +3206,7 @@ namespace SAAControl.Setup
             var chinese = new List<string>();
             var english = new List<string>();
             bool update = false;
+            string space = null;
             moveFrom = null;
             try
             {
@@ -3296,6 +3237,7 @@ namespace SAAControl.Setup
                 else
                 {
                     update = info.OurInstall || info.NewProgram;
+                    space = SpaceText(folder, update);
                     if (!info.Exists)
                     {
                         chinese.Add(T.NewFolderZh);
@@ -3341,8 +3283,24 @@ namespace SAAControl.Setup
                 english.Add(problem.Message);
             }
             catch (Exception) { }
-            hintLabel.Text = string.Join("\n", chinese.Concat(english));
+            hintLabel.Text = string.Join("\n", (T.Zh ? chinese : english).Concat(space != null ? new[] { space } : new string[0]));
             installButton.Text = moveFrom != null ? T.MoveButton : update ? T.Update : T.Install;
+        }
+
+        /// <summary>The line under the folder box: about how much space the installation needs (with the copy of the
+        /// version installed now that an update keeps) and how much is free on the drive; null where that is not known.</summary>
+        string SpaceText(string folder, bool update)
+        {
+            try
+            {
+                string root = Path.GetPathRoot(folder);
+                if (string.IsNullOrEmpty(root) || root.StartsWith(@"\\")) return null;
+                var drive = new DriveInfo(root);
+                if (!drive.IsReady) return null;
+                long needed = Installer.SpaceNeeded(settings, payload, folder, update);
+                return string.Format(T.Space, (needed + (1L << 20) - 1) >> 20, root.TrimEnd('\\'), drive.AvailableFreeSpace >> 20);
+            }
+            catch (Exception) { return null; }
         }
 
         void Browse()
@@ -3387,8 +3345,8 @@ namespace SAAControl.Setup
             string question = null;
             string names = string.Join(", ", measuring);
             if (from != null)
-                question = string.Format(T.MoveAskZh, settings.DisplayName, from, folderText) + (measuring.Count > 0 ? "\n" + string.Format(T.MeasuringNowZh, names) : "") +
-                           "\n\n" + string.Format(T.MoveAskEn, settings.DisplayName, from, folderText) + (measuring.Count > 0 ? "\n" + string.Format(T.MeasuringNowEn, names) : "");
+                question = T.Say(string.Format(T.MoveAskZh, settings.DisplayName, from, folderText) + (measuring.Count > 0 ? "\n" + string.Format(T.MeasuringNowZh, names) : ""),
+                                 string.Format(T.MoveAskEn, settings.DisplayName, from, folderText) + (measuring.Count > 0 ? "\n" + string.Format(T.MeasuringNowEn, names) : ""));
             else if (removesRecorder)
             {
                 if (measuring.Count > 0)
@@ -3396,21 +3354,40 @@ namespace SAAControl.Setup
                     ShowStatus(Installer.MeasuringKeepsRecorder(measuring).Text, Color.Firebrick);
                     return;
                 }
-                question = T.RemoveRecorderAskZh + "\n\n" + T.RemoveRecorderAskEn;
+                question = T.Say(T.RemoveRecorderAskZh, T.RemoveRecorderAskEn);
             }
             else if (measuring.Count > 0)
-                question = string.Format(T.PauseAskZh, names) + "\n\n" + string.Format(T.PauseAskEn, names);
+                question = T.Say(string.Format(T.PauseAskZh, names), string.Format(T.PauseAskEn, names));
             // the program runs but does not say whether an instrument measures: asked, never taken for "nothing measures"
             if (unsure && from == null)
-                question = (question != null ? question + "\n\n" : "") + string.Format(T.UnsureAskZh, settings.DisplayName) + "\n\n" + string.Format(T.UnsureAskEn, settings.DisplayName);
+                question = (question != null ? question + "\n\n" : "") + T.Say(string.Format(T.UnsureAskZh, settings.DisplayName), string.Format(T.UnsureAskEn, settings.DisplayName));
             if (question != null && !Ask.Continue(this, settings.DisplayName, question))
             {
-                ShowStatus(T.NotChangedZh + "\n" + T.NotChangedEn, SystemColors.GrayText);
+                ShowStatus(T.Say(T.NotChangedZh, T.NotChangedEn), SystemColors.GrayText);
                 return;
             }
 
             SetBusy(true);
             ShowStatus(from != null ? T.Moving : T.Installing, SystemColors.ControlText);
+            // the steps of an installation, as they begin: the bar and the line under it (a move says only that it moves)
+            if (from == null)
+            {
+                progress.Value = 0;
+                progress.Visible = true;
+                Installer.Step = step =>
+                {
+                    try
+                    {
+                        BeginInvoke(new Action(() =>
+                        {
+                            if (!busy) return;
+                            progress.Value = Math.Max(progress.Minimum, Math.Min(progress.Maximum, step));
+                            ShowStatus(T.StepText(step), SystemColors.ControlText);
+                        }));
+                    }
+                    catch (Exception) { }
+                };
+            }
             try
             {
                 InstallResult result = await Task.Run(() => from != null
@@ -3433,12 +3410,14 @@ namespace SAAControl.Setup
                 Program.Report(settings.Name, (from != null ? "move" : "install") + " FAILED (exit " + code + "): " + error.Message + Installer.ServiceNote(error, false) +
                                               " [folder " + folderText + "]", false);
                 string text = error is SetupException e ? e.Text : string.Format(T.Failed, error.Message);
-                string service = Installer.ServiceNote(error, true).Trim();
-                if (service.Length > 0) text += "\n" + service + "\n" + Installer.ServiceNote(error, false).Trim();
+                string service = Installer.ServiceNote(error, T.Zh).Trim();
+                if (service.Length > 0) text += "\n" + service;
                 ShowStatus(text, Color.Firebrick);
             }
             finally
             {
+                Installer.Step = null;
+                progress.Visible = false;
                 SetBusy(false);
             }
             if (Installed) openButton.Focus();
@@ -3475,10 +3454,10 @@ namespace SAAControl.Setup
             }
             if (result.Problems.Count > 0)
             {
-                chinese.Append("\n" + string.Format(T.NoteZh, string.Join("; ", result.Problems)));
+                chinese.Append("\n" + string.Format(T.NoteZh, string.Join("\uff1b", result.Problems.Select(p => T.DetailZh(p)))));
                 english.Append(" " + string.Format(T.NoteEn, string.Join("; ", result.Problems)));
             }
-            return chinese + "\n" + english;
+            return T.Zh ? chinese.ToString() : english.ToString();
         }
 
         async Task WarnIfRunning()
@@ -3490,7 +3469,7 @@ namespace SAAControl.Setup
                 catch (Exception) { return null; }
             });
             if (running != null && !busy && !Installed)
-                ShowStatus(string.Format(T.RunningZh, settings.DisplayName, running.Item1) + "\n" + string.Format(T.RunningEn, settings.DisplayName, running.Item2), Color.DarkOrange);
+                ShowStatus(T.Say(string.Format(T.RunningZh, settings.DisplayName, running.Item1), string.Format(T.RunningEn, settings.DisplayName, running.Item2)), Color.DarkOrange);
         }
 
         void OpenProgram()
@@ -3533,7 +3512,117 @@ namespace SAAControl.Setup
         }
     }
 
-    /// <summary>A question with "Continue" and "Cancel" (Chinese with the English beneath, as the window's buttons).</summary>
+    /// <summary>The window of an update the program's own updater started (/RELAUNCH): the program's window has closed, so
+    /// this small window - no buttons, nothing to answer - says that the update runs and which step, until the program opens
+    /// again. It lives on a thread of its own: the installation never waits for it, and one that cannot be shown (no
+    /// desktop: session 0) changes nothing. Plain /S never shows it.</summary>
+    sealed class UpdateWindow : Form
+    {
+        readonly Label stepLabel = new Label();
+        readonly ProgressBar bar = new ProgressBar();
+        bool done;
+
+        UpdateWindow(SetupSettings settings)
+        {
+            Font = SystemFonts.MessageBoxFont;
+            Text = string.Format(T.WindowTitle, settings.DisplayName);
+            FormBorderStyle = FormBorderStyle.FixedDialog;
+            ControlBox = false;
+            MaximizeBox = false;
+            MinimizeBox = false;
+            StartPosition = FormStartPosition.CenterScreen;
+            AutoScaleMode = AutoScaleMode.None;         // every size below follows the font, which follows the screen's DPI
+            AutoSize = true;
+            AutoSizeMode = AutoSizeMode.GrowAndShrink;
+            try { Icon = Icon.ExtractAssociatedIcon(Application.ExecutablePath); } catch (Exception) { }
+            int u = Font.Height;
+            var table = new TableLayoutPanel { AutoSize = true, AutoSizeMode = AutoSizeMode.GrowAndShrink, ColumnCount = 1, Padding = new Padding(u) };
+            var title = new Label { AutoSize = true, MaximumSize = new Size(30 * u, 0), Text = string.Format(T.UpdatingTo, ShortVersion(settings.Version)), Margin = new Padding(0, 0, 0, u / 2) };
+            stepLabel.AutoSize = true;
+            stepLabel.MaximumSize = new Size(30 * u, 0);
+            stepLabel.ForeColor = SystemColors.GrayText;
+            stepLabel.Text = T.Installing;
+            stepLabel.Margin = new Padding(0, 0, 0, u / 2);
+            bar.Size = new Size(30 * u, u);
+            bar.Maximum = Steps.Count;
+            bar.Margin = new Padding(0);
+            table.Controls.Add(title, 0, 0);
+            table.Controls.Add(stepLabel, 0, 1);
+            table.Controls.Add(bar, 0, 2);
+            Controls.Add(table);
+            FormClosing += (sender, e) => { if (!done && e.CloseReason == CloseReason.UserClosing) e.Cancel = true; };   // (Alt+F4: it goes by itself)
+        }
+
+        /// <summary>"3.25.0" of "3.25.0.0": the version as the programs show it.</summary>
+        static string ShortVersion(string version) => System.Text.RegularExpressions.Regex.Replace(version ?? "", @"^(\d+\.\d+\.\d+)\.0$", "$1");
+
+        void Say(int step)
+        {
+            try
+            {
+                if (IsDisposed || !IsHandleCreated) return;
+                BeginInvoke(new Action(() =>
+                {
+                    stepLabel.Text = T.StepText(step);
+                    bar.Value = Math.Max(bar.Minimum, Math.Min(bar.Maximum, step));
+                }));
+            }
+            catch (Exception) { }
+        }
+
+        void End()
+        {
+            try
+            {
+                if (IsDisposed || !IsHandleCreated) return;
+                BeginInvoke(new Action(() => { done = true; Close(); }));
+            }
+            catch (Exception) { }
+        }
+
+        /// <summary>Runs the installation (on this thread) while the window shows it; returns what it returns, throws
+        /// what it throws.</summary>
+        public static InstallResult While(SetupSettings settings, Func<InstallResult> install)
+        {
+            UpdateWindow window = null;
+            Thread ui = null;
+            try
+            {
+                bool desktop;
+                using (Process me = Process.GetCurrentProcess()) desktop = me.SessionId != 0 && Environment.UserInteractive;
+                if (desktop)
+                {
+                    var shown = new ManualResetEventSlim(false);
+                    ui = new Thread(() =>
+                    {
+                        try
+                        {
+                            Application.EnableVisualStyles();
+                            var made = new UpdateWindow(settings);
+                            made.Shown += (sender, e) => { window = made; shown.Set(); };
+                            Application.Run(made);
+                        }
+                        catch (Exception) { }
+                        finally { shown.Set(); }
+                    }) { IsBackground = true, Name = "update window" };
+                    ui.SetApartmentState(ApartmentState.STA);
+                    ui.Start();
+                    shown.Wait(3000);            // (its steps from the first one on; never longer)
+                }
+            }
+            catch (Exception) { }
+            Installer.Step = step => window?.Say(step);
+            try { return install(); }
+            finally
+            {
+                Installer.Step = null;
+                window?.End();
+                ui?.Join(2000);
+            }
+        }
+    }
+
+    /// <summary>A question with "Continue" and "Cancel" (in the installer's language, as the window's buttons).</summary>
     static class Ask
     {
         public static bool Continue(IWin32Window owner, string caption, string text)
@@ -3568,42 +3657,154 @@ namespace SAAControl.Setup
         }
     }
 
-    /// <summary>The installer's texts. Window texts: Chinese, the English beneath (the users are Chinese).</summary>
+    /// <summary>The installer's texts. One language, never both (desktop-app-standard 1.1): Chinese or English (Zh), chosen at the start -
+    /// /LANG=zh|en (the program's updater passes the program's own), else the installed program's setting, else
+    /// Windows' display language (InstallShared.Chinese). The log stays English.</summary>
     static class T
     {
-        public const string WindowTitle = "{0} \u5b89\u88c5 / Setup";
-        public const string Title = "\u5b89\u88c5 {0}\nInstall {0}";
-        public const string Version = "\u7248\u672c / Version {0}";
-        public const string FolderLabel = "\u5b89\u88c5\u5230\u8fd9\u4e2a\u6587\u4ef6\u5939\uff1a\nInstall into this folder:";
-        public const string Browse = "\u6d4f\u89c8\u2026\nBrowse\u2026";
-        public const string BrowseDescription = "\u9009\u62e9\u5b89\u88c5\u6587\u4ef6\u5939\uff08\u88c5\u8fc7\u7684\u8bdd\uff0c\u9009\u5b83\u73b0\u5728\u6240\u5728\u7684\u6587\u4ef6\u5939\uff1b\u9009\u522b\u7684\u6587\u4ef6\u5939\u5c31\u4f1a\u628a\u5b83\u642c\u8fc7\u53bb\uff09\nChoose the folder (where it is installed now; another folder moves it there)";
-        public const string Desktop = "\u5728\u684c\u9762\u4e0a\u653e\u4e00\u4e2a\u5feb\u6377\u65b9\u5f0f\nPut a shortcut on the desktop";
-        public const string ModeLabel = "\u5b89\u88c5\u6a21\u5f0f / Install mode:";
-        public const string ModeFull = "\u5b8c\u6574\u5b89\u88c5\uff08\u4eea\u5668\u5b9e\u65f6\u76d1\u6d4b + \u5206\u6790\uff0c\u9ed8\u8ba4\uff09\nFull install (live instrument monitoring + analysis)";
-        public const string ModeAnalysis = "\u4ec5\u5b89\u88c5\u5206\u6790\u8f6f\u4ef6\uff08\u65e0\u540e\u53f0\u670d\u52a1\uff0c\u9002\u5408\u975e\u4eea\u5668\u7535\u8111\uff09\nAnalysis software only (no background service)";
+        /// <summary>The window and its messages speak Chinese (else English).</summary>
+        public static bool Zh;
+
+        /// <summary>The words in the installer's language.</summary>
+        public static string Say(string zh, string en) => Zh ? zh : en;
+
+        // the English details that go into the messages (what became of a service, what went wrong with it, the notes of
+        // the finish), with their Chinese: a Chinese message has no English inside. "{0}" ... stand for any text, which is
+        // looked up again; a detail of Windows' own (an error's message) stays as Windows says it.
+        static readonly string[][] Details =
+        {
+            new[] { "the program could not be started ({0})", "\u7a0b\u5e8f\u542f\u52a8\u4e0d\u4e86\uff08{0}\uff09" },
+            new[] { "--install-service did not finish", "--install-service \u6ca1\u6709\u7ed3\u675f" },
+            new[] { "--install-service exit {0}: {1}", "--install-service \u4ee5\u4ee3\u7801 {0} \u7ed3\u675f\uff1a{1}" },
+            new[] { "the service runs but does not answer on port {0} yet", "\u540e\u53f0\u670d\u52a1\u5728\u8fd0\u884c\uff0c\u4f46\u7aef\u53e3 {0} \u4e0a\u8fd8\u6ca1\u6709\u56de\u7b54" },
+            new[] { "the service stopped ({0})", "\u540e\u53f0\u670d\u52a1\u505c\u4e86\uff08{0}\uff09" },
+            new[] { "the service did not get its watcher going within {0} s ({1})", "\u540e\u53f0\u670d\u52a1\u5728 {0} \u79d2\u5185\u6ca1\u80fd\u5f00\u59cb\u67e5\u770b\u4eea\u5668\uff08{1}\uff09" },
+            new[] { "registering it again: {0}", "\u91cd\u65b0\u6ce8\u518c\u5b83\u65f6\uff1a{0}" },
+            new[] { "it does not run ({0})", "\u5b83\u6ca1\u6709\u8fd0\u884c\uff08{0}\uff09" },
+            new[] { "it does not start", "\u5b83\u542f\u52a8\u4e0d\u4e86" },
+            new[] { "not registered", "\u6ca1\u6709\u6ce8\u518c" },
+            new[] { "no answer ({0})", "\u6ca1\u6709\u56de\u7b54\uff08{0}\uff09" },
+            new[] { "no answer", "\u6ca1\u6709\u56de\u7b54" },
+            new[] { "starting", "\u6b63\u5728\u542f\u52a8" },
+            new[] { "an answer that is not a state", "\u56de\u7b54\u7684\u5185\u5bb9\u4e0d\u5bf9" },
+            new[] { "answer {0}", "\u56de\u7b54 {0}" },
+            new[] { "Stopped", "\u5df2\u505c\u6b62" },
+            new[] { "StartPending", "\u6b63\u5728\u542f\u52a8" },
+            new[] { "StopPending", "\u6b63\u5728\u505c\u6b62" },
+            new[] { "Running", "\u5728\u8fd0\u884c" },
+            new[] { "Paused", "\u5df2\u6682\u505c" },
+            new[] { "shortcuts: {0}", "\u5feb\u6377\u65b9\u5f0f\uff1a{0}" },
+            new[] { "the entry in the list of apps: {0}", "\u201c\u5e94\u7528\u201d\u5217\u8868\u91cc\u7684\u6761\u76ee\uff1a{0}" },
+            new[] { "the .pkd file type: {0}", ".pkd \u6587\u4ef6\u7c7b\u578b\uff1a{0}" },
+            new[] { "the .pkproj file type: {0}", ".pkproj \u6587\u4ef6\u7c7b\u578b\uff1a{0}" },
+            new[] { "the tray's start at sign-in: {0}", "\u767b\u5f55\u65f6\u542f\u52a8\u6258\u76d8\uff1a{0}" },
+            new[] { "Windows would not restart the service after a failure (its recovery actions could not be set)", "\u540e\u53f0\u670d\u52a1\u51fa\u9519\u505c\u4e0b\u4ee5\u540e\uff0cWindows \u4e0d\u4f1a\u81ea\u52a8\u91cd\u542f\u5b83\uff08\u6ca1\u80fd\u8bbe\u7f6e\u5b83\u7684\u6062\u590d\u64cd\u4f5c\uff09" },
+            new[] { "the shortcut to the Experiments folder: {0}", "Experiments \u6587\u4ef6\u5939\u7684\u5feb\u6377\u65b9\u5f0f\uff1a{0}" },
+            new[] { "the rights on the program's folders could not be set ({0})", "\u6ca1\u80fd\u8bbe\u7f6e\u7a0b\u5e8f\u6587\u4ef6\u5939\u7684\u6743\u9650\uff08{0}\uff09" },
+            new[] { "the rights on the program's folder could not be set ({0})", "\u6ca1\u80fd\u8bbe\u7f6e\u7a0b\u5e8f\u6587\u4ef6\u5939\u7684\u6743\u9650\uff08{0}\uff09" },
+            new[] { "the former service is not gone yet: the data folder keeps the name {0} until the next start", "\u539f\u6765\u7684\u540e\u53f0\u670d\u52a1\u8fd8\u6ca1\u5220\u6389\uff1a\u6570\u636e\u6587\u4ef6\u5939\u5728\u4e0b\u6b21\u542f\u52a8\u524d\u8fd8\u53eb {0}" },
+            new[] { "restarting the service for the data folder's name: {0}", "\u4e3a\u4e86\u7ed9\u6570\u636e\u6587\u4ef6\u5939\u6539\u540d\u800c\u91cd\u542f\u540e\u53f0\u670d\u52a1\u65f6\uff1a{0}" },
+            new[] { "the former service {0} could not be removed and is disabled", "\u539f\u6765\u7684\u540e\u53f0\u670d\u52a1 {0} \u5220\u4e0d\u6389\uff0c\u5df2\u7ecf\u505c\u7528" },
+            new[] { "removing the former service {0}: {1}", "\u5220\u9664\u539f\u6765\u7684\u540e\u53f0\u670d\u52a1 {0} \u65f6\uff1a{1}" },
+            new[] { "the former registrations: {0}", "\u539f\u6765\u7684\u5feb\u6377\u65b9\u5f0f\u3001\u5e94\u7528\u5217\u8868\u6761\u76ee\u548c\u6587\u4ef6\u7c7b\u578b\uff1a{0}" },
+            new[] { "the registrations: {0}", "\u5feb\u6377\u65b9\u5f0f\u3001\u5e94\u7528\u5217\u8868\u6761\u76ee\u548c\u6587\u4ef6\u7c7b\u578b\uff1a{0}" },
+            new[] { "the data folder keeps the name {0} ({1})", "\u6570\u636e\u6587\u4ef6\u5939\u8fd8\u53eb {0}\uff08{1}\uff09" },
+            new[] { "the version kept before cannot be removed: {0}", "\u4e0a\u6b21\u7559\u7684\u7248\u672c\u5220\u4e0d\u6389\uff1a{0}" },
+            new[] { "the copy read back is not the same: {0}", "\u590d\u5236\u7684\u6587\u4ef6\u8bfb\u56de\u6765\u4e0d\u4e00\u6837\uff1a{0}" },
+            new[] { "no whole version is kept in {0}", "{0} \u91cc\u6ca1\u6709\u5b8c\u6574\u7559\u4e0b\u7684\u7248\u672c" },
+            new[] { "{0} does not carry a valid signature of Microsoft", "{0} \u6ca1\u6709\u5fae\u8f6f\u7684\u6709\u6548\u7b7e\u540d" },
+            new[] { "it did not finish within 40 minutes", "40 \u5206\u949f\u5185\u6ca1\u6709\u88c5\u5b8c" },
+            new[] { "exit code {0}", "\u9000\u51fa\u7801 {0}" },
+            new[] { "the new service could not be removed and is disabled", "\u65b0\u7684\u540e\u53f0\u670d\u52a1\u5220\u4e0d\u6389\uff0c\u5df2\u7ecf\u505c\u7528" },
+            new[] { "the new service: {0}", "\u65b0\u7684\u540e\u53f0\u670d\u52a1\uff1a{0}" },
+            new[] { "some files stay in {0} (in use): running the installer again clears them", "{0} \u91cc\u8fd8\u6709\u4e00\u4e9b\u6587\u4ef6\uff08\u6b63\u5728\u4f7f\u7528\uff09\uff1a\u518d\u8fd0\u884c\u4e00\u6b21\u5b89\u88c5\u7a0b\u5e8f\u5c31\u4f1a\u6e05\u6389" },
+            new[] { "clearing {0}: {1}", "\u6e05\u7a7a {0} \u65f6\uff1a{1}" },
+            new[] { "{0} registered again for {1}", "{0} \u5df2\u4e3a {1} \u91cd\u65b0\u6ce8\u518c" },
+            new[] { "pointing {0} at {1} failed (sc exit {2})", "\u6ca1\u80fd\u8ba9 {0} \u6539\u7528 {1}\uff08sc \u9000\u51fa\u7801 {2}\uff09" },
+            new[] { "{0} now runs {1}", "{0} \u73b0\u5728\u8fd0\u884c {1}" },
+            new[] { "the service {0}: {1}", "\u540e\u53f0\u670d\u52a1 {0}\uff1a{1}" },
+        };
+
+        /// <summary>The Chinese of an English detail (Details), as it is when unknown.</summary>
+        public static string DetailZh(string en, int depth = 0)
+        {
+            if (string.IsNullOrEmpty(en) || depth > 3) return en ?? "";
+            foreach (string[] pair in Details)
+            {
+                string pattern = "^" + System.Text.RegularExpressions.Regex.Escape(pair[0]).Replace("\\{0}", "(.*?)").Replace("\\{1}", "(.*?)").Replace("\\{2}", "(.*?)") + "$";
+                var match = System.Text.RegularExpressions.Regex.Match(en, pattern, System.Text.RegularExpressions.RegexOptions.Singleline);
+                if (!match.Success) continue;
+                string zh = pair[1];
+                for (int i = match.Groups.Count - 1; i >= 1; i--) zh = zh.Replace("{" + (i - 1) + "}", DetailZh(match.Groups[i].Value, depth + 1));
+                return zh;
+            }
+            return en;
+        }
+
+        // the steps of an installation, said while it runs (Installer.Step: the update's window, the installer's window)
+        public static string UpdatingTo => Zh ? "\u6b63\u5728\u66f4\u65b0\u5230 v{0}\uff0c\u7a0b\u5e8f\u4f1a\u81ea\u5df1\u91cd\u65b0\u6253\u5f00\u3002" : "Updating to v{0}. The program reopens by itself.";
+        public static string StepText(int step)
+        {
+            switch (step)
+            {
+                case Steps.Closing: return Zh ? "\u6b63\u5728\u5173\u95ed\u7a0b\u5e8f\u7a97\u53e3\u2026" : "Closing the program's windows\u2026";
+                case Steps.Stopping: return Zh ? "\u6b63\u5728\u505c\u6b62\u540e\u53f0\u670d\u52a1\uff08\u8bb0\u5f55\u6682\u505c\uff0c\u6f0f\u6389\u7684\u8bfb\u6570\u4e4b\u540e\u4f1a\u8865\u4e0a\uff09\u2026"
+                                               : "Stopping the background service (recording pauses; missed readings are filled in afterwards)\u2026";
+                case Steps.Keeping: return Zh ? "\u6b63\u5728\u4fdd\u7559\u73b0\u5728\u7684\u7248\u672c\u2026" : "Keeping the current version\u2026";
+                case Steps.Copying: return Zh ? "\u6b63\u5728\u590d\u5236\u65b0\u7248\u672c\u7684\u6587\u4ef6\u2026" : "Copying the new version's files\u2026";
+                case Steps.Starting: return Zh ? "\u6b63\u5728\u542f\u52a8\u540e\u53f0\u670d\u52a1\u2026" : "Starting the background service\u2026";
+                case Steps.Finishing: return Zh ? "\u6b63\u5728\u8bbe\u7f6e\u5feb\u6377\u65b9\u5f0f\u548c\u6587\u4ef6\u7c7b\u578b\u2026" : "Setting up the shortcuts and file types\u2026";
+                default: return Installing;
+            }
+        }
+
+        /// <summary>The space line under the folder box: {0} MB needed, {1} the drive, {2} MB free there.</summary>
+        public static string Space => Zh ? "\u9700\u8981\u7ea6 {0} MB\uff0c{1} \u4e0a\u8fd8\u6709 {2} MB\u3002" : "Needs about {0} MB; {2} MB free on {1}.";
+
+        public static string WindowTitle => Zh ? "{0} \u5b89\u88c5" : "{0} Setup";
+        public static string Title => Zh ? "\u5b89\u88c5 {0}" : "Install {0}";
+        public static string Version => Zh ? "\u7248\u672c {0}" : "Version {0}";
+        public static string FolderLabel => Zh ? "\u5b89\u88c5\u5230\u8fd9\u4e2a\u6587\u4ef6\u5939\uff1a" : "Install into this folder:";
+        public static string Browse => Zh ? "\u6d4f\u89c8\u2026" : "Browse\u2026";
+        public static string BrowseDescription => Zh ? "\u9009\u62e9\u5b89\u88c5\u6587\u4ef6\u5939\uff08\u88c5\u8fc7\u7684\u8bdd\uff0c\u9009\u5b83\u73b0\u5728\u6240\u5728\u7684\u6587\u4ef6\u5939\uff1b\u9009\u522b\u7684\u6587\u4ef6\u5939\u5c31\u4f1a\u628a\u5b83\u642c\u8fc7\u53bb\uff09" : "Choose the folder (where it is installed now; another folder moves it there)";
+        public static string Desktop => Zh ? "\u5728\u684c\u9762\u4e0a\u653e\u4e00\u4e2a\u5feb\u6377\u65b9\u5f0f" : "Put a shortcut on the desktop";
+        public static string ModeLabel => Zh ? "\u5b89\u88c5\u6a21\u5f0f\uff1a" : "Install mode:";
+        public static string ModeFull => Zh ? "\u5b8c\u6574\u5b89\u88c5\uff08\u4eea\u5668\u5b9e\u65f6\u76d1\u6d4b + \u5206\u6790\uff0c\u9ed8\u8ba4\uff09" : "Full install (live instrument monitoring + analysis)";
+        public static string ModeAnalysis => Zh ? "\u4ec5\u5b89\u88c5\u5206\u6790\u8f6f\u4ef6\uff08\u65e0\u540e\u53f0\u670d\u52a1\uff0c\u9002\u5408\u975e\u4eea\u5668\u7535\u8111\uff09" : "Analysis software only (no background service)";
         public const string AnalysisOnlyHintZh = "\u4ec5\u5b89\u88c5\u72ec\u7acb\u5206\u6790\u8f6f\u4ef6\uff08\u4e0d\u5b89\u88c5\u540e\u53f0\u670d\u52a1\u548c\u6258\u76d8\uff0c\u652f\u6301\u53cc\u51fb\u6253\u5f00 .pkd / .pkproj \u6587\u4ef6\u4e0e GitHub \u81ea\u52a8\u66f4\u65b0\uff09\u3002";
         public const string AnalysisOnlyHintEn = "Installs the standalone analysis window only (no background service or tray; registers .pkd / .pkproj and GitHub auto-updates).";
-        public const string Install = "\u5b89\u88c5\nInstall";
-        public const string Update = "\u66f4\u65b0\nUpdate";
-        public const string MoveButton = "\u642c\u5230\u8fd9\u91cc\nMove here";
-        public const string Open = "\u7acb\u5373\u6253\u5f00\nOpen now";
-        public const string Close = "\u5173\u95ed\nClose";
-        public const string Continue = "\u7ee7\u7eed\nContinue";
-        public const string Cancel = "\u53d6\u6d88\nCancel";
-        public const string Checking = "\u6b63\u5728\u67e5\u770b\u2026\nChecking\u2026";
-        public const string Installing = "\u6b63\u5728\u5b89\u88c5\u2026\nInstalling\u2026";
-        public const string Moving = "\u6b63\u5728\u642c\uff0c\u8bf7\u7a0d\u5019\uff08\u7ea6 1 \u5206\u949f\uff09\u2026\nMoving, please wait (about a minute)\u2026";
-        public const string Failed = "\u5b89\u88c5\u5931\u8d25\uff1a{0}\nInstallation failed: {0}";
-        public const string Usage = "{0}-Setup.exe [/S] [/NODESKTOP] [/ANALYSISONLY] [/FULL] [/UNSURE] [/RELAUNCH] [--move-to [<folder>]] [/D=<folder>]\n\n" +
-                                    "/S  \u4e0d\u663e\u793a\u7a97\u53e3\uff0c\u7ed3\u679c\u89c1\u9000\u51fa\u7801\uff080 = \u6210\u529f\uff09\u548c %TEMP%\\{0}-setup.log\n    no window; the exit code (0 = installed) and %TEMP%\\{0}-setup.log tell the result\n" +
-                                    "/NODESKTOP  \u4e0d\u5728\u684c\u9762\u4e0a\u65b0\u5efa\u5feb\u6377\u65b9\u5f0f\n    no new desktop shortcut\n" +
-                                    "/ANALYSISONLY  \u4ec5\u5b89\u88c5\u5206\u6790\u8f6f\u4ef6\uff08\u65e0\u540e\u53f0\u670d\u52a1\u548c\u6258\u76d8\uff09\n    analysis software only (no background service or tray)\n" +
-                                    "/FULL  \u5b8c\u6574\u5b89\u88c5\uff08\u5e26\u540e\u53f0\u8bb0\u5f55\u670d\u52a1\uff09\uff0c\u5373\u4f7f\u6587\u4ef6\u5939\u88ab\u6807\u6210\u4e86\u4ec5\u5206\u6790\n    full installation (with the recording service), also where the folder is marked analysis-only\n" +
-                                    "/UNSURE  \u7a0b\u5e8f\u6ca1\u56de\u7b54\u3001\u4e0d\u77e5\u9053\u6709\u6ca1\u6709\u4eea\u5668\u5728\u6d4b\u91cf\u65f6\u4e5f\u66f4\u65b0\uff08\u4e0d\u52a0\uff1a\u9000\u51fa\u7801 10\uff0c\u4ec0\u4e48\u90fd\u4e0d\u6539\uff09\n    update also when the program does not say whether an instrument measures (without it: exit code 10, nothing changed)\n" +
-                                    "/RELAUNCH  \u9759\u9ed8\u5b89\u88c5\u5b8c\u6210\u540e\u81ea\u52a8\u91cd\u65b0\u6253\u5f00\u7a0b\u5e8f\n    relaunch the program after silent install\n" +
-                                    "--move-to [<folder>]  \u628a\u88c5\u597d\u7684\u7a0b\u5e8f\u8fde\u540c\u6570\u636e\u642c\u5230\u8fd9\u4e2a\u6587\u4ef6\u5939\uff08\u4e0d\u5199\u5c31\u662f Program Files \u91cc\u7684\u6807\u51c6\u4f4d\u7f6e\uff09\uff1b\u539f\u6765\u7684\u6587\u4ef6\u5939\u539f\u6837\u4fdd\u7559\n    move the installed program with its data into this folder (none: the standard one under Program Files); the former folder is left as it is\n" +
-                                    "/D=<folder>  \u5b89\u88c5\u5230\u8fd9\u4e2a\u6587\u4ef6\u5939\uff08\u653e\u5728\u6700\u540e\uff09\n    install into this folder (last on the line)\n\n" +
-                                    "\u9000\u51fa\u7801 / exit codes: 0 ok, 1 failed, 2 running, 3 folder, 4 installer incomplete, 5 not installed, 6 service, 7 prerequisite, 8 disk space, 9 move undone, 10 not known whether an instrument measures";
+        public static string Install => Zh ? "\u5b89\u88c5" : "Install";
+        public static string Update => Zh ? "\u66f4\u65b0" : "Update";
+        public static string MoveButton => Zh ? "\u642c\u5230\u8fd9\u91cc" : "Move here";
+        public static string Open => Zh ? "\u7acb\u5373\u6253\u5f00" : "Open now";
+        public static string Close => Zh ? "\u5173\u95ed" : "Close";
+        public static string Continue => Zh ? "\u7ee7\u7eed" : "Continue";
+        public static string Cancel => Zh ? "\u53d6\u6d88" : "Cancel";
+        public static string Checking => Zh ? "\u6b63\u5728\u67e5\u770b\u2026" : "Checking\u2026";
+        public static string Installing => Zh ? "\u6b63\u5728\u5b89\u88c5\u2026" : "Installing\u2026";
+        public static string Moving => Zh ? "\u6b63\u5728\u642c\uff0c\u8bf7\u7a0d\u5019\uff08\u7ea6 1 \u5206\u949f\uff09\u2026" : "Moving, please wait (about a minute)\u2026";
+        public static string Failed => Zh ? "\u5b89\u88c5\u5931\u8d25\uff1a{0}" : "Installation failed: {0}";
+        public static string Usage => "{0}-Setup.exe [/S] [/NODESKTOP] [/ANALYSISONLY] [/FULL] [/UNSURE] [/RELAUNCH] [/LANG=zh|en] [--move-to [<folder>]] [/D=<folder>]\n\n" + (Zh ? UsageZh : UsageEn);
+        const string UsageZh = "/S  \u4e0d\u663e\u793a\u7a97\u53e3\uff0c\u7ed3\u679c\u89c1\u9000\u51fa\u7801\uff080 = \u6210\u529f\uff09\u548c %TEMP%\\{0}-setup.log\n" +
+                                    "/NODESKTOP  \u4e0d\u5728\u684c\u9762\u4e0a\u65b0\u5efa\u5feb\u6377\u65b9\u5f0f\n" +
+                                    "/ANALYSISONLY  \u4ec5\u5b89\u88c5\u5206\u6790\u8f6f\u4ef6\uff08\u65e0\u540e\u53f0\u670d\u52a1\u548c\u6258\u76d8\uff09\n" +
+                                    "/FULL  \u5b8c\u6574\u5b89\u88c5\uff08\u5e26\u540e\u53f0\u8bb0\u5f55\u670d\u52a1\uff09\uff0c\u5373\u4f7f\u6587\u4ef6\u5939\u88ab\u6807\u6210\u4e86\u4ec5\u5206\u6790\n" +
+                                    "/UNSURE  \u7a0b\u5e8f\u6ca1\u56de\u7b54\u3001\u4e0d\u77e5\u9053\u6709\u6ca1\u6709\u4eea\u5668\u5728\u6d4b\u91cf\u65f6\u4e5f\u66f4\u65b0\uff08\u4e0d\u52a0\uff1a\u9000\u51fa\u7801 10\uff0c\u4ec0\u4e48\u90fd\u4e0d\u6539\uff09\n" +
+                                    "/RELAUNCH  \u9759\u9ed8\u5b89\u88c5\u5b8c\u6210\u540e\u81ea\u52a8\u91cd\u65b0\u6253\u5f00\u7a0b\u5e8f\n" +
+                                    "/LANG=zh|en  \u5b89\u88c5\u7a0b\u5e8f\u7684\u6587\u5b57\u7528\u54ea\u79cd\u8bed\u8a00\uff08\u4e0d\u52a0\uff1a\u8ddf\u7a0b\u5e8f\u81ea\u5df1\u7684\u8bbe\u7f6e\uff0c\u6ca1\u6709\u8bbe\u7f6e\u5c31\u8ddf Windows\uff09\n" +
+                                    "--move-to [<folder>]  \u628a\u88c5\u597d\u7684\u7a0b\u5e8f\u8fde\u540c\u6570\u636e\u642c\u5230\u8fd9\u4e2a\u6587\u4ef6\u5939\uff08\u4e0d\u5199\u5c31\u662f Program Files \u91cc\u7684\u6807\u51c6\u4f4d\u7f6e\uff09\uff1b\u539f\u6765\u7684\u6587\u4ef6\u5939\u539f\u6837\u4fdd\u7559\n" +
+                                    "/D=<folder>  \u5b89\u88c5\u5230\u8fd9\u4e2a\u6587\u4ef6\u5939\uff08\u653e\u5728\u6700\u540e\uff09\n\n" +
+                                    "\u9000\u51fa\u7801\uff1a0 \u6210\u529f\uff0c1 \u5931\u8d25\uff0c2 \u6b63\u5728\u8fd0\u884c\uff0c3 \u6587\u4ef6\u5939\u4e0d\u80fd\u7528\uff0c4 \u5b89\u88c5\u7a0b\u5e8f\u4e0d\u5b8c\u6574\uff0c5 \u6ca1\u6709\u5b89\u88c5\uff0c6 \u540e\u53f0\u670d\u52a1\u6ca1\u80fd\u542f\u52a8\uff0c7 \u7f3a\u5c11\u5fc5\u9700\u7684\u7ec4\u4ef6\uff0c8 \u78c1\u76d8\u7a7a\u95f4\u4e0d\u591f\uff0c9 \u6ca1\u642c\u6210\u3001\u5df2\u5168\u90e8\u6362\u56de\uff0c10 \u4e0d\u77e5\u9053\u6709\u6ca1\u6709\u4eea\u5668\u5728\u6d4b\u91cf";
+        const string UsageEn = "/S  no window; the exit code (0 = installed) and %TEMP%\\{0}-setup.log tell the result\n" +
+                                    "/NODESKTOP  no new desktop shortcut\n" +
+                                    "/ANALYSISONLY  analysis software only (no background service or tray)\n" +
+                                    "/FULL  full installation (with the recording service), also where the folder is marked analysis-only\n" +
+                                    "/UNSURE  update also when the program does not say whether an instrument measures (without it: exit code 10, nothing changed)\n" +
+                                    "/RELAUNCH  relaunch the program after silent install\n" +
+                                    "/LANG=zh|en  the language of the installer's words (without it: the program's own setting, else Windows')\n" +
+                                    "--move-to [<folder>]  move the installed program with its data into this folder (none: the standard one under Program Files); the former folder is left as it is\n" +
+                                    "/D=<folder>  install into this folder (last on the line)\n\n" +
+                                    "exit codes: 0 ok, 1 failed, 2 running, 3 folder, 4 installer incomplete, 5 not installed, 6 service, 7 prerequisite, 8 disk space, 9 move undone, 10 not known whether an instrument measures";
 
         // what the PC lacks (checked before anything is changed)
         public const string NeedWindowsZh = "\u8fd9\u4e2a\u7a0b\u5e8f\u9700\u8981 64 \u4f4d\u7684 Windows 10 \u6216 Windows 11\u3002";
@@ -3612,7 +3813,10 @@ namespace SAAControl.Setup
         public const string NeedNetEn = "This PC does not have the .NET Framework 4.8. Install it from Microsoft first: {0}";
         public const string NeedWebView2Zh = "\u8fd9\u53f0\u7535\u8111\u4e0a\u6ca1\u6709 WebView2 \u8fd0\u884c\u65f6\uff08\u7a0b\u5e8f\u7a97\u53e3\u8981\u7528\u5b83\u663e\u793a\u9875\u9762\uff09\u3002\u8bf7\u5148\u4ece\u5fae\u8f6f\u7684\u7f51\u7ad9\u4e0b\u8f7d\u5b89\u88c5\uff1a{0}";
         public const string NeedWebView2En = "This PC does not have the WebView2 Runtime, which the program's window shows its page with. Install it from Microsoft first: {0}";
-        public const string OpenPage = "\u73b0\u5728\u6253\u5f00\u4e0b\u8f7d\u9875\u9762\u5417\uff1f\nOpen the download page now?";
+        public static string OpenPage => Zh ? "\u73b0\u5728\u6253\u5f00\u4e0b\u8f7d\u9875\u9762\u5417\uff1f" : "Open the download page now?";
+        // installed from the package, but Windows finishes it only after a restart
+        public const string RestartFirstZh = "{0} \u5df2\u7ecf\u88c5\u597d\u4e86\u3002\u8bf7\u91cd\u542f Windows\uff0c\u7136\u540e\u518d\u8fd0\u884c\u4e00\u6b21\u8fd9\u4e2a\u5b89\u88c5\u7a0b\u5e8f\u3002";
+        public const string RestartFirstEn = "{0} was installed. Restart Windows, then run this installer again.";
         public const string PrerequisiteAskZh = "\u8fd9\u53f0\u7535\u8111\u7f3a\u5c11 {0}\u3002\u5b89\u88c5\u5305\u91cc\u5e26\u7740\u5b83\uff0c\u73b0\u5728\u5b89\u88c5\u5417\uff1f\u9700\u8981\u51e0\u5206\u949f\uff1b\u8bf7\u4e0d\u8981\u5728\u4eea\u5668\u6d4b\u91cf\u65f6\u5b89\u88c5\u3002";
         public const string PrerequisiteAskEn = "This PC lacks {0}. The package carries it: install it now? It takes a few minutes; do not do it while an instrument measures.";
         public const string PrerequisiteFailedZh = "{0} \u6ca1\u80fd\u88c5\u4e0a\uff08{1}\uff09\u3002";
@@ -3717,8 +3921,6 @@ namespace SAAControl.Setup
         public const string ServiceAgainEn = "The service was registered again and runs.";
         public const string ServiceDownZh = "\u6ce8\u610f\uff1a\u540e\u53f0\u670d\u52a1\u6ca1\u6709\u8fd0\u884c\uff08{0}\uff09\uff0c\u5b83\u73b0\u5728\u4e0d\u8bb0\u5f55\u3002\u8bf7\u518d\u8fd0\u884c\u4e00\u6b21\u5b89\u88c5\u7a0b\u5e8f\u3002";
         public const string ServiceDownEn = "WARNING: the service does not run ({0}), so it does not record now. Run the installer again.";
-        public const string NoSpaceZh = "\u78c1\u76d8\u7a7a\u95f4\u4e0d\u591f\uff08\u9700\u8981 {0} MB\uff09\u3002";
-        public const string NoSpaceEn = "Not enough disk space ({0} MB needed).";
         public const string IncompleteZh = "\u8fd9\u4e2a\u5b89\u88c5\u7a0b\u5e8f\u4e0d\u5b8c\u6574\uff08{0}\uff09\uff0c\u8bf7\u91cd\u65b0\u751f\u6210\u3002";
         public const string IncompleteEn = "This installer is incomplete ({0}): build it again.";
 

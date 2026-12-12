@@ -3683,7 +3683,8 @@ function windowMessage(e) {
   if (msg.cmd === 'lastRunEnded') { lastRunEnded(msg); return; }
   if (msg.cmd === 'titleBarInfo') { titleBarInfo(msg); return; }
   if (msg.cmd === 'updatedTo') { whatsNew(msg.from, msg.to); return; }
-  if (msg.cmd === 'rolledBack') { if (msg.ok) toast(say('Going back to the version before: the program starts again in a moment.'), 8000); else if (!msg.cancelled) failNote(say('The version before could not be put back: {0}', String((inChinese() ? msg.errorZh || msg.error : msg.error || msg.errorZh) || ''))); return; }
+  // (the version before is back; the window closes and opens again by itself, as after an update)
+  if (msg.cmd === 'rolledBack') { if (msg.ok) toast(say('The version before is back: the window opens again in a moment.'), 8000); else if (!msg.cancelled) failNote(say('The version before could not be put back: {0}', String((inChinese() ? msg.errorZh || msg.error : msg.error || msg.errorZh) || ''))); return; }
   if (msg.cmd === 'reportPreview') { reportPreview(msg); return; }
   if (msg.cmd === 'zoomChanged') { bar.zoom = Number(msg.zoom) || 1; titleBarInfo(bar.info); return; }
   if (msg.cmd === 'reportPacked') { reportPacked(msg); return; }
