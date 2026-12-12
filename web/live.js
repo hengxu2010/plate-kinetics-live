@@ -390,6 +390,14 @@ const ZH = {
     'The last backup failed ({0}): {1}': '上次备份失败（{0}）：{1}',
     'Last good backup: {0}.': '上一次成功的备份：{0}。',
     'Next backup: {0}.': '下次备份：{0}。',
+    // (the quiet line under the overview's tiles)
+    'Free space: {0}': '剩余空间：{0}',
+    'Backup: off': '备份：已关闭',
+    'Backup: running now': '备份：正在备份',
+    'Backup: last good {0}': '备份：上一次成功 {0}',
+    'Backup: no folder chosen': '备份：还没选备份文件夹',
+    'Backup: the last one failed': '备份：上次备份失败',
+    'Backup: on, none made yet': '备份：已打开，还没有备份',
     'Restore an experiment from the backup': '从备份恢复实验',
     'Search the backup': '在备份里查找',
     'The backup could not be read: {0}': '备份没能读取：{0}',
@@ -961,6 +969,26 @@ function experimentDatasetName(e, key) {
   if (/^\d{4}-\d\d-\d\d/.test(name)) return name;
   const when = String((e && e.startedAt) || '').replace('T', ' ').slice(5, 16);
   return [name || say('Experiment'), key ? reader(key).name : instrumentText(e && e.instrument), when].filter(Boolean).join(' · ');
+}
+/** The new name of a dataset of an experiment that was renamed (e = the experiment as the list has it, with its old
+    name; key = its instrument): the name the dataset was given when it was opened - experimentDatasetName(), with
+    datasetName()'s channel, in whichever language was in use then - made again with the new name. null when the
+    dataset has another name: a name the user gave it on the page stays. */
+function renamedDatasetName(dsName, e, key, name) {
+  const now = String(dsName || ''), fresh = String(name || '').trim(), old = String((e && e.name) || '');
+  if (!fresh || !isObj(e)) return null;
+  const when = String(e.startedAt || '').replace('T', ' ').slice(5, 16);
+  const made = (n, r) => (/^\d{4}-\d\d-\d\d/.test(n) ? n : [n, r, when].filter(Boolean).join(' · '));
+  const words = t => [t, ZH.text[t]].filter(Boolean);
+  const olds = !old ? words('Experiment') : OWN_NAMES.includes(old) ? words(old) : [old];
+  const current = key ? reader(key).name : instrumentText(e.instrument), instruments = (key ? readerNames(key) : []).concat(instrumentText(e.instrument));
+  const channel = new RegExp('^ · (?:' + words('Channel {0}').map(f => f.replace(/[.*+?^${}()|[\]\\]/g, '\\$&').replace('\\{0\\}', '.+')).join('|') + ')$');
+  for (const o of olds) for (const r of instruments) {
+    const before = made(o, r), rest = now.slice(before.length);
+    // (an old name that begins with its date named the dataset alone: the new one gets the instrument as it is called now)
+    if (now.startsWith(before) && (!rest || channel.test(rest))) return made(fresh, before === o ? current : r) + rest;
+  }
+  return null;
 }
 
 /** The input of the page's newDataset() for one channel of a run, cut to its first n cycles. */
@@ -2719,6 +2747,20 @@ function backupLine(status, zh) {
   const good = status.lastOkAt ? ' ' + say('Last good backup: {0}.', whenText(status.lastOkAt)) : '';
   return say('The last backup failed ({0}): {1}', whenText(status.lastAt), msg) + good + next;
 }
+/** The quiet line under the overview's tiles, in parts: the free space on the disk of the data folder, and where the
+    automatic backup stands (Off is said as it is: no warning; a failure has its banner) - each with the section of the
+    settings it leads to: [{ text, section }]. A part the state does not carry is left out (an older program). */
+function healthParts(state, nowMs) {
+  const out = [], st = isObj(state) ? state.storage : null, b = isObj(state) ? state.backup : null;
+  if (isObj(st) && fin(st.freeBytes) && st.freeBytes >= 0) out.push({ text: say('Free space: {0}', bytesText(st.freeBytes)), section: 'data' });
+  if (isObj(b)) {
+    const good = stampMs(b.lastOkAt || (b.ok === true ? b.lastAt : ''));
+    const text = !b.enabled ? say('Backup: off') : b.running ? say('Backup: running now') : fin(good) ? say('Backup: last good {0}', clockText(good, nowMs))
+      : !b.folder ? say('Backup: no folder chosen') : b.lastAt ? say('Backup: the last one failed') : say('Backup: on, none made yet');
+    out.push({ text, section: 'backup' });
+  }
+  return out;
+}
 /** The readings the instrument left out of a run (its "missingReads": the numbers of the reads), in a line; '' for none.
     zh: the numbers joined the Chinese way. */
 function missingLine(run, zh) {
@@ -2970,7 +3012,7 @@ function fileNameOf(header) {
 
 const logic = { ZH, PROGRAM, PROGRAMS, ME, say: (fmt, ...args) => say(fmt, ...args), en, useWords, addChinese, chineseOf,
   TYPING_IDLE_MS, STATES, STATUS, HOLD, KINDS, EVENT_KINDS, REASONS, PROBLEMS, OWN_NAMES, plateOk, datasetId, usableCycles,
-  kindOf, softwareOf, setScreenNames, reader, readerNames, runName, datasetName, experimentDatasetName, datasetInput, inProgressText,
+  kindOf, softwareOf, setScreenNames, reader, readerNames, runName, datasetName, experimentDatasetName, renamedDatasetName, datasetInput, inProgressText,
   planChannel, differs, isEntry, holdReason, createFeed, endedEarly, cycleText, cyclesText, stateText, progressParts, progressText, tileParts, tileLive,
   temperatureText, timesText, timeParts, readingText, recordCycles,
   runSeconds, stampMs, wallMs, localStamp, clockText, spanText, runTiming, quietSeconds, runSummary, newlyPositive, timeText,
@@ -2980,7 +3022,7 @@ const logic = { ZH, PROGRAM, PROGRAMS, ME, say: (fmt, ...args) => say(fmt, ...ar
   problemLines, instrumentProblems, eventKey, newEvents, PROBLEM_KINDS, problemEvents, eventTitle, eventText, wanted, runOfDataset, isRunId, stableJson, analysisSig, analysisSigV1, SIG_VERSION, analysisView, hasSettings, analysisToSave,
   layoutNames, namesAnalysis, xlsxText, SYNC, textHash, revKey, versionOf, baseRevOf, conflictOf, KEEPALIVE_BYTES, keepaliveFits, sameAnnotation, createSync, syncTexts,
   FOLD_MS, runStartMs, datasetEndMs, foldable,
-  wellId, wellPos, plateWells, wellRange, newLayout, editLayout, layoutTaken, layoutGroups, layoutMeta, settingsOf, settingsChanges, nextText, backupOf, sameDisk, backupLine, missingLine,
+  wellId, wellPos, plateWells, wellRange, newLayout, editLayout, layoutTaken, layoutGroups, layoutMeta, settingsOf, settingsChanges, nextText, backupOf, sameDisk, backupLine, healthParts, missingLine,
   NOTIFY_GROUPS, NOTIFY_LABELS, NOTIFY_NOTES, eventGroup, SETTINGS_MERGED: MERGED, settingsDefaults, settingsHas, settingAt, settingWith, settingDefault, settingsApplied, isTime, settingWords, settingFound,
   minutesOf, inQuiet, NOTIFY_REPEAT_MS, noticeKey, notifyPlan, inboxWith, PROGRAM_SECTIONS, programItem, checkLines, editionText, fileNameOf,
   updateTaken, UPDATE_ACTIONS, updateBanner, updateLine, shortVersion, compareVersions, newSince, timeZoneText, protocolView };

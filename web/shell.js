@@ -347,7 +347,7 @@ function readerOfDataset(ds) {
 }
 
 /* ===================== building ===================== */
-let shell = null, overview, analysis, tilesBox, noteBox, noteActions = null, lostActions = null, sideLost = null, sideNote, recentBox, navButtons = {}, readerBox, titleMain, titleSub,
+let shell = null, overview, analysis, tilesBox, healthBox = null, noteBox, noteActions = null, lostActions = null, sideLost = null, sideNote, recentBox, navButtons = {}, readerBox, titleMain, titleSub,
   settingsCard, dataTabs = null, sideMore = null, bannerBox, eventsBox, olderButton = null, pageSave = null;
 
 function pageParts() {
@@ -583,6 +583,8 @@ function buildOverview() {
     // the background program does not answer (the installed edition): the one safe thing to do about it
     lostActions = h('div', { cls: 'saa-card-actions saa-note-acts', hidden: true }, button(en('Restart the service…'), () => restartService(), 'sm')),
     tilesBox = h('div', { cls: 'saa-tiles' }, [0, 1].map(() => h('article', { cls: 'saa-tile saa-tile-skel', 'aria-hidden': 'true' }, skeletonRows(4)))),
+    // the free space and the backup at a glance (renderHealth)
+    healthBox = h('div', { cls: 'saa-health', translate: 'no', hidden: true }),
     recentBox = h('div', { cls: 'saa-recent', hidden: true }));
 }
 
@@ -786,6 +788,7 @@ function render() {
     }
   }
   for (const group of [tiles, rows]) for (const x of group.values()) show(x.el, list.some(inst => inst.key === x.key));
+  renderHealth();
   renderTitle();
   renderStrip();
   renderLiveBits();
@@ -824,6 +827,24 @@ function problemAction(p) {
   if (ofInstrument) return [say('Check this PC'), () => openSettings('support')];
   const sec = X.PROGRAM_SECTIONS.find(s => s.id === PROBLEM_SECTIONS[p.code]);
   return sec ? [say('Settings: {0}', say(sec.title)), () => openSettings(sec.id)] : null;
+}
+/** The quiet line under the tiles: the free space of the data folder's disk and where the backup stands, each part
+    leading to its settings. Only where those settings are: the program's own window or browser (not online, not
+    above a page whose parts are not found). */
+let healthSig = '';
+function renderHealth() {
+  if (!healthBox) return;
+  const parts = mode === 'shell' && !online ? X.healthParts(state, Date.now()) : [];
+  const sig = JSON.stringify(parts) + document.documentElement.lang;
+  if (sig === healthSig) return;
+  healthSig = sig;
+  const secs = X.PROGRAM_SECTIONS;
+  healthBox.replaceChildren(...parts.flatMap((p, i) => {
+    const sec = secs.find(s => s.id === p.section), label = sec ? say('Settings: {0}', say(sec.title)) : '';
+    return (i ? [h('span', { cls: 'saa-health-sep', 'aria-hidden': 'true' }, '·')] : []).concat(
+      h('button', { cls: 'saa-health-part', type: 'button', title: label, onclick: () => openSettings(p.section) }, p.text));
+  }));
+  show(healthBox, parts.length > 0);
 }
 
 /* ---------- events: a notification in the window for each, once (the installed program's tray also tells Windows) ---------- */
@@ -1631,6 +1652,7 @@ function buildStrip() {
     s.restore = button(en('Restore from instrument'), () => restoreExperiment(), 'sm'),
     s.undo = button(en('Undo last save'), () => undoLastSave(), 'sm ghost'),
     s.folder = button(en('Show in folder'), () => { const x = expOf(app.curDS()); if (x && x.file) openFolder(x.file); }, 'sm ghost'),
+    s.rename = button(en('Rename…'), () => renameCurrent(), 'sm ghost'),
     s.export = button(en('Export current data'), () => { const x = expOf(app.curDS()); if (x) exportCurrent(x.runId, x.file, app.curDS().name); }, 'sm ghost'),
     s.downloads = h('span', { cls: 'saa-exp-dl', hidden: true }),         // online: the experiment's .pkd and Excel file
     s.save = button(en('Save'), () => saveExperiment(), 'sm primary'));
@@ -1712,6 +1734,8 @@ function renderStrip() {
   show(strip.restore, st.canRestore);
   show(strip.undo, st.canUndo);
   show(strip.folder, !online && !!x.file);
+  show(strip.rename, !online && !!x.file && !fileOnly(x));
+  strip.rename.disabled = live;                            // (as in the list: not while it is measured)
   show(strip.export, !online && live);
   if (strip.downloads.dataset.run !== x.runId) { strip.downloads.dataset.run = x.runId; strip.downloads.replaceChildren(...[downloadButtons(x.runId)].filter(Boolean)); }
   show(strip.downloads, online && downloadable(x.runId));
@@ -2091,8 +2115,31 @@ async function renameFile(e) {
     const answer = await api('/api/experiments/rename?file=' + enc(e.file || '') + '&name=' + enc(name), { method: 'POST', seconds: 60 });
     toast(say('Renamed: {0}', name));
     if (e.runId && sync.known(e.runId) && answer && answer.file) sync.known(e.runId).file = String(answer.file);
+    renameOpen(e, name);
   } catch (err) { failNote(say('The experiment could not be renamed: {0}', err.message), err); }
   loadFiles();
+}
+/** The experiment e was renamed: its datasets on the page that still carry the name they were opened with get the new
+    one, made the same way (X.renamedDatasetName); a name given on the page stays. The name is no part of the analysis:
+    nothing to save, no step to undo. */
+function renameOpen(e, name) {
+  if (!app || !e || !e.runId) return;
+  const runId = String(e.runId), key = X.isRunId(runId) ? runId.replace(/-\d{8}-\d{6}$/, '') : '';
+  let changed = false;
+  for (const ds of app.S.ds) {
+    if (realRunId(ds.id) !== runId) continue;
+    const fresh = X.renamedDatasetName(ds.name, e, key, name);
+    if (fresh && fresh !== ds.name) { ds.name = fresh; changed = true; }
+  }
+  if (changed) { app.inv('tabs'); renderTitle(); }
+}
+/** Rename… in the strip above the analysis: the experiment in view, as the Experiments list has it. */
+async function renameCurrent() {
+  const x = expOf(app.curDS());
+  if (!x || !x.file || online) return;
+  const find = () => (files.list || []).find(f => f.runId === x.runId);
+  if (!find()) await loadFiles();
+  renameFile(find() || { file: x.file, name: (x.info && x.info.name) || '', runId: x.runId });
 }
 async function regenerate(e) {
   try {
