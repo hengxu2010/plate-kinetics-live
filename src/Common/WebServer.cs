@@ -150,7 +150,7 @@ namespace SAAControl
             ["/api/support-bundle"] = new[] { "GET" }, ["/api/health"] = new[] { "GET" }, ["/api/open"] = new[] { "POST" },
             ["/api/pk-file"] = new[] { "GET" }, ["/api/open-help"] = new[] { "GET" },
             ["/api/backup"] = new[] { "GET" }, ["/api/backup/list"] = new[] { "GET" }, ["/api/backup/run"] = new[] { "POST" },
-            ["/api/backup/restore"] = new[] { "POST" },
+            ["/api/backup/restore"] = new[] { "POST" }, ["/api/backup/check"] = new[] { "POST" },
             ["/api/settings/defaults"] = new[] { "GET" }, ["/api/settings/export"] = new[] { "GET" }, ["/api/settings/import"] = new[] { "POST" },
             ["/api/service"] = new[] { "GET" }, ["/api/diagnostics"] = new[] { "GET" },
             ["/api/data/move"] = new[] { "GET", "POST" }, ["/api/data/move/check"] = new[] { "POST" }, ["/api/data/move/cancel"] = new[] { "POST" },
@@ -339,9 +339,10 @@ namespace SAAControl
                     return (BackupRunner.Current ?? throw new ApiError(409, "this process does not record: the backup is the background service's"))
                            .List(experiments.HasFile);
                 case "/api/backup/run":
+                case "/api/backup/check":                  // (the backup with the full check: every copy read again)
                 {
                     var runner = BackupRunner.Current ?? throw new ApiError(409, "this process does not record: the backup is the background service's");
-                    if (!runner.RunNow())
+                    if (!runner.RunNow(check: path == "/api/backup/check"))
                         throw new ApiError(409, "the backup is off, has no folder, or is running already",
                                            "\u81ea\u52a8\u5907\u4efd\u6ca1\u6253\u5f00\u3001\u6ca1\u9009\u6587\u4ef6\u5939\uff0c\u6216\u8005\u6b63\u5728\u5907\u4efd");
                     return new Dictionary<string, object> { ["started"] = true };

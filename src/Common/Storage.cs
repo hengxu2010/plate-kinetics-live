@@ -83,6 +83,35 @@ namespace SAAControl
                 return ("The file is not there any more.", "\u6587\u4ef6\u5df2\u7ecf\u4e0d\u5728\u4e86\u3002");
             return (error?.Message ?? "unknown error", error?.Message ?? "\u672a\u77e5\u9519\u8bef");
         }
+
+        /// <summary>(English, Chinese) for an error of a save the program makes by itself (the service: the records, the
+        /// experiment files, the analyses) - why, in plain words, and what to do; the program saves it again by itself, so
+        /// no "Save as". Windows' own text (in the system's language, often with the path of a temporary file) stays in the
+        /// log only.</summary>
+        public static (string En, string Zh) Reason(Exception error)
+        {
+            int code = error == null ? 0 : (error.HResult & 0xFFFF);
+            if (error is UnauthorizedAccessException)
+                return ("the file is read-only, or the program may not write in its folder: check the folder's rights",
+                        "\u6587\u4ef6\u662f\u53ea\u8bfb\u7684\uff0c\u6216\u8005\u7a0b\u5e8f\u6ca1\u6709\u5728\u5b83\u7684\u6587\u4ef6\u5939\u91cc\u5199\u5165\u7684\u6743\u9650\uff1a\u8bf7\u68c0\u67e5\u6587\u4ef6\u5939\u7684\u6743\u9650");
+            if (error is DirectoryNotFoundException || code == 3)
+                return ("the folder is not there any more: is a disk missing?", "\u6587\u4ef6\u5939\u4e0d\u5728\u4e86\uff1a\u786c\u76d8\u662f\u4e0d\u662f\u4e0d\u5728\u4e86\uff1f");
+            if (code == 112 || code == 39)
+                return ("the disk is full: make room on it", "\u78c1\u76d8\u6ee1\u4e86\uff1a\u8bf7\u817e\u51fa\u7a7a\u95f4");
+            if (code == 32 || code == 33)
+                return ("another program has the file open (Excel?): close it there",
+                        "\u522b\u7684\u7a0b\u5e8f\uff08\u6bd4\u5982 Excel\uff09\u6b63\u6253\u5f00\u7740\u8fd9\u4e2a\u6587\u4ef6\uff1a\u8bf7\u5728\u90a3\u91cc\u5173\u6389\u5b83");
+            if (code == 5)          // (Windows' "access denied" when a file is put in the place of one that is open, or read-only)
+                return ("another program has the file open (Excel?), or it is read-only: close it there",
+                        "\u522b\u7684\u7a0b\u5e8f\uff08\u6bd4\u5982 Excel\uff09\u6b63\u6253\u5f00\u7740\u8fd9\u4e2a\u6587\u4ef6\uff0c\u6216\u8005\u5b83\u662f\u53ea\u8bfb\u7684\uff1a\u8bf7\u5728\u90a3\u91cc\u5173\u6389\u5b83");
+            if (error is PathTooLongException || code == 206)
+                return ("the path is too long: give the experiment a shorter name", "\u8def\u5f84\u592a\u957f\uff1a\u8bf7\u628a\u5b9e\u9a8c\u540d\u6539\u77ed\u4e00\u4e9b");
+            if (error is FileNotFoundException || code == 2)
+                return ("the file is not there any more", "\u6587\u4ef6\u5df2\u7ecf\u4e0d\u5728\u4e86");
+            if (error is IOException && error.Message.StartsWith("the file read back", StringComparison.Ordinal))      // (SafeFile.Write's check)
+                return ("what was written did not read back right: is the disk failing?", "\u5199\u8fdb\u53bb\u7684\u5185\u5bb9\u8bfb\u56de\u6765\u4e0d\u5bf9\uff1a\u786c\u76d8\u662f\u4e0d\u662f\u6709\u95ee\u9898\uff1f");
+            return ("the disk did not take it; the details are in the log", "\u78c1\u76d8\u6ca1\u80fd\u5199\u5165\uff0c\u8be6\u60c5\u5728\u65e5\u5fd7\u91cc");
+        }
     }
 
     public static class SafeFile
@@ -393,6 +422,7 @@ namespace SAAControl
         readonly string folder;
         readonly object gate = new object();
         readonly Dictionary<string, (string En, string Zh, long At)> failures = new Dictionary<string, (string, string, long)>(StringComparer.OrdinalIgnoreCase);
+        readonly Dictionary<string, string> logged = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);   // per file: the error last logged
         long free = -1;
         long freeAt;                                 // Environment.TickCount of the last look at the free space
         bool lowLogged;
@@ -431,20 +461,23 @@ namespace SAAControl
             }
         }
 
-        /// <summary>A file could not be saved: said in the log once (per file and reason), shown until it is saved.</summary>
+        /// <summary>A file could not be saved: said in the log once (per file and error, with Windows' own text), shown until
+        /// it is saved - in plain words in both languages (FileProblem.Reason).</summary>
         public void Failed(string path, Exception error)
         {
             string name = Path.GetFileName(path);
-            string reason = error is IOException || error is UnauthorizedAccessException ? error.Message : error.GetType().Name + ": " + error.Message;
-            string en = "Saving failed: " + name + " (" + reason + ")";
+            string raw = error is IOException || error is UnauthorizedAccessException ? error.Message : error.GetType().Name + ": " + error.Message;
+            var (why, whyZh) = FileProblem.Reason(error);
+            string en = "Saving failed: " + name + " (" + why + ")";
             // "\u4fdd\u5b58\u5931\u8d25\uff1a<file>\uff08<reason>\uff09"
-            string zh = "\u4fdd\u5b58\u5931\u8d25\uff1a" + name + "\uff08" + reason + "\uff09";
+            string zh = "\u4fdd\u5b58\u5931\u8d25\uff1a" + name + "\uff08" + whyZh + "\uff09";
             bool fresh, first;
             lock (gate)
             {
                 first = !failures.ContainsKey(path);
-                fresh = first || failures[path].En != en;
+                fresh = first || !logged.TryGetValue(path, out string before) || before != raw;
                 failures[path] = (en, zh, DateTime.UtcNow.Ticks);
+                logged[path] = raw;
             }
             if (fresh) Log.Error("saving " + path + " failed", error);
             if (first) Problems.Event("save-failed", null, null, name, en, zh);
@@ -456,7 +489,11 @@ namespace SAAControl
         public void Succeeded(string path)
         {
             bool was;
-            lock (gate) was = failures.Remove(path);
+            lock (gate)
+            {
+                was = failures.Remove(path);
+                logged.Remove(path);
+            }
             if (!was) return;
             Log.Info(path + " is saved again");
             Show();

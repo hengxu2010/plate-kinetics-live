@@ -505,6 +505,13 @@ namespace SAAControl
                              "The data folder was moved to " + movedMissing + ", but it cannot be found now (a disk missing?). Recording goes on in " + layout.Root + " meanwhile.",
                              "\u6570\u636e\u6587\u4ef6\u5939\u5df2\u642c\u5230 " + movedMissing + "\uff0c\u4f46\u73b0\u5728\u627e\u4e0d\u5230\u5b83\uff08\u786c\u76d8\u4e0d\u5728\uff1f\uff09\u3002\u6682\u65f6\u8bb0\u5f55\u5728 " + layout.Root + "\u3002");
             }
+            else if (args.Value("--data-dir") == null)
+            {
+                // the moved folder is back: what was recorded beside the program while it could not be found is told (it
+                // stays there; the user copies it in)
+                try { DataMove.TellLeftBehind(layout, LayoutForProgram(appName).Root); }
+                catch (Exception error) { Log.Warning("the folder beside the program could not be looked through (" + error.Message + ")"); }
+            }
             if (reason != null) Log.Info(reason);
             if (saidWaiting != null)
                 Log.Warning("before this start the service waited " + Lasted(waited.Elapsed) + " for another instance of the program, which held port " +

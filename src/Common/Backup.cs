@@ -10,13 +10,22 @@
 // raw data have the checksum in it (PkFile.Validate) - also the file of a run still measuring, as it is at that moment;
 // and the plate layouts and the settings. A file that is not complete (damaged, half written, changed by a program
 // that is not ours) is not backed up: the copy of it in the backup, if there is one, stays as it was. Not the program's
-// logs, web profiles and records: the experiment file holds the run's data, its analysis and its information.
+// logs, web profiles and records: the experiment file holds the run's data, its analysis and its information. The months
+// the program archived (Experiments\Archive\<yyyy-MM>.zip, ExperimentArchive.cs) and the list of what is in them
+// (System\archive.json) are backed up too: after archiving, a month's zip is the only place of its workbooks.
+//
+// How much is read: a file that has the size and the time of writing it had when it was copied is not read again (the
+// list keeps both). Once a week (CheckEvery), and when the user asks ("Check the backup now"), a backup is a full check:
+// every file is read, and every copy in the backup is read again and compared with its checksum in the list; a copy
+// that is not right is made again from the file (the damaged one goes to versions\), one that cannot be (the PC has no
+// complete file of it) is named as damaged. The full check runs only while no experiment is measuring.
 //
 // Where: <folder>\PlateKineticsLive-backup\<PC>\<program>\
 //   README.txt (in PlateKineticsLive-backup: what is where, how to restore by hand)
 //   Experiments\<yyyy-MM>\<name>.pkd   the newest complete copy of every experiment file, at the same place as in the
 //                                      data folder; experiments deleted from the PC stay here
-//   System\settings.json, System\layouts\<id>.json
+//   Experiments\Archive\<yyyy-MM>.zip  the months the program archived, one zip each
+//   System\settings.json, System\layouts\<id>.json, System\archive.json
 //   versions\<yyyy-MM-dd_HHmmss>\...   a copy replaced by a newer one (the analysis was saved, the run went on), kept for
 //                                      keepDays (14 by default), then deleted
 //   backup.json                        what is in the backup: each file's checksum, run, name, status, when it was copied
@@ -28,7 +37,7 @@
 // "backup", GET /api/backup, the checks of the PC and - when a backup failed - as the problem "backup-failed" (a banner
 // in the window, a notification of the tray). GET /api/backup/list lists the experiments in the backup, POST
 // /api/backup/restore?file= puts one back into the Experiments folder (only one that is not there now), POST
-// /api/backup/run backs up now.
+// /api/backup/run backs up now, POST /api/backup/check backs up with the full check (once no experiment is measuring).
 using System;
 using System.Collections.Generic;
 using System.ComponentModel;
@@ -76,6 +85,10 @@ namespace SAAControl
         public static Dictionary<string, object> Defaults() => new BackupSettings().ToJson();
     }
 
+    /// <summary>Whether a backup is the full check (every file read, every copy read again and compared with its checksum):
+    /// No: never; WhenDue: when the last one is a week old (and none was tried within a day); Now: this one.</summary>
+    public enum BackupCheck { No, WhenDue, Now }
+
     /// <summary>One backup, and what is in a backup (without a timer: the tests call these).</summary>
     public static class BackupJob
     {
@@ -83,6 +96,11 @@ namespace SAAControl
         public const string ManifestFormat = "plate-kinetics-live-backup/1";
         const string StampFormat = "yyyy'-'MM'-'dd'_'HHmmss";
         static readonly CultureInfo Inv = CultureInfo.InvariantCulture;
+        /// <summary>How often a backup is the full check, and how long after one that did not get through the next is tried.</summary>
+        public static TimeSpan CheckEvery = TimeSpan.FromDays(7), CheckAgain = TimeSpan.FromDays(1);
+        /// <summary>A file written this short a time ago is read again at the next backup: on a disk that keeps times only
+        /// to 2 seconds, a second write could leave the same time.</summary>
+        static readonly TimeSpan JustWritten = TimeSpan.FromSeconds(3);
 
         /// <summary>The program's own folder in the backup folder: &lt;folder&gt;\PlateKineticsLive-backup\&lt;PC&gt;\&lt;program&gt;.</summary>
         public static string TargetOf(string folder, string machine, string appName) =>
@@ -150,9 +168,15 @@ namespace SAAControl
             public bool Ok;
             public string Target, StartedAt, EndedAt, Message, MessageZh;
             public int Copied, Unchanged, InBackup;
+            public int Archives;                    // archived months (their zips) in the backup
+            public int Checked, Repaired;           // the full check: copies read again; copies that were not right and were made again
+            public bool FullCheck;                  // this backup was the full check, and it got through every file
+            public bool CheckWaits;                 // a full check was due or asked for, and an experiment measuring kept it off or cut it short
+            public string CheckedAt;                // when the last full check got through (backup.json "checkedAt")
             public long Bytes;
             public readonly List<string> Skipped = new List<string>();        // files of the data folder that are not complete experiment files
             public readonly List<string> Failed = new List<string>();         // files that could not be copied or checked
+            public readonly List<string> Damaged = new List<string>();        // copies that are not right and cannot be made again (no file on the PC)
 
             public Dictionary<string, object> ToJson() => new Dictionary<string, object>
             {
@@ -160,6 +184,8 @@ namespace SAAControl
                 ["copied"] = (long)Copied, ["unchanged"] = (long)Unchanged, ["inBackup"] = (long)InBackup, ["bytes"] = Bytes,
                 ["skipped"] = Skipped.Take(20).Cast<object>().ToList(), ["skippedCount"] = (long)Skipped.Count,
                 ["failed"] = Failed.Take(20).Cast<object>().ToList(), ["failedCount"] = (long)Failed.Count,
+                ["archives"] = (long)Archives, ["checked"] = (long)Checked, ["repaired"] = (long)Repaired, ["fullCheck"] = FullCheck,
+                ["damaged"] = Damaged.Take(20).Cast<object>().ToList(), ["damagedCount"] = (long)Damaged.Count,
             };
         }
 
@@ -167,8 +193,10 @@ namespace SAAControl
         public static Action<string> AfterCopy;
 
         /// <summary>One backup of the data folder into &lt;folder&gt;\PlateKineticsLive-backup\&lt;machine&gt;\&lt;appName&gt;. Never
-        /// throws: what went wrong is in the result.</summary>
-        public static Result Run(DataLayout layout, string folder, int keepDays, string appName, string machine, DateTime now)
+        /// throws: what went wrong is in the result. check: whether it is the full check; measuring: whether an experiment
+        /// is measuring now (asked before the full check and at every file of it: it runs only while none is).</summary>
+        public static Result Run(DataLayout layout, string folder, int keepDays, string appName, string machine, DateTime now,
+                                 BackupCheck check = BackupCheck.No, Func<bool> measuring = null)
         {
             var result = new Result { StartedAt = Clock.Iso(now) };
             try
@@ -187,7 +215,7 @@ namespace SAAControl
                     if (held == null)
                         return Failed(result, "the backup folder cannot be written (" + lockError + ")",
                                       "\u5907\u4efd\u6587\u4ef6\u5939\u5199\u4e0d\u8fdb\u53bb\uff08" + lockError + "\uff09");
-                    Copy(layout, result, keepDays, now);
+                    Copy(layout, result, keepDays, now, check, measuring);
                 }
                 WriteReadme(Path.Combine(Path.GetFullPath(folder), RootName));
             }
@@ -232,13 +260,20 @@ namespace SAAControl
         {
             public string Relative, Path;
             public bool Experiment;
+            public bool Archive;          // an archived month's zip: it can be large, so its checksum and its copy are made as streams
         }
 
-        static void Copy(DataLayout layout, Result result, int keepDays, DateTime now)
+        internal const string ArchivePrefix = "Experiments/" + ExperimentArchive.FolderName + "/";
+
+        /// <summary>Whether a file of the backup's list is an experiment file (not an archived month's zip).</summary>
+        static bool IsExperiment(string relative) =>
+            relative.StartsWith("Experiments/", StringComparison.Ordinal) && relative.EndsWith(PkFile.Extension, StringComparison.OrdinalIgnoreCase);
+
+        static void Copy(DataLayout layout, Result result, int keepDays, DateTime now, BackupCheck check, Func<bool> measuring)
         {
             string target = result.Target;
             Dictionary<string, object> manifest = ReadManifest(target);
-            var files = manifest.TryGetValue("files", out object f) && f is Dictionary<string, object> known ? known : new Dictionary<string, object>();
+            var files = manifest.TryGetValue("files", out object f) && f is Dictionary<string, object> inList ? inList : new Dictionary<string, object>();
             var sources = new List<Source>();
             var listed = new List<string>();
             if (!SafeFile.ListFiles(layout.Experiments, "*" + PkFile.Extension, listed))
@@ -251,23 +286,73 @@ namespace SAAControl
             {
                 string name = Path.GetFileName(path);
                 if (!name.EndsWith(PkFile.Extension, StringComparison.OrdinalIgnoreCase) || name.StartsWith(".", StringComparison.Ordinal)) continue;
-                string full = Path.GetFullPath(path);
-                if (!full.StartsWith(experimentsRoot, StringComparison.OrdinalIgnoreCase)) continue;
-                sources.Add(new Source { Relative = "Experiments/" + full.Substring(experimentsRoot.Length).Replace('\\', '/'), Path = full, Experiment = true });
+                string fullPath = Path.GetFullPath(path);
+                if (!fullPath.StartsWith(experimentsRoot, StringComparison.OrdinalIgnoreCase)) continue;
+                sources.Add(new Source { Relative = "Experiments/" + fullPath.Substring(experimentsRoot.Length).Replace('\\', '/'), Path = fullPath, Experiment = true });
             }
             if (File.Exists(layout.Settings)) sources.Add(new Source { Relative = "System/settings.json", Path = layout.Settings });
             var layouts = new List<string>();
             try { if (Directory.Exists(layout.Layouts)) layouts.AddRange(Directory.GetFiles(layout.Layouts, "*.json").Where(p => p.EndsWith(".json", StringComparison.OrdinalIgnoreCase))); }
             catch (Exception) { }
             foreach (string path in layouts) sources.Add(new Source { Relative = "System/layouts/" + Path.GetFileName(path), Path = path });
+            // the months the program archived, and the list of what is in them
+            try
+            {
+                foreach (string zip in ExperimentArchive.Zips(layout))
+                    sources.Add(new Source { Relative = ArchivePrefix + Path.GetFileName(zip), Path = zip, Archive = true });
+            }
+            catch (Exception error) when (error is IOException || error is UnauthorizedAccessException)
+            {
+                result.Failed.Add("Experiments/" + ExperimentArchive.FolderName + ": " + error.Message);      // (a backup that leaves them out is no good one)
+            }
+            string archived = Path.Combine(layout.SystemDir, ExperimentArchive.IndexName);
+            if (File.Exists(archived)) sources.Add(new Source { Relative = "System/" + ExperimentArchive.IndexName, Path = archived });
+
+            // the full check: only while no experiment is measuring (it reads every file and every copy)
+            bool Measuring()
+            {
+                try { return measuring != null && measuring(); }
+                catch (Exception) { return false; }
+            }
+            bool wanted = check == BackupCheck.Now || check == BackupCheck.WhenDue && CheckDue(manifest, now);
+            bool full = wanted && !Measuring();
+            result.CheckWaits = wanted && !full;
+            if (full) manifest["checkTriedAt"] = Clock.Iso(now);
+            bool through = true;                       // (every file was gone through: the disk of the backup did not fill up)
 
             string stamp = now.ToString(StampFormat, Inv);
             var seen = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+            var right = new HashSet<string>(StringComparer.OrdinalIgnoreCase);    // files whose copy is right: as it was, or made by this backup
             foreach (Source source in sources)
             {
                 seen.Add(source.Relative);
-                byte[] bytes;
-                try { bytes = ReadSource(source.Path); }
+                if (full && Measuring())
+                {
+                    // an experiment began to measure: the rest as in any backup, the full check another day
+                    full = false;
+                    result.CheckWaits = true;
+                    Log.Info("the full check of the backup stops here: an experiment is measuring (the files are backed up as usual)");
+                }
+                string place = Path.Combine(target, source.Relative.Replace('/', '\\'));
+                var before = files.TryGetValue(source.Relative, out object k) ? k as Dictionary<string, object> : null;
+                bool marked = before != null && before.ContainsKey("damaged");
+                var was = Written(source.Path);
+                // as it was when it was copied (the same size and time of writing), and its copy has that size: not read again
+                if (!full && !marked && was.Length >= 0 && Whole(before, "size") == was.Length && Whole(before, "sourceWritten") == was.Ticks && SizeOf(place) == was.Length)
+                {
+                    before.Remove("goneSince");
+                    right.Add(source.Relative);
+                    result.Unchanged++;
+                    continue;
+                }
+                byte[] bytes = null;
+                string sha = null;
+                long length = 0;
+                try
+                {
+                    if (source.Archive) sha = FileSha(source.Path, out length);
+                    else bytes = ReadSource(source.Path);
+                }
                 catch (Exception error) when (error is IOException || error is UnauthorizedAccessException)
                 {
                     if (!File.Exists(source.Path)) continue;          // deleted meanwhile
@@ -275,36 +360,61 @@ namespace SAAControl
                     continue;
                 }
                 Dictionary<string, object> facts;
-                try { facts = source.Experiment ? Facts(bytes) : JsonFacts(bytes); }
+                try { facts = source.Archive ? ArchiveFacts(source.Path) : source.Experiment ? Facts(bytes) : JsonFacts(bytes); }
                 catch (Exception error)
                 {
                     result.Skipped.Add(source.Relative + ": " + error.Message);
                     continue;
                 }
-                string sha = PkFile.Sha256(bytes);
-                string place = Path.Combine(target, source.Relative.Replace('/', '\\'));
-                var before = files.TryGetValue(source.Relative, out object k) ? k as Dictionary<string, object> : null;
-                if (before != null && before.TryGetValue("sha256", out object s) && s as string == sha && SizeOf(place) == bytes.LongLength)
+                if (!source.Archive)
+                {
+                    sha = PkFile.Sha256(bytes);
+                    length = bytes.LongLength;
+                }
+                bool known = before != null && before.TryGetValue("sha256", out object s) && s as string == sha;
+                bool same = known && SizeOf(place) == length;
+                bool repair = false;
+                if (known && (full || marked))
+                {
+                    // the full check (and a copy that was found damaged before): the copy is read again and compared with its checksum
+                    result.Checked++;
+                    repair = !same || CopySha(place) != sha;
+                    same = !repair;
+                }
+                if (same)
                 {
                     before.Remove("goneSince");
+                    before.Remove("damaged");
+                    Note(before, was, source.Path);
+                    right.Add(source.Relative);
                     result.Unchanged++;
                     continue;
                 }
-                if (!Room(target, bytes.LongLength))
+                if (!Room(target, length))
                 {
                     result.Failed.Add(source.Relative + ": not enough free space");
                     Failed(result, "the backup disk is full", "\u5907\u4efd\u76d8\u6ee1\u4e86");
+                    through = false;
                     break;
                 }
                 try
                 {
-                    Place(target, place, source.Relative, bytes, sha, stamp);
+                    if (source.Archive) PlaceFile(target, place, source.Relative, source.Path, sha, stamp);
+                    else Place(target, place, source.Relative, bytes, sha, stamp);
                     facts["sha256"] = sha;
-                    facts["size"] = bytes.LongLength;
+                    facts["size"] = length;
                     facts["at"] = Clock.Iso(now);
+                    Note(facts, was, source.Path);
                     files[source.Relative] = facts;
+                    right.Add(source.Relative);
                     result.Copied++;
-                    result.Bytes += bytes.LongLength;
+                    result.Bytes += length;
+                    if (repair)
+                    {
+                        result.Repaired++;
+                        Log.Warning("the copy " + place + " in the backup was not the file it was written as (its checksum): it is made again from the file; " +
+                                    "the copy that was there is kept in " + VersionsName + "\\" + stamp);
+                    }
                 }
                 catch (Exception error) when (error is IOException || error is UnauthorizedAccessException || error is InvalidDataException)
                 {
@@ -315,7 +425,42 @@ namespace SAAControl
             foreach (var entry in files)
                 if (!seen.Contains(entry.Key) && entry.Value is Dictionary<string, object> gone && !gone.ContainsKey("goneSince"))
                     gone["goneSince"] = Clock.Iso(now);
-            result.InBackup = files.Count(e => e.Key.StartsWith("Experiments/", StringComparison.Ordinal));
+            // The full check also reads the copies that were not gone through above: of files that are not in the data folder
+            // any more, or that are not complete now. One of them that is not right cannot be made again: it is marked in the
+            // list ("damaged": since when) and named - as a failure by the check that finds it, with every result from then on
+            // until the copy reads right again or is gone.
+            var found = new List<string>();
+            foreach (var entry in files.OrderBy(e => e.Key, StringComparer.Ordinal))
+            {
+                if (right.Contains(entry.Key) || !(entry.Value is Dictionary<string, object> kept)) continue;
+                string place = Path.Combine(target, entry.Key.Replace('/', '\\'));
+                if (full && through && Measuring())
+                {
+                    full = false;
+                    result.CheckWaits = true;
+                }
+                if (!File.Exists(place)) kept.Remove("damaged");
+                else if (full && through)
+                {
+                    result.Checked++;
+                    if (CopySha(place) == (kept.TryGetValue("sha256", out object s) ? s as string : null)) kept.Remove("damaged");
+                    else if (!kept.ContainsKey("damaged"))
+                    {
+                        kept["damaged"] = Clock.Iso(now);
+                        found.Add(entry.Key);
+                        Log.Warning("the copy " + place + " in the backup is not the file it was written as (its checksum), and the data folder has no complete file to make it again");
+                    }
+                }
+                if (kept.ContainsKey("damaged")) result.Damaged.Add(entry.Key);
+            }
+            if (full && through)
+            {
+                manifest["checkedAt"] = Clock.Iso(now);
+                result.FullCheck = true;
+            }
+            result.CheckedAt = manifest.TryGetValue("checkedAt", out object checkedAt) ? checkedAt as string : null;
+            result.InBackup = files.Count(e => IsExperiment(e.Key));
+            result.Archives = files.Count(e => e.Key.StartsWith(ArchivePrefix, StringComparison.Ordinal) && right.Contains(e.Key));
             manifest["format"] = ManifestFormat;
             manifest["program"] = Runtime.ProgramName;
             manifest["pc"] = Session.Machine();
@@ -325,14 +470,101 @@ namespace SAAControl
             PruneVersions(target, keepDays, now);
             if (result.Message == null)
             {
-                result.Ok = result.Failed.Count == 0;
-                result.Message = result.Ok
+                bool copied = result.Failed.Count == 0;
+                result.Ok = copied && found.Count == 0;
+                var en = new List<string>();
+                var zh = new List<string>();
+                // copies that cannot be made again: first when this backup found them (it is their failure), last from then on
+                int damaged = result.Damaged.Count;
+                string names = string.Join(", ", result.Damaged.Take(3)) + (damaged > 3 ? ", ..." : "");
+                string damagedEn = (damaged == 1 ? "1 copy in the backup is damaged" : damaged + " copies in the backup are damaged") +
+                                   " (" + names + "), and this PC has no complete file to make " + (damaged == 1 ? "it" : "them") + " again";
+                // "\u5907\u4efd\u91cc\u6709 <n> \u4efd\u5df2\u7ecf\u635f\u574f\uff08<names>\uff09\uff0c\u7535\u8111\u4e0a\u6ca1\u6709\u5b8c\u6574\u7684\u539f\u6587\u4ef6\u53ef\u4ee5\u91cd\u65b0\u590d\u5236"
+                string damagedZh = "\u5907\u4efd\u91cc\u6709 " + damaged + " \u4efd\u5df2\u7ecf\u635f\u574f\uff08" + names + "\uff09\uff0c\u7535\u8111\u4e0a\u6ca1\u6709\u5b8c\u6574\u7684\u539f\u6587\u4ef6\u53ef\u4ee5\u91cd\u65b0\u590d\u5236";
+                if (found.Count > 0) { en.Add(damagedEn); zh.Add(damagedZh); }
+                en.Add(copied
                     ? result.Copied + " files copied, " + result.Unchanged + " unchanged" + (result.Skipped.Count > 0 ? "; " + result.Skipped.Count + " files are not complete experiment files and were not backed up" : "")
-                    : result.Failed.Count + " files could not be backed up: " + string.Join("; ", result.Failed.Take(3));
-                result.MessageZh = result.Ok
+                    : result.Failed.Count + " files could not be backed up: " + string.Join("; ", result.Failed.Take(3)));
+                zh.Add(copied
                     ? "\u590d\u5236\u4e86 " + result.Copied + " \u4e2a\u6587\u4ef6\uff0c" + result.Unchanged + " \u4e2a\u6ca1\u6709\u53d8" + (result.Skipped.Count > 0 ? "\uff1b" + result.Skipped.Count + " \u4e2a\u6587\u4ef6\u4e0d\u662f\u5b8c\u6574\u7684\u5b9e\u9a8c\u6587\u4ef6\uff0c\u6ca1\u6709\u5907\u4efd" : "")
-                    : result.Failed.Count + " \u4e2a\u6587\u4ef6\u6ca1\u80fd\u5907\u4efd\uff1a" + string.Join("\uff1b", result.Failed.Take(3));
+                    : result.Failed.Count + " \u4e2a\u6587\u4ef6\u6ca1\u80fd\u5907\u4efd\uff1a" + string.Join("\uff1b", result.Failed.Take(3)));
+                if (result.Archives > 0)
+                {
+                    en.Add((result.Archives == 1 ? "1 archived month" : result.Archives + " archived months") + " in the backup");
+                    zh.Add("\u5907\u4efd\u91cc\u6709 " + result.Archives + " \u4e2a\u5f52\u6863\u7684\u6708\u4efd");
+                }
+                if (result.Checked > 0)
+                {
+                    en.Add((result.Checked == 1 ? "1 copy" : result.Checked + " copies") + " checked, " + result.Repaired + " repaired");
+                    zh.Add("\u6838\u5bf9\u4e86 " + result.Checked + " \u4efd\u5907\u4efd\uff0c\u4fee\u590d\u4e86 " + result.Repaired + " \u4efd");
+                }
+                if (damaged > 0 && found.Count == 0) { en.Add(damagedEn); zh.Add(damagedZh); }
+                result.Message = string.Join("; ", en);
+                result.MessageZh = string.Join("\uff1b", zh);
             }
+        }
+
+        /// <summary>Whether the full check is due: the last one that got through is a week old (or there was none, or its time
+        /// is later than now: the PC's clock was set back), and none was tried within the last day.</summary>
+        static bool CheckDue(Dictionary<string, object> manifest, DateTime now)
+        {
+            DateTime? done = Clock.Local(manifest.TryGetValue("checkedAt", out object c) ? c as string : null);
+            DateTime? tried = Clock.Local(manifest.TryGetValue("checkTriedAt", out object t) ? t as string : null);
+            if (done.HasValue && done.Value <= now && now - done.Value < CheckEvery) return false;
+            return !tried.HasValue || tried.Value > now || now - tried.Value >= CheckAgain;
+        }
+
+        /// <summary>The size of a file and when it was written (UTC ticks); (-1, 0) when it cannot be told.</summary>
+        static (long Length, long Ticks) Written(string path)
+        {
+            try
+            {
+                var info = new FileInfo(LongPath.Extended(path));
+                return info.Exists ? (info.Length, info.LastWriteTimeUtc.Ticks) : (-1L, 0L);
+            }
+            catch (Exception) { return (-1L, 0L); }
+        }
+
+        /// <summary>A whole number of an entry of the list; -1 when it has none.</summary>
+        static long Whole(Dictionary<string, object> entry, string name) => entry != null && entry.TryGetValue(name, out object v) && v is long n ? n : -1;
+
+        /// <summary>With a copy, the list notes the size and the time of writing its file had ("size", "sourceWritten"): the
+        /// next backup does not read a file that still has both. The time is not noted for a file that changed while it was
+        /// read, or that was written only just now.</summary>
+        static void Note(Dictionary<string, object> entry, (long Length, long Ticks) was, string path)
+        {
+            var now = Written(path);
+            if (was.Length >= 0 && now.Length == was.Length && now.Ticks == was.Ticks && Whole(entry, "size") == was.Length
+                && DateTime.UtcNow.Ticks - was.Ticks > JustWritten.Ticks)
+                entry["sourceWritten"] = was.Ticks;
+            else entry.Remove("sourceWritten");
+        }
+
+        /// <summary>The SHA-256 of a file (as PkFile.Sha256 writes it), read as a stream; length: how many bytes it has.</summary>
+        static string FileSha(string path, out long length)
+        {
+            using (var stream = new FileStream(LongPath.Extended(path), FileMode.Open, FileAccess.Read, FileShare.ReadWrite | FileShare.Delete, 1 << 16))
+            using (var sha = System.Security.Cryptography.SHA256.Create())
+            {
+                byte[] hash = sha.ComputeHash(stream);
+                length = stream.Position;
+                return string.Concat(hash.Select(b => b.ToString("x2", Inv)));
+            }
+        }
+
+        /// <summary>The SHA-256 of a copy in the backup; null when it cannot be read (it is not right then).</summary>
+        static string CopySha(string place)
+        {
+            try { return FileSha(place, out _); }
+            catch (Exception) { return null; }
+        }
+
+        /// <summary>What the backup notes of an archived month's zip; throws when it does not open as a zip.</summary>
+        static Dictionary<string, object> ArchiveFacts(string path)
+        {
+            using (var stream = new FileStream(LongPath.Extended(path), FileMode.Open, FileAccess.Read, FileShare.ReadWrite | FileShare.Delete, 1 << 16))
+            using (var zip = new System.IO.Compression.ZipArchive(stream, System.IO.Compression.ZipArchiveMode.Read))
+                return new Dictionary<string, object> { ["month"] = Path.GetFileNameWithoutExtension(path), ["entries"] = (long)zip.Entries.Count };
         }
 
         /// <summary>A file of the data folder, read whole (a file being replaced just now is read again).</summary>
@@ -349,13 +581,10 @@ namespace SAAControl
         static Dictionary<string, object> Facts(byte[] bytes)
         {
             if (bytes.LongLength > 1L << 30) throw new InvalidDataException("larger than 1 GB");
+            // (gone through once: info.json, run.json with its checksum, and the analysis when there is one)
             PkFile.Contents read;
-            using (var memory = new MemoryStream(bytes, false)) read = PkFile.Read(memory, false, true, all: false);
-            using (var memory = new MemoryStream(bytes, false))
-            {
-                var whole = PkFile.Read(memory, true, false);
-                PkFile.CheckHash(whole);
-            }
+            using (var memory = new MemoryStream(bytes, false)) read = PkFile.Read(memory, true, true);
+            PkFile.CheckHash(read);
             string T(string name) => read.Info.TryGetValue(name, out object v) ? v as string : null;
             return new Dictionary<string, object>
             {
@@ -405,19 +634,50 @@ namespace SAAControl
                 byte[] back = SafeFile.ReadAll(temp);
                 if (back.LongLength != bytes.LongLength || PkFile.Sha256(back) != sha)
                     throw new InvalidDataException("the copy read back is not the same as the file (checksum)");
-                if (File.Exists(place))
-                {
-                    string old = Path.Combine(target, VersionsName, stamp, relative.Replace('/', '\\'));
-                    Directory.CreateDirectory(Path.GetDirectoryName(old));
-                    if (File.Exists(old)) File.Delete(old);
-                    File.Move(place, old);
-                }
-                MoveInto(temp, place);
+                PutInPlace(target, place, relative, temp, stamp);
             }
             finally
             {
                 try { if (File.Exists(temp)) File.Delete(temp); } catch (Exception) { }
             }
+        }
+
+        /// <summary>As Place, for a file that can be large (an archived month's zip): copied as a stream and read back as a
+        /// stream, never whole in the memory. sha: the checksum the file had when it was read before the copy.</summary>
+        static void PlaceFile(string target, string place, string relative, string from, string sha, string stamp)
+        {
+            string dir = Path.GetDirectoryName(place);
+            Directory.CreateDirectory(dir);
+            string temp = Path.Combine(dir, "." + Guid.NewGuid().ToString("N").Substring(0, 10) + SafeFile.TempSuffix);
+            try
+            {
+                using (var input = new FileStream(LongPath.Extended(from), FileMode.Open, FileAccess.Read, FileShare.ReadWrite | FileShare.Delete, 1 << 16))
+                using (var output = new FileStream(temp, FileMode.CreateNew, FileAccess.Write, FileShare.None, 1 << 16, FileOptions.WriteThrough))
+                {
+                    input.CopyTo(output, 1 << 16);
+                    output.Flush(true);
+                }
+                AfterCopy?.Invoke(temp);
+                if (CopySha(temp) != sha) throw new InvalidDataException("the copy read back is not the same as the file (checksum)");
+                PutInPlace(target, place, relative, temp, stamp);
+            }
+            finally
+            {
+                try { if (File.Exists(temp)) File.Delete(temp); } catch (Exception) { }
+            }
+        }
+
+        /// <summary>A checked copy (temp) takes its place in one step; the copy that was there goes to versions\&lt;stamp&gt;\ first.</summary>
+        static void PutInPlace(string target, string place, string relative, string temp, string stamp)
+        {
+            if (File.Exists(place))
+            {
+                string old = Path.Combine(target, VersionsName, stamp, relative.Replace('/', '\\'));
+                Directory.CreateDirectory(Path.GetDirectoryName(old));
+                if (File.Exists(old)) File.Delete(old);
+                File.Move(place, old);
+            }
+            MoveInto(temp, place);
         }
 
         static void MoveInto(string from, string to)
@@ -500,7 +760,7 @@ namespace SAAControl
             if (!(manifest.TryGetValue("files", out object f) && f is Dictionary<string, object> files)) return new List<object>();
             foreach (var entry in files)
             {
-                if (!entry.Key.StartsWith("Experiments/", StringComparison.Ordinal) || !(entry.Value is Dictionary<string, object> facts)) continue;
+                if (!IsExperiment(entry.Key) || !(entry.Value is Dictionary<string, object> facts)) continue;    // (not the archived months' zips)
                 string place = Path.Combine(target, entry.Key.Replace('/', '\\'));
                 if (!File.Exists(place)) continue;
                 string runId = facts.TryGetValue("runId", out object r) ? r as string : null;
@@ -517,6 +777,41 @@ namespace SAAControl
             }
             return items.OrderByDescending(i => i["startedAt"] as string ?? "", StringComparer.Ordinal).ThenBy(i => i["file"] as string, StringComparer.Ordinal)
                         .Cast<object>().ToList();
+        }
+
+        /// <summary>The experiment files of a month folder (Experiments\yyyy-MM) that the backup does not hold as they are
+        /// now: the list has no copy with the file's checksum, the copy is not there with the file's size, or it was found
+        /// damaged. Their names; none when the backup holds them all. A month is not archived while there is one
+        /// (ExperimentArchive.Held): after archiving, the backup and the month's zip are the only places of an experiment.</summary>
+        public static List<string> NotInBackup(string target, DataLayout layout, string month)
+        {
+            var missing = new List<string>();
+            var manifest = ReadManifest(target);
+            var files = manifest.TryGetValue("files", out object f) && f is Dictionary<string, object> inList ? inList : new Dictionary<string, object>();
+            string root = Path.GetFullPath(layout.Experiments).TrimEnd('\\') + "\\";
+            var listed = new List<string>();
+            SafeFile.ListFiles(Path.Combine(layout.Experiments, month), "*" + PkFile.Extension, listed);
+            foreach (string path in listed.OrderBy(p => p, StringComparer.OrdinalIgnoreCase))
+            {
+                string name = Path.GetFileName(path), full = Path.GetFullPath(path);
+                if (!name.EndsWith(PkFile.Extension, StringComparison.OrdinalIgnoreCase) || name.StartsWith(".", StringComparison.Ordinal)) continue;
+                if (!full.StartsWith(root, StringComparison.OrdinalIgnoreCase)) continue;
+                string relative = "Experiments/" + full.Substring(root.Length).Replace('\\', '/');
+                var entry = files.TryGetValue(relative, out object k) ? k as Dictionary<string, object> : null;
+                bool held = false;
+                try
+                {
+                    long copy = SizeOf(Path.Combine(target, relative.Replace('/', '\\')));
+                    var was = Written(full);
+                    // (as the backup took it - the same size and time of writing - is not read again; else by its checksum)
+                    held = entry != null && !entry.ContainsKey("damaged") && copy >= 0 &&
+                           (was.Length >= 0 && Whole(entry, "size") == was.Length && Whole(entry, "sourceWritten") == was.Ticks && copy == was.Length
+                            || entry.TryGetValue("sha256", out object s) && s as string == FileSha(full, out long length) && copy == length);
+                }
+                catch (Exception) { }                 // (a file that cannot be read now: not known to be in the backup)
+                if (!held) missing.Add(name);
+            }
+            return missing;
         }
 
         /// <summary>POST /api/backup/restore?file=: an experiment file of the backup back into the Experiments folder, at its
@@ -575,6 +870,7 @@ namespace SAAControl
             "\n" +
             "\u8fd9\u91cc\u662f Plate Kinetics Live \u81ea\u52a8\u5907\u4efd\u7684\u5b9e\u9a8c\u6587\u4ef6\u3002\u6bcf\u53f0\u7535\u8111\u3001\u6bcf\u4e2a\u7a0b\u5e8f\u4e00\u4e2a\u6587\u4ef6\u5939\uff1a<\u7535\u8111\u540d>\\<\u7a0b\u5e8f\u540d>\\\u3002\n" +
             "  Experiments\\   \u6bcf\u4e2a\u5b9e\u9a8c\u6587\u4ef6\uff08.pkd\uff09\u6700\u65b0\u7684\u4e00\u4efd\uff0c\u548c\u6570\u636e\u6587\u4ef6\u5939\u91cc\u7684\u4f4d\u7f6e\u4e00\u6837\uff1b\u7535\u8111\u4e0a\u5220\u6389\u7684\u5b9e\u9a8c\u8fd9\u91cc\u7559\u7740\u3002\n" +
+            "  Experiments\\Archive\\   \u7a0b\u5e8f\u5f52\u6863\u7684\u6708\u4efd\uff0c\u6bcf\u4e2a\u6708\u4e00\u4e2a zip\uff08\u91cc\u9762\u662f\u90a3\u4e2a\u6708\u7684\u5b9e\u9a8c\u6587\u4ef6\u548c Excel \u6587\u4ef6\uff09\u3002\n" +
             "  System\\        \u8bbe\u7f6e\uff08settings.json\uff09\u548c\u5e03\u5c40\u5e93\uff08layouts\\\uff09\u3002\n" +
             "  versions\\      \u88ab\u65b0\u7248\u672c\u66ff\u6362\u4e0b\u6765\u7684\u65e7\u4efd\uff08\u6309\u5907\u4efd\u7684\u65f6\u95f4\u5206\u6587\u4ef6\u5939\uff09\uff0c\u4fdd\u7559\u8bbe\u7f6e\u91cc\u7684\u5929\u6570\uff08\u9ed8\u8ba4 14 \u5929\uff09\u3002\n" +
             "  backup.json    \u5907\u4efd\u91cc\u6709\u4ec0\u4e48\uff1a\u6bcf\u4e2a\u6587\u4ef6\u7684\u6821\u9a8c\u503c\u3001\u5b9e\u9a8c\u540d\u3001\u590d\u5236\u65f6\u95f4\u3002\n" +
@@ -584,6 +880,7 @@ namespace SAAControl
             "  \u5728\u7a0b\u5e8f\u91cc\uff1a\u8bbe\u7f6e \u2192 \u81ea\u52a8\u5907\u4efd \u2192 \u4ece\u5907\u4efd\u6062\u590d\u2026\uff0c\u9009\u4e2d\u5b9e\u9a8c\uff0c\u70b9\u201c\u6062\u590d\u201d\u3002\n" +
             "  \u624b\u5de5\uff1a\u628a Experiments\\<\u5e74-\u6708>\\<\u540d\u5b57>.pkd \u590d\u5236\u5230\u7a0b\u5e8f\u6570\u636e\u6587\u4ef6\u5939\u7684 Experiments\\<\u5e74-\u6708>\\ \u91cc\uff1b\u7a0b\u5e8f\u4f1a\u81ea\u5df1\u627e\u5230\u5b83\u3002\n" +
             "  \u8981\u66f4\u65e9\u7684\u7248\u672c\uff0c\u5c31\u5230 versions\\<\u65f6\u95f4>\\Experiments\\ \u91cc\u627e\u3002\u4e5f\u53ef\u4ee5\u76f4\u63a5\u53cc\u51fb .pkd \u5728\u5206\u6790\u8f6f\u4ef6\u91cc\u6253\u5f00\u3002\n" +
+            "  \u5f52\u6863\u7684\u6708\u4efd\uff1a\u628a Experiments\\Archive\\<\u5e74-\u6708>.zip \u89e3\u538b\u5230\u7a0b\u5e8f\u6570\u636e\u6587\u4ef6\u5939\u7684 Experiments\\<\u5e74-\u6708>\\ \u91cc\u3002\n" +
             "  \u8bf7\u4e0d\u8981\u5728\u8fd9\u4e2a\u6587\u4ef6\u5939\u91cc\u6539\u52a8\u6587\u4ef6\uff0c\u5148\u590d\u5236\u51fa\u53bb\u518d\u7528\u3002\n" +
             "\n" +
             "\n" +
@@ -592,6 +889,7 @@ namespace SAAControl
             "The experiment files Plate Kinetics Live backs up by itself, one folder per PC and program: <PC>\\<program>\\.\n" +
             "  Experiments\\   the newest copy of every experiment file (.pkd), at the same place as in the data folder; experiments\n" +
             "                 deleted on the PC stay here.\n" +
+            "  Experiments\\Archive\\   the months the program archived, one zip each (the month's experiment files and workbooks).\n" +
             "  System\\        the settings (settings.json) and the plate layouts (layouts\\).\n" +
             "  versions\\      copies replaced by newer ones (in folders by the time of the backup), kept for the days of the\n" +
             "                 settings (14 by default).\n" +
@@ -603,6 +901,7 @@ namespace SAAControl
             "  By hand: copy Experiments\\<year-month>\\<name>.pkd into the Experiments\\<year-month>\\ folder of the program's data\n" +
             "  folder; the program finds it by itself. Earlier versions are in versions\\<time>\\Experiments\\. A .pkd also opens\n" +
             "  in the analysis program with a double-click.\n" +
+            "  An archived month: unpack Experiments\\Archive\\<year-month>.zip into Experiments\\<year-month>\\ of the data folder.\n" +
             "  Please change nothing in this folder: copy a file out first, then use it.\n";
     }
 
@@ -624,7 +923,10 @@ namespace SAAControl
         Thread thread;
         Dictionary<string, object> last;           // System\backup-state.json
         volatile bool running, asked;
+        volatile bool checkAsked;                  // "Check the backup now": the next backup is the full check (once no experiment is measuring)
         DateTime? runEndedUtc;                     // a run ended: a backup is due AfterRunEnd later
+        /// <summary>A time of the status this much later than now is no time to count from: the PC's clock was set back.</summary>
+        static readonly TimeSpan ClockSlack = TimeSpan.FromMinutes(5);
         long lastEvent;
 
         public BackupRunner(DataLayout layout, SettingsStore settings, string appName)
@@ -666,17 +968,27 @@ namespace SAAControl
             if (Current == this) Current = null;
         }
 
-        /// <summary>"Back up now": false when it is off, has no folder, or runs already.</summary>
-        public bool RunNow()
+        /// <summary>"Back up now": false when it is off, has no folder, or runs already. check: "Check the backup now" - the
+        /// backup is the full check (every copy read again); while an experiment is measuring it is a backup as usual, and
+        /// the full check follows once none is.</summary>
+        public bool RunNow(bool check = false)
         {
             var s = Settings();
             if (!s.Enabled || s.Folder.Length == 0 || running) return false;
+            if (check) checkAsked = true;
             asked = true;
             wake.Set();
             return true;
         }
 
         public BackupSettings Settings() => BackupSettings.From(settings.Get().TryGetValue("backup", out object b) ? b : null);
+
+        /// <summary>Whether an experiment is measuring now (the settings are told by the program that records).</summary>
+        public bool MeasuringNow()
+        {
+            try { return settings.Measuring != null && (settings.Measuring() ?? Enumerable.Empty<string>()).Any(); }
+            catch (Exception) { return false; }
+        }
 
         void Loop()
         {
@@ -700,17 +1012,20 @@ namespace SAAControl
             if (!s.Enabled || s.Folder.Length == 0)
             {
                 Problems.Clear("backup-failed");
-                asked = false;
+                asked = checkAsked = false;
                 return;
             }
             string why = Due(s, now);
             if (why == null) return;
             asked = false;
+            bool check = checkAsked;
             DateTime? endedBefore = runEndedUtc;
             running = true;
             BackupJob.Result result;
-            try { result = BackupJob.Run(layout, s.Folder, s.KeepDays, appName, Session.Machine(), now); }
+            // (the full check: when it was asked for, else when the last one is a week old - and only while nothing measures)
+            try { result = BackupJob.Run(layout, s.Folder, s.KeepDays, appName, Session.Machine(), now, check ? BackupCheck.Now : BackupCheck.WhenDue, MeasuringNow); }
             finally { running = false; }
+            if (check && !result.CheckWaits) checkAsked = false;         // (done, or the backup failed: said either way)
             if (result.Ok && endedBefore == runEndedUtc) runEndedUtc = null;
             Record(result, why, s);
         }
@@ -725,7 +1040,8 @@ namespace SAAControl
             }
         }
 
-        /// <summary>Why a backup is due now ("asked", "run-ended", "daily", "new-folder"); null: not due.</summary>
+        /// <summary>Why a backup is due now ("asked", "clock", "again", "check", "run-ended", "daily", "new-folder"); null:
+        /// not due.</summary>
         string Due(BackupSettings s, DateTime now)
         {
             if (asked) return "asked";
@@ -733,13 +1049,21 @@ namespace SAAControl
             DateTime? lastAt = Time(last, "lastAt"), lastOk = Time(last, "lastOkAt");
             bool sameTarget = string.Equals(Text(last, "target"), target, StringComparison.OrdinalIgnoreCase);
             bool failed = lastAt.HasValue && !(last.TryGetValue("ok", out object ok) && ok is bool b && b);
+            // The PC's clock was set back (a wrong clock put right, a flat battery): the time of the last backup is later
+            // than now and says nothing - counted from it, no backup would be due until the clock reaches it again. (After
+            // that backup the last time is now's; a good one before it keeps its time until a backup is good again.)
+            if (sameTarget && Ahead(lastAt, now)) return "clock";
             if (failed && sameTarget && now - lastAt.Value < RetryAfter) return null;
             if (!sameTarget) return "new-folder";
             if (failed) return "again";                // (a backup that failed is tried again an hour later)
+            if (checkAsked && !MeasuringNow()) return "check";       // (asked for while an experiment was measuring: now)
             if (s.AfterRun && runEndedUtc.HasValue && DateTime.UtcNow - runEndedUtc.Value >= AfterRunEnd) return "run-ended";
             if (!lastOk.HasValue || now - lastOk.Value >= s.Interval) return "daily";
             return null;
         }
+
+        /// <summary>Whether a time of the status is later than now by more than a clock's small corrections.</summary>
+        static bool Ahead(DateTime? time, DateTime now) => time.HasValue && time.Value - now > ClockSlack;
 
         static DateTime? Time(Dictionary<string, object> d, string name) => Clock.Local(Text(d, name));
 
@@ -750,7 +1074,10 @@ namespace SAAControl
             var state = result.ToJson();
             state["why"] = why;
             state["lastAt"] = result.StartedAt;
-            state["lastOkAt"] = result.Ok ? result.StartedAt : Text(last, "target") == result.Target ? Text(last, "lastOkAt") : null;
+            bool sameTarget = Text(last, "target") == result.Target;
+            state["lastOkAt"] = result.Ok ? result.StartedAt : sameTarget ? Text(last, "lastOkAt") : null;
+            // (a backup that did not get to the backup's list - the folder is not there - knows no check: the one known stays)
+            state["checkedAt"] = result.CheckedAt ?? (sameTarget ? Text(last, "checkedAt") : null);
             lock (gate) last = state;
             try { SafeFile.WriteJson(stateFile, state); }
             catch (Exception error) { Log.Warning("the backup's status could not be saved in " + stateFile + " (" + error.Message + ")"); }
@@ -793,6 +1120,13 @@ namespace SAAControl
                 ["ok"] = sameTarget && l.TryGetValue("ok", out object ok) ? ok : null,
                 ["message"] = sameTarget ? Text(l, "message") : null, ["messageZh"] = sameTarget ? Text(l, "messageZh") : null,
                 ["copied"] = sameTarget && l.TryGetValue("copied", out object c) ? c : null, ["inBackup"] = sameTarget && l.TryGetValue("inBackup", out object i) ? i : null,
+                // what the card of the backup names: the archived months in it, the files left out as not complete (their
+                // places in the data folder, the first 20), the copies found damaged, when every copy was last read again
+                ["archives"] = sameTarget && l.TryGetValue("archives", out object ar) ? ar : null,
+                ["skipped"] = Names(sameTarget ? l : null, "skipped"), ["skippedCount"] = sameTarget && l.TryGetValue("skippedCount", out object sc) ? sc : 0L,
+                ["damaged"] = Names(sameTarget ? l : null, "damaged"), ["damagedCount"] = sameTarget && l.TryGetValue("damagedCount", out object dc) ? dc : 0L,
+                ["checkedAt"] = sameTarget ? Text(l, "checkedAt") : null,
+                ["checkWaits"] = checkAsked && !asked && !running,       // "Check the backup now" waits for the experiment that is measuring
             };
             if (s.Enabled && s.Folder.Length > 0)
             {
@@ -800,6 +1134,7 @@ namespace SAAControl
                 DateTime? lastAt = sameTarget ? Time(l, "lastAt") : null;
                 DateTime next = lastOk.HasValue ? lastOk.Value + s.Interval : DateTime.Now;
                 if (lastAt.HasValue && status["ok"] is bool b && !b) next = lastAt.Value + RetryAfter;
+                if (Ahead(lastAt, DateTime.Now)) next = DateTime.Now;      // (the clock was set back: due at once)
                 if (s.AfterRun && runEndedUtc.HasValue) next = new[] { next, (runEndedUtc.Value + AfterRunEnd).ToLocalTime() }.Min();
                 status["nextAt"] = Clock.Iso(next < DateTime.Now ? DateTime.Now : next);
             }
@@ -807,8 +1142,21 @@ namespace SAAControl
             return status;
         }
 
-        // ---- "Back up now into a zip" (POST /api/backup/zip {folder}): the experiments, the layouts and the settings in
-        //      one zip file in a folder the user chooses; every entry read back with the SHA-256 of its file
+        /// <summary>The files a list of the status names ("&lt;place&gt;: &lt;why&gt;" or "&lt;place&gt;"): their places alone.</summary>
+        static List<object> Names(Dictionary<string, object> state, string name)
+        {
+            var names = new List<object>();
+            if (state != null && state.TryGetValue(name, out object v) && v is List<object> list)
+                foreach (string item in list.OfType<string>())
+                {
+                    int colon = item.IndexOf(": ", StringComparison.Ordinal);
+                    names.Add(colon > 0 ? item.Substring(0, colon) : item);
+                }
+            return names;
+        }
+
+        // ---- "Back up now into a zip" (POST /api/backup/zip {folder}): the experiments, the archived months, the layouts
+        //      and the settings in one zip file in a folder the user chooses; every entry read back with the SHA-256 of its file
 
         readonly object zipGate = new object();
         Dictionary<string, object> zip = new Dictionary<string, object> { ["state"] = "idle" };
@@ -847,6 +1195,10 @@ namespace SAAControl
                 if (File.Exists(layout.Settings)) sources.Add(("System/settings.json", layout.Settings));
                 if (Directory.Exists(layout.Layouts))
                     foreach (string file in Directory.GetFiles(layout.Layouts, "*.json")) sources.Add(("System/layouts/" + Path.GetFileName(file), file));
+                // the months the program archived (their zips: the only place of their workbooks), and the list of them
+                foreach (string file in ExperimentArchive.Zips(layout)) sources.Add((BackupJob.ArchivePrefix + Path.GetFileName(file), file));
+                string archived = Path.Combine(layout.SystemDir, ExperimentArchive.IndexName);
+                if (File.Exists(archived)) sources.Add(("System/" + ExperimentArchive.IndexName, archived));
                 lock (zipGate) zip["total"] = (long)sources.Count;
                 string name = InstallShared.DisplayName(appName) + " backup " + DateTime.Now.ToString("yyyyMMdd-HHmm", CultureInfo.InvariantCulture);
                 string path = Path.Combine(folder, name + ".zip");
@@ -860,6 +1212,31 @@ namespace SAAControl
                     long done = 0;
                     foreach (var (entryName, file) in sources)
                     {
+                        if (entryName.StartsWith(BackupJob.ArchivePrefix, StringComparison.Ordinal))
+                        {
+                            // (an archived month's zip can be large: copied as a stream, its checksum made on the way; it is
+                            // packed already. One that cannot be opened is left out and named; one that fails half way
+                            // fails the whole zip: no entry is left half written.)
+                            FileStream input;
+                            try { input = new FileStream(LongPath.Extended(file), FileMode.Open, FileAccess.Read, FileShare.ReadWrite | FileShare.Delete, 1 << 16); }
+                            catch (Exception) { skipped.Add(entryName); continue; }
+                            using (input)
+                            using (var output = archive.CreateEntry(entryName, System.IO.Compression.CompressionLevel.NoCompression).Open())
+                            using (var sha = System.Security.Cryptography.SHA256.Create())
+                            {
+                                var buffer = new byte[1 << 16];
+                                int n;
+                                while ((n = input.Read(buffer, 0, buffer.Length)) > 0)
+                                {
+                                    sha.TransformBlock(buffer, 0, n, null, 0);
+                                    output.Write(buffer, 0, n);
+                                }
+                                sha.TransformFinalBlock(new byte[0], 0, 0);
+                                hashes[entryName] = BitConverter.ToString(sha.Hash);
+                            }
+                            lock (zipGate) zip["done"] = ++done;
+                            continue;
+                        }
                         byte[] bytes;
                         try { bytes = SafeFile.ReadAll(file); }
                         catch (Exception) { skipped.Add(entryName); continue; }
@@ -873,9 +1250,9 @@ namespace SAAControl
                     }
                     var readme = archive.CreateEntry("README.txt");
                     using (var writer = new StreamWriter(readme.Open(), new UTF8Encoding(true)))
-                        writer.Write(("A backup of " + InstallShared.DisplayName(appName) + " (" + Clock.Now() + "): the experiment files (Experiments), the settings and the plate layouts (System).\n" +
-                                      "To restore an experiment, copy its .pkd back into the program's Experiments folder.\n" +
-                                      "\u8fd9\u662f\u4e00\u4efd\u5907\u4efd\uff1a\u5b9e\u9a8c\u6587\u4ef6\uff08Experiments\uff09\u3001\u8bbe\u7f6e\u548c\u5e03\u5c40\uff08System\uff09\u3002\u8981\u6062\u590d\u4e00\u4e2a\u5b9e\u9a8c\uff0c\u628a\u5b83\u7684 .pkd \u590d\u5236\u56de\u7a0b\u5e8f\u7684 Experiments \u6587\u4ef6\u5939\u3002\n" +
+                        writer.Write(("A backup of " + InstallShared.DisplayName(appName) + " (" + Clock.Now() + "): the experiment files (Experiments), the archived months (Experiments/Archive), the settings and the plate layouts (System).\n" +
+                                      "To restore an experiment, copy its .pkd back into the program's Experiments folder; an archived month: unpack its zip into Experiments/<year-month>.\n" +
+                                      "\u8fd9\u662f\u4e00\u4efd\u5907\u4efd\uff1a\u5b9e\u9a8c\u6587\u4ef6\uff08Experiments\uff09\u3001\u5f52\u6863\u7684\u6708\u4efd\uff08Experiments/Archive\uff09\u3001\u8bbe\u7f6e\u548c\u5e03\u5c40\uff08System\uff09\u3002\u8981\u6062\u590d\u4e00\u4e2a\u5b9e\u9a8c\uff0c\u628a\u5b83\u7684 .pkd \u590d\u5236\u56de\u7a0b\u5e8f\u7684 Experiments \u6587\u4ef6\u5939\uff1b\u5f52\u6863\u7684\u6708\u4efd\uff1a\u628a\u5b83\u7684 zip \u89e3\u538b\u5230 Experiments/<\u5e74-\u6708>\u3002\n" +
                                       (skipped.Count > 0 ? "\nnot in it (not complete or not readable): " + string.Join(", ", skipped) + "\n" : "")).Replace("\n", "\r\n"));
                 }
                 // read back: every entry with the SHA-256 of its file
