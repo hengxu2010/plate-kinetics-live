@@ -615,7 +615,7 @@ Experiments\2026-11\2026-11-20 14-05-32 Plate 7 - FLUOstar Omega 415-0123.xlsx</
 <h3 id="zh-settings-advanced">高级</h3>
 <p><b>设置文件</b>：全部设置的文字版（JSON），可以直接看、直接改，改的内容会先列出来再采用。<b>全部恢复默认</b>：列出所有和默认值不同的设置，你选哪些恢复。</p>
 <h3 id="zh-settings-program">程序（桌面分析程序）</h3>
-<p><b>日志</b>（普通 / 详细；详细 24 小时后自动恢复为普通）、<b>日志文件夹</b>、<b>程序的设置文件</b>（settings.json，给清楚自己在改什么的人用）、<b>给支持人员的报告</b>：在桌面上生成一个 zip，里面有日志、崩溃报告、设置和版本，不含实验数据，用户名和电脑名会被替换，由你自己交给别人。Live 的这些在“后台服务和日志”和“这台电脑和支持”里。</p>
+<p><b>日志</b>（普通 / 详细；详细 24 小时后自动恢复为普通）、<b>日志文件夹</b>、<b>程序的设置文件</b>（settings.json，给清楚自己在改什么的人用）、<b>支持文件</b>：在桌面上生成一个 zip，里面有日志、崩溃报告、设置和版本，不含实验数据，用户名和电脑名会被替换，由你自己交给别人。Live 的这些在“后台服务和日志”和“这台电脑和支持”里。</p>
 <h3 id="zh-settings-service">后台服务和日志（Live）</h3>
 <p>后台服务现在的状态（运行中 / 已停止）、从什么时候开始运行、上次是怎么启动的（正常、出错后自动重启、更新）；“重启服务”需要管理员确认，有仪器在测时会先说明记录会停约 10 秒、不丢数据。日志级别（普通 / 详细；详细 24 小时后自动回到普通）、打开日志文件夹。</p>
 <h3 id="zh-settings-support">这台电脑和支持（Live）</h3>
@@ -636,7 +636,7 @@ Experiments\2026-11\2026-11-20 14-05-32 Plate 7 - FLUOstar Omega 415-0123.xlsx</
 <tr><td class="wrap-ok">电脑会自动睡眠</td><td class="wrap-ok">电源设置让电脑插着电也会睡眠。测量中程序会阻止睡眠，但最好请 IT 把插电时的“睡眠”设成“从不”。</td></tr>
 <tr><td class="wrap-ok">等待重启</td><td class="wrap-ok">Windows 更新在等着重启电脑。请在没有实验测量时重启，免得 Windows 在测量中途自己重启。</td></tr>
 <tr><td class="wrap-ok">无法保持唤醒</td><td class="wrap-ok">程序没能让电脑在测量中保持唤醒。请检查电源设置，测量期间别让电脑睡眠。</td></tr>
-<tr><td class="wrap-ok"><span class="sev wrn">警告</span> 程序上次异常退出</td><td class="wrap-ok">程序或窗口上次没有正常结束，已经写下了一份报告。如果再次出现，点横幅里的“打包问题报告”：日志、报告、设置和版本打成一个 zip 放到桌面（里面没有实验，用户名和电脑名换成了记号），交给帮你的人。</td></tr>
+<tr><td class="wrap-ok"><span class="sev wrn">警告</span> 程序上次异常退出</td><td class="wrap-ok">程序或窗口上次没有正常结束，已经写下了一份报告。如果再次出现，点横幅里的“保存支持文件…”：日志、报告、设置和版本打成一个 zip 放到桌面（里面没有实验，用户名和电脑名换成了记号），交给帮你的人。</td></tr>
 <tr><td class="wrap-ok">程序出错后已重启</td><td class="wrap-ok">程序因错误停止，Windows 已经自动重启它；漏掉的读数会从仪器软件的文件里补回。反复出现时请发支持文件。</td></tr>
 </table></div>
 <h3>其他情况</h3>
@@ -751,7 +751,7 @@ Experiments\2026-11\2026-11-20 14-05-32 Plate 7 - FLUOstar Omega 415-0123.xlsx</
 <p>页面从左到右：<b>数据集列表</b>（打开的每组数据一行）→ <b>孔板</b>和<b>分组</b> → <b>动力学曲线</b> → <b>分析结果</b>；<b>分析设置</b>在曲线上方展开。第一次打开时有 4 步<b>入门引导</b>（导入、选孔、看结果、保存），以后在“快捷键与操作说明”里点“再看一遍入门引导”；从导入到出报告一步一步的做法见“<a href="#zh-analysis-quick">分析快速上手</a>”。按 <kbd>F1</kbd> 打开这份说明书里当前部分的章节，<kbd>Ctrl</kbd>+<kbd>K</kbd> 打开命令面板：输入几个字（中文、英文都行）就能找到任何命令。</p>
 
 <h3 id="zh-analysis-start">开始页</h3>
-<p>网站和桌面分析程序里没有打开数据时显示开始页：导入、打开、新建孔板布局、打开示例数据（不用真实实验就能练习）、最近打开的文件（可以固定、删除；不在了的灰显）、入门引导、这个版本的新功能。在“设置 → 常规 → 打开时显示”里可以让它每次先出来，上次的工作在“继续”下面。Live 里不显示开始页：总览就是开始。“先看示例数据”打开一个小示例（数字是模拟的）；导入数据就换掉它，或点“清除示例”回到开始页。</p>
+<p>网站和桌面分析程序里没有打开数据时显示开始页：导入、打开、新建孔板布局、打开示例数据（不用真实实验就能练习）、最近打开的文件（可以固定、删除；不在了的灰显）、入门引导、这个版本的更新说明。在“设置 → 常规 → 打开时显示”里可以让它每次先出来，上次的工作在“继续”下面。Live 里不显示开始页：总览就是开始。“先看示例数据”打开一个小示例（数字是模拟的）；导入数据就换掉它，或点“清除示例”回到开始页。</p>
 
 <h2 id="zh-analysis-import">1. 导入数据和数据集</h2>
 <ul>
@@ -1185,7 +1185,7 @@ sc start PlateKineticsLive</pre>
 <h2 id="zh-about">关于和版本</h2>
 <ul>
 <li>“关于”里有：程序和分析页面的版本号和日期、构建号、每个版本改了什么（按日期，最新的在上面）、许可证全文（MIT，以及 SheetJS 的 Apache-2.0）、科研用途声明、隐私说明，还有“检查更新”和“复制版本信息”（求助时贴给别人）。桌面分析程序更新过以后还有“退回到版本 …”：换回上一个版本，程序重新启动。</li>
-<li>更新以后第一次打开，会提示“看看新功能”；开始页上也有这个版本的新功能。</li>
+<li>更新以后第一次打开，会提示“看看更新说明”；开始页上也有这个版本的更新说明。</li>
 <li>Plate Kinetics Live 的三个版本、桌面分析程序、分析页面用<b>同一个版本号</b>，例如 3.22.0：3 是大版本，22 是第几轮功能，0 是这一轮的第几次小修。</li>
 <li>每个版本的更新说明也在 GitHub 的发布页上，中英文都有。</li>
 <li>向别人说明问题时，请说出“关于”里的版本号，或附上支持文件。</li>
@@ -1583,7 +1583,7 @@ Experiments\2026-11\2026-11-20 14-05-32 Plate 7 - FLUOstar Omega 415-0123.xlsx</
 <li>Most settings take effect at once; Instruments and Next experiment take effect with Save settings, from the next run on, never in the middle of a run.</li>
 </ul>
 <h3 id="en-settings-general">General</h3>
-<p><b>Language</b> (as the system by default): of the page and of everything it writes (tables, reports); your own names are never translated. <b>When the page opens</b>: the work of last time, or the start page first (the work of last time is still there: Continue brings it back). <b>Start page</b> and <b>First steps</b>: open them again at any time.</p>
+<p><b>Language</b> (same as the system by default): of the page and of everything it writes (tables, reports); your own names are never translated. <b>When the page opens</b>: the work of last time, or the start page first (the work of last time is still there: Continue brings it back). <b>Start page</b> and <b>Tour</b>: open them again at any time.</p>
 <h3 id="en-settings-window">Window and start-up (Live)</h3>
 <p>When the window's × is clicked: ask every time / close to the tray / close the window. <b>Whatever you choose, the service keeps recording</b>; the first time it asks, with Remember my choice. Also whether the window opens when you sign in to Windows.</p>
 <h3 id="en-settings-appearance">Appearance</h3>
@@ -1599,7 +1599,7 @@ Experiments\2026-11\2026-11-20 14-05-32 Plate 7 - FLUOstar Omega 415-0123.xlsx</
 <h3 id="en-settings-notifications">Notifications (Live)</h3>
 <p>For each kind of event: in the window / Windows notification / sound (section 7); the volume of the sound; quiet hours and Errors anyway.</p>
 <h3 id="en-settings-files">Files and saving</h3>
-<p><b>Save as… starts in</b>; <b>Autosave</b> (a copy of your work on this computer for a crash or a closed window, back at the next start, never touching your files; turning it off asks first and deletes that copy) and <b>Autosave how often</b>; how many <b>Recent files</b> to keep (5–50), <b>Clear the recent files</b> (pinned files stay; the files themselves are not touched); <b>Dataset name when opening a file</b>: the file's name or the name saved in it; <b>Keep the version before</b> (desktop analysis program).</p>
+<p><b>Save as… starts in</b>; <b>Autosave</b> (a copy of your work on this computer for a crash or a closed window, back at the next start, never touching your files; turning it off asks first and deletes that copy) and <b>Autosave interval</b>; how many <b>Recent files</b> to keep (5–50), <b>Clear the recent files</b> (pinned files stay; the files themselves are not touched); <b>Dataset name when opening a file</b>: the file's name or the name saved in it; <b>Keep the version before</b> (desktop analysis program).</p>
 <h3 id="en-settings-display">Display and charts</h3>
 <p><b>Time unit</b> (hours or minutes), <b>Decimal places</b> (Automatic gives small numbers more), <b>Date and time</b>, <b>Colours of groups and curves</b>, <b>Line width of the curves</b> (0.5–6), <b>Signal axis</b> (linear or logarithmic), <b>Skip empty wells</b>, <b>Plate: data range only</b> (the screen only; the data and the exports keep the whole plate), <b>Plate: group colours</b> (off: a white plate; the screen only), <b>Group numbers on the plate</b>.</p>
 <h3 id="en-settings-analysis">Analysis defaults</h3>
@@ -1611,13 +1611,13 @@ Experiments\2026-11\2026-11-20 14-05-32 Plate 7 - FLUOstar Omega 415-0123.xlsx</
 <h3 id="en-settings-privacy">Privacy</h3>
 <p>Nothing of your data leaves this computer unless you share it. These clear what the page keeps on this computer: <b>Recent files</b>, <b>Autosaved drafts</b> (the copies of every tab kept for a crash), <b>Cache</b> (files opened in tabs that are closed, hints shown once). What goes online: Reference, Privacy.</p>
 <h3 id="en-settings-updates">Updates</h3>
-<p>Only the check for updates goes online, and it only reads the version number on GitHub. <b>Check for updates by itself</b> (off by default in Live, on in the desktop analysis program; it tells you about a new version and installs nothing without you), <b>How often</b> (at each start / daily / weekly), <b>Channel</b> (stable only, or the test versions too), <b>Say when a new version is available</b>, <b>Skipped versions</b> (can be cleared), <b>Check now</b>. How updating works: section 10.</p>
+<p>Only the check for updates goes online, and it only reads the version number on GitHub. <b>Check for updates automatically</b> (off by default in Live, on in the desktop analysis program; it tells you about a new version and installs nothing without you), <b>How often</b> (at each start / daily / weekly), <b>Channel</b> (stable only, or the test versions too), <b>Say when a new version is available</b>, <b>Skipped versions</b> (can be cleared), <b>Check now</b>. How updating works: section 10.</p>
 <h3 id="en-settings-network">Network</h3>
-<p><b>Offline</b>: the program sends no network request at all, not even a check for updates. <b>Proxy</b>: as Windows / none / by hand, with the proxy server and its port (1–65535; saved once both are filled in).</p>
+<p><b>Offline</b>: the program sends no network request at all, not even a check for updates. <b>Proxy</b>: same as Windows / no proxy / this proxy, with the proxy server and its port (1–65535; saved once both are filled in).</p>
 <h3 id="en-settings-advanced">Advanced</h3>
-<p><b>Settings file</b>: all settings as text (JSON) to read or change by hand; what you change is listed before it is taken. <b>Reset all settings</b>: lists every setting that differs from its default, and you choose which go back.</p>
+<p><b>Settings file</b>: all settings as text (JSON) to read or change by hand; what you change is listed before it is imported. <b>Reset all settings</b>: lists every setting that differs from its default, and you choose which go back.</p>
 <h3 id="en-settings-program">Program (desktop analysis program)</h3>
-<p><b>Log</b> (normal / detailed; detailed goes back to normal after 24 hours), <b>Log folder</b>, <b>The program's settings file</b> (settings.json, for those who know what they change), <b>Report for support</b>: one zip on the desktop with the logs, crash reports, settings and versions, no experiment data, the user's and the PC's names replaced; you pass it on yourself. In Live these are under Service and logs and This PC and support.</p>
+<p><b>Log</b> (normal / detailed; detailed goes back to normal after 24 hours), <b>Log folder</b>, <b>The program's settings file</b> (settings.json, for those who know what they change), <b>Support file</b>: one zip on the desktop with the logs, crash reports, settings and versions, no experiment data, the user's and the PC's names replaced; you pass it on yourself. In Live these are under Service and logs and This PC and support.</p>
 <h3 id="en-settings-service">Service and logs (Live)</h3>
 <p>Whether the service runs, since when, and how it last started (normal, restarted after an error, update); Restart the service needs an administrator, and with a run measuring it says first that recording pauses for about 10 seconds and nothing is lost. Log level (normal / detailed; detailed goes back to normal after 24 hours), Open the log folder.</p>
 <h3 id="en-settings-support">This PC and support (Live)</h3>
@@ -1638,7 +1638,7 @@ Experiments\2026-11\2026-11-20 14-05-32 Plate 7 - FLUOstar Omega 415-0123.xlsx</
 <tr><td class="wrap-ok">The PC goes to sleep by itself</td><td class="wrap-ok">The power settings let the PC sleep on mains power. The program keeps it awake while a run measures, but ask IT to set sleep on mains power to Never.</td></tr>
 <tr><td class="wrap-ok">A restart is pending</td><td class="wrap-ok">A Windows update waits to restart the PC. Restart while no run measures, before Windows does it in the middle of one.</td></tr>
 <tr><td class="wrap-ok">The PC cannot be kept awake</td><td class="wrap-ok">The program could not keep the PC awake during a run. Check the power settings and keep the PC from sleeping while it measures.</td></tr>
-<tr><td class="wrap-ok"><span class="sev wrn">Warning</span> The program ended unexpectedly last time</td><td class="wrap-ok">The program or a window did not end as it should last time; a report was written. If it happens again, click Pack a problem report in the banner: the logs, the reports, the settings and the versions in one zip on the desktop (no experiments in it; the user's and the PC's names replaced by marks), to pass on to whoever helps you.</td></tr>
+<tr><td class="wrap-ok"><span class="sev wrn">Warning</span> The program ended unexpectedly last time</td><td class="wrap-ok">The program or a window did not end as it should last time; a report was written. If it happens again, click Save a support file… in the banner: the logs, the reports, the settings and the versions in one zip on the desktop (no experiments in it; the user's and the PC's names replaced by marks), to pass on to whoever helps you.</td></tr>
 <tr><td class="wrap-ok">The program restarted after an error</td><td class="wrap-ok">The program stopped with an error and Windows restarted it; readings it missed are read back from the instrument software's files. If it happens again, send the support file.</td></tr>
 </table></div>
 <h3>Other situations</h3>

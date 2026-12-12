@@ -3064,7 +3064,7 @@ const LOCALES = {
       'Share': '共享协作',
       'Export data…': '导出数据…',
       'Download the whole app (one HTML file) for offline use': '下载整个程序（一个 HTML 文件），离线使用',
-      'Download app': '下载软件',
+      'Download app': '下载程序',
       'Appearance, autosave, shortcuts': '外观、自动保存、快捷键说明',
       'Settings and help': '设置与帮助',
       'Plate': '孔板',
@@ -3185,7 +3185,7 @@ const LOCALES = {
       'Neg. control mean + k × SD': '阴性对照均值 + k × SD',
       'Baseline + fixed increment': '每孔基线 + 固定增量',
       'Baseline × factor': '每孔基线 × 倍数',
-      'Baseline + % of max amplitude': '基线 + 全板最大增幅 × %',
+      'Baseline + % of max amplitude': '基线 + 全板最大振幅 × %',
       'Fixed value': '固定值',
       'Negative control': '阴性对照',
       'Controls': '对照',
@@ -3223,8 +3223,8 @@ const LOCALES = {
       'F − F0 (recommended)': '积分 F − F0（扣除基线，推荐）',
       'F (from 0)': '积分 F（从 0 起算）',
       'Time unit': '时间单位',
-      'hours (h)': '小时 h',
-      'minutes (min)': '分钟 min',
+      'hours (h)': '小时 (h)',
+      'minutes (min)': '分钟 (min)',
       'Y-axis label': '纵轴名称',
       'Kinetic curves': '动力学曲线',
       'Reset zoom': '还原缩放',
@@ -3343,7 +3343,7 @@ const LOCALES = {
       'A single data table exceeds 256 MB: reduce the data range before importing': '单个数据表超过 256 MB，请缩小数据范围后导入',
       'The order of times and cycles in the PCRD file cannot be determined: export the data stage by stage': 'PCRD 时间与循环顺序无法确定，请按阶段导出数据',
       'records spanning pages are not supported yet: export Excel from MARS': '跨页记录尚不支持，请从 MARS 导出 Excel',
-      'Plate grids (one 8×12/16×24 grid per time point)': '板格式（每个时间点一个 8×12/16×24 网格）',
+      'Plate grids (one 8×12/16×24 grid per time point)': '板图（每个时间点一张 8×12/16×24 的格子）',
       'not a supported Absolute Database file': '不是受支持的 Absolute Database 文件',
       'The fixed reading interval must be a number greater than zero; nothing has been converted to actual time yet.': '固定读数间隔必须是大于零的数值；当前尚未转换为实际时间。',
       'The Excel reader did not load: open the complete HTML file again.': 'Excel 解析组件未加载，请重新打开完整 HTML 文件。',
@@ -3437,7 +3437,7 @@ const LOCALES = {
       'Excluded': '已排除',
       'No data': '无数据',
       'Too few readings': '读数太少',
-      'Fewer than 3 readings in the time window: no result': '时间窗口内不到 3 个读数：没有结果',
+      'Fewer than 3 readings in the time window: no result': '时间窗内不到 3 个读数：没有结果',
       'Above threshold from the start': '一开始就高于阈值',
       'The readings are at or above the threshold from the first one on: a high background, not a rise that was seen. No call and no lag time; the well is left out of the positive rates, the group statistics and the tests.': '从第一个读数起就不低于阈值：这是背景信号高，不是看到了起峰。不判阳性也不判阴性，没有起峰时间；这个孔不计入阳性率、分组统计和检验。',
       'Ungrouped': '未分组',
@@ -3500,7 +3500,7 @@ const LOCALES = {
       'Curves': '曲线数据',
       ', smoothed': '，平滑后',
       'Export data': '导出数据',
-      'Shared room': '协作房间',
+      'Shared room': '共享房间',
       'Manage room': '管理房间',
       'About sharing': '协作说明',
       'Shared curve selection': '共同选曲线',
@@ -3508,7 +3508,7 @@ const LOCALES = {
       'Selection sharing paused while disconnected': '已断线，选区同步暂停',
       'Loading the shared selection…': '正在读取共同选区…',
       'Loading the room; curve selections are shared': '正在加载房间，曲线选区由所有人共享',
-      'Shared rooms use the same selected-well curves for everyone': '协作房间中的所有人显示同一组选中孔的曲线',
+      'Shared rooms use the same selected-well curves for everyone': '共享房间中的所有人显示同一组选中孔的曲线',
       'Selection received · applying when you finish typing': '已收到选区，完成输入后更新',
       'The shared curve selection changed; showing the latest selection': '共同选区已被更新，已显示最新选区',
       'Participant {0}': '参与者 {0}',
@@ -3538,7 +3538,7 @@ const LOCALES = {
       'Room management': '房间管理',
       'Regroup': '重新分组',
       'Baseline F0': '基线 F0',
-      'Amplitude ΔF': '增幅 ΔF',
+      'Amplitude ΔF': '振幅 ΔF',
       'Fit R²': '拟合 R²',
       'Hide in chart': '在图中隐藏',
       'Show in chart': '在图中显示',
@@ -3635,7 +3635,7 @@ const LOCALES = {
       'AUC baseline': 'AUC 积分方式',
       'Removed grouping set': '已删除的分组层',
       'Save the current shared version': '保存当前协作版本',
-      'Restore the whole room': '恢复整个协作房间',
+      'Restore the whole room': '恢复整个共享房间',
       'Maximum of the smoothed curve': '平滑后曲线的最大值',
       'Time at which the max slope occurs': '最大斜率出现的时间',
       'Mean of the first N readings': '前 N 个读数均值',
@@ -3647,7 +3647,7 @@ const LOCALES = {
       '.': '。',
       ' (the file has no names)': '（文件中没有名称）',
       'A group identifier is invalid or duplicated': '分组标识无效或重复',
-      'Connecting to the shared room…': '正在连接协作房间…',
+      'Connecting to the shared room…': '正在连接共享房间…',
       'the project contains invalid numbers': '项目中包含无效数字',
       'Keep the draft and resolve conflicts': '保留草稿并处理冲突',
       'Initial and manual versions': '初始版本与手动版本',
@@ -3666,7 +3666,7 @@ const LOCALES = {
       'Time parameters for positive wells only': '仅报告阳性孔时间参数',
       'Restore the owner key of the creator': '恢复创建者的管理凭据',
       'The file does not belong to this room': '文件与当前房间不匹配',
-      'Create a 7-day shared room': '创建 7 天临时协作',
+      'Create a 7-day shared room': '创建 7 天共享房间',
       'All wells with data are grouped': '所有有数据的孔都已分组',
       'Mean difference (A − B)': '均值差 (A − B)',
       'row': '行',
@@ -3752,7 +3752,9 @@ const LOCALES = {
       'Something went wrong: this part of the settings could not be shown.': '出了点问题：设置的这一部分没能显示出来。',
       'Your work up to the last autosave is kept.': '到上次自动保存为止的工作都还在。',
       'If it happens again, save (Ctrl+S) and reload the page.': '如果再次出现，请先保存（Ctrl+S），再刷新页面。',
-      'If it happens again, save (Ctrl+S), restart the program and pack a report for whoever helps you.': '如果再次出现，请先保存（Ctrl+S），重启程序，再打包一份报告给帮你的人。',
+      'If it happens again, save (Ctrl+S), restart the program and save a support file for whoever helps you.': '如果再次出现，请先保存（Ctrl+S），重启程序，再保存一份支持文件交给帮你的人。',
+      'This did not work. Try again. ({~0})': '这一步没有成功，请再试一次。（{~0}）',
+      'This did not work. Try again; if it happens again, save a support file and pass it on. ({~0})': '这一步没有成功，请再试一次；如果再次出现，请保存一份支持文件交给帮你的人。（{~0}）',
       'Version': '版本',
       'Group ': '分组 ',
       'cut-off': '截止',
@@ -3791,7 +3793,7 @@ const LOCALES = {
       'Readings': '读数点',
       '_project': '_项目',
       'some wells have a different number of readings than there are time points': '部分孔的测量值数量与时间点数量不一致',
-      'App version mismatch: open the room link again': '程序版本不匹配，请从协作链接重新打开',
+      'App version mismatch: open the room link again': '程序版本不匹配，请从房间链接重新打开',
       'Room expired or closed · the copy on this page can be downloaded': '房间已到期或关闭 · 可下载本页副本',
       'Version ': '版本 ',
       'Named {0:well}': '已命名 {0} 孔',
@@ -3845,7 +3847,7 @@ const LOCALES = {
       'Well column': '孔位列',
       'Groups · ': '分组 · ',
       'Double-click': '双击',
-      'Plate grids': '板格式',
+      'Plate grids': '板图',
       'each dataset needs between 1 and 4 grouping sets': '每个数据集需要保留 1 至 4 个分组层',
       'the item being changed no longer exists, or this kind of change is not supported': '正在修改的内容已不存在，或修改方式不受支持',
       'This saved version is no longer available. Open the version list again': '这个保存的版本已不可用，请重新查看版本列表',
@@ -3917,7 +3919,7 @@ const LOCALES = {
       'analysis report': '分析报告',
       'Working offline': '离线使用',
       'Wells in columns': '孔在列',
-      'Sharing is not allowed from this page. Open the original room link on this site': '当前页面来源不允许使用共享，请从本站的原协作链接打开',
+      'Sharing is not allowed from this page. Open the original room link on this site': '当前页面来源不允许使用共享，请从本站的原房间链接打开',
       'The sharing service is temporarily unavailable. The data and draft on this page are kept; try again later': '共享服务暂时不可用，本页数据和草稿仍保留；请稍后重试',
       'Network connection failed. Check the network and try again; the data and draft on this page are kept': '网络连接失败，请检查网络后重试；本页数据和草稿仍保留',
       'The draft on this page will be replaced with the latest content of the room. Files you downloaded are kept.': '将使用房间最新内容替换本页草稿。已下载的文件会保留。',
@@ -3944,8 +3946,8 @@ const LOCALES = {
       'Assign to group': '加入分组',
       'Remove from group': '移出该组',
       'Delete groups': '删除分组',
-      'Rename group': '改名分组',
-      'Name wells': '命名孔',
+      'Rename group': '分组改名',
+      'Name wells': '给孔命名',
       'Colour of wells': '孔的颜色',
       'Quick groups': '快速分组',
       'Restore all': '全部恢复',
@@ -3967,7 +3969,8 @@ const LOCALES = {
       'First well row': '首个孔所在行',
       'Comma (1,25)': '逗号（1,25）',
       'Mean of the first {0} readings in the time window': '时间窗内前 {0} 个读数的均值',
-      'Export failed: ': '导出失败：',
+      'The export did not work. Try again. ({~0})': '导出没有成功，请再试一次。（{~0}）',
+      'The export did not work. Try again; if it happens again, save a support file and pass it on. ({~0})': '导出没有成功，请再试一次；如果再次出现，请保存一份支持文件交给帮你的人。（{~0}）',
       'Tables and more': '表格与其他',
       'Open this help': '打开这份说明',
       'The connection timed out and the result is not confirmed. The data on this page is kept; try again later': '连接超时，操作结果尚未确认；本页数据仍保留，请稍后重试',
@@ -3977,9 +3980,9 @@ const LOCALES = {
       'example': '示例',
       ' · group means': ' · 分组均值',
       'Median difference': '中位数差',
-      'Decimal separator': '小数符号',
+      'Decimal separator': '小数分隔符',
       'Sample names (fill = well colour; [excluded] = left out of the analysis)': '样品名称（底色 = 孔的颜色；[排除] = 未参与分析）',
-      'Well baseline + {0}% of the largest amplitude on the plate': '每孔基线 + 全板最大增幅 × {0}%',
+      'Well baseline + {0}% of the largest amplitude on the plate': '每孔基线 + 全板最大振幅 × {0}%',
       'Source data rows': '原始数据行',
       'Autosave is on': '已开启自动保存',
       '“Selected only”': '“仅选中孔”',
@@ -4024,8 +4027,8 @@ const LOCALES = {
       'Inconclusive': '不确定',
       'Ordinary analysis stays in your browser. Only the selected data is temporarily saved on the server when you create a shared room.': '普通分析在本机处理；主动创建共享时，仅所选数据临时保存到服务器。',
       'all pairs of groups': '各组两两比较',
-      'This app version does not match the room. Open the original room link again; the draft on this page is kept': '当前程序版本与房间不一致，请从原协作链接重新打开；本页草稿仍保留',
-      'This submission does not match the earlier record of the operation. Download the draft, then open the room again': '这次提交与此前的操作记录不一致，请先下载草稿，再重新打开协作房间',
+      'This app version does not match the room. Open the original room link again; the draft on this page is kept': '当前程序版本与房间不一致，请从原房间链接重新打开；本页草稿仍保留',
+      'This submission does not match the earlier record of the operation. Download the draft, then open the room again': '这次提交与此前的操作记录不一致，请先下载草稿，再重新打开共享房间',
       'The current state of the room does not allow this. Check its latest content; the draft on this page is kept': '当前房间状态不允许完成此操作，请核对房间最新内容；本页草稿仍保留',
       'The temporary storage of the server is full, so this was not saved. Download the project and try again later': '服务器的临时存储空间已满，本次操作未保存；请先下载项目，稍后重试',
       'What this step touched has been changed since, so it cannot be undone or redone directly; nothing was changed': '这一步涉及的内容已有后续修改，不能直接撤销或重做；当前内容未改变',
@@ -4051,7 +4054,7 @@ const LOCALES = {
       'Savitzky–Golay (local quadratic), {0} points': 'Savitzky–Golay（局部二次），{0} 点',
       'Shortcuts and tips…': '快捷键与操作说明…',
       'Select a block of wells': '框选一片孔',
-      'Too many connections to this room. Close the room tabs you do not need and try again; the data on this page is kept': '当前协作连接数量已达上限，请关闭多余的房间标签页后重试；本页数据仍保留',
+      'Too many connections to this room. Close the room tabs you do not need and try again; the data on this page is kept': '这个房间的连接数量已达上限，请关闭多余的房间标签页后重试；本页数据仍保留',
       'blank|None': '不扣除',
       'tangent meets Fmax': '切线与 Fmax 交点',
       'Invalid well range.': '孔位范围无效。',
@@ -4117,7 +4120,7 @@ const LOCALES = {
       'The owner key is stored in this browser; you can manage the room or close it early from inside it.': '管理凭据已保存在当前浏览器，可以在房间内管理或提前关闭。',
       'Time the curve enters its plateau (default: first sustained time at F0 + 90%·ΔF); see “Analysis settings → Plateau”': '曲线进入平台期的时间（默认：首次持续达到 F0 + 90%·ΔF），方法见“分析设置 → 平台期”',
       'Mean ± standard deviation (SD)': '均值 ± 标准差（SD）',
-      'Download the app for offline use': '下载软件 · 离线使用',
+      'Download the app for offline use': '下载程序 · 离线使用',
       '{0} … {1} ranges': '{0} … 共 {1} 段',
       'Long: one well reading per row': '长表：每行一个孔的一次读数',
       'Source data column numbers (A=1)': '源数据列序号（A=1）',
@@ -4137,9 +4140,10 @@ const LOCALES = {
       'Click into a row or column field of the mapping first, then on the table': '请先点映射里填行或列的输入框，再点表格',
       'This field takes a row: click a row number': '这一项填的是行：请点行号',
       'This field takes a column: click a column letter': '这一项填的是列：请点列字母',
-      'shared-room_private-owner-key.json': '协作房间_私有管理凭据.json',
-      '; {0:well} cannot be drawn in this y-axis mode (no valid baseline or amplitude)': '；{0} 孔在当前纵轴模式下无法显示（无有效基线或增幅）',
-      '{0:well} cannot be drawn in this y-axis mode (no valid baseline or amplitude)': '{0} 孔在当前纵轴模式下无法显示（无有效基线或增幅）',
+      'Refresh source preview and column labels': '更新原表预览与列标题',
+      'shared-room_private-owner-key.json': '共享房间_私有管理凭据.json',
+      '; {0:well} cannot be drawn in this y-axis mode (no valid baseline or amplitude)': '；{0} 孔在当前纵轴模式下无法显示（无有效基线或振幅）',
+      '{0:well} cannot be drawn in this y-axis mode (no valid baseline or amplitude)': '{0} 孔在当前纵轴模式下无法显示（无有效基线或振幅）',
       '● Lag time   ◆ T50   ■ Plateau reached   ╌ Max-slope tangent': '● 起峰时间　◆ T50　■ 达到平台期　╌ 最大斜率切线',
       'Created {1:group} in the new set “{0}” (undo available)': '已在新分组层“{0}”中建立 {1} 个分组（可撤销）',
       'Remove the selected wells from their group': '把选中的孔移出分组',
@@ -4188,7 +4192,7 @@ const LOCALES = {
       '{0} curves; showing the nearest {1}': '共 {0} 条曲线，显示最接近的 {1} 条',
       'Put the selected wells into group 1–9 of the list': '把选中的孔加入列表里第 1–9 个分组',
       'Save the project (data, names, groups and settings)': '保存项目（数据、命名、分组和设置）',
-      'Download the app for offline use (one HTML file)': '下载软件，离线使用（一个 HTML 文件）',
+      'Download the app for offline use (one HTML file)': '下载程序，离线使用（一个 HTML 文件）',
       'Enter the actual reading interval, greater than zero.': '请填写大于 0 的实际读数间隔。',
       'Restored your last session (autosaved {0})': '已恢复上次的工作（自动保存于 {0}）',
       '; active grouping set, groups shown in the plot only': '；按当前分组层，只含图中显示的分组',
@@ -4196,7 +4200,7 @@ const LOCALES = {
       'Mean ± standard error of the mean (SEM = SD / √n)': '均值 ± 标准误（SEM = SD / √n）',
       'The address is selected: press Ctrl+C (⌘C) to copy it': '已选中邮箱，按 Ctrl+C（⌘C）复制',
       'Image copied: paste it into your slides or document': '图片已复制，可直接粘贴到 PPT / Word',
-      'baseline + {0}% of the largest amplitude': '基线 + 全板最大增幅 × {0}%',
+      'baseline + {0}% of the largest amplitude': '基线 + 全板最大振幅 × {0}%',
       'Select row {0}': '选择 {0} 行',
       'Copying images is not available in this browser or page; ': '这个浏览器或页面环境不支持复制图片，',
       'Add or remove a well; hold it while dragging to add a block': '追加或取消某个孔；按住再拖动可追加一片',
@@ -4209,10 +4213,10 @@ const LOCALES = {
       'Autosave is off and the data stored in this browser was removed': '已关闭自动保存，并清除了本机保存的数据',
       'Autosave is off and the copy kept on this PC was removed': '已关闭自动保存，并清除了这台电脑上保存的副本',
       'Show all ({0} hidden)': '全部显示（{0} 组隐藏中）',
-      'This run lasts <b>{0}</b>; times are shown in hours.': '这次测量全程 <b>{0}</b>，时间现在按小时显示。',
+      'This run lasts <b>{0}</b>; times are shown in hours.': '这次实验全程 <b>{0}</b>，时间现在按小时显示。',
       'Cancel': '取消',
       'Save version': '保存版本',
-      'This run lasts <b>{0}</b>; times are shown in minutes.': '这次测量全程 <b>{0}</b>，时间现在按分钟显示。',
+      'This run lasts <b>{0}</b>; times are shown in minutes.': '这次实验全程 <b>{0}</b>，时间现在按分钟显示。',
       'At least two groups (shown in the plot) are needed for a comparison.': '至少要有两个（图中显示的）分组才能比较。',
       ' Copied and exported tables always contain mean, SD, SEM, CV, n, median, minimum and maximum.': '复制和导出的表格始终包含均值、SD、SEM、CV、n、中位数、最小值和最大值。',
       'Well, time / cycle, and signal must be three distinct columns.': '孔位、时间 / 循环、信号值须选择三个不同的列。',
@@ -4220,7 +4224,7 @@ const LOCALES = {
       'If the times are read wrongly, choose the right reading under “Time unit” above.': '如果时间读得不对，请在上面的“时间单位”里选择正确的读法。',
       'No groups yet. Select wells on the plate and click any coloured “+” below it to make a group; or use “Quick groups…” to build them all from the replicate layout, or “Group by name” when the wells already have names.': '还没有分组。在孔板上框选孔，再点孔板下方任意一个彩色“+”就建好一组；也可以点“快速分组…”按复孔排布一次建好，孔已有名称时点“按名称分组”。',
       '{0} · {1} ({2})': '{0} · {1}（{2}）',
-      'Create room link': '创建协作链接',
+      'Create room link': '创建房间链接',
       'Overall difference ({0}, {1} groups): {2}, {3}.': '总体差异（{0}，{1} 组）：{2}，{3}。',
       'Mean, with the coefficient of variation (CV = SD / mean) in parentheses': '均值，括号内为变异系数（CV = SD / 均值）',
       'Groups the wells by sample name and adds a second grouping set “By type”': '按样品名称分好组，并附带第二个分组层“按类型”',
@@ -4259,7 +4263,7 @@ const LOCALES = {
       'Move the cursor (click the plate first); hold Shift to extend the selection': '移动光标（先点一下孔板）；按住 Shift 扩展选区',
       'You can pass the file on to colleagues or keep it on a shared drive of the lab.': '可以把这个文件发给同事，或放在实验室的共享盘里。',
       'Duplicate well {0}. Narrow the range or read channels separately.': '孔位 {0} 重复，请缩小孔位范围或分别读取不同通道。',
-      'Room data is kept on the server, so autosave in this browser is not used here.': '协作房间的数据保存在服务器上，这里不使用本机自动保存。',
+      'Room data is kept on the server, so autosave in this browser is not used here.': '共享房间的数据保存在服务器上，这里不使用本机自动保存。',
       'Add a grouping set (up to {0}): the same wells can be grouped in different ways': '新建一个分组层（最多 {0} 个），同一批孔可以有不同的分组方式',
       '+ New set': '+ 新分组层',
       '. It is kept in this browser only; you can turn this off in the settings (Ctrl+,)': '。数据只存在本机浏览器里，可以在设置里关闭（Ctrl+,）',
@@ -4270,7 +4274,7 @@ const LOCALES = {
       'Saved automatically after each change. Kept on this PC only, never uploaded.': '有改动时自动保存。只存在这台电脑上，不会上传。',
       'Saved every {0:minute}; closing the window writes what is pending. Kept in this browser only, never uploaded.': '每 {0} 分钟自动保存一次；关闭窗口时会把还没保存的写下来。只存在这台电脑的浏览器里，不会上传。',
       'Saved every {0:minute}; closing the window writes what is pending. Kept on this PC only, never uploaded.': '每 {0} 分钟自动保存一次；关闭窗口时会把还没保存的写下来。只存在这台电脑上，不会上传。',
-      'The owner key is stored in this browser, separately from the public room link. You can download a copy to keep; do not send it as the room link.': '管理凭据保存在当前浏览器中，与公开协作链接分开。可以下载一份管理凭据留存；不要把它作为协作链接发送。',
+      'The owner key is stored in this browser, separately from the public room link. You can download a copy to keep; do not send it as the room link.': '管理凭据保存在当前浏览器中，与公开房间链接分开。可以下载一份管理凭据留存；不要把它作为房间链接发送。',
       'Closing now ends access for everyone and deletes the data and versions of the room; copies others have downloaded remain theirs.': '立即关闭会停止所有人的访问并删除房间数据与版本；其他人已下载的副本仍会保留。',
       'The first reading is time zero by default; enter its actual elapsed time if known.': '默认以首个读数为 0；也可填写它距实验起点的实际时间。',
       'Apply': '应用',
@@ -4299,15 +4303,15 @@ const LOCALES = {
       'Ungroup': '移出分组',
       'Apply the plate layout of “{0}” (names, groups, colours)': '套用当前数据集“{0}”的孔板布局（名称、分组、颜色）',
       'You are using an offline copy now; the download is a fresh copy of the same app, without your data.': '你现在打开的就是离线文件；这里下载到的是同一份程序的全新副本，不含你的数据。',
-      '{0} dataset(s) had no wells in the chosen range and were skipped': '有 {0} 个数据集在所选范围内没有孔，已跳过',
+      '{0:dataset} skipped: no wells in the chosen range': '有 {0} 个数据集在所选范围内没有孔，已跳过',
       'The other blocks of this file with the same wells and number of readings (other channels, for example): ': '这个文件里孔位和读数个数与当前数据块相同的其它数据块（例如其它通道）：',
       'Download owner key': '下载管理凭据',
       'Back': '返回',
       '{0} selected rows lack a valid well or time / cycle. Narrow the range or set a filter.': '指定区域有 {0} 行缺少有效孔位或时间 / 循环，请缩小范围或设置筛选。',
       'Copy all': '复制全部',
-      'One 8×12 or 16×24 grid per reading, with the time above or beside it (SoftMax Pro and others)': '每个读数一个 8×12 或 16×24 的网格，时间写在网格上方或左侧（SoftMax Pro 等）',
+      'One 8×12 or 16×24 grid per reading, with the time above or beside it (SoftMax Pro and others)': '每个读数一张 8×12 或 16×24 的板图，时间写在板图上方或左侧（SoftMax Pro 等）',
       'Questions, suggestions, a file the import cannot read, or a paper that used this app: you are welcome to write.': '有问题或建议、遇到识别不了的文件，或者在论文里用到了本程序，欢迎来信。',
-      'Choose the private owner-key file downloaded when the room was created. The file is read on this device only; the key never becomes part of the public room link.': '选择创建房间时下载的私有管理凭据文件。文件只在本机读取；凭据不会加入公开协作链接。',
+      'Choose the private owner-key file downloaded when the room was created. The file is read on this device only; the key never becomes part of the public room link.': '选择创建房间时下载的私有管理凭据文件。文件只在本机读取；凭据不会加入公开房间链接。',
       'Import notes': '导入说明',
       'Import notes…': '导入说明…',
       'Import notes of “{0}”': '“{0}”的导入说明',
@@ -4317,7 +4321,7 @@ const LOCALES = {
       ': {~0}': '：{~0}',
       '{0} of {1} wells did not rise; the median counts them as later than the end of their run': '{1} 孔中 {0} 孔没有起峰，按晚于观察终点计入中位数',
       'Create groups': '建立分组',
-      'Use “Download app” in the top bar to save the whole app as one HTML file, and double-click that file to work offline': '点顶部的“下载软件”，把整个程序存成一个 HTML 文件，双击即可离线使用',
+      'Use “Download app” in the top bar to save the whole app as one HTML file, and double-click that file to work offline': '点顶部的“下载程序”，把整个程序存成一个 HTML 文件，双击即可离线使用',
       'Thumbnails share one y-axis': '缩略图共用同一纵轴',
       'Drag to select · Ctrl/⌘ to add · Shift for a range · click row/column headers · press 1–9 to put the selection in a group': '拖动框选 · Ctrl/⌘ 追加 · Shift 连选 · 点行号/列号整行整列 · 选中后按 1–9 加入分组',
       'Version name': '版本名称',
@@ -4390,15 +4394,15 @@ const LOCALES = {
       'Positive (+) & excluded marks': '显示阳性 (+) 与排除标记',
       'Legend below plate': '底部附分组图例',
       'Names & Calls': '孔名与判定',
-      'Calls & Lag': '阳性判定与起峰时间',
+      'Calls and lag time': '阳性判定与起峰时间',
       'Open experiment notes editor': '打开实验备注',
-      'Reagents & Conditions': '试剂与体系条件',
-      'Write experiment notes, observations, anomalies or conclusions here…': '在此记录实验目的、样品处理、体系条件、现象观察或结论…',
+      'Reagents and conditions': '试剂与体系条件',
+      'Write experiment notes, observations, anomalies or conclusions here…': '在此记录实验备注、现象观察、异常情况或结论…',
       'Group statistics list': '分组统计列表',
       'Group statistics · {0}': '分组统计 · {0}',
       'Stats · ': '统计 · ',
-      'Color scale': '热图配色',
-      'Reverse color scale': '反转色阶方向',
+      'Colour scale': '热图配色',
+      'Reverse the colour scale': '反转色阶方向',
       'Reverse': '反转',
       'Blue (default)': '蓝色（默认）',
       'Viridis': '翠紫 (Viridis)',
@@ -4406,9 +4410,9 @@ const LOCALES = {
       'Teal green': '青绿色',
       'Amber–Red': '橙红',
       'Blue–Red': '蓝红对比',
-      'Grayscale': '灰度',
-      'Updates & About': '更新与关于',
-      'Check for updates and app info': '检查软件更新与版本信息',
+      'Greyscale': '灰度',
+      'Updates and about': '更新与关于',
+      'Check for updates and app info': '检查程序更新与版本信息',
       'Check for updates': '检查更新',
       'New version v{0} is available': '发现新版本 v{0}',
       'Downloading update v{0}… {1}%': '正在下载更新 v{0}… {1}%',
@@ -4442,10 +4446,13 @@ const LOCALES = {
       'Curves are shown for 96- and 384-well plates only': '曲线只支持 96 孔和 384 孔板',
       'This run has fewer than 2 cycles: no curves can be shown': '这次实验还不满 2 轮，不能显示曲线',
       'The saved analysis could not be put back: {0}': '保存的分析没能恢复：{0}',
+      'This is no analysis of Plate Kinetics Live': '这个文件里没有 Plate Kinetics Live 的分析',
+      'This is no analysis': '这个文件里没有分析',
+      'There is no such dataset': '没有这个数据集',
       'Made by a newer version of Plate Kinetics Live - please update': '此文件由更新版本的 Plate Kinetics Live 生成，请先更新程序',
       ' The analysis saved in the file (names, groups, settings) is restored only by the installed programs.': ' 文件里保存的分析（孔名、分组、设置）只有安装版程序才能恢复。',
-      'This project file was made by a newer version of this app: update the program (or reload the website) to open it': '这个项目文件由更新版本的程序保存：请先更新程序（网页版请刷新页面）再打开',
-      '. Its analysis settings differ from those in use, so every dataset keeps its own settings now (Analysis settings → Apply to: each dataset separately)': '。它的分析设置与当前的不同，所以现在每个数据集各自保留自己的设置（分析设置 → 适用于：每个实验单独）',
+      'This project file was made by a newer version of this program: update it (or reload the website) to open it': '这个项目文件由更新版本的程序保存：请先更新程序（网页版请刷新页面）再打开',
+      '. Its analysis settings differ from those in use, so every dataset keeps its own settings now (Analysis settings → Apply to: each dataset separately)': '。它的分析设置与当前的不同，所以现在每个数据集各自保留自己的设置（分析设置 → 适用于：每个数据集单独）',
       'Filtered: {0}. ': '已筛选：{0}。',
       ' · copy/CSV exports mean, SD and n separately': ' · 复制与导出 CSV 会把均值、SD 和 n 拆成独立列',
       'Stats · combinations': '统计 · 组合',
@@ -4459,13 +4466,13 @@ const LOCALES = {
       'The check asks GitHub for the latest version number; no data are sent.': '检查更新只向 GitHub 查询最新版本号，不发送任何数据。',
       '+ positive · hatched = excluded': '+ 为阳性 · 斜线为已排除',
       'PDF report (direct print / save as PDF)': 'PDF 报告（直接导出 / 打印）',
-      'Print or save a formatted A4 PDF report directly (layout, curves, group statistics, cross table and per-well results)': '直接调起排版好的 A4 PDF 导出/打印（含实验备注、高清孔板布局、曲线、统计/交叉表与每孔结果）',
-      'Saved as a printable HTML file: open it in a browser and print to PDF': '已降级保存为可打印 HTML 文件：用浏览器打开即可导出 PDF',
+      'Print or save a formatted A4 PDF report directly (experiment notes, plate layout, curves, group statistics, cross table and per-well results)': '直接打印或存成排版好的 A4 PDF 报告（实验备注、孔板布局、曲线、分组统计、交叉表、每孔结果）',
+      'The PDF could not be made here: saved as a printable HTML file. Open it in a browser and print to PDF': '这里没能直接导出 PDF：已存成可打印的 HTML 文件，用浏览器打开后打印成 PDF',
       'Date': '日期',
       'Operator': '操作人',
-      'Instrument / Protocol': '仪器 / 方案',
+      'Instrument / protocol': '仪器 / 方案',
       'Sample source': '样品来源',
-      'Reagent / Lot': '试剂 / 批号',
+      'Reagent / lot': '试剂 / 批号',
       'Conditions': '体系与条件',
       'Experiment metadata (optional — date, operator, reagents, conditions)': '实验基本信息（选填：日期、操作人、仪器、样品、批号、体系）',
       'Edit': '编辑',
@@ -4491,7 +4498,7 @@ const LOCALES = {
       'No experiment notes yet': '暂无实验备注',
       'Write detailed experiment notes here (supports ## headings, **bold**, - bullet lists, --- dividers)…': '在此记录详细实验过程与结论（支持 ## 标题、**加粗**、- 列表、--- 分隔线）…',
       '{0} / {1} chars': '{0} / {1} 字',
-      'Saved automatically; written into Excel exports and PDF/HTML reports': '自动保存在本机；导出 Excel 与 PDF/HTML 报告时自动附带',
+      'Saved automatically; written into Excel exports and PDF/HTML reports': '自动保存；会写进导出的 Excel 和 PDF/HTML 报告',
       'Clear experiment notes': '清除实验备注',
       'Clear all experiment notes for “{0}”?': '确定清除“{0}”的全部实验备注吗？',
       'plate_layout': '孔板布局',
@@ -4520,14 +4527,14 @@ const LOCALES = {
       'Selected only': '仅选中孔',
       'Seconds, minutes, hours, days or milliseconds (with the unit in the heading, as in Time [s] or time_s); h:mm:ss, date and time, or text such as “0 h 15 min”. With only cycle or reading numbers, the reading interval has to be entered': '秒、分钟、小时、天、毫秒（单位写在标题里，如 Time [s]、time_s、时间/min）；h:mm:ss、日期时间、“0 h 15 min”这样的文字。只有循环数或读数序号时，需要填写读数间隔',
       'When ticked, the per-well table, group statistics, comparison plot and raw data use only the wells selected on the plate (all wells while nothing is selected). A click on a table row then leaves the selection alone; hold {0} and click to take wells out or put them back': '勾选后，每孔参数、分组统计、参数对比图和原始数据只用孔板上选中的孔（没有选孔时用全部孔）。这时点表格行不会改变选择，按住 {0} 点击可把孔移出或加回',
-      'Time column in seconds': '时间列是 秒',
-      'Time column in minutes': '时间列是 分钟',
-      'Time column in hours': '时间列是 小时',
-      'Time column in days': '时间列是 天',
-      'Time column in milliseconds': '时间列是 毫秒',
-      'Time column in hours:minutes (0:30 = 30 min)': '时间列是 时:分（0:30 = 30 分钟）',
-      'Time column in minutes:seconds (0:30 = 30 s)': '时间列是 分:秒（0:30 = 30 秒）',
-      'Restoring updates the whole room and every participant is notified; the expiry time of the room does not change. Download the current project to keep it locally for longer.': '恢复会更新整个协作房间，所有参与者都会收到通知；房间原定到期时间不变。下载当前项目可在本地长期保留。',
+      'Time column in seconds': '时间列的单位：秒',
+      'Time column in minutes': '时间列的单位：分钟',
+      'Time column in hours': '时间列的单位：小时',
+      'Time column in days': '时间列的单位：天',
+      'Time column in milliseconds': '时间列的单位：毫秒',
+      'Time column in hours:minutes (0:30 = 30 min)': '时间列的单位：时:分（0:30 = 30 分钟）',
+      'Time column in minutes:seconds (0:30 = 30 s)': '时间列的单位：分:秒（0:30 = 30 秒）',
+      'Restoring updates the whole room and every participant is notified; the expiry time of the room does not change. Download the current project to keep it locally for longer.': '恢复会更新整个共享房间，所有参与者都会收到通知；房间原定到期时间不变。下载当前项目可在本地长期保留。',
       'One record per row, with columns for the well, the time or cycle, and the value (most qPCR instrument exports). A channel, dye or target column gives one data block each; wells may be numbered 1–96; when every well carries its own reading times, the readings are lined up by their order': '孔、时间或循环数、数值各占一列，每行一条记录（多数 qPCR 仪器的导出）。有通道、染料或靶标列时各成一个数据块；孔位写成 1–96 的编号也可以；每个孔各有读数时间时按读数次序对齐',
       'My draft': '我的草稿',
       'Room content': '房间当前内容',
@@ -4546,15 +4553,15 @@ const LOCALES = {
       'Which measure of spread the table shows beside the mean; copied and exported tables always contain mean, SD, SEM, CV, n, median, minimum and maximum': '表格里均值旁边显示哪一种离散程度；复制和导出始终包含均值、SD、SEM、CV、n、中位数、最小值和最大值',
       'Show': '显示',
       'Close {0}': '关闭 {0}',
-      'The shared room has been created and will be deleted on {0}.': '协作房间已创建，将于 {0} 删除。',
-      'Room link': '协作链接',
-      'Open the shared room': '打开协作房间',
+      'The shared room has been created and will be deleted on {0}.': '共享房间已创建，将于 {0} 删除。',
+      'Room link': '房间链接',
+      'Open the shared room': '打开共享房间',
       'Download the private owner key': '下载私有管理凭据',
       'One header row of wells and one reading per row below: Time | A1 | A2 …. Wells may be written A1, A01, A-1, a1, with a channel or a name attached (A01_CH1, FAM-A1, A1 (FAM), Sample 1 (A1)), with “Well”, or number first (1A). Letters and numbers in two header rows work, and so does the same set of wells several times over (channels side by side)': '一行孔位表头，下面每行一个读数：Time | A1 | A2 …。孔位可以写成 A1、A01、A-1、a1，带通道或名称（A01_CH1、FAM-A1、A1 (FAM)、样品 1 (A1)），加“Well”或“孔”，或数字在前（1A）；字母和数字分成两行、同一批孔位重复几遍（多通道并排）也可以',
       'Choose the datasets to put in the room. The selected data and the analysis settings are stored on the server temporarily and deleted after 7 days. The room opens in a new tab; your local project stays as it is.': '选择要放入房间的数据集。所选数据和分析设置将临时保存到服务器，7 天后删除。创建后会在新标签页打开，当前本地项目保留。',
-      'Anyone with the room link can edit, without signing in: suited to a short discussion among 2–5 people. The room keeps the initial version and manual versions and is deleted automatically after 7 days; download the project to keep it.': '持协作链接者均可编辑，无需登录，适合 2–5 人临时讨论。房间保留初始版本与手动版本，7 天后自动删除；长期保存请下载项目。',
+      'Anyone with the room link can edit, without signing in: suited to a short discussion among 2–5 people. The room keeps the initial version and manual versions and is deleted automatically after 7 days; download the project to keep it.': '持房间链接者均可编辑，无需登录，适合 2–5 人临时讨论。房间保留初始版本与手动版本，7 天后自动删除；长期保存请下载项目。',
       'Temporary collaboration': '临时协作',
-      'Copy room link': '复制协作链接',
+      'Copy room link': '复制房间链接',
       'Versions': '版本记录',
       'Download project / draft': '下载项目 / 草稿',
       'Resolve conflicts': '处理冲突',
@@ -4658,10 +4665,10 @@ const LOCALES = {
       'Selected wells ({0})': '选中的 {0} 孔',
       'Selected wells with data ({0})': '选中的有数据的 {0} 孔',
       'Apply to': '适用于',
-      'all datasets alike': '所有实验统一',
-      'each dataset separately': '每个实验单独',
-      'Whether the analysis settings are the same for every dataset or each dataset has its own': '分析设置是所有实验用同一套，还是每个实验各用各的',
-      'All datasets will use the settings of “{0}”; the settings of the other datasets are replaced.': '所有实验都将使用“{0}”的设置，其他实验单独的设置会被替换。',
+      'all datasets alike': '所有数据集统一',
+      'each dataset separately': '每个数据集单独',
+      'Whether the analysis settings are the same for every dataset or each dataset has its own': '分析设置是所有数据集用同一套，还是每个数据集各用各的',
+      'All datasets will use the settings of “{0}”; the settings of the other datasets are replaced.': '所有数据集都将使用“{0}”的设置，其他数据集单独的设置会被替换。',
       'Use for all': '全部使用',
       'Replay': '回放',
       'Stop': '停止',
@@ -4817,15 +4824,15 @@ const LOCALES = {
       'Sample {0}': '样品 {0}',
       'In the wells: value ÷ {0}': '孔内数字 = 数值 ÷ {0}',
       'In the wells: value × {0}': '孔内数字 = 数值 × {0}',
-      'Run {0}': '运行 {0}',
-      '{0}: no readings by cycle (a well scan or another kind of run)': '{0}：没有按循环的读数（孔内扫描或其他类型的运行）',
+      'Run {0}': '实验 {0}',
+      '{0}: no readings by cycle (a well scan or another kind of run)': '{0}：没有按循环的读数（孔内扫描或其他类型的实验）',
       '{0}: a well scan (many points inside each well), not a curve': '{0}：孔内扫描（每个孔里很多个点），不是曲线',
       '{0}: no wells of a 6- to 384-well plate ({1})': '{0}：没有 6–384 孔板的孔位（{1}）',
       '{0}: one reading per well (an end point, not a curve)': '{0}：每个孔只读了一次（终点法，不是曲线）',
       'A spectrum: one channel per wavelength ({0}–{1} nm, {2} wavelengths); choose the wavelength under “Channel / data table”.': '光谱：每个波长一个通道（{0}–{1} nm，共 {2} 个波长）；请在“通道 / 数据表”里选择波长。',
       'Rows that are not wells ({0}: reference readings of the instrument) are left out.': '不是孔位的记录（{0}：仪器的参比读数）没有导入。',
       'Not imported from this file: {0}': '这个文件中没有导入：{0}',
-      'This .abs file is not a BMG Omega measurement database (MeasurementData.abs): export the run as a RUC or CSV file from MARS.': '这个 .abs 文件不是 BMG Omega 的测量数据库（MeasurementData.abs）：请从 MARS 把这次运行导出为 RUC 或 CSV 文件。',
+      'This .abs file is not a BMG Omega measurement database (MeasurementData.abs): export the run as a RUC or CSV file from MARS.': '这个 .abs 文件不是 BMG Omega 的测量数据库（MeasurementData.abs）：请从 MARS 把这次实验导出为 RUC 或 CSV 文件。',
       'The first grid has no time over it (MARS writes none for the first cycle): it was taken as time 0.': '第一个板图上方没有时间（MARS 不给第一个循环写时间）：已按 0 时刻读取。',
       'The grids have neither row letters nor column numbers: the values were placed by their position, A1 at the top left. Check the plate layout in the preview.': '板图既没有行字母也没有列号：数值按位置放入孔位，左上角为 A1。请在预览中核对孔位。',
       'This sheet holds one value per well (a single reading, or a result such as a time to threshold), not curves over time. Export the readings of every cycle instead (in MARS: the table view, or the microplate view with all cycles).': '这张表每个孔只有一个数值（单次读数，或“达到阈值时间”之类的计算结果），不是随时间变化的曲线。请导出每个循环的读数（在 MARS 中用表格视图，或包含所有循环的微孔板视图）。',
@@ -4877,14 +4884,14 @@ const LOCALES = {
       'None of the selected wells has a frame of its own; the frames of the groups go with “Frame every group”': '选中的孔没有单独的框线；分组的框线由“按组画框线”开关控制',
       'Removed {0:frame}': '已去掉 {0} 个框线',
       'All frames cleared': '已清除全部框线',
-      'Frames are kept with project files and experiments; a shared room does not carry them': '框线随项目文件和实验一起保存；共享协作房间不同步框线',
+      'Frames are kept with project files and experiments; a shared room does not carry them': '框线随项目文件和实验一起保存；共享房间不同步框线',
       'Click to select the wells of this group; Ctrl/⌘-click or tick the box to add more groups': '点击选中这一组的孔；按住 Ctrl/⌘ 点击或勾选方框可再加选其他组',
       'Select the wells of {0}': '选中 {0} 的孔',
       'Select these wells, ready to tick into a group (Ctrl/⌘ adds them to the selection)': '选中这些孔，接着可以勾选归入某个分组（按住 Ctrl/⌘ 则加入已选的孔）',
       'Select the ungrouped wells': '选中未分组的孔',
       'Add the selected wells to this group{~0}': '把选中的孔加入这一组{~0}',
       'Add the selected wells to this group': '把选中的孔加入这一组',
-      'In a shared room every group keeps a name': '共享协作房间里每个分组都要有名称',
+      'In a shared room every group keeps a name': '共享房间里每个分组都要有名称',
       'Chart shape': '图形状',
       'Shape': '形状',
       'Shape of the plot: wide, or square (1 : 1) with the legend at its right; exported images are arranged the same way': '图的形状：宽，或者正方（1 : 1，图例在图的右边）；导出的图片也这样排',
@@ -4909,14 +4916,14 @@ const LOCALES = {
       'Not saved: {~0}': '没有保存：{~0}',
       'Not saved: {~0}. “Save as…” can save it somewhere else.': '没有保存：{~0}。可以用“另存为…”保存到别处。',
       'the file is no longer there (moved or deleted)': '文件已经不在原处了（被移走或删掉了）',
-      'the browser did not give leave to write the file': '浏览器没有给写入这个文件的许可',
+      'the browser was not allowed to write the file': '浏览器没有给写入这个文件的许可',
       'there is not enough space on the disk': '磁盘空间不够',
       'the file is in use or cannot be changed': '文件正被别的程序占用，或者不能修改',
       '“{0}” is no longer there (moved or deleted): choose where to save it': '“{0}”已经不在原处了（被移走或删掉了），请选择保存位置',
       'The file was changed elsewhere': '这个文件在别处被改过',
       '“{0}” was changed after it was opened or saved here (in another window, by another program or by someone else). Saving now replaces those changes.': '“{0}”在这里打开或保存之后，又在别处被改过（另一个窗口、别的程序或别人）。现在保存会盖掉那些改动。',
       'Overwrite': '覆盖',
-      'That is the file of the project itself: choose another name for the dataset': '这是当前项目自己的文件，请给这个实验换一个文件名',
+      'That is the file of the project itself: choose another name for the dataset': '这是当前项目自己的文件，请给这个数据集换一个文件名',
       'Saved. “{0}” is the file that was to be opened: the page shows what it holds now.': '已保存。要打开的正是“{0}”，页面上现在就是它的内容。',
       'Was “{0}” downloaded and kept? Opening the other project replaces the datasets on this page.': '“{0}”下载好了吗？打开另一个项目会替换这个页面上的数据。',
       'Click “Save” again to choose where to save': '请再点一次“保存”来选择保存位置',
@@ -4936,16 +4943,16 @@ const LOCALES = {
       'Frames': '框线',
       'Copy to other datasets…': '复制到其他数据集…',
       'Save as layout…': '存进布局库…',
-      'Open or import another dataset first': '请先打开或导入另一个实验',
+      'Open or import another dataset first': '请先打开或导入另一个数据集',
       'Each set has its own groups, colours, frames and excluded wells; the chart, the statistics and the exports use the active set. The exported “Per-well parameters” sheet lists the groups of every set.': '每个分组层有自己的分组、颜色、框线和排除的孔；曲线图、统计和导出都按当前分组层。导出的“每孔参数”表会列出每个分组层的分组。',
       'Copy the grouping set to other datasets': '把分组层复制到其他数据集',
-      '“{0}” goes to each dataset ticked as a new grouping set; their own sets stay as they are.': '“{0}”会作为新的分组层加到勾选的每个实验里，它们原有的分组层不变。',
-      'Only datasets with a {0}-well plate can take it, each up to 4 grouping sets.': '只有 {0} 孔板的实验可以加，每个实验最多 4 套方案。',
+      '“{0}” goes to each dataset ticked as a new grouping set; their own sets stay as they are.': '“{0}”会作为新的分组层加到勾选的每个数据集里，它们原有的分组层不变。',
+      'Only datasets with a {0}-well plate can take it, each up to 4 grouping sets.': '只有 {0} 孔板的数据集可以加，每个数据集最多 4 个分组层。',
       '{0}-well plate': '{0} 孔板',
       'another plate format ({0} wells)': '板型不同（{0} 孔）',
       '4 grouping sets already': '已有 4 套方案',
-      'No other open dataset can take it': '没有别的打开的实验可以加',
-      'Copied “{0}” to {1:dataset}; Ctrl+Z in each of them takes it out again': '已把“{0}”复制到 {1} 个实验；在各个实验里按 Ctrl+Z 可以撤销',
+      'No other open dataset can take it': '没有别的打开的数据集可以加',
+      'Copied “{0}” to {1:dataset}; Ctrl+Z in each of them takes it out again': '已把“{0}”复制到 {1} 个数据集；在各个数据集里按 Ctrl+Z 可以撤销',
       'Not copied to “{0}”: it is not a {1}-well plate': '没有复制到“{0}”：它不是 {1} 孔板',
       'Not copied to “{0}”: it has 4 grouping sets already': '没有复制到“{0}”：它已有 4 套方案',
       'Remove the frame lines on the edges of the selected wells, nothing else': '去掉选中孔四条边上的框线，别的不动',
@@ -4977,7 +4984,7 @@ const LOCALES = {
       'Layout “{0}” saved': '已保存布局“{0}”',
       'The layout could not be saved: {~0}': '布局没能保存：{~0}',
       '“{0}” is a layout for a {1}-well plate; “{2}” has a {3}-well plate: it cannot be applied': '“{0}”是 {1} 孔板的布局，“{2}”是 {3} 孔板，不能套用',
-      'Into “{0}”, grouping set “{1}”: what is ticked replaces that part of the dataset (also when the layout has none of it); the rest stays as it is. Undo is available.': '套用到“{0}”的分组层“{1}”：勾选的部分会替换这个实验原有的内容（布局里没有的就清除），其余不变。可以撤销。',
+      'Into “{0}”, grouping set “{1}”: what is ticked replaces that part of the dataset (also when the layout has none of it); the rest stays as it is. Undo is available.': '套用到“{0}”的分组层“{1}”：勾选的部分会替换这个数据集原有的内容（布局里没有的就清除），其余不变。可以撤销。',
       'lay|Names': '名称',
       'lay|Groups': '分组',
       'lay|Frames': '框线',
@@ -5015,7 +5022,7 @@ const LOCALES = {
       'New grouping layer “{0}”; “{1}” stays the active one': '已新建分组层“{0}”，仍在“{1}”',
       'New grouping layer “{0}”: select wells on the plate to group them': '已新建分组层“{0}”并切换过去：选孔后新建分组',
       '{0} grouping layers already': '已有 {0} 个分组层',
-      'Only datasets with a {0}-well plate can take it, each up to {1} grouping layers.': '只有 {0} 孔板的实验可以加，每个实验最多 {1} 个分组层。',
+      'Only datasets with a {0}-well plate can take it, each up to {1} grouping layers.': '只有 {0} 孔板的数据集可以加，每个数据集最多 {1} 个分组层。',
       'Not copied to “{0}”: it has {1} grouping layers already': '没有复制到“{0}”：它已有 {1} 个分组层',
       ' (already {0} layers)': '（已有 {0} 个分组层）',
       ' · {0} excluded': ' · 排除 {0}',
@@ -5034,7 +5041,7 @@ const LOCALES = {
       '; small squares at the top right = {0}': '；右上小方块 = {0}',
       ' · click a layer here or in the Groups card to make it the active one': ' · 点这里或“分组”卡片里的分组层，可以换当前分组层',
       'No groups yet': '还没有分组',
-      'not grouped in this layer': '这一层未分组',
+      'not grouped in this layer': '这个分组层未分组',
       'active': '当前',
       'also beside the row letters': '也写在行号旁',
       'also over the column numbers': '也写在列号上',
@@ -5074,7 +5081,7 @@ const LOCALES = {
       'Marks': '标记',
       'A layer without colours: its groups are marks': '这个分组层不用颜色：分组用实心、空心等标记区分',
       'Colour instead…': '改用颜色…',
-      'Only {0}; the wells a filtered layer does not group (the controls) are drawn as usual': '只看 {0}；这一层未分组的孔（对照）照常画出',
+      'Only {0}; the wells a filtered layer does not group (the controls) are drawn as usual': '只看 {0}；这个分组层未分组的孔（对照）照常画出',
       'One small chart per group of “{0}”, on the same axes; the wells “{0}” does not group are drawn in each': '每个“{0}”一张小图，共用坐标轴；“{0}”未分组的孔（对照）每张都画',
       '{0:combination}: those without selected wells in grey': '共 {0} 个组合：没有选中孔的以灰线显示',
       '{0:combination} are too many to read together: select wells (tick them in the group list) to see those in colour, the others in grey': '共 {0} 个组合，一起画看不清：在分组列表里勾选要看的，其余变成灰线',
@@ -5157,7 +5164,7 @@ const LOCALES = {
       'export|Grouping layer': '按哪个分组层',
       ' (layer: {0})': '（分组层：{0}）',
       'Keeps the names of the wells and the excluded wells, and of the grouping layer “{0}” the groups with their colours and the frames.': '保存孔的名称和排除的孔，以及分组层“{0}”的分组和颜色、框线。',
-      'Into “{0}”, grouping layer “{1}”: what is ticked replaces that part of the dataset (also when the layout has none of it); the rest stays as it is. Undo is available.': '套用到“{0}”的分组层“{1}”：勾选的部分会替换这个实验原有的内容（布局里没有的就清除），其余不变。可以撤销。',
+      'Into “{0}”, grouping layer “{1}”: what is ticked replaces that part of the dataset (also when the layout has none of it); the rest stays as it is. Undo is available.': '套用到“{0}”的分组层“{1}”：勾选的部分会替换这个数据集原有的内容（布局里没有的就清除），其余不变。可以撤销。',
       'Build as a new grouping layer (keep the active layer “': '建成一个新的分组层（保留当前分组层“',
       'Created {1:group} in the new layer “{0}”': '已在新分组层“{0}”中建立 {1} 个分组',
       'Rename a dataset tab or a grouping layer': '给数据集标签或分组层改名',
@@ -5167,7 +5174,7 @@ const LOCALES = {
       'each dataset needs between 1 and 4 grouping layers': '每个数据集需要保留 1 至 4 个分组层',
       'a grouping layer has too many groups': '单个分组层的分组数量超过上限',
       'Copy the grouping layer to other datasets': '把分组层复制到其他数据集',
-      '“{0}” goes to each dataset ticked as a new grouping layer; their own layers stay as they are.': '“{0}”会作为新的分组层加到勾选的每个实验里，它们原有的分组层不变。',
+      '“{0}” goes to each dataset ticked as a new grouping layer; their own layers stay as they are.': '“{0}”会作为新的分组层加到勾选的每个数据集里，它们原有的分组层不变。',
       'Saved plate layouts': '保存的布局',
       'Import from a file…': '从文件导入…',
       'Export all': '全部导出',
@@ -5218,10 +5225,10 @@ const LOCALES = {
       '“{0}” cannot follow its sources: their times now overlap': '“{0}”无法随源数据更新：时间出现了重叠',
       'Splice points (dashed lines)': '拼接点（虚线）',
       'Splice point': '拼接点',
-      'Joined time axis (h)': '拼接后的时间轴（小时）',
+      'Joined time axis (h)': '拼接后的时间轴 (h)',
       'Spliced from': '拼接自',
       '{0} · time points {1}–{2}': '{0} · 第 {1}–{2} 个时间点',
-      'Splice points (h)': '拼接点（小时）',
+      'Splice points (h)': '拼接点 (h)',
       '{0} h': '{0} 小时',
       '{0} min': '{0} 分钟',
       '{0} s': '{0} 秒',
@@ -5232,15 +5239,15 @@ const LOCALES = {
       'Show row / column labels outside the plate (including left/right or top/bottom halves)': '在孔板外侧显示行/列分组标记（支持左右或上下半板分块）',
       'Draw block borders and corner badges for contiguous non-row/col blocks': '对非整行/整列的连续区块绘制框线与角标',
       'Show one layer at a time on the main plate, group list and curves (switch layers with the tabs on the left)': '主孔板、分组列表和曲线每次只显示当前选中的单个分组层（点左侧标签切换）',
-      'Show each grouping layer on its own mini-plate side by side (the group list below still edits the active layer)': '把每个分组层各自画成一块小孔板并排对照（下方分组列表仍编辑当前层）',
+      'Show each grouping layer on its own mini-plate side by side (the group list below still edits the active layer)': '把每个分组层各自画成一块小孔板并排对照（下方分组列表仍编辑当前分组层）',
       'Show each grouping layer on its own mini-plate side by side': '每个分组层各画一块小孔板并排对照',
       'Only one layer; make a second one to split them': '只有一个分组层；新建第二个后可以分板对照',
-      ' · {0} layers split': ' · 分板对照 {0} 层',
+      ' · {0} layers split': ' · 分板对照 {0} 个分组层',
       'Show or hide “{0}” on the stacked plate': '在叠加孔板上显示或隐藏“{0}”',
       'Focus': '单看',
-      'Show only “{0}” on the main plate': '切到单层模式放大查看“{0}”',
+      'Show only “{0}” on the main plate': '主孔板只显示“{0}”',
       'Add preset group': '添加预制组',
-      'Add a new empty preset group with the next colour': '按色板下一颜色新增一个预制空组（无需先选孔）',
+      'Add a new empty preset group with the next colour': '按色板的下一个颜色新增一个空的预制组',
       'Add preset group with chosen colour…': '选择颜色添加预制组…',
       'Restore 6 presets': '恢复 6 个预制组',
       'Added preset group “{0}”': '已添加预制组“{0}”',
@@ -5272,16 +5279,16 @@ const LOCALES = {
       'Number (1, 2, 3…)': '自动编号（1, 2, 3…）',
       'Clear name': '清除名称',
       'Subdivide': '叠层细分',
-      'None (active layer)': '不细分（当前层）',
-      'All layers': '全部叠层',
-      'Subdivide each group by another grouping layer': '按另一个分组层（或全部叠层）细分对比图中的每个分组',
+      'None (active layer)': '不细分（当前分组层）',
+      'All layers': '全部分组层',
+      'Subdivide each group by another grouping layer': '按另一个分组层（或全部分组层）细分对比图中的每个分组',
       'Subdivided by “{0}”.': '按“{0}”叠层细分。',
       '{0} · {1} ({2}, {3})': '{0} · {1}（{2}，{3}）',
       'Display': '显示',
       'Splice points': '拼接点',
       'Show splice points (dashed lines) on chart': '在曲线图上显示拼接点（虚线）',
       'Show or hide dashed vertical lines at splice points on the chart': '显示或隐藏曲线图上的拼接点虚线',
-      'Time window shading': '时间窗口阴影',
+      'Time window shading': '时间窗阴影',
       'Chart overlays': '辅助线与显示',
       'not in a file yet': '还没存成文件',
       'This dataset is in no file yet: Save asks where to keep it': '这个数据集还没存成文件：按“保存”会问存到哪里',
@@ -5445,7 +5452,7 @@ const LOCALES = {
       'cmd|High contrast: on': '高对比度 外观 看不清',
       'cmd|High contrast: off': '高对比度 外观',
       // About: what changed, by version
-      'What is new: the versions': '更新历史（按版本）',
+      'What is new: the versions': '更新说明（按版本）',
       'A drag over the wells no longer gets stuck in the gaps between them; “Skip empty wells” is off at first': '在孔板上拖动选孔，经过孔之间的缝时不再卡住；“跳过空孔”一开始不勾选',
       '“Import data” is the main button; the example says in one line that it is one, with “Clear example”': '“导入数据”是主要按钮；示例会用一句话说明这是示例，旁边有“清除示例”',
       'Numbers in small wells are no longer cut off: they fit the well, and a low well shows the number alone': '孔较小时数字不再被切掉：数字按孔的大小调整，孔很矮时只显示数字',
@@ -5457,7 +5464,7 @@ const LOCALES = {
       'The website has a new address: kinetics.synsaa.com (the old address was switched off: update your bookmark)': '网站换了新网址：kinetics.synsaa.com（旧网址已停用，请更新收藏夹）',
       'A new cover: four ways to start, and a place to drop files; the example opens only when you choose it': '新的封面：四种开始方式，还有拖放文件的地方；示例只在你选它时打开',
       'In a narrow window (a laptop at 200 %) the list of datasets stays a narrow strip and opens over the page: the plate and the curves stay side by side': '窗口较窄时（如笔记本 200% 缩放），数据集列表收成左边一条窄边，点开时浮在页面上面：孔板和曲线保持左右并排',
-      'A well with fewer than 3 readings in the time window has no result ("Too few readings"): it no longer counts as negative': '时间窗口内不到 3 个读数的孔没有结果（"读数太少"），不再算作阴性',
+      'A well with fewer than 3 readings in the time window has no result (“Too few readings”): it no longer counts as negative': '时间窗内不到 3 个读数的孔没有结果（“读数太少”），不再算作阴性',
       'Saving asks first where data would be left out (a closed dataset of a project, another channel of an experiment file); an edit made while saving stays unsaved': '会漏掉数据的保存先问（关闭的项目数据集、实验文件的其他通道）；保存过程中的修改仍算未保存',
       'PDF in the paper size and orientation of the settings; reports with groups hidden in the chart, significance tests whenever ticked, the settings as worked out': 'PDF 按设置的纸张大小和方向导出；报告也画图中隐藏的分组，勾选就带显著性检验，写实际用的设置',
       'About 50 smaller fixes: settings that did not apply, messages that said the wrong thing, keys, menus': '约 50 处小修正：不生效的设置、说错的提示、快捷键、菜单等',
@@ -5497,7 +5504,7 @@ const LOCALES = {
       'Click “Import data”, or drop files on the window: the tables of plate readers and qPCR instruments are recognized by themselves. “Try the example data” needs no file.': '点“导入数据”，或把文件拖到窗口里：读板仪和荧光定量 PCR 仪导出的表格会自动识别。没有文件也可以点“先看示例数据”。',
       'Drag across the plate to select wells, then name them or put them into a group (the keys 1–9 do it too). The curves follow what is selected.': '在孔板上拖动来选孔，然后给它们命名或放进分组（也可以按数字键 1–9）。曲线会跟着选中的孔变。',
       'The curves and the table of results (lag time, rate and more, for every well and group) are made as you go. “Analysis settings” sets the threshold and the rest; “Export data…” gives the Excel workbook, the PDF report and the figures.': '曲线和结果表（每个孔、每个分组的起峰时间、速率等）会随时算好。阈值等在“分析设置”里调；“导出数据…”可以导出 Excel 工作簿、PDF 报告和图片。',
-      'Ctrl+S saves the dataset in front into its file: names, groups, settings and notes. “●” marks a dataset that is not in a file yet. F1 opens the help; Ctrl+K finds any command.': 'Ctrl+S 把当前数据集存进它的文件：命名、分组、设置和备注都在里面。前面有“●”的数据集还有内容没存成文件。按 F1 打开帮助；按 Ctrl+K 可以找到任何命令。',
+      'Ctrl+S saves the current dataset into its file: names, groups, settings and notes. “●” marks a dataset that is not in a file yet. F1 opens the help; Ctrl+K finds any command.': 'Ctrl+S 把当前数据集存进它的文件：命名、分组、设置和备注都在里面。前面有“●”的数据集还有内容没存成文件。按 F1 打开帮助；按 Ctrl+K 可以找到任何命令。',
       'The experiments of the instruments are saved by the program on its own. A table you import is saved with Ctrl+S into its file; “●” marks a dataset that is not in a file yet.': '仪器测的实验由程序自动保存。自己导入的表格用 Ctrl+S 存进它的文件；前面有“●”的数据集还有内容没存成文件。',
       '“{0}” contains {1:dataset}. Add them alongside your current datasets, or replace everything open?': '“{0}”包含 {1} 个数据集。要添加到当前工作区保留原有数据，还是替换当前打开的全部数据？',
       // the settings center
@@ -5542,7 +5549,7 @@ const LOCALES = {
       'This value is not allowed here.': '这里不能用这个值。',
       'Another colour': '其他颜色',
       'Untick all': '全部不勾',
-      'Take over': '采用',
+      'Import the ticked': '采用',
       'Reset': '恢复默认',
       'Check': '检查',
       'Copied': '已复制',
@@ -5550,12 +5557,12 @@ const LOCALES = {
       'Import settings': '导入设置',
       'Reset all settings': '全部恢复默认',
       'Settings file': '设置文件',
-      'Tick what to take over from the file:': '勾选要从文件里采用的设置：',
+      'Tick what to import from the file:': '勾选要从文件里采用的设置：',
       'These settings go back to their defaults:': '下面这些设置会恢复成默认值：',
       'The file holds the same settings as these.': '文件里的设置和现在的一样。',
       '{0:setting} of another program or version left out.': '有 {0} 项是别的程序或版本的设置，已略过。',
       '{0:setting} with a value that is not allowed left out.': '有 {0} 项的值不允许，已略过。',
-      '{0:setting} taken over.': '已采用 {0} 项设置。',
+      '{0:setting} imported.': '已采用 {0} 项设置。',
       '{0:setting} back to the default.': '已把 {0} 项设置恢复成默认值。',
       'Every setting is at its default.': '所有设置都是默认值。',
       'Save the settings of the program to keep its own.': '程序自己的设置还要点“保存设置”才会保留。',
@@ -5578,7 +5585,7 @@ const LOCALES = {
       'Show the work of last time, or the start page with the recent files (the work of last time is still there: “Continue”).': '显示上次的工作，或者显示带最近文件的开始页（上次的工作还在，点“继续”就回来）。',
       'Continue where I left off': '继续上次的工作',
       'Start page': '开始页',
-      'First steps': '入门引导',
+      'Tour': '入门引导',
       'The short tour of the first start: import, select wells, see the results, save.': '第一次打开时的简短引导：导入、选孔、看结果、保存。',
       'Theme': '主题',
       'Light, dark, or as the system is set.': '浅色、深色，或跟随系统。',
@@ -5598,7 +5605,7 @@ const LOCALES = {
       'Graphite': '石墨灰',
       'Animations': '动画',
       'Fades and moves of panels and messages. “Reduce” keeps the page still.': '面板和提示的淡入、移动。“减少”时页面基本不动。',
-      'As the system': '跟随系统',
+      'Same as the system': '跟随系统',
       'Reduce': '减少',
       'Darker text, stronger lines and borders. On by itself when the system asks for it.': '文字更深，线条和边框更粗。系统要求高对比度时会自动打开。',
       'Save as… starts in': '“另存为”从哪个文件夹开始',
@@ -5610,7 +5617,7 @@ const LOCALES = {
       'This browser saves into its download folder.': '这个浏览器只能存到它的下载文件夹。',
       'Keeps a copy of your work in this browser for a crash or a closed window; it comes back the next time. Your files are not touched.': '在这个浏览器里留一份工作副本，防崩溃、防误关窗口，下次打开会找回来。不会动你的文件。',
       'Keeps a copy of your work on this PC for a crash or a closed window; it comes back the next time. Your files are not touched.': '在这台电脑上留一份工作副本，防崩溃、防误关窗口，下次打开会找回来。不会动你的文件。',
-      'Autosave how often': '自动保存的间隔',
+      'Autosave interval': '自动保存的间隔',
       'How soon after a change the copy is written. Closing the window always writes what is pending.': '改动后多久写一次副本。关窗口时总会把还没写的写进去。',
       'Right after each change': '每次改动后马上',
       'Every minute': '每分钟',
@@ -5654,7 +5661,7 @@ const LOCALES = {
       'k (× SD)': 'k（× SD）',
       'For the thresholds with k × SD.': '用于带 k × SD 的阈值。',
       'F0 = mean of the first N readings, which should be flat: with a warm-up drift, start the time window later.': 'F0 = 前 N 个读数的平均值，这几个读数应当平稳：开头有预热漂移时，把时间窗的开始往后调。',
-      'Of the curves before they are measured.': '计算参数之前先把曲线平滑。',
+      'Smooths the curves before the parameters are calculated.': '计算参数之前先把曲线平滑。',
       'Smoothing window': '平滑窗口',
       'Points (odd).': '点数（奇数）。',
       'Consecutive readings above the threshold.': '连续多少个读数高于阈值。',
@@ -5663,7 +5670,7 @@ const LOCALES = {
       'Times of positive wells only': '只报告阳性孔的时间',
       'Do not report lag time, time to plateau and T50 for negative wells.': '阴性孔不报告起峰时间、达到平台期时间和 T50。',
       'The analysis settings in use': '现在用的分析设置',
-      'Make the settings of the analysis in front the defaults. Its time window and cut-off time are not taken: they belong to one experiment.': '把当前分析用的设置设为默认值。它的时间窗和截止时间不会带上：它们只属于某一个实验。',
+      'Make the settings of the current analysis the defaults. Its time window and cut-off time are not taken: they belong to one experiment.': '把当前分析用的设置设为默认值。它的时间窗和截止时间不会带上：它们只属于某一个实验。',
       'Use as defaults': '设为默认值',
       'These analysis settings are the defaults now': '这套分析设置现在是默认值了',
       'the time window and the cut-off time are not taken: they belong to this experiment': '时间窗和截止时间没有带上：它们只属于这个实验',
@@ -5741,7 +5748,7 @@ const LOCALES = {
       'Beside the curves of each group.': '放在每组曲线旁边。',
       'Wells that are in no group are exported too.': '不在任何分组里的孔也一起导出。',
       'Image format': '图片格式',
-      'Of the figures saved as a file (“Save image”).': '把图存成文件（“保存图片”）时用的格式。',
+      'Format of the figures saved as a file (“Save image”).': '把图存成文件（“保存图片”）时用的格式。',
       'SVG (vector)': 'SVG（矢量图）',
       'Image resolution': '图片分辨率',
       'Of PNG images, also those copied (96–600 dpi; 300 for print).': 'PNG 图片的分辨率，复制的图片也一样（96–600 dpi；印刷用 300）。',
@@ -5750,7 +5757,8 @@ const LOCALES = {
       'Microsoft YaHei': '微软雅黑',
       'SimSun': '宋体',
       'PDF paper size': 'PDF 纸张大小',
-      'Of the PDF report.': 'PDF 报告用的。',
+      'Paper size of the PDF report.': 'PDF 报告的纸张大小。',
+      'Orientation of the PDF report.': 'PDF 报告的纸张方向。',
       'PDF orientation': 'PDF 纸张方向',
       'Organisation / laboratory': '单位 / 实验室',
       'One line at the head of reports and printed pages, for example the name of your laboratory. Empty: no such line.': '报告和打印页最上面的一行，例如实验室的名称。留空就没有这一行。',
@@ -5770,7 +5778,7 @@ const LOCALES = {
       'Delete…': '删除…',
       'Cache': '缓存',
       'What the page remembers of files opened in tabs that are closed, and the hints it showed once.': '页面记住的、已关闭标签页里打开过的文件，以及只显示一次的提示。',
-      'All settings as text (JSON), to read or change by hand; what you change is listed before it is taken over.': '全部设置的文字版（JSON），可以直接看、直接改；改的内容会先列出来再采用。',
+      'All settings as text (JSON), to read or change by hand; what you change is listed before it takes effect.': '全部设置的文字版（JSON），可以直接看、直接改；改的内容会先列出来再采用。',
       'Edit…': '编辑…',
       'Lists every setting that differs from its default; you choose which go back.': '列出所有和默认值不同的设置，你选哪些恢复。',
       'Clear': '清除',
@@ -5812,7 +5820,7 @@ const LOCALES = {
       'Open…': '打开…',
       'four steps, one minute': '四步，一分钟',
       'The example with groups': '带分组的示例',
-      'What is new in {0}': '{0} 的新功能',
+      'What is new in {0}': '{0} 的更新说明',
       'All versions…': '全部版本…',
       'The files you open or save appear here. Pin the ones you use often to keep them on top.': '打开或保存过的文件会列在这里。常用的可以固定在最上面。',
       'Not found: moved, renamed or deleted': '找不到了：被移动、改名或删除',
@@ -5827,12 +5835,12 @@ const LOCALES = {
       'The browser did not allow the page to read “{0}”. Open it with “Open”.': '浏览器没有允许页面读取“{0}”。请用“打开”来打开它。',
       '“{0}” is not there any more (moved, renamed or deleted). Take it off the list, or open it where it is now with “Open”.': '“{0}”已经不在原来的地方了（被移动、改名或删除）。可以把它从列表里去掉，或者用“打开”到新位置打开。',
       'cmd|Start page': '开始页 主页 欢迎 最近文件',
-      'Recent files, new, open, the example data, first steps and what is new.': '最近文件、新建、打开、示例数据、入门和新功能。',
+      'Recent files, new, open, the example data, the tour and what is new.': '最近文件、新建、打开、示例数据、入门引导和更新说明。',
       'Show the start page': '显示开始页',
       // the desktop program's own settings
       'Updates': '更新',
       'Only the check for updates goes on the internet: it reads the version number on GitHub.': '只有检查更新会联网：只是去 GitHub 读一下版本号。',
-      'Check for updates by itself': '自动检查更新',
+      'Check for updates automatically': '自动检查更新',
       'The program looks on GitHub for a new version and says so; nothing is installed without you.': '程序自己去 GitHub 看有没有新版本，有就告诉你；不经你同意不会安装。',
       'How often': '多久检查一次',
       'How often the program looks for a new version by itself.': '程序自动检查新版本的频率。',
@@ -5857,7 +5865,7 @@ const LOCALES = {
       'The program sends no network request at all (no check for updates).': '程序完全不联网（也不检查更新）。',
       'Proxy': '代理',
       'How the program reaches the internet.': '程序怎样连到互联网。',
-      'As Windows': '跟随 Windows',
+      'Same as Windows': '跟随 Windows',
       'This one': '指定的代理',
       'Proxy server': '代理服务器',
       'Its name or address.': '它的名称或地址。',
@@ -5872,10 +5880,10 @@ const LOCALES = {
       'The program’s records of what it did.': '程序做过什么的记录。',
       'The program’s settings file': '程序的设置文件',
       'settings.json, for those who know what they change.': 'settings.json，给清楚自己在改什么的人用。',
-      'Report for support': '给支持人员的报告',
+      'Support file': '支持文件',
       'One zip on the desktop with the logs, crash reports, settings and versions - no experiment data; user and PC names are replaced. You pass it on yourself.': '在桌面上生成一个 zip，里面有日志、崩溃报告、设置和版本，不含实验数据；用户名和电脑名会被替换。由你自己交给别人。',
-      'Pack a report': '打包报告',
-      'Packing the report…': '正在打包报告…',
+      'Save a support file': '保存支持文件',
+      'Saving the support file…': '正在保存支持文件…',
       'The program did not answer.': '程序没有回应。',
       'The setting could not be saved: {~0}': '这项设置没能保存：{~0}',
       // find, print, menus with their keys, a long task, undo in the message
@@ -5917,12 +5925,12 @@ const LOCALES = {
       '{0} with data': '{0} 个有数据',
       'Settings, keyboard shortcuts, help': '设置、快捷键、帮助',
       'Version {0}': '版本 {0}',
-      'The program ended unexpectedly the last time. Your work up to its last autosave is back. If it happens again, pack a report for whoever helps you (no experiment data is in it).': '程序上次意外退出了。到最后一次自动保存为止的工作已经找回来。如果再发生，请打包一份报告交给帮你的人（报告里没有实验数据）。',
+      'The program ended unexpectedly the last time. Your work up to its last autosave is back. If it happens again, save a support file for whoever helps you (no experiment data is in it).': '程序上次意外退出了。到最后一次自动保存为止的工作已经找回来。如果再发生，请保存一份支持文件交给帮你的人（里面没有实验数据）。',
       // the word list (docs/terms.md), F1, the desktop program's report and update
-      'Save the dataset in front into its file (names, groups, settings and notes)': '把当前数据集存进它的文件（命名、分组、设置和备注）',
+      'Save the current dataset into its file (names, groups, settings and notes)': '把当前数据集存进它的文件（命名、分组、设置和备注）',
       'Open a saved project or experiment file (.pkd)': '打开保存过的项目或实验文件（.pkd）',
-      'The report is on the desktop: {0}. Pass it on yourself; it holds no experiment data.': '报告已经放在桌面上：{0}。请自己交给别人；里面没有实验数据。',
-      'The report could not be packed: {~0}': '报告没能打包：{~0}',
+      'The support file is on the Desktop: {0}. Pass it on yourself; it holds no experiment data.': '支持文件已放在桌面：{0}。请自己交给别人；里面没有实验数据。',
+      'The support file could not be made: {~0}': '支持文件没能生成：{~0}',
       'Cancel the download': '取消下载',
       'The download was cancelled; nothing was installed.': '已取消下载，什么都没有安装。',
       'Search the settings (English or Chinese)': '搜索设置（中文或英文）',
@@ -5934,12 +5942,12 @@ const LOCALES = {
       'this PC’s': '这台电脑的默认值',
       'The default of this PC (Settings → Analysis defaults)': '这台电脑的默认值（设置 → 分析默认值）',
       'The program’s default': '程序的默认值',
-      '{0:value} of this project (●) differ from the defaults; the others are the defaults of {1}.': '这个项目有 {0} 个值（●）和默认值不同；其余是{1}的默认值。',
+      'This project has {0:value} (●) of its own; the others are the defaults of {1}.': '这个项目有 {0} 个值（●）和默认值不同；其余是{1}的默认值。',
       'Every value is the default of {0}.': '所有值都是{0}的默认值。',
       'this PC': '这台电脑',
       'the program': '程序',
       'Analysis defaults…': '分析默认值…',
-      'The project in front uses its own value: {0}': '当前项目用的是它自己的值：{0}',
+      'The current project uses its own value: {0}': '当前项目用的是它自己的值：{0}',
       'At least {0}': '至少 {0}',
       'At most {0}': '最多 {0}',
       'the value in use stays until then': '改好之前仍用原来的值',
@@ -5953,7 +5961,7 @@ const LOCALES = {
       'Read the file again': '重新读取文件',
       'Add a copy': '再加一份',
       'the file or its folder is no longer there (moved or deleted)': '文件或它所在的文件夹不在了（被移动或删除）',
-      'the browser did not give leave to write the file (allow it when asked)': '浏览器没有允许写这个文件（弹出询问时请允许）',
+      'the browser was not allowed to write the file (allow it when asked)': '浏览器没有允许写这个文件（弹出询问时请允许）',
       'there is not enough space on the disk (free some, or choose another disk)': '磁盘空间不够（清出一些，或换一个磁盘）',
       'the file is read-only or open in another program (close it there)': '文件是只读的，或者被别的程序打开着（请在那边关掉）',
       'the file was changed elsewhere while it was being written': '写文件时，文件在别处被改动了',
@@ -5966,14 +5974,14 @@ const LOCALES = {
       'Recovered work': '找回的工作',
       'This came back from autosave. None of it is in a file yet, and no file was changed. Untick what you do not want; it is closed.': '这些是从自动保存里找回来的，都还没有存成文件，也没有改动任何文件。不要的去掉勾，会被关掉。',
       'Keep the ticked': '保留勾选的',
-      '{0:dataset} are closed: {1}. What they hold is in no file, so it is gone then.': '会关掉 {0} 个数据集：{1}。它们的内容没有存成文件，关掉后就没有了。',
+      'Closing {0:dataset}: {1}. This work is in no file and will be lost.': '会关掉 {0} 个数据集：{1}。它们的内容没有存成文件，关掉后就没有了。',
       'Close them': '关掉它们',
       'Recovered work…': '找回的工作…',
       'cmd|Recovered work…': '找回 恢复 自动保存 崩溃',
       // undo with what it takes back; cut, copy, paste
       'Copy the grouping layer': '复制分组层',
       'Copy to other datasets': '复制到其他数据集',
-      'Rename grouping layer': '改名分组层',
+      'Rename grouping layer': '分组层改名',
       'Move grouping layer': '移动分组层',
       'Frame thickness': '框线粗细',
       'Move group': '移动分组',
@@ -6001,7 +6009,7 @@ const LOCALES = {
       'Commands, settings, files, wells…': '命令、设置、文件、孔……',
       'Build': '构建号',
       'Licences': '许可证',
-      'This app: MIT licence. Workbooks are read with SheetJS Community Edition 0.20.3 (Apache-2.0).': '本软件：MIT 许可证。读取 Excel 工作簿用的是 SheetJS 社区版 0.20.3（Apache-2.0 许可证）。',
+      'This app: MIT licence. Workbooks are read with SheetJS Community Edition 0.20.3 (Apache-2.0).': '本程序：MIT 许可证。读取 Excel 工作簿用的是 SheetJS 社区版 0.20.3（Apache-2.0 许可证）。',
       'Show the licence texts': '查看许可证全文',
       'Your data stay on this computer: nothing is sent anywhere unless you share a room.': '你的数据留在这台电脑上：除非你共享房间，什么都不会发出去。',
       'Your data stay on this computer and the program sends no data: it only asks GitHub for the latest version number (Settings → Updates; “Offline” stops all network use).': '你的数据留在这台电脑上，程序不会发送任何数据；它只向 GitHub 查询最新版本号（设置 → 更新；选“离线”就完全不联网）。',
@@ -6023,7 +6031,7 @@ const LOCALES = {
       'The program’s web cache was cleared too.': '程序的网页缓存也清除了。',
       'The program’s web cache could not be cleared.': '程序的网页缓存没能清除。',
       'Updated to version {0}.': '已更新到版本 {0}。',
-      'See what is new': '看看新功能',
+      'See what is new': '看看更新说明',
       'The version before is back: the program starts again.': '已退回到上一个版本，程序会重新启动。',
       'Could not go back to the version before: {0}': '没能退回到上一个版本：{0}',
       // round 3: group numbers, F5, a layout back, print
@@ -6033,7 +6041,7 @@ const LOCALES = {
       'Drawn again: “{0}” is in no project file that could be read again.': '已重新绘制：“{0}”不在可以重新读取的项目文件里。',
       'Drawn again.': '已重新绘制。',
       'Read “{0}” again from its file': '已从文件重新读取“{0}”',
-      'Read the project file of the dataset in front again (the browser reloads with Ctrl+F5)': '重新读取当前数据集的项目文件（浏览器整页刷新用 Ctrl+F5）'
+      'Read the project file of the current dataset again (the browser reloads with Ctrl+F5)': '重新读取当前数据集的项目文件（浏览器整页刷新用 Ctrl+F5）'
     },
     patterns: [
       ['The instrument file lacks {0}', '仪器文件缺少 {0}'],
@@ -6078,7 +6086,7 @@ const LOCALES = {
       ['Data row(s) {~0}: signal values without a valid well or time, with normal readings after them. Correct these records or define the data range with manual mapping; data is never truncated or skipped.', '数据区第 {0} 行有信号值但缺少有效孔位或时间，后面仍有正常读数。请修正这些记录或用手动映射明确数据范围，不能截断或跳过数据。'],
       ['no run of this file has curves: {0}', '这个文件里没有动力学曲线：{0}'],
       ['A plate of {#0} wells ({#1} × {#2}): its wells are shown at A1–{3} of a 96-well plate.', '{0} 孔板（{1} × {2}）：这些孔显示在 96 孔板的 A1–{3}。'],
-      ['MARS writes the times without a unit (seconds for runs up to 5 min, minutes up to 5 h, hours for longer runs); they were read as “{~0}”', 'MARS 导出的时间没有单位（运行不超过 5 分钟写秒，不超过 5 小时写分钟，更长写小时）；已按“{0}”读取']
+      ['MARS writes the times without a unit (seconds for runs up to 5 min, minutes up to 5 h, hours for longer runs); they were read as “{~0}”', 'MARS 导出的时间没有单位（实验不超过 5 分钟写秒，不超过 5 小时写分钟，更长写小时）；已按“{0}”读取']
     ],
     html: {
       defs: '<dt>F0 基线</dt><dd>时间窗内前 N 个读数的平均值（已扣除空白）。SD 为这 N 个读数的标准差。这几个读数应当平稳：如果在下降（预热漂移），或者有孔在这几个读数里已经在上升，“每孔基线 + k×SD”的阈值就会偏高；如果这改变了某个孔的判定，或者让它的起峰时间偏晚，这个孔就标“!”，分析设置里会说明该改什么。</dd>' +
@@ -6111,7 +6119,7 @@ function setLanguage(lang) {
   trCache.clear();
   return LANG;
 }
-const plural = (n, w) => `${n} ${String(n).replace(/,/g, '') === '1' ? w : w + 's'}`;
+const plural = (n, w) => `${n} ${String(n).replace(/,/g, '') === '1' ? w : /[^aeiou]y$/.test(w) ? w.slice(0, -1) + 'ies' : w + 's'}`;
 /** Put values into a text: {0} as it is, {0:word} as a count with its noun, {~0} translated as a text of the program. */
 function fill(fmt, args) {
   return fmt.replace(/\{(~?)(\d+)(?::([^}]+))?\}/g, (_, t, k, w) => { const v = args[+k] == null ? '' : args[+k]; return w ? plural(v, w) : t ? tr(v) : String(v); });
@@ -6135,7 +6143,7 @@ function compilePatterns() {
       const m = /^\{([#~]?)(\d+)(?::([^}]+))?\}$/.exec(part);
       if (!m) return quote(part);
       idx.push({ k: +m[2], tr: m[1] === '~' });
-      return m[3] ? '([−\\-]?[\\d.,]+) ' + quote(m[3]) + 's?' : m[1] === '#' ? '([−\\-]?[\\d.,]+)' : '([\\s\\S]+?)';
+      return m[3] ? '([−\\-]?[\\d.,]+) ' + (/[^aeiou]y$/.test(m[3]) ? '(?:' + quote(m[3]) + '|' + quote(m[3].slice(0, -1)) + 'ies)' : quote(m[3]) + 's?') : m[1] === '#' ? '([−\\-]?[\\d.,]+)' : '([\\s\\S]+?)';
     }).join('') + '$';
     return { rx: new RegExp(rx), idx, out, lit: en.replace(/\{[#~]?\d+(?::[^}]+)?\}/g, '').length };
   }).sort((a, b) => b.lit - a.lit);
@@ -9499,7 +9507,7 @@ const HEAT_PALETTES = {
   teal:    { name: 'Teal green', colors: ['#e6f7f5', '#c5ebe7', '#9ddad4', '#71c6bf', '#49afa7', '#27958e', '#117b76', '#0a615d', '#074946', '#053230'] },
   warm:    { name: 'Amber–Red',  colors: ['#fff7dc', '#fee4a2', '#fec669', '#fd9c3c', '#f46d25', '#dc3f1c', '#b71d1a', '#8c0e16', '#5e060e'] },
   rdbu:    { name: 'Blue–Red',   colors: ['#2166ac', '#4393c3', '#92c5de', '#d1e5f0', '#f7f7f7', '#fddbc7', '#f4a582', '#d6604d', '#b2182b'] },
-  gray:    { name: 'Grayscale',  colors: ['#f2f4f5', '#dde2e4', '#c2cacd', '#a3aeb2', '#828f94', '#637075', '#475358', '#2e373b', '#171d20'] }
+  gray:    { name: 'Greyscale',  colors: ['#f2f4f5', '#dde2e4', '#c2cacd', '#a3aeb2', '#828f94', '#637075', '#475358', '#2e373b', '#171d20'] }
 };
 function heatRamp(dark) {
   const key = S && S.view && HEAT_PALETTES[S.view.heatPal] ? S.view.heatPal : 'blue';
@@ -12667,7 +12675,7 @@ const HISTORY = [
   ] },
   { v: '3.23.1', date: '2026-12-01', items: [
     'In a narrow window (a laptop at 200 %) the list of datasets stays a narrow strip and opens over the page: the plate and the curves stay side by side',
-    'A well with fewer than 3 readings in the time window has no result ("Too few readings"): it no longer counts as negative',
+    'A well with fewer than 3 readings in the time window has no result (“Too few readings”): it no longer counts as negative',
     'Saving asks first where data would be left out (a closed dataset of a project, another channel of an experiment file); an edit made while saving stays unsaved',
     'PDF in the paper size and orientation of the settings; reports with groups hidden in the chart, significance tests whenever ticked, the settings as worked out',
     'About 50 smaller fixes: settings that did not apply, messages that said the wrong thing, keys, menus'
@@ -12869,7 +12877,7 @@ function openAbout(history) {
   const local = !/^https?:$/.test(location.protocol);
   const deskApp = typeof DESK !== 'undefined' && DESK.active() && window.PKHost && window.PKHost.standalone;   // (no download offer)
   const m = openModal({
-    title: deskApp ? L('Updates & About') : L('Download the app for offline use'),
+    title: deskApp ? L('Updates and about') : L('Download the app for offline use'),
     body: `<div class="about">${deskApp ? '' : `
       <p class="lead">${L('The whole app is one HTML file of about 1 MB. Download it, double-click it, and it runs in your browser offline: nothing to install, no network needed, and your data stays on your computer.')}</p>
       <ul>
@@ -13442,7 +13450,7 @@ function renderPlate() {
     const ramp = heatRamp(dark).join(',');
     const palOpts = Object.entries(HEAT_PALETTES).map(([k, p]) => `<option value="${k}"${(S.view.heatPal || 'blue') === k ? ' selected' : ''}>${esc(L(p.name))}</option>`).join('');
     const when = hk === 'at' && ds.t && ds.t.length ? `<span class="at-when" translate="no"><input id="atTime" type="text" inputmode="decimal" autocomplete="off" size="${atText(ds).length}" value="${esc(atText(ds))}" aria-label="${esc(L('Time shown on the plate'))}" title="${esc(L('Time shown on the plate'))}"> ${TU()}</span>` : '';
-    const heatCtl = `<span class="heat-ctl"><select id="heatPal" aria-label="${esc(L('Color scale'))}" title="${esc(L('Color scale'))}">${palOpts}</select><button class="btn ghost" id="heatRev" type="button" title="${esc(L('Reverse color scale'))}">${esc(L('Reverse'))}${S.view.heatRev ? ' ✓' : ''}</button></span>`;
+    const heatCtl = `<span class="heat-ctl"><select id="heatPal" aria-label="${esc(L('Colour scale'))}" title="${esc(L('Colour scale'))}">${palOpts}</select><button class="btn ghost" id="heatRev" type="button" title="${esc(L('Reverse the colour scale'))}">${esc(L('Reverse'))}${S.view.heatRev ? ' ✓' : ''}</button></span>`;
     foot.innerHTML = isFinite(hmin)
       ? `${when}<span>${esc(heatLabel(hk))}</span><span class="mono">${esc(heatFmt(hmin, hk))}</span><span class="ramp" style="background:linear-gradient(90deg,${ramp})"></span><span class="mono">${esc(heatFmt(hmax, hk))}</span>${heatCtl}${hk === 'at' ? '' : '<span>“—” = no value (negative or excluded)</span>'}${hdiv > 1 ? `<span class="inwells">${L('In the wells: value ÷ {0}', hdiv === 1e3 ? '1000' : hdiv === 1e6 ? '10⁶' : '10⁹')}</span>` : hdiv < 1 ? `<span class="inwells">${L('In the wells: value × {0}', hdiv === 1e-3 ? '1000' : '10⁶')}</span>` : ''}`
       : `<span>${L('{~0}: no values to show', esc(heatLabel(hk)))}</span>${heatCtl}`;
@@ -14459,7 +14467,7 @@ function setLayers() {
   if (!line) return;
   const pc = Object.keys(D).some(k => !setcSame(pcDef[k], D[k]));
   line.hidden = false;
-  line.innerHTML = `<span>${esc(own.length ? L('{0:value} of this project (●) differ from the defaults; the others are the defaults of {1}.', own.length, L(pc ? 'this PC' : 'the program'))
+  line.innerHTML = `<span>${esc(own.length ? L('This project has {0:value} (●) of its own; the others are the defaults of {1}.', own.length, L(pc ? 'this PC' : 'the program'))
     : L('Every value is the default of {0}.', L(pc ? 'this PC' : 'the program')))}</span><button class="btn sm ghost lnk" type="button" data-set-defs>${esc(L('Analysis defaults…'))}</button>`;
   $('[data-set-defs]', line).onclick = () => setcOpen('analysis');
 }
@@ -15188,7 +15196,7 @@ function openRecovered() {
     const drop = parts.filter((p, i) => !$(`input[data-i="${i}"]`, m.el).checked).flatMap(p => p.ds);
     m.close();
     if (!drop.length) return;
-    confirmBox('Recovered work', esc(L('{0:dataset} are closed: {1}. What they hold is in no file, so it is gone then.', drop.length, drop.map(d => d.name).join(', '))), 'Close them', () => {
+    confirmBox('Recovered work', esc(L('Closing {0:dataset}: {1}. This work is in no file and will be lost.', drop.length, drop.map(d => d.name).join(', '))), 'Close them', () => {
       const shown = curDS();
       S.ds = S.ds.filter(d => !drop.includes(d));
       S.cur = Math.max(0, S.ds.indexOf(shown));
@@ -17054,11 +17062,11 @@ const NOTES_MAX = 50000;
 const NOTE_FIELDS = [
   ['date', 'Date', '日期'],
   ['operator', 'Operator', '操作人'],
-  ['instrument', 'Instrument / Protocol', '仪器 / 方案'],
-  ['cond', 'Reagents & Conditions', '试剂与体系条件']
+  ['instrument', 'Instrument / protocol', '仪器 / 方案'],
+  ['cond', 'Reagents and conditions', '试剂与体系条件']
 ];
 const NOTE_LEGACY_KEYS = {
-  'reagent / lot': 'cond', '试剂 / 批号': 'cond',
+  'reagent / lot': 'cond', '试剂 / 批号': 'cond', 'reagents & conditions': 'cond',
   'conditions': 'cond', '体系与条件': 'cond',
   'sample source': 'cond', '样品来源': 'cond'
 };
@@ -20211,7 +20219,7 @@ function plateLayoutSheets(ds, mode, opt) {
 
   // Add Call & Lag time reference sheet (no Sample names or duplicate plain Groups)
   const ref = layoutRows(ds, true);
-  sheets.push(Object.assign({ name: L('Calls & Lag'), ntName: 1 }, ref));
+  sheets.push(Object.assign({ name: L('Calls and lag time'), ntName: 1 }, ref));
   const src = provenanceText(ds);
   sheets.forEach(sh => sh.rows.push([], [{ v: src, nt: 1 }]));
   return sheets;
@@ -20257,7 +20265,7 @@ function printHtmlDoc(htmlStr, fallbackFilename, opt) {
       } catch (e) {
         cleanup();
         saveFile(fallbackFilename, htmlStr);
-        toast(L('Saved as a printable HTML file: open it in a browser and print to PDF'), 5000);
+        toast(L('The PDF could not be made here: saved as a printable HTML file. Open it in a browser and print to PDF'), 5000);
       }
     };
     frame.srcdoc = htmlStr;
@@ -20299,7 +20307,7 @@ async function exportPlate(fmtType, mode) {
     try {
       const bytes = await C.buildXlsxAsync(trSheets(plateLayoutSheets(ds, m)));
       await saveFile(base + '.xlsx', new Blob([bytes], { type: MIME.xlsx }));
-    } catch (e) { toast(L('Export failed: ') + (e && e.message ? e.message : e), 5000); }
+    } catch (e) { console.error(e); toast(failText(e, 'export'), 5000); }
     return;
   }
   if (fmtType === 'csv') {
@@ -20650,7 +20658,7 @@ function openExport() {
     body: `<div class="formgrid">
       <span class="lab">File format</span><div class="opts">
         <label class="chk"><input type="radio" name="exFmt" value="xlsx"> Excel workbook .xlsx</label>
-        <label class="chk" title="Print or save a formatted A4 PDF report directly (layout, curves, group statistics, cross table and per-well results)"><input type="radio" name="exFmt" value="pdf"> PDF report (direct print / save as PDF)</label>
+        <label class="chk" title="Print or save a formatted A4 PDF report directly (experiment notes, plate layout, curves, group statistics, cross table and per-well results)"><input type="radio" name="exFmt" value="pdf"> PDF report (direct print / save as PDF)</label>
         <label class="chk" title="One web page with the curve charts, comparison plots and tables; open it in a browser to print it or save it as a PDF"><input type="radio" name="exFmt" value="html"> Report .html (figures and tables, printable to PDF)</label>
         <label class="chk"><input type="radio" name="exFmt" value="zip"> CSV files in a .zip</label>
         <label class="chk"><input type="radio" name="exFmt" value="csv"> Single CSV (curves only)</label></div>
@@ -20808,10 +20816,10 @@ function openExport() {
       if (stopped()) return;
       task.step(L('Packing'), 1);
       await saveFile(base + '.zip', new Blob([await C.zipDeflate(files)], { type: MIME.zip }));
-      if (jobs.length < S.ds.length) toast(L('{0} dataset(s) had no wells in the chosen range and were skipped', S.ds.length - jobs.length), 4500);
+      if (jobs.length < S.ds.length) toast(L('{0:dataset} skipped: no wells in the chosen range', S.ds.length - jobs.length), 4500);
     } catch (e) {
       console.error(e);
-      toast(L('Export failed: ') + (e && e.message ? e.message : e), 5000);
+      toast(failText(e, 'export'), 5000);
     } finally {
       task.done();
     }
@@ -22656,7 +22664,7 @@ function cleanSourceInfo(o) {
 function projectDatasets(o) {
   // a file of a newer format is not half-read: what this version does not know would be left out, and a save over
   // the file would lose it for good
-  if (o && o.app === 'plate-kinetics' && Number(o.version) > 2) throw new Error('This project file was made by a newer version of this app: update the program (or reload the website) to open it');
+  if (o && o.app === 'plate-kinetics' && Number(o.version) > 2) throw new Error('This project file was made by a newer version of this program: update it (or reload the website) to open it');
   if (o && o.app === 'plate-kinetics' && o.datasets && !Array.isArray(o.datasets)) o = PKCollabCore.toLegacy(o);
   if (!o || o.app !== 'plate-kinetics' || !Array.isArray(o.datasets)) throw new Error('This is not a project file saved by this app');
   const seenIds = new Set(), lost = [];
@@ -23071,7 +23079,7 @@ async function sameFile(a, b) {
 function fileProblem(e) {
   const n = e && e.name;
   return n === 'NotFoundError' ? L('the file or its folder is no longer there (moved or deleted)')
-    : n === 'NotAllowedError' || n === 'SecurityError' ? L('the browser did not give leave to write the file (allow it when asked)')
+    : n === 'NotAllowedError' || n === 'SecurityError' ? L('the browser was not allowed to write the file (allow it when asked)')
     : n === 'QuotaExceededError' ? L('there is not enough space on the disk (free some, or choose another disk)')
     : n === 'NoModificationAllowedError' ? L('the file is read-only or open in another program (close it there)')
     : n === 'InvalidStateError' ? L('the file was changed elsewhere while it was being written')
@@ -23990,8 +23998,8 @@ function sysLook() {
 const sysAccent = () => { const l = sysLook(); return l && typeof l.accent === 'string' && /^#[0-9a-f]{6}$/i.test(l.accent) ? l.accent.toLowerCase() : ''; };
 /** Windows' text size (Settings > Accessibility > Text size): 1-2.25. */
 const sysTextScale = () => { const l = sysLook(), v = l ? Number(l.textScale) : 1; return isFinite(v) && v >= 1 && v <= 2.25 ? v : 1; };
-/** The accent colours to choose from: "As Windows" first where Windows tells its colour. */
-const accentOptions = () => (sysAccent() ? [['system', 'As Windows', sysAccent()]].concat(ACCENTS) : ACCENTS);
+/** The accent colours to choose from: "Same as Windows" first where Windows tells its colour. */
+const accentOptions = () => (sysAccent() ? [['system', 'Same as Windows', sysAccent()]].concat(ACCENTS) : ACCENTS);
 
 /* Autosave. The session lives in IndexedDB and comes back the next time the page is opened. Readings are stored once
    per dataset (they do not change after import); names, groups, colours and settings form a small JSON document that
@@ -24385,7 +24393,7 @@ function anaUseNow() {
 function anaItem(k, label, desc, more) {
   anaItem.cur = anaItem.cur || {};
   const it = Object.assign({ id: 'analysis.' + k, label, desc, scope: 'browser', get: () => anaDefaults()[k], def: () => C.DEFAULT_SETTINGS[k],
-    note: () => (curDS() && !setcSame(setOf(curDS())[k], anaDefaults()[k]) ? L('The project in front uses its own value: {0}', setcText(anaItem.cur[k] || {}, setOf(curDS())[k])) : ''),
+    note: () => (curDS() && !setcSame(setOf(curDS())[k], anaDefaults()[k]) ? L('The current project uses its own value: {0}', setcText(anaItem.cur[k] || {}, setOf(curDS())[k])) : ''),
     set: v => { const d = Object.assign(anaDefaults(), { [k]: v }); UI.anaDef = setcSame(d, C.DEFAULT_SETTINGS) ? null : d; saveUi(); if (curDS()) inv('settings'); } }, more);
   anaItem.cur[k] = it;
   return it;
@@ -24411,12 +24419,12 @@ function pageSections() {
   return [
     { id: 'general', order: 10, title: 'General', icon: 'gear', items: [
       { id: 'general.language', type: 'choice', label: 'Language', desc: 'The language of the page and of everything it writes (tables, reports). Your own names are never translated.', scope: 'browser',
-        options: [['system', 'As the system']].concat(lang), get: () => (S.langSet ? S.lang : 'system'), def: 'system', set: v => (v === 'system' ? setLangSystem() : setLang(v)),
+        options: [['system', 'Same as the system']].concat(lang), get: () => (S.langSet ? S.lang : 'system'), def: 'system', set: v => (v === 'system' ? setLangSystem() : setLang(v)),
         note: () => (S.langSet ? '' : L('The system’s language: {0}', (lang.find(o => o[0] === sysLang()) || lang[0])[1])), words: 'language system 语言 中文 english 跟随系统' },
       uiItem('general.start', 'startWith', 'When the page opens', 'Show the work of last time, or the start page with the recent files (the work of last time is still there: “Continue”).',
         { type: 'choice', options: [['last', 'Continue where I left off'], ['start', 'Start page']], when: () => !sideShell(), words: 'start page home welcome recent 开始页 欢迎 最近' }),
-      { id: 'general.home', type: 'action', label: 'Start page', desc: 'Recent files, new, open, the example data, first steps and what is new.', button: 'Show the start page', run: () => { setcClose(); openHome(); }, when: () => !sideShell(), words: 'home start 开始页' },
-      { id: 'general.tour', type: 'action', label: 'First steps', desc: 'The short tour of the first start: import, select wells, see the results, save.', button: 'Show the tour again', run: () => { setcClose(); openTour(0, true); }, words: 'tour guide 引导 入门' }
+      { id: 'general.home', type: 'action', label: 'Start page', desc: 'Recent files, new, open, the example data, the tour and what is new.', button: 'Show the start page', run: () => { setcClose(); openHome(); }, when: () => !sideShell(), words: 'home start 开始页' },
+      { id: 'general.tour', type: 'action', label: 'Tour', desc: 'The short tour of the first start: import, select wells, see the results, save.', button: 'Show the tour again', run: () => { setcClose(); openTour(0, true); }, words: 'tour guide 引导 入门' }
     ] },
     { id: 'appearance', order: 20, title: 'Appearance', icon: 'brush', items: [
       uiItem('appearance.theme', 'theme', 'Theme', 'Light, dark, or as the system is set.', { type: 'choice', options: [['auto', 'System'], ['light', 'Light'], ['dark', 'Dark']],
@@ -24431,7 +24439,7 @@ function pageSections() {
         set: v => { UI.accent = v; saveUi(); applyTheme(); }, note: () => (UI.contrast || systemContrast() ? L('(not used while high contrast is on: it has its own colour)') : ''), words: 'accent colour color windows system 强调色 主题色 颜色 跟随系统' }),
       uiItem('appearance.textFollow', 'textFollow', 'Text size of Windows', 'Text and buttons as large as Windows’ text size (Settings › Accessibility › Text size).', { type: 'toggle',
         when: () => !!sysLook(), note: () => L('Windows’ text size now: {0}', PCT(sysTextScale())), set: v => { UI.textFollow = v; saveUi(); applyTheme(); }, words: 'text size font bigger windows 字号 文字大小 字体 放大' }),
-      uiItem('appearance.motion', 'motion', 'Animations', 'Fades and moves of panels and messages. “Reduce” keeps the page still.', { type: 'choice', options: [['system', 'As the system'], ['reduce', 'Reduce'], ['full', 'Show']],
+      uiItem('appearance.motion', 'motion', 'Animations', 'Fades and moves of panels and messages. “Reduce” keeps the page still.', { type: 'choice', options: [['system', 'Same as the system'], ['reduce', 'Reduce'], ['full', 'Show']],
         set: v => { UI.motion = v; saveUi(); applyTheme(); }, words: 'animation motion reduce 动画 减少动画 动效' }),
       uiItem('appearance.contrast', 'contrast', 'High contrast', 'Darker text, stronger lines and borders. On by itself when the system asks for it.', { type: 'toggle',
         set: v => { UI.contrast = v; saveUi(); applyTheme(); }, note: () => (systemContrast() && !UI.contrast ? L('(the system asks for it: on)') : ''), words: 'contrast accessibility 对比度 看不清 无障碍' })
@@ -24446,8 +24454,8 @@ function pageSections() {
         note: () => autosaveNote(),
         disabled: () => (COLLAB.active ? L('Room data is kept on the server, so autosave in this browser is not used here.') : !AUTOSAVE.status().ok ? noStoreText() : ''),
         words: 'autosave recover crash draft 自动保存 恢复 崩溃 草稿' }),
-      uiItem('files.autosaveEvery', 'autosaveEvery', 'Autosave how often', 'How soon after a change the copy is written. Closing the window always writes what is pending.', { type: 'select', options: minutes,
-        when: () => UI.autosave, set: v => { UI.autosaveEvery = v; saveUi(); AUTOSAVE.retime(); AUTOSAVE.touch(); }, words: 'interval minutes 间隔 分钟 多久' }),
+      uiItem('files.autosaveEvery', 'autosaveEvery', 'Autosave interval', 'How soon after a change the copy is written. Closing the window always writes what is pending.', { type: 'select', options: minutes,
+        when: () => UI.autosave, set: v => { UI.autosaveEvery = v; saveUi(); AUTOSAVE.retime(); AUTOSAVE.touch(); }, words: 'interval often minutes 间隔 分钟 多久' }),
       uiItem('files.keepPrev', 'keepPrev', 'Keep the version before', 'Saving over a project file keeps its version before as a hidden copy beside it, for a save that went wrong.', { type: 'toggle',
         when: () => deskHost() && !!window.PKHost.standalone, words: 'backup previous version bak 上一版 备份' }),
       uiItem('files.recentMax', 'recentMax', 'Recent files', 'How many files the list of recent files keeps (5–50).', { type: 'number', min: 5, max: 50, step: 1, unit: 'files',
@@ -24477,13 +24485,13 @@ function pageSections() {
       anaItem('thrMode', 'Threshold', 'The threshold a curve has to cross to be positive.', { type: 'select', options: [['sd', 'Baseline + k × SD (recommended)'], ['neg', 'Neg. control mean + k × SD'], ['add', 'Baseline + fixed increment'], ['fold', 'Baseline × factor'], ['pct', 'Baseline + % of max amplitude'], ['fixed', 'Fixed value']], words: 'threshold 阈值' }),
       anaItem('thrK', 'k (× SD)', 'For the thresholds with k × SD.', { type: 'number', min: 0, max: 1000, step: 0.5, words: 'sd k 阈值' }),
       anaItem('baselineN', 'Baseline points', 'F0 = mean of the first N readings, which should be flat: with a warm-up drift, start the time window later.', { type: 'number', min: 1, max: 100, step: 1, words: 'baseline f0 基线' }),
-      anaItem('smooth', 'Smoothing', 'Of the curves before they are measured.', { type: 'select', options: [['none', 'None'], ['ma', 'Moving average (recommended)'], ['sg', 'Savitzky–Golay (local quadratic)']], words: 'smoothing 平滑' }),
+      anaItem('smooth', 'Smoothing', 'Smooths the curves before the parameters are calculated.', { type: 'select', options: [['none', 'None'], ['ma', 'Moving average (recommended)'], ['sg', 'Savitzky–Golay (local quadratic)']], words: 'smoothing 平滑' }),
       anaItem('smoothW', 'Smoothing window', 'Points (odd).', { type: 'number', min: 3, max: 51, step: 2, odd: true, words: 'window 窗口' }),
       anaItem('sustain', 'Sustained points', 'Consecutive readings above the threshold.', { type: 'number', min: 1, max: 50, step: 1, words: 'sustained 连续' }),
       anaItem('grpPosPct', 'Group positive', '% of replicates positive makes the group positive.', { type: 'number', min: 1, max: 100, step: 1, unit: '%', words: 'group positive 分组 阳性' }),
       anaItem('grpInconc', 'Inconclusive groups', 'A group with some positive replicates, but too few for a positive group, is called Inconclusive (not Negative). The counts and the tests stay the same.', { type: 'toggle', words: 'inconclusive group 不确定 分组' }),
       anaItem('onlyPositive', 'Times of positive wells only', 'Do not report lag time, time to plateau and T50 for negative wells.', { type: 'toggle', words: 'negative 阴性' }),
-      { id: 'analysis.useNow', type: 'action', label: 'The analysis settings in use', desc: 'Make the settings of the analysis in front the defaults. Its time window and cut-off time are not taken: they belong to one experiment.', button: 'Use as defaults', run: () => anaUseNow(), disabled: () => (curDS() ? '' : L('Import data first')), words: 'current use 当前 默认' },
+      { id: 'analysis.useNow', type: 'action', label: 'The analysis settings in use', desc: 'Make the settings of the current analysis the defaults. Its time window and cut-off time are not taken: they belong to one experiment.', button: 'Use as defaults', run: () => anaUseNow(), disabled: () => (curDS() ? '' : L('Import data first')), words: 'current use 当前 默认' },
       uiItem('analysis.autoGroup', 'autoGroup', 'Group new data by name', 'The import puts wells with the same name into one group (the box in the import window starts ticked).', { type: 'toggle', words: 'auto group 自动分组 按名称' }),
       // (presets are the user's own: no default to go back to, so never a dot, "Default" or a line of "Reset all")
       { id: 'analysis.presets', type: 'custom', label: 'Analysis presets', desc: 'Named sets of analysis settings, saved and applied with “Presets” in the analysis settings. They are part of the settings file: Export settings… and Import settings… take them to another PC (an import adds them to those here).', scope: 'browser',
@@ -24513,11 +24521,11 @@ function pageSections() {
       expItem('values', 'Curve values', 'The readings as measured, or as the chart shows them.', { type: 'choice', options: [['raw', 'Raw readings'], ['proc', 'As plotted']], words: 'raw values 原始 读数' }),
       expItem('stats', 'Mean, SD, SEM and n columns', 'Beside the curves of each group.', { type: 'toggle', words: 'mean sd 均值' }),
       expItem('ung', 'Include ungrouped wells', 'Wells that are in no group are exported too.', { type: 'toggle', words: 'ungrouped wells 未分组' }),
-      expItem('img', 'Image format', 'Of the figures saved as a file (“Save image”).', { type: 'choice', options: [['png', 'PNG'], ['svg', 'SVG (vector)']], words: 'image png svg 图片 格式' }),
+      expItem('img', 'Image format', 'Format of the figures saved as a file (“Save image”).', { type: 'choice', options: [['png', 'PNG'], ['svg', 'SVG (vector)']], words: 'image png svg 图片 格式' }),
       expItem('dpi', 'Image resolution', 'Of PNG images, also those copied (96–600 dpi; 300 for print).', { type: 'select', options: EXP_DPI.map(d => [d, d + ' dpi']), words: 'resolution dpi 分辨率' }),
       expItem('font', 'Font of figures', 'In exported charts, plates and reports.', { type: 'select', options: Object.keys(EXP_FONTS).map(k => [k, EXP_FONT_NAMES[k]]), words: 'font typeface 字体' }),
-      expItem('page', 'PDF paper size', 'Of the PDF report.', { type: 'choice', options: [['a4', 'A4'], ['letter', 'Letter']], words: 'paper pdf a4 纸张' }),
-      expItem('land', 'PDF orientation', 'Of the PDF report.', { type: 'choice', options: [[false, 'Portrait'], [true, 'Landscape']], words: 'orientation landscape 横向 纵向 方向' }),
+      expItem('page', 'PDF paper size', 'Paper size of the PDF report.', { type: 'choice', options: [['a4', 'A4'], ['letter', 'Letter']], words: 'paper pdf a4 纸张' }),
+      expItem('land', 'PDF orientation', 'Orientation of the PDF report.', { type: 'choice', options: [[false, 'Portrait'], [true, 'Landscape']], words: 'orientation landscape 横向 纵向 方向' }),
       expItem('org', 'Organisation / laboratory', 'One line at the head of reports and printed pages, for example the name of your laboratory. Empty: no such line.', { type: 'text', maxLength: 120,
         words: 'organisation organization laboratory lab institute header letterhead 单位 机构 实验室 抬头 页眉' }),
       expItem('name', 'File names', 'Put together from {name} (the dataset), {date} (20261130) and {time} (1405).', { type: 'text', maxLength: 80, placeholder: '{name}_{date}',
@@ -24530,7 +24538,7 @@ function pageSections() {
       { id: 'privacy.cache', type: 'action', label: 'Cache', desc: 'What the page remembers of files opened in tabs that are closed, and the hints it showed once.', button: 'Clear…', run: () => cacheClearAsk(), words: 'cache 缓存' }
     ] },
     { id: 'advanced', order: 90, title: 'Advanced', icon: 'tool', items: [
-      { id: 'advanced.file', type: 'action', label: 'Settings file', desc: 'All settings as text (JSON), to read or change by hand; what you change is listed before it is taken over.', button: 'Edit…', run: () => setcFileEdit(), words: 'json file settings 设置文件' },
+      { id: 'advanced.file', type: 'action', label: 'Settings file', desc: 'All settings as text (JSON), to read or change by hand; what you change is listed before it takes effect.', button: 'Edit…', run: () => setcFileEdit(), words: 'json file settings 设置文件' },
       { id: 'advanced.reset', type: 'action', label: 'Reset all settings', desc: 'Lists every setting that differs from its default; you choose which go back.', button: 'Reset all…', run: () => setcResetAll(), words: 'reset default 恢复默认 重置' }
     ] }
   ];
@@ -24669,10 +24677,10 @@ function setcTakeOver(plan, title) {
   if (plan.error) { toastStay(plan.error); return; }
   const extra = [plan.unknown ? L('{0:setting} of another program or version left out.', plan.unknown) : '', plan.wrong ? L('{0:setting} with a value that is not allowed left out.', plan.wrong) : ''].filter(Boolean).join(' ');
   if (!plan.changes.length) { toast(L('The file holds the same settings as these.') + (extra ? ' ' + extra : ''), 5000); return; }
-  setcAskList(title, L('Tick what to take over from the file:'), plan.changes, 'Take over', extra, picked => {
+  setcAskList(title, L('Tick what to import from the file:'), plan.changes, 'Import the ticked', extra, picked => {
     let n = 0;
     for (const c of picked) if (setcPut(c.it, c.to)) n++;
-    toast(L('{0:setting} taken over.', n) + (SETC.secs.some(s => s.save && setcSecDirty(s)) ? ' ' + L('Save the settings of the program to keep its own.') : ''), 4500);
+    toast(L('{0:setting} imported.', n) + (SETC.secs.some(s => s.save && setcSecDirty(s)) ? ' ' + L('Save the settings of the program to keep its own.') : ''), 4500);
   });
 }
 function setcResetAll() {
@@ -24827,6 +24835,13 @@ function autosaveNote() {
   if (st.saved) return L(whereText('Last saved {0} · {1:dataset}. Kept in this browser only, never uploaded.', 'Last saved {0} · {1:dataset}. Kept on this PC only, never uploaded.'), fmtWhen(st.saved, { date: false }), st.count);
   if (every) return L(whereText('Saved every {0:minute}; closing the window writes what is pending. Kept in this browser only, never uploaded.', 'Saved every {0:minute}; closing the window writes what is pending. Kept on this PC only, never uploaded.'), every);
   return L(whereText('Saved automatically after each change. Kept in this browser only, never uploaded.', 'Saved automatically after each change. Kept on this PC only, never uploaded.'));
+}
+/** A failure nobody foresaw (e: what was thrown), in plain words with the short technical text in brackets; in a
+    program's window it names the support file (the website has none). kind 'export': an export. */
+function failText(e, kind) {
+  const why = e && e.message ? e.message : String(e), prog = inProgramWindow();
+  if (kind === 'export') return prog ? L('The export did not work. Try again; if it happens again, save a support file and pass it on. ({~0})', why) : L('The export did not work. Try again. ({~0})', why);
+  return prog ? L('This did not work. Try again; if it happens again, save a support file and pass it on. ({~0})', why) : L('This did not work. Try again. ({~0})', why);
 }
 function setcScope(it) {
   if (it.scope === 'browser' && inProgramWindow()) return 'This PC';
@@ -25246,7 +25261,7 @@ function keyCtl(el, id, it) {
 /** The keys that stay as they are, listed below the shortcuts (found by the search too). */
 const KEYS_FIXED = [
   ['G', 'Add a new preset group (assigns selected wells if any are selected)'],
-  ['F5', 'Read the project file of the dataset in front again (the browser reloads with Ctrl+F5)'],
+  ['F5', 'Read the project file of the current dataset again (the browser reloads with Ctrl+F5)'],
   ['1 … 9', 'Put the selected wells into group 1–9 of the list'],
   ['0', 'Remove the selected wells from their group'],
   ['← ↑ → ↓', 'Move the cursor (click the plate first); hold Shift to extend the selection'],
@@ -25374,7 +25389,7 @@ function deskSections() {
   const manual = () => dget(DESKSET.cur, 'network.proxy') === 'manual' || !!DESKSET.proxyDraft;
   const draft = (p, k) => (DESKSET.proxyDraft ? DESKSET.proxyDraft[k] : dget(DESKSET.cur, p));
   setcAddSection({ id: 'updates', order: 82, title: 'Updates', icon: 'update', note: 'Only the check for updates goes on the internet: it reads the version number on GitHub.', items: [
-    deskItem('update.autoCheck', 'Check for updates by itself', 'The program looks on GitHub for a new version and says so; nothing is installed without you.', { type: 'toggle', words: 'update automatic 更新 自动' }),
+    deskItem('update.autoCheck', 'Check for updates automatically', 'The program looks on GitHub for a new version and says so; nothing is installed without you.', { type: 'toggle', words: 'update automatic 更新 自动' }),
     deskItem('update.frequency', 'How often', 'How often the program looks for a new version by itself.', { type: 'select', options: [['start', 'At every start'], ['daily', 'Once a day'], ['weekly', 'Once a week']],
       when: () => dget(DESKSET.cur, 'update.autoCheck') === true, words: 'frequency daily weekly 频率 每天 每周' }),
     deskItem('update.channel', 'Channel', 'Stable versions only, or the test versions (pre-releases) too.', { type: 'choice', options: [['stable', 'Stable'], ['beta', 'Test versions too']], words: 'channel beta 渠道 测试版' }),
@@ -25389,7 +25404,7 @@ function deskSections() {
   ] });
   setcAddSection({ id: 'network', order: 84, title: 'Network', icon: 'network', items: [
     deskItem('network.offline', 'Offline', 'The program sends no network request at all (no check for updates).', { type: 'toggle', words: 'offline internet 离线 联网 断网' }),
-    deskItem('network.proxy', 'Proxy', 'How the program reaches the internet.', { type: 'choice', options: [['system', 'As Windows'], ['none', 'None'], ['manual', 'This one']],
+    deskItem('network.proxy', 'Proxy', 'How the program reaches the internet.', { type: 'choice', options: [['system', 'Same as Windows'], ['none', 'None'], ['manual', 'This one']],
       get: () => (DESKSET.proxyDraft ? 'manual' : dget(DESKSET.cur, 'network.proxy')), set: v => deskProxy(v), words: 'proxy 代理' }),
     deskItem('network.proxyHost', 'Proxy server', 'Its name or address.', { type: 'text', maxLength: 253, placeholder: 'proxy.example.org', when: manual, export: false, ok: hostOk,
       get: () => draft('network.proxyHost', 'host'), set: v => deskProxyPart('host', v), words: 'proxy host 代理 地址' }),
@@ -25401,7 +25416,7 @@ function deskSections() {
       note: () => { const u = dget(DESKSET.cur, 'log.verboseUntil'); return dget(DESKSET.cur, 'log.level') === 'verbose' && u ? L('Detailed until {0}', fmtWhen(u)) : ''; }, export: false, words: 'log verbose debug 日志 详细' }),
     { id: 'program.logFolder', type: 'action', label: 'Log folder', desc: 'The program’s records of what it did.', button: 'Open', run: () => DESK.post({ cmd: 'openLogFolder' }), words: 'log folder 日志 文件夹' },
     { id: 'program.settingsFile', type: 'action', label: 'The program’s settings file', desc: 'settings.json, for those who know what they change.', button: 'Show', run: () => DESK.post({ cmd: 'openSettingsFile' }), words: 'settings file json 设置文件' },
-    { id: 'program.report', type: 'action', label: 'Report for support', desc: 'One zip on the desktop with the logs, crash reports, settings and versions - no experiment data; user and PC names are replaced. You pass it on yourself.', button: 'Pack a report', run: () => { DESK.post({ cmd: 'packReport' }); toast(L('Packing the report…'), 2500); }, words: 'support report diagnostics crash 支持 诊断 报告 崩溃' }
+    { id: 'program.report', type: 'action', label: 'Support file', desc: 'One zip on the desktop with the logs, crash reports, settings and versions - no experiment data; user and PC names are replaced. You pass it on yourself.', button: 'Save a support file', run: () => { DESK.post({ cmd: 'packReport' }); toast(L('Saving the support file…'), 2500); }, words: 'support report diagnostics crash 支持 诊断 报告 崩溃' }
   ] });
 }
 
@@ -25706,7 +25721,7 @@ function openHelp() {
     [L('Editing'), [
       [keyKbd(keyFor('undo')), L('Undo')],
       [k(mod + ' + Shift + Z') + ' <span class="hint">/</span> ' + keyKbd(keyFor('redo')), L('Redo')],
-      [keyKbd(keyFor('save')), L('Save the dataset in front into its file (names, groups, settings and notes)')],
+      [keyKbd(keyFor('save')), L('Save the current dataset into its file (names, groups, settings and notes)')],
       [keyKbd(keyFor('saveAs')), L('Save the project under another name or in another place')],
       [keyKbd(keyFor('saveAll')), L('Save all')],
       [keyKbd(keyFor('open')), L('Open project')],
@@ -26044,7 +26059,7 @@ function tourSteps() {
     { title: 'Select wells', spot: '#plate', text: 'Drag across the plate to select wells, then name them or put them into a group (the keys 1–9 do it too). The curves follow what is selected.' },
     { title: 'See the results', spot: '#chartFig', text: 'The curves and the table of results (lag time, rate and more, for every well and group) are made as you go. “Analysis settings” sets the threshold and the rest; “Export data…” gives the Excel workbook, the PDF report and the figures.' },
     { title: 'Save', spot: '#btnSave', text: prog ? 'The experiments of the instruments are saved by the program on its own. A table you import is saved with Ctrl+S into its file; “●” marks a dataset that is not in a file yet.'
-      : 'Ctrl+S saves the dataset in front into its file: names, groups, settings and notes. “●” marks a dataset that is not in a file yet. F1 opens the help; Ctrl+K finds any command.' }
+      : 'Ctrl+S saves the current dataset into its file: names, groups, settings and notes. “●” marks a dataset that is not in a file yet. F1 opens the help; Ctrl+K finds any command.' }
   ];
 }
 /** After a drawing: the tour, the first time the page is in view in this browser. */
@@ -26090,7 +26105,7 @@ function tourDraw(focus) {
   const el = TOUR.el;
   if (!el) return;
   const steps = tourSteps(), s = steps[TOUR.at], last = TOUR.at === steps.length - 1;
-  el.innerHTML = `<div class="pk-tour-head" translate="no"><span class="pk-tour-n">${L('Getting started')} · ${TOUR.at + 1} / ${steps.length}</span><button class="toast-x" type="button" data-tour="x" aria-label="${esc(L('Close the tour'))}" title="${esc(L('Close the tour'))}">${ICON.x}</button></div>
+  el.innerHTML = `<div class="pk-tour-head" translate="no"><span class="pk-tour-n">${L('Tour')} · ${TOUR.at + 1} / ${steps.length}</span><button class="toast-x" type="button" data-tour="x" aria-label="${esc(L('Close the tour'))}" title="${esc(L('Close the tour'))}">${ICON.x}</button></div>
     <h3 id="pkTourTitle" translate="no">${esc(L(s.title))}</h3><p translate="no">${esc(L(s.text))}</p>
     <div class="pk-tour-foot" translate="no"><button class="btn sm ghost" type="button" data-tour="skip">${esc(L(last ? 'Close' : 'Skip the tour'))}</button><span class="spacer"></span>${TOUR.at ? `<button class="btn sm" type="button" data-tour="back">${esc(L('Previous step'))}</button>` : ''}<button class="btn sm primary" type="button" data-tour="next">${esc(L(last ? 'Done' : 'Next'))}</button></div>`;
   for (const x of $$('.pk-tour-spot')) x.classList.remove('pk-tour-spot');
@@ -26227,7 +26242,7 @@ function sysLang() {
   for (const t of list) { const b = String(t || '').toLowerCase().split('-')[0]; if (b === 'en') return 'en'; if (b && C.LOCALES[b]) return b; }
   return 'en';
 }
-/** "As the system": the language follows the system again (no longer a choice of this browser). */
+/** "Same as the system": the language follows the system again (no longer a choice of this browser). */
 function setLangSystem() {
   setLang(sysLang());
   S.langSet = false;
@@ -26571,7 +26586,7 @@ const COLLAB = (() => {
     $('#collabStatus').textContent = status;
     bar.dataset.state = c.closed || c.frozen || c.conflicts.length || !c.connected ? 'warn' : 'ok';
     const exp = c.state && c.state.expiresAt;
-    $('#collabExpiry').textContent = exp ? L('7-day temporary room · deleted on {0} · anyone with the link can edit', new Date(exp).toLocaleString(dateLocale(), { hour12: false })) : 'Loading the room; curve selections are shared';
+    $('#collabExpiry').textContent = exp ? L('7-day temporary room · deleted on {0} · anyone with the link can edit', fmtWhen(exp)) : 'Loading the room; curve selections are shared';
     let selectionNote = !c.connected ? L('Selection sharing paused while disconnected') : !c.selectionReady ? L('Loading the shared selection…') : c.selectionDeferred ? L('Selection received · applying when you finish typing') : L('Everyone sees the same selected wells');
     if (c.connected && c.selectionReady && !c.selectionDeferred && c.selection && c.selection.actorId) {
       const match = /^(?:Participant|参与者) (\d+)$/.exec(c.selection.actorLabel);
@@ -26897,7 +26912,7 @@ const COLLAB = (() => {
   async function saveVersion() {
     if (!clean()) return;
     const m = modal({ title: 'Save the current shared version', body: '<label class="lbl">Version name <input id="collabVersionName" type="text" maxlength="120" style="width:260px"></label><p class="hint">Saves what all participants have synchronized. The initial version and manual versions are kept until the room expires.</p>', foot: '<button class="btn" data-cancel>Cancel</button><button class="btn primary" data-save>Save version</button>' });
-    $('#collabVersionName', m.el).value = L('Version ') + new Date().toLocaleString(dateLocale(), { hour12: false });
+    $('#collabVersionName', m.el).value = L('Version ') + fmtWhen(new Date());
     $('[data-cancel]', m.el).onclick = m.close;
     $('[data-save]', m.el).onclick = async () => {
       if (!clean()) return; const name = $('#collabVersionName', m.el).value.trim(); if (!name) { toast('Enter a version name'); return; }
@@ -26911,7 +26926,7 @@ const COLLAB = (() => {
     if (!c.state || c.closed) return;
     const versions = c.state.versions || [];
     const m = modal({ title: 'Initial and manual versions', wide: true,
-      body: '<p class="hint">Restoring updates the whole room and every participant is notified; the expiry time of the room does not change. Download the current project to keep it locally for longer.</p>' + versions.map((v, i) => `<div class="collab-version"><div><b translate="no">${esc(v.name)}</b><div class="hint">${L('{~0} · revision {1}', esc(new Date(v.createdAt).toLocaleString(dateLocale(), { hour12: false })), v.revision)}</div></div><button class="btn sm" data-restore="${i}">Restore this version</button></div>`).join(''), foot: '<button class="btn" data-close>Close</button>' });
+      body: '<p class="hint">Restoring updates the whole room and every participant is notified; the expiry time of the room does not change. Download the current project to keep it locally for longer.</p>' + versions.map((v, i) => `<div class="collab-version"><div><b translate="no">${esc(v.name)}</b><div class="hint">${L('{~0} · revision {1}', esc(fmtWhen(v.createdAt)), v.revision)}</div></div><button class="btn sm" data-restore="${i}">Restore this version</button></div>`).join(''), foot: '<button class="btn" data-close>Close</button>' });
     $('[data-close]', m.el).onclick = m.close;
     m.el.addEventListener('click', e => {
       const b = e.target.closest('[data-restore]'); if (!b || !clean()) return;
@@ -26973,7 +26988,7 @@ const COLLAB = (() => {
         const state = await request(API, { method: 'POST', body: JSON.stringify({ appBuildId: BUILD, project }) });
         let stored = true; try { localStorage.setItem('pk.collab.owner.' + state.roomId, state.ownerToken); } catch (_) { stored = false; }
         const url = roomURL(state.roomId);
-        m.body.innerHTML = `<p>${L('The shared room has been created and will be deleted on {0}.', esc(new Date(state.expiresAt).toLocaleString(dateLocale(), { hour12: false })))}</p><div class="collab-link"><input aria-label="Room link" readonly value="${esc(url)}"><button class="btn" data-copy-link>Copy</button></div><p><a class="btn primary" href="${esc(url)}" target="_blank" rel="noopener">Open the shared room</a></p>${stored ? '<p class="hint">The owner key is stored in this browser; you can manage the room or close it early from inside it.</p>' : '<p>The browser could not store the owner key: download it now and keep it.</p>'}<button class="btn" data-owner-download>Download the private owner key</button>`;
+        m.body.innerHTML = `<p>${L('The shared room has been created and will be deleted on {0}.', esc(fmtWhen(state.expiresAt)))}</p><div class="collab-link"><input aria-label="Room link" readonly value="${esc(url)}"><button class="btn" data-copy-link>Copy</button></div><p><a class="btn primary" href="${esc(url)}" target="_blank" rel="noopener">Open the shared room</a></p>${stored ? '<p class="hint">The owner key is stored in this browser; you can manage the room or close it early from inside it.</p>' : '<p>The browser could not store the owner key: download it now and keep it.</p>'}<button class="btn" data-owner-download>Download the private owner key</button>`;
         m.foot.innerHTML = '<button class="btn" data-done>Done</button>';
         $('[data-copy-link]', m.el).onclick = () => copyText(url);
         $('[data-owner-download]', m.el).onclick = () => saveFile(L('shared-room_private-owner-key.json'), JSON.stringify({ roomUrl: url, ownerToken: state.ownerToken, appBuildId: BUILD, expiresAt: state.expiresAt }));
@@ -27725,9 +27740,9 @@ const DESK = {
     };
   },
   /** The desktop program ended unexpectedly the last time (its window says so once): what it means, that autosave kept
-      the work, and "Pack a report" for whoever helps. (In an instrument program its shell says it.) */
+      the work, and "Save a support file" for whoever helps. (In an instrument program its shell says it.) */
   lastRunEnded(m) {
-    packReportButton(toastStay(L('The program ended unexpectedly the last time. Your work up to its last autosave is back. If it happens again, pack a report for whoever helps you (no experiment data is in it).')));
+    packReportButton(toastStay(L('The program ended unexpectedly the last time. Your work up to its last autosave is back. If it happens again, save a support file for whoever helps you (no experiment data is in it).')));
   },
   /** "Update now": the window closes when the installer starts, so changes that are in no file are asked about first. */
   async installUpdate(version) {
@@ -27957,10 +27972,10 @@ const DESK = {
       // (it stays an icon button that shows its words where there is room: its icon and words change, not the button)
       if (dlBtn) {
         const words = dlBtn.querySelector('.l-wide'), icon = dlBtn.querySelector('svg path');
-        if (words) words.textContent = L('Updates & About');
+        if (words) words.textContent = L('Updates and about');
         if (icon) icon.setAttribute('d', iconPath('info'));
         dlBtn.title = L('Check for updates and app info');
-        dlBtn.setAttribute('aria-label', L('Updates & About'));
+        dlBtn.setAttribute('aria-label', L('Updates and about'));
       }
     }
     window.chrome.webview.addEventListener('message', e => {
@@ -27991,8 +28006,8 @@ const DESK = {
       else if (m.cmd === 'apiResult') { const f = DESKSET.wait.get(m.id); if (f) { DESKSET.wait.delete(m.id); f(m); } }
       else if (m.cmd === 'lastRunEnded' && m.unclean && !window.SAAShell) DESK.lastRunEnded(m);
       else if (m.cmd === 'reportPacked' && !window.SAAShell) {
-        if (m.ok) toast(L('The report is on the desktop: {0}. Pass it on yourself; it holds no experiment data.', String(m.path || '').replace(/^.*[\\/]/, '')), 7000);
-        else toastStay(L('The report could not be packed: {~0}', String(m.error || '')));
+        if (m.ok) toast(L('The support file is on the Desktop: {0}. Pass it on yourself; it holds no experiment data.', String(m.path || '').replace(/^.*[\\/]/, '')), 7000);
+        else toastStay(L('The support file could not be made: {~0}', String(m.error || '')));
       }
       else if (m.cmd === 'autosaveRestored' && typeof m.json === 'string') DESK.later(() => DESK.restoreMirror(m.json));
       else if (m.cmd === 'systemLook') { SYSLOOK.now = m; SETC.built = null; applyTheme(); if (SETC.open) setcRender(); }
@@ -28015,7 +28030,7 @@ const DESK = {
    An exception of a click, a timer, a promise or the start that nothing caught (and the few places that catch one only
    to say it: the drawing, the commands, the actions of the settings) is said in plain words: what failed, whether the
    work is kept (only while autosave is on and writes), what to do - one message a minute at most, never the technical
-   text. That goes to the console and, in a program's window, to its log (for "Pack a report"), at most 20 a session.
+   text. That goes to the console and, in a program's window, to its log (for "Save a support file"), at most 20 a session.
    Harmless ones are left out: the browser's "ResizeObserver loop", a "Script error." of another origin or an extension,
    a choice of a file cancelled. */
 const FAIL = { said: 0, logged: 0, started: false };
@@ -28034,11 +28049,11 @@ function failLog(err) {
   FAIL.logged++;
   DESK.post({ cmd: 'pageError', text: String((err && (err.stack || err.message)) || err).slice(0, 2000) });
 }
-/** "Pack a report" on a message (the program's window packs it). */
+/** "Save a support file" on a message (the program's window packs it). */
 function packReportButton(el) {
   const b = document.createElement('button');
-  b.type = 'button'; b.className = 'toast-undo'; b.textContent = L('Pack a report');
-  b.addEventListener('click', () => { DESK.post({ cmd: 'packReport' }); el.remove(); toast(L('Packing the report…'), 2500); });
+  b.type = 'button'; b.className = 'toast-undo'; b.textContent = L('Save a support file');
+  b.addEventListener('click', () => { DESK.post({ cmd: 'packReport' }); el.remove(); toast(L('Saving the support file…'), 2500); });
   el.insertBefore(b, el.lastChild);
 }
 /** A failure said to the user. kind: 'draw' (the page could not be drawn), 'start', else an action. */
@@ -28052,7 +28067,7 @@ function failSay(err, kind) {
   try { kept = !COLLAB.active && AUTOSAVE.enabled() && AUTOSAVE.status().ok; } catch (e) { kept = false; }
   const el = toastStay(L(kind === 'draw' ? 'Something went wrong: part of the page could not be drawn.' : kind === 'start' ? 'Something went wrong: the page did not start completely.' : 'Something went wrong: the last action did not finish.')
     + (kept ? ' ' + L('Your work up to the last autosave is kept.') : '')
-    + ' ' + L(prog ? 'If it happens again, save (Ctrl+S), restart the program and pack a report for whoever helps you.' : 'If it happens again, save (Ctrl+S) and reload the page.'));
+    + ' ' + L(prog ? 'If it happens again, save (Ctrl+S), restart the program and save a support file for whoever helps you.' : 'If it happens again, save (Ctrl+S) and reload the page.'));
   if (prog) packReportButton(el);
 }
 window.addEventListener('error', e => { if (!failHarmless(e.message, e.filename, e.error)) failSay(e.error || e.message, FAIL.started ? '' : 'start'); });

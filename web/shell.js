@@ -3260,13 +3260,13 @@ async function compareBackupSettings() {
   if (!changes.length) { toast(say('The settings in the backup are the same as these.')); return; }
   const text = v => (v === true ? say('On') : v === false ? say('Off') : v == null || v === '' ? '—' : typeof v === 'object' ? JSON.stringify(v) : String(v));
   const boxes = changes.map(c => ({ c, box: h('input', { type: 'checkbox', checked: true }) }));
-  dialog(say('The settings in the backup'), [h('p', { cls: 'hint', translate: 'no' }, say('Tick what to take over from the backup; the rest stays as it is.')),
+  dialog(say('The settings in the backup'), [h('p', { cls: 'hint', translate: 'no' }, say('Tick what to import from the backup; the rest stays as it is.')),
     h('div', { cls: 'saa-backup-list', translate: 'no' }, boxes.map(({ c, box }) => h('label', { cls: 'saa-backup-row' }, box, h('span', null, settingName(c.id) + ': ' + text(c.from) + ' → ' + text(c.to)))))],
-  close => [button(en('Cancel'), close), dataButton(say('Take over'), async () => {
+  close => [button(en('Cancel'), close), dataButton(say('Import the ticked'), async () => {
     const ids = boxes.filter(b => b.box.checked).map(b => b.c.id);
     if (!ids.length) { close(); return; }
-    try { settingsLoaded(await api('/api/settings/import', { method: 'POST', body: { pkset, ids }, seconds: 60 })); close(); toast(say('Settings taken over from the backup.')); }
-    catch (e) { failNote(say('The settings could not be taken over: {0}', e.message), e); }
+    try { settingsLoaded(await api('/api/settings/import', { method: 'POST', body: { pkset, ids }, seconds: 60 })); close(); toast(say('Settings imported from the backup.')); }
+    catch (e) { failNote(say('The settings could not be imported: {0}', e.message), e); }
   }, 'primary')]);
 }
 /** A program of before (no preview): the experiments of the backup one by one, only those missing here. */
@@ -3600,29 +3600,29 @@ function showWhatsNew(fresh, now) {
 }
 
 /* ---------- the window ended unexpectedly last time ({ cmd: 'lastRunEnded', unclean, crash }): a notice at the top
-   with "Pack a problem report" ({ cmd: 'packReport' } -> { cmd: 'reportPacked', ok, path, name | error, errorZh }: a zip
+   with "Save a support file…" ({ cmd: 'packReport' } -> { cmd: 'reportPacked', ok, path, name | error, errorZh }: a zip
    on the Desktop with the logs, the crash reports, the settings and the versions, without paths or names) ---------- */
 let crashNote = null;
 function lastRunEnded(m) {
   if (!m || m.unclean !== true || !bannerBox) return;
   const at = m.crash && X.stampMs(m.crash.at);
   if (!crashNote) crashNote = h('div', { cls: 'saa-banner', 'data-sev': 'warning', role: 'status', translate: 'no' });
-  crashNote.replaceChildren(icon('alert'), h('span', null, say('The program ended unexpectedly last time{0}. If it happens again, pack a problem report and pass it on.', fin(at) ? ' (' + X.clockText(at, Date.now()) + ')' : '')),
-    h('span', { cls: 'saa-banner-acts' }, dataButton(say('Pack a problem report'), () => { tellHost({ cmd: 'packReport', preview: true }); }, 'sm primary')),
+  crashNote.replaceChildren(icon('alert'), h('span', null, say('The program ended unexpectedly last time{0}. If it happens again, save a support file and pass it on.', fin(at) ? ' (' + X.clockText(at, Date.now()) + ')' : '')),
+    h('span', { cls: 'saa-banner-acts' }, dataButton(say('Save a support file…'), () => { tellHost({ cmd: 'packReport', preview: true }); }, 'sm primary')),
     h('button', { cls: 'saa-banner-x', type: 'button', title: say('Close this message'), 'aria-label': say('Close this message'), onclick: () => { crashNote.remove(); } }, icon('close')));
   if (!crashNote.isConnected) bannerBox.prepend(crashNote);
 }
-/** What the problem report will hold ({ cmd: 'reportPreview', files, note }): shown first, packed on the user's word. */
+/** What the support file will hold ({ cmd: 'reportPreview', files, note }): shown first, packed on the user's word. */
 function reportPreview(m) {
   const list = Array.isArray(m && m.files) ? m.files : [];
-  dialog(say('Pack a problem report'), [h('p', { cls: 'hint', translate: 'no' }, String((m && (inChinese() ? m.noteZh || m.note : m.note || m.noteZh)) || say('A zip file on the Desktop: the logs, the crash reports, the settings and the versions, without paths or names.'))),
+  dialog(say('Save a support file'), [h('p', { cls: 'hint', translate: 'no' }, String((m && (inChinese() ? m.noteZh || m.note : m.note || m.noteZh)) || say('A zip file on the Desktop: the logs, the crash reports, the settings and the versions, without paths or names.'))),
     h('ul', { cls: 'saa-plain', translate: 'no' }, list.slice(0, 30).map(f => h('li', null, typeof f === 'string' ? f : String(f.name || f.path || '')))),
     list.length > 30 ? h('p', { cls: 'hint', translate: 'no' }, say('{0} more.', list.length - 30)) : null],
-  close => [button(en('Cancel'), close), dataButton(say('Pack the report'), () => { close(); tellHost({ cmd: 'packReport' }); }, 'primary')]);
+  close => [button(en('Cancel'), close), dataButton(say('Save to the Desktop'), () => { close(); tellHost({ cmd: 'packReport' }); }, 'primary')]);
 }
 function reportPacked(m) {
-  if (m && m.ok) { if (crashNote) crashNote.remove(); note(say('The problem report was saved on the Desktop: {0}', String(m.name || m.path || '')), { sticky: true }); }
-  else failNote(say('The problem report could not be made: {0}', String((m && (inChinese() ? m.errorZh || m.error : m.error || m.errorZh)) || '')));
+  if (m && m.ok) { if (crashNote) crashNote.remove(); note(say('The support file is on the Desktop: {0}', String(m.name || m.path || '')), { sticky: true }); }
+  else failNote(say('The support file could not be made: {0}', String((m && (inChinese() ? m.errorZh || m.error : m.error || m.errorZh)) || '')));
 }
 
 /* ---------- the program's window: a .pkd file opened with a double click comes as a message { cmd: 'openRun', name, run, path, analysis } ---------- */
