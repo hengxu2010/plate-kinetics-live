@@ -13,7 +13,11 @@
 // and can be removed at once):
 //     if (Array.IndexOf(args, "--uninstall") >= 0) return Uninstaller.Run("PlateKineticsLive");
 // "/S" anywhere on the command line: silent, no question and no message (then it must run as administrator already);
-// the exit code says what happened, and one line goes to %TEMP%\<name>-setup.log either way.
+// the exit code says what happened, and one line goes to %TEMP%\<name>-setup.log either way. Before its service goes the
+// program is asked whether an instrument measures (GET /api/state, as the installer asks): while one does, nothing is
+// removed (exit code 2: finish the run first); when the program runs but does not say, the window's question says so and
+// /S stops (exit code 2) unless /UNSURE is given. The words speak one language (/LANG=zh|en, else the program's
+// language setting, else Windows').
 using System;
 using System.Collections.Generic;
 using System.ComponentModel;
@@ -101,14 +105,21 @@ namespace SAAControl
             return count;
         }
 
-        /// <summary>Uninstalls the program this process runs from. Returns the exit code (Ok, Failed, Running,
-        /// Cancelled, NotInstalled, ServiceInstalled).</summary>
-        public static int Run(string appName)
+        /// <summary>Uninstalls the program this process runs from (port: the one its service answers on, to ask whether an
+        /// instrument measures; 0: a program without a recorder). Returns the exit code (Ok, Failed, Running, Cancelled,
+        /// NotInstalled, ServiceInstalled). Its words speak one language: /LANG=zh|en, else the program's language setting,
+        /// else Windows' (InstallShared.Chinese).</summary>
+        public static int Run(string appName, int port = 0)
         {
             string[] arguments = Environment.GetCommandLineArgs().Skip(1).ToArray();
             bool silent = arguments.Any(a => a.Equals("/S", StringComparison.OrdinalIgnoreCase));
+            // /UNSURE: removed also when the program runs but does not say whether an instrument measures (as the installer's)
+            bool unsureOk = arguments.Any(a => a.Equals("/UNSURE", StringComparison.OrdinalIgnoreCase));
+            string asked = InstallShared.LanguageArgument(arguments);
             string shown = InstallShared.DisplayName(appName);
-            string caption = "\u5378\u8f7d " + shown + " / Uninstall " + shown;
+            bool zh = InstallShared.Chinese(null, asked);
+            string Say(string chinese, string english) => zh ? chinese : english;
+            string caption = Say("\u5378\u8f7d " + shown, "Uninstall " + shown);
             try
             {
                 string exe;
@@ -120,6 +131,8 @@ namespace SAAControl
                 }
                 string dir = Path.GetDirectoryName(exe);
                 string processName = Path.GetFileNameWithoutExtension(exe);
+                zh = InstallShared.Chinese(dir, asked);
+                caption = Say("\u5378\u8f7d " + shown, "Uninstall " + shown);
                 if (!silent) Application.EnableVisualStyles();
 
                 InstallShared.Manifest manifest = InstallShared.ReadManifest(dir, appName);
@@ -127,8 +140,8 @@ namespace SAAControl
                 if (manifest == null && !(registered != null && InstallShared.SameFolder(registered, dir)))
                     return End(appName, silent, caption, NotInstalled, MessageBoxIcon.Information,
                         "uninstall stopped: " + dir + " holds no installation of " + shown,
-                        "\u8fd9\u4e2a\u6587\u4ef6\u5939\u91cc\u7684 " + shown + " \u4e0d\u662f\u7528\u5b89\u88c5\u7a0b\u5e8f\u88c5\u7684\uff0c\u6ca1\u6709\u8981\u5378\u8f7d\u7684\u5185\u5bb9\u3002\n" + dir + "\n\n" +
-                        shown + " in this folder was not put there by its installer: there is nothing to uninstall.");
+                        Say("\u8fd9\u4e2a\u6587\u4ef6\u5939\u91cc\u7684 " + shown + " \u4e0d\u662f\u7528\u5b89\u88c5\u7a0b\u5e8f\u88c5\u7684\uff0c\u6ca1\u6709\u8981\u5378\u8f7d\u7684\u5185\u5bb9\u3002\n" + dir,
+                            shown + " in this folder was not put there by its installer: there is nothing to uninstall.\n" + dir));
 
                 // installed for all users: removing it needs administrator rights
                 if (!InstallShared.IsElevated())
@@ -136,7 +149,7 @@ namespace SAAControl
                     if (silent)
                         return End(appName, true, caption, Failed, MessageBoxIcon.Error,
                             "uninstall stopped: it needs administrator rights (run \"" + exe + "\" --uninstall /S as administrator)", "");
-                    return RunElevated(appName, exe, self, caption);
+                    return RunElevated(appName, exe, self, caption, zh, asked);
                 }
                 int parent = 0;
                 foreach (string a in arguments)
@@ -147,22 +160,31 @@ namespace SAAControl
                 // trays ("--tray", one per signed-in user) do not count: they are told to end below.
                 bool service = InstallShared.SameFile(InstallShared.ServiceExe(appName), exe);
                 string runningLine = "uninstall stopped: " + shown + " is running (process {0})";
-                string runningText = shown + " \u6b63\u5728\u8fd0\u884c\u3002\u8bf7\u5148\u5173\u95ed\u5b83\uff0c\u518d\u5378\u8f7d\u3002\n\n" + shown + " is running. Close it, then uninstall again.";
+                string runningText = Say(shown + " \u6b63\u5728\u8fd0\u884c\u3002\u8bf7\u5148\u5173\u95ed\u5b83\uff0c\u518d\u5378\u8f7d\u3002", shown + " is running. Close it, then uninstall again.");
                 HashSet<int> trays = InstallShared.TrayProcessIds(processName);
                 List<int> others = Others(processName, self, parent).Where(id => !trays.Contains(id)).ToList();
                 if (!service && others.Count > 0)
                     return End(appName, silent, caption, Running, MessageBoxIcon.Warning, string.Format(runningLine, string.Join(", ", others)), runningText);
+
+                // An instrument that measures would no longer be recorded once the service is gone: the program is asked
+                // (GET /api/state, as the installer asks it), and while one measures nothing is removed - the window and
+                // /S alike. When it runs but does not say, the window's question says so; /S stops unless /UNSURE.
+                bool unsure = false;
+                List<string> measuring = service ? InstallShared.MeasuringNow(appName, port, dir, out unsure) : new List<string>();
+                Tuple<string, string> refused = MeasuringRefusal(shown, exe, measuring, unsure, silent, unsureOk, zh);
+                if (refused != null) return End(appName, silent, caption, Running, MessageBoxIcon.Warning, refused.Item1, refused.Item2);
 
                 // the data folder as the program finds it (its name now, or an earlier one it has not renamed yet)
                 string data = InstallShared.DataFolderIn(dir);
                 string dataName = Path.GetFileName(data);
                 if (!silent)
                 {
-                    string question = "\u8981\u5378\u8f7d " + shown + " \u5417\uff1f\n\u7a0b\u5e8f\u6587\u4ef6\u548c\u5feb\u6377\u65b9\u5f0f\u4f1a\u88ab\u5220\u9664\uff1b\u6570\u636e\u6587\u4ef6\u5939 " + dataName +
-                                      "\uff08\u5b9e\u9a8c\u8bb0\u5f55\u3001\u65e5\u5fd7\uff09\u4e0d\u4f1a\u5220\u9664\u3002\n" + dir + "\n\nUninstall " + shown + "?\nThe program files and shortcuts are removed; the data folder " +
-                                      dataName + " (run records, log) is not.";
+                    string question = Say("\u8981\u5378\u8f7d " + shown + " \u5417\uff1f\n\u7a0b\u5e8f\u6587\u4ef6\u548c\u5feb\u6377\u65b9\u5f0f\u4f1a\u88ab\u5220\u9664\uff1b\u6570\u636e\u6587\u4ef6\u5939 " + dataName +
+                                          "\uff08\u5b9e\u9a8c\u8bb0\u5f55\u3001\u65e5\u5fd7\uff09\u4e0d\u4f1a\u5220\u9664\u3002\n" + dir,
+                                          "Uninstall " + shown + "?\nThe program files and shortcuts are removed; the data folder " + dataName + " (run records, log) is not.\n" + dir);
                     if (service)
-                        question += "\n\n\u540c\u65f6\u5220\u9664 Windows \u670d\u52a1 " + shown + "\u3002\nThe Windows service " + shown + " is removed too.";
+                        question += Say("\n\n\u540c\u65f6\u5220\u9664 Windows \u670d\u52a1 " + shown + "\u3002", "\n\nThe Windows service " + shown + " is removed too.");
+                    if (unsure) question += "\n\n" + UnsureNote(shown, zh);
                     if (MessageBox.Show(question, caption, MessageBoxButtons.YesNo, MessageBoxIcon.Question) != DialogResult.Yes)
                     {
                         InstallShared.Log(appName, "uninstall cancelled: " + dir);
@@ -185,8 +207,8 @@ namespace SAAControl
                     if (!RemoveService(appName, exe))
                         return End(appName, silent, caption, ServiceInstalled, MessageBoxIcon.Warning,
                             "uninstall stopped: the Windows service " + shown + " runs this program; remove it first (as administrator: \"" + exe + "\" --uninstall-service)",
-                            "Windows \u670d\u52a1 " + shown + " \u8fd8\u5728\u4f7f\u7528\u8fd9\u4e2a\u7a0b\u5e8f\u3002\u8bf7\u5148\u4ee5\u7ba1\u7406\u5458\u8eab\u4efd\u5220\u9664\u670d\u52a1\uff1a\n\"" + exe + "\" --uninstall-service\n\n" +
-                            "The Windows service " + shown + " still runs this program. Remove the service first, as administrator:\n\"" + exe + "\" --uninstall-service");
+                            Say("Windows \u670d\u52a1 " + shown + " \u8fd8\u5728\u4f7f\u7528\u8fd9\u4e2a\u7a0b\u5e8f\u3002\u8bf7\u5148\u4ee5\u7ba1\u7406\u5458\u8eab\u4efd\u5220\u9664\u670d\u52a1\uff1a\n\"" + exe + "\" --uninstall-service",
+                                "The Windows service " + shown + " still runs this program. Remove the service first, as administrator:\n\"" + exe + "\" --uninstall-service"));
                     trays = InstallShared.TrayProcessIds(processName);      // a tray that did not end holds the exe only
                     others = Others(processName, self, parent).Where(id => !trays.Contains(id)).ToList();
                     for (int wait = 0; others.Count > 0 && wait < 30; wait++)
@@ -265,8 +287,8 @@ namespace SAAControl
                                            (later.Count > 1 ? ", " + (later.Count - 1) + " files removed after exit" : "") +
                                            (hasData ? "; the data folder stays: " + data : "") + ")");
                 if (!silent)
-                    MessageBox.Show(shown + " \u5df2\u5378\u8f7d\u3002" + (hasData ? "\n\u6570\u636e\u6587\u4ef6\u5939\u7559\u5728\u539f\u5904\uff1a" + data : "") + "\n\n" +
-                                    shown + " was uninstalled." + (hasData ? "\nThe data folder stays where it is: " + data : ""),
+                    MessageBox.Show(Say(shown + " \u5df2\u5378\u8f7d\u3002" + (hasData ? "\n\u6570\u636e\u6587\u4ef6\u5939\u7559\u5728\u539f\u5904\uff1a" + data : ""),
+                                        shown + " was uninstalled." + (hasData ? "\nThe data folder stays where it is: " + data : "")),
                         caption, MessageBoxButtons.OK, MessageBoxIcon.Information);
                 return Ok;
             }
@@ -274,11 +296,36 @@ namespace SAAControl
             {
                 InstallShared.Log(appName, "uninstall FAILED: " + error.Message);
                 if (!silent)
-                    MessageBox.Show("\u5378\u8f7d\u5931\u8d25\uff1a" + error.Message + "\n\nUninstalling failed: " + error.Message, caption,
+                    MessageBox.Show(Say("\u5378\u8f7d\u5931\u8d25\uff1a" + error.Message, "Uninstalling failed: " + error.Message), caption,
                         MessageBoxButtons.OK, MessageBoxIcon.Error);
                 return Failed;
             }
         }
+
+        /// <summary>Why the uninstall does not go on while the program says this about its instruments - (log line, message
+        /// in the chosen language) -, or null: it may (the window still asks its question, which names an unknown state).
+        /// While an instrument measures it is refused, for the window and /S alike: its run would no longer be recorded.
+        /// When that is not known (unsure: the program runs but does not answer), /S stops unless /UNSURE was given.</summary>
+        public static Tuple<string, string> MeasuringRefusal(string shown, string exe, IList<string> measuring, bool unsure, bool silent, bool unsureOk, bool zh)
+        {
+            if (measuring != null && measuring.Count > 0)
+            {
+                string names = string.Join(", ", measuring);
+                return Tuple.Create(
+                    "uninstall stopped: an instrument measures (" + names + "); finish the run first, or remove the service first (as administrator: \"" + exe + "\" --uninstall-service)",
+                    zh ? names + " \u6b63\u5728\u6d4b\u91cf\uff1a\u73b0\u5728\u5378\u8f7d\uff0c\u8fd9\u6b21\u8fd0\u884c\u5c31\u4e0d\u518d\u8bb0\u5f55\u4e86\uff0c\u6240\u4ee5\u4ec0\u4e48\u90fd\u6ca1\u6709\u5220\u9664\u3002\u8bf7\u7b49\u8fd9\u6b21\u8fd0\u884c\u7ed3\u675f\u540e\u518d\u5378\u8f7d\uff1b\u4e00\u5b9a\u8981\u73b0\u5728\u505c\u6b62\u8bb0\u5f55\u7684\u8bdd\uff0c\u8bf7\u5148\u4ee5\u7ba1\u7406\u5458\u8eab\u4efd\u5220\u9664\u670d\u52a1\uff1a\n\"" + exe + "\" --uninstall-service"
+                       : names + " " + (measuring.Count == 1 ? "is" : "are") + " measuring: uninstalling now would stop recording the run, so nothing was removed. Uninstall once the run has finished; to stop recording now all the same, remove the service first, as administrator:\n\"" + exe + "\" --uninstall-service");
+            }
+            if (unsure && silent && !unsureOk)
+                return Tuple.Create("uninstall stopped: " + shown + " runs but does not say whether an instrument measures (nothing was removed); once you know that nothing measures, run it again with /UNSURE", "");
+            return null;
+        }
+
+        /// <summary>The paragraph of the window's question when the program runs but does not say whether an instrument
+        /// measures.</summary>
+        public static string UnsureNote(string shown, bool zh) =>
+            zh ? shown + " \u5728\u8fd0\u884c\uff0c\u4f46\u6ca1\u6709\u56de\u7b54\uff1a\u4e0d\u77e5\u9053\u73b0\u5728\u6709\u6ca1\u6709\u4eea\u5668\u5728\u6d4b\u91cf\u3002\u8bf7\u5148\u5728\u4eea\u5668\u8f6f\u4ef6\u91cc\u770b\u4e00\u4e0b\uff1a\u6b63\u5728\u6d4b\u91cf\u7684\u8bdd\uff0c\u5378\u8f7d\u4ee5\u540e\u8fd9\u6b21\u8fd0\u884c\u5c31\u4e0d\u518d\u8bb0\u5f55\u4e86\u3002"
+               : shown + " runs but does not answer: whether an instrument measures is not known. Look in the instrument software first: a run that is measuring is no longer recorded once the program is removed.";
 
         /// <summary>The other processes of the program, apart from the one that started this elevated copy.</summary>
         static List<int> Others(string processName, int self, int parent) =>
@@ -286,11 +333,11 @@ namespace SAAControl
 
         /// <summary>Starts this program as administrator for the uninstalling (Windows asks the user once) and waits for
         /// it: its exit code, or Cancelled when the prompt was declined.</summary>
-        static int RunElevated(string appName, string exe, int self, string caption)
+        static int RunElevated(string appName, string exe, int self, string caption, bool zh, string asked)
         {
             try
             {
-                var start = new ProcessStartInfo(exe, "--uninstall " + ParentOption + self) { UseShellExecute = true, Verb = "runas" };
+                var start = new ProcessStartInfo(exe, "--uninstall " + ParentOption + self + (asked != null ? " /LANG=" + asked : "")) { UseShellExecute = true, Verb = "runas" };
                 using (Process child = Process.Start(start))
                 {
                     if (child == null) return Failed;
@@ -306,7 +353,7 @@ namespace SAAControl
             catch (Exception error)
             {
                 return End(appName, false, caption, Failed, MessageBoxIcon.Error, "uninstall FAILED: " + error.Message,
-                    "\u5378\u8f7d\u5931\u8d25\uff1a" + error.Message + "\n\nUninstalling failed: " + error.Message);
+                    zh ? "\u5378\u8f7d\u5931\u8d25\uff1a" + error.Message : "Uninstalling failed: " + error.Message);
             }
         }
 
@@ -582,6 +629,49 @@ namespace SAAControl
 
         public static string LogPath(string name) => Path.Combine(Path.GetTempPath(), name + "-setup.log");
 
+        /// <summary>The language a command line asks for: "/LANG=zh" or "/LANG=en" (the program's updater gives the
+        /// program's own); null for none.</summary>
+        public static string LanguageArgument(IEnumerable<string> arguments)
+        {
+            foreach (string a in arguments ?? Enumerable.Empty<string>())
+                if (a != null && a.StartsWith("/LANG=", StringComparison.OrdinalIgnoreCase))
+                {
+                    string value = a.Substring(6).Trim().Trim('"').ToLowerInvariant();
+                    if (value.StartsWith("zh")) return "zh";
+                    if (value.StartsWith("en")) return "en";
+                }
+            return null;
+        }
+
+        /// <summary>Whether the installer and the uninstaller speak Chinese (else English; one language, never both): the
+        /// language asked for (/LANG=), else the installed program's own setting (its settings' general.language in the
+        /// data folder of programFolder), else Windows' display language.</summary>
+        public static bool Chinese(string programFolder, string asked)
+        {
+            string chosen = asked ?? ProgramLanguage(programFolder);
+            if (chosen == "zh") return true;
+            if (chosen == "en") return false;
+            try { return System.Globalization.CultureInfo.CurrentUICulture.TwoLetterISOLanguageName.Equals("zh", StringComparison.OrdinalIgnoreCase); }
+            catch (Exception) { return false; }
+        }
+
+        /// <summary>The language the installed program in this folder is set to ("zh", "en"): general.language of the
+        /// settings in its data folder (System\settings.json); null when it follows Windows, or there is none.</summary>
+        public static string ProgramLanguage(string programFolder)
+        {
+            try
+            {
+                if (string.IsNullOrEmpty(programFolder)) return null;
+                string file = Path.Combine(DataFolderIn(programFolder), SystemFolder, "settings.json");
+                if (!File.Exists(file)) return null;
+                var settings = Json.Parse(File.ReadAllText(file, Encoding.UTF8)) as Dictionary<string, object>;
+                var general = settings != null && settings.TryGetValue("general", out object g) ? g as Dictionary<string, object> : null;
+                string language = general != null && general.TryGetValue("language", out object l) ? l as string : null;
+                return language == "zh" || language == "en" ? language : null;
+            }
+            catch (Exception) { return null; }
+        }
+
         /// <summary>One line into %TEMP%\name-setup.log; a failure to write is ignored.</summary>
         public static void Log(string name, string line)
         {
@@ -790,6 +880,188 @@ namespace SAAControl
             }
             int exe = image.IndexOf(".exe", StringComparison.OrdinalIgnoreCase);
             return exe > 0 ? image.Substring(0, exe + 4) : image;
+        }
+
+        // ---- whether an instrument measures: the program that runs is asked (GET /api/state). The installer asks before an
+        //      update or a change of mode, the uninstaller before it removes the service. ----
+
+        /// <summary>True when a Windows service of this name is there and not stopped.</summary>
+        public static bool ServiceRunning(string name)
+        {
+            try
+            {
+                using (var sc = new System.ServiceProcess.ServiceController(name))
+                    return sc.Status != System.ServiceProcess.ServiceControllerStatus.Stopped;
+            }
+            catch (Exception) { return false; }      // not installed
+        }
+
+        /// <summary>GET /api/state on the port, when it answers with a state (status "ready" or "starting"); else null,
+        /// and status says what stands in the way. The token the request needs is the one the program keeps in the
+        /// folder's data folder (its name now, or an earlier one; System\api-token or, before the program moved it,
+        /// api-token), else the one its page carries.</summary>
+        public static Dictionary<string, object> ReadState(int port, string folder, out string status)
+        {
+            status = "no answer";
+            var tried = new List<string>();
+            var tokens = new List<Func<string>>();
+            foreach (string data in new[] { DataFolder }.Concat(OldDataFolders))
+            {
+                string dir = folder == null ? null : Path.Combine(folder, data);
+                tokens.Add(() => dir == null ? null : File.ReadAllText(Path.Combine(dir, SystemFolder, "api-token")).Trim());
+                tokens.Add(() => dir == null ? null : File.ReadAllText(Path.Combine(dir, "api-token")).Trim());
+            }
+            tokens.Add(() => PageToken(port));
+            foreach (Func<string> source in tokens)
+            {
+                string token;
+                try { token = source(); }
+                catch (Exception) { continue; }
+                if (string.IsNullOrEmpty(token) || tried.Contains(token)) continue;
+                tried.Add(token);
+                try
+                {
+                    var request = (System.Net.HttpWebRequest)System.Net.WebRequest.Create("http://127.0.0.1:" + port + "/api/state");
+                    request.Proxy = null;
+                    request.Timeout = 5000;
+                    request.ReadWriteTimeout = 5000;
+                    request.Headers["X-SAA-Token"] = token;
+                    using (var response = (System.Net.HttpWebResponse)request.GetResponse())
+                    using (var reader = new StreamReader(response.GetResponseStream(), Encoding.UTF8))
+                    {
+                        if (!(Json.Parse(reader.ReadToEnd()) is Dictionary<string, object> state))
+                        {
+                            status = "an answer that is not a state";
+                            return null;
+                        }
+                        status = state.TryGetValue("starting", out object starting) && Truthy(starting) ? "starting" : "ready";
+                        return state;
+                    }
+                }
+                catch (System.Net.WebException error) when (error.Response is System.Net.HttpWebResponse http)
+                {
+                    using (http)
+                    {
+                        if ((int)http.StatusCode == 404)
+                        {
+                            status = "starting";      // it answers before its watcher is going
+                            return null;
+                        }
+                        status = "answer " + (int)http.StatusCode;              // 403: another token
+                    }
+                }
+                catch (Exception error)
+                {
+                    status = "no answer (" + error.Message + ")";
+                    return null;
+                }
+            }
+            return null;
+        }
+
+        /// <summary>The keys of the instruments a state lists (null for no state), and those that measure now.</summary>
+        public static List<string> Instruments(Dictionary<string, object> state, out List<string> measuring)
+        {
+            measuring = new List<string>();
+            if (state == null) return null;
+            var keys = new List<string>();
+            if (state.TryGetValue("instruments", out object list) && list is List<object> instruments)
+                foreach (Dictionary<string, object> instrument in instruments.OfType<Dictionary<string, object>>())
+                {
+                    string key = instrument.TryGetValue("key", out object k) && k != null ? Convert.ToString(k) : "";
+                    if (key.Length == 0) continue;
+                    keys.Add(key);
+                    if (instrument.TryGetValue("state", out object s) && s as string == "measuring") measuring.Add(key);
+                }
+            return keys;
+        }
+
+        /// <summary>The instruments that measure now, as the program of this name that answers on the port says (folder:
+        /// the program's folder, whose data folder keeps the token). unsure: that is not known - the program's service
+        /// runs (or something answers on its port) but its state cannot be read, or its watcher has not looked yet: then
+        /// "none" must not be taken for "nothing measures".</summary>
+        public static List<string> MeasuringNow(string name, int port, string folder, out bool unsure)
+        {
+            unsure = false;
+            try
+            {
+                Dictionary<string, object> state = port > 0 && port <= 65535 ? ReadState(port, folder, out _) : null;
+                if (state != null)
+                {
+                    Instruments(state, out List<string> measuring);
+                    unsure = measuring.Count == 0 && state.TryGetValue("starting", out object starting) && Truthy(starting);
+                    return measuring;
+                }
+            }
+            catch (Exception) { }
+            try { unsure = ServiceRunning(name) || Ping(port, name) != null; }
+            catch (Exception) { unsure = true; }
+            return new List<string>();
+        }
+
+        /// <summary>The API token the program's page carries (its meta tag "saa-token"), or null.</summary>
+        static string PageToken(int port)
+        {
+            try
+            {
+                var request = (System.Net.HttpWebRequest)System.Net.WebRequest.Create("http://127.0.0.1:" + port + "/");
+                request.Proxy = null;
+                request.Timeout = 10000;
+                request.ReadWriteTimeout = 10000;
+                using (var response = (System.Net.HttpWebResponse)request.GetResponse())
+                using (var reader = new StreamReader(response.GetResponseStream(), Encoding.UTF8))
+                {
+                    string page = reader.ReadToEnd();
+                    const string mark = "saa-token\" content=\"";
+                    int at = page.IndexOf(mark, StringComparison.Ordinal);
+                    int end = at < 0 ? -1 : page.IndexOf('"', at + mark.Length);
+                    return end < 0 ? null : page.Substring(at + mark.Length, end - at - mark.Length);
+                }
+            }
+            catch (Exception)
+            {
+                return null;
+            }
+        }
+
+        /// <summary>The program's own test for another instance: GET /api/ping on its port, the answer's "app" must be
+        /// the program's name. "running", "closing", or null for none.</summary>
+        public static string Ping(int port, string name)
+        {
+            if (port <= 0 || port > 65535) return null;
+            try
+            {
+                var request = (System.Net.HttpWebRequest)System.Net.WebRequest.Create("http://127.0.0.1:" + port + "/api/ping");
+                request.Proxy = null;
+                request.Timeout = 2000;
+                request.ReadWriteTimeout = 2000;
+                using (var response = (System.Net.HttpWebResponse)request.GetResponse())
+                using (var reader = new StreamReader(response.GetResponseStream(), Encoding.UTF8))
+                {
+                    if (!(Json.Parse(reader.ReadToEnd()) is Dictionary<string, object> answer) ||
+                        !(answer.TryGetValue("app", out object app) && app is string text && text == name))
+                        return null;
+                    return answer.TryGetValue("closing", out object closing) && Truthy(closing) ? "closing" : "running";
+                }
+            }
+            catch (Exception)
+            {
+                return null;
+            }
+        }
+
+        static bool Truthy(object value)
+        {
+            switch (value)
+            {
+                case null: return false;
+                case bool b: return b;
+                case long l: return l != 0;
+                case double d: return d != 0;
+                case string s: return s.Length > 0;
+                case System.Collections.ICollection c: return c.Count > 0;
+                default: return true;
+            }
         }
 
         // ---- the .pkd experiment files: a file type for the whole machine (HKLM\Software\Classes) ----

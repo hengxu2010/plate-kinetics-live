@@ -50,6 +50,9 @@ namespace SAAControl
         public string Error = "";
         /// <summary>The error in Chinese; "" where only Windows' own words are there (they are in Windows' language).</summary>
         public string ErrorZh = "";
+        /// <summary>GitHub has no published release of this program's repository (it answered 404: none yet, or a
+        /// repository that is not public): whether a newer version exists is not known - never "up to date".</summary>
+        public bool NoRelease;
     }
 
     /// <summary>The user's choices about updates and the network (settings "update" and "network"), as the window gives
@@ -531,7 +534,8 @@ namespace SAAControl
 
         /// <summary>The "updateInfo" message to the page: {cmd, available, manual, version, notes, url, canInstall, auto,
         /// error, errorZh, assetUrl} and, where given, state ("downloading", "installing", "error"), progress (0-100) and
-        /// code. problem: what failed (else the check's own error). assetUrl is there only so that a page of an earlier
+        /// code; noRelease when GitHub has no published release of the program (a check by hand says so instead of "up to
+        /// date"). problem: what failed (else the check's own error). assetUrl is there only so that a page of an earlier
         /// version still shows its "Update now": nothing reads it back.</summary>
         public static Dictionary<string, object> Info(UpdateResult update, bool manual, bool canInstall, bool auto, string state = null,
                                                       int progress = -1, UpdateProblem problem = null, int? code = null)
@@ -552,6 +556,7 @@ namespace SAAControl
                 ["errorZh"] = problem != null ? problem.MessageZh : update.ErrorZh ?? "",
                 ["assetUrl"] = canInstall ? update.AssetUrl ?? "" : "",
             };
+            if (update.NoRelease && state == null) info["noRelease"] = true;
             if (state != null) info["state"] = state;
             if (progress >= 0) info["progress"] = Math.Min(100, progress);
             if (code != null) info["code"] = code.Value;
@@ -563,9 +568,53 @@ namespace SAAControl
         public static Dictionary<string, object> FailedInfo(string appName, bool analysisOnly, int code, bool auto)
         {
             var nothing = new UpdateResult { ReleaseUrl = ReleasesPage(RepoFor(appName, analysisOnly)) };
-            var problem = new UpdateProblem("the installer ended with code " + code + "; nothing was changed",
-                                            "\u5b89\u88c5\u7a0b\u5e8f\u4ee5\u4ee3\u7801 " + code + " \u7ed3\u675f\uff0c\u6ca1\u6709\u505a\u4efb\u4f55\u66f4\u6539");
-            return Info(nothing, false, false, auto, "error", -1, problem, code);
+            return Info(nothing, false, false, auto, "error", -1, InstallerFailed(appName, code), code);
+        }
+
+        /// <summary>Why a silent update failed, from the installer's exit code (Setup.cs, class Exit: the numbers are
+        /// repeated here, the programs do not carry the installer): what happened and what to do, the code in brackets
+        /// and the installer's log (%TEMP%\&lt;name&gt;-setup.log, where it explains more). A code without its own words:
+        /// the code alone.</summary>
+        public static UpdateProblem InstallerFailed(string appName, int code)
+        {
+            string en, zh;
+            switch (code)
+            {
+                case 2:     // Running: a copy that records by itself, or the service did not stop in time
+                    en = "the program is still running elsewhere, or its background service did not stop in time; nothing was changed. Close other copies of the program, then try again";
+                    zh = "\u7a0b\u5e8f\u8fd8\u5728\u522b\u5904\u8fd0\u884c\uff0c\u6216\u8005\u540e\u53f0\u670d\u52a1\u6ca1\u6709\u53ca\u65f6\u505c\u4e0b\u6765\uff1b\u4ec0\u4e48\u90fd\u6ca1\u6539\u3002\u8bf7\u5173\u6389\u7a0b\u5e8f\u7684\u5176\u4ed6\u526f\u672c\uff0c\u518d\u8bd5\u4e00\u6b21";
+                    break;
+                case 3:     // BadFolder
+                    en = "the program's folder cannot be used for the update (the program is installed in another folder, or another program is there); nothing was changed. Download the installer from the release page and run it by hand";
+                    zh = "\u7a0b\u5e8f\u6240\u5728\u7684\u6587\u4ef6\u5939\u4e0d\u80fd\u7528\u6765\u66f4\u65b0\uff08\u7a0b\u5e8f\u88c5\u5728\u522b\u7684\u6587\u4ef6\u5939\uff0c\u6216\u8005\u90a3\u91cc\u6709\u522b\u7684\u7a0b\u5e8f\uff09\uff1b\u4ec0\u4e48\u90fd\u6ca1\u6539\u3002\u8bf7\u5230\u53d1\u5e03\u9875\u4e0b\u8f7d\u5b89\u88c5\u7a0b\u5e8f\uff0c\u624b\u52a8\u8fd0\u884c";
+                    break;
+                case 4:     // BadInstaller: incomplete, or older than the version installed
+                    en = "the installer is incomplete, or older than the version installed; nothing was changed. Download it again from the release page";
+                    zh = "\u5b89\u88c5\u7a0b\u5e8f\u4e0d\u5b8c\u6574\uff0c\u6216\u8005\u6bd4\u88c5\u7740\u7684\u7248\u672c\u8fd8\u65e7\uff1b\u4ec0\u4e48\u90fd\u6ca1\u6539\u3002\u8bf7\u5230\u53d1\u5e03\u9875\u91cd\u65b0\u4e0b\u8f7d";
+                    break;
+                case 6:     // ServiceFailed: the update's catch put the version before back
+                    en = "the new version's background service did not start, so the version before was put back and records as before. Try again later, or send the log to whoever supports you";
+                    zh = "\u65b0\u7248\u672c\u7684\u540e\u53f0\u670d\u52a1\u6ca1\u80fd\u542f\u52a8\uff0c\u5df2\u6362\u56de\u539f\u6765\u7684\u7248\u672c\uff0c\u7167\u5e38\u8bb0\u5f55\u3002\u8bf7\u7a0d\u540e\u518d\u8bd5\uff0c\u6216\u8005\u628a\u65e5\u5fd7\u53d1\u7ed9\u5e2e\u4f60\u7ef4\u62a4\u7684\u4eba";
+                    break;
+                case 7:     // Missing
+                    en = "this PC lacks the .NET Framework 4.8 or the WebView2 Runtime that the new version needs; nothing was changed. Install it from Microsoft, then try again";
+                    zh = "\u8fd9\u53f0\u7535\u8111\u7f3a\u5c11\u65b0\u7248\u672c\u9700\u8981\u7684 .NET Framework 4.8 \u6216 WebView2 \u8fd0\u884c\u65f6\uff1b\u4ec0\u4e48\u90fd\u6ca1\u6539\u3002\u8bf7\u5148\u4ece\u5fae\u8f6f\u7f51\u7ad9\u5b89\u88c5\uff0c\u518d\u8bd5\u4e00\u6b21";
+                    break;
+                case 8:     // NoSpace
+                    en = "there is not enough free space on the program's drive; nothing was changed. Free some space, then try again";
+                    zh = "\u7a0b\u5e8f\u6240\u5728\u7684\u78c1\u76d8\u7a7a\u95f4\u4e0d\u591f\uff1b\u4ec0\u4e48\u90fd\u6ca1\u6539\u3002\u8bf7\u817e\u51fa\u4e00\u4e9b\u7a7a\u95f4\uff0c\u518d\u8bd5\u4e00\u6b21";
+                    break;
+                case 10:    // Unsure
+                    en = "the program did not say whether an instrument measures, so nothing was changed. Try again once the program answers";
+                    zh = "\u7a0b\u5e8f\u6ca1\u6709\u56de\u7b54\u6709\u6ca1\u6709\u4eea\u5668\u5728\u6d4b\u91cf\uff0c\u6240\u4ee5\u4ec0\u4e48\u90fd\u6ca1\u6539\u3002\u7b49\u7a0b\u5e8f\u6709\u56de\u7b54\u4ee5\u540e\u518d\u8bd5\u4e00\u6b21";
+                    break;
+                default:
+                    return new UpdateProblem("the installer ended with code " + code + "; nothing was changed",
+                                             "\u5b89\u88c5\u7a0b\u5e8f\u4ee5\u4ee3\u7801 " + code + " \u7ed3\u675f\uff0c\u6ca1\u6709\u505a\u4efb\u4f55\u66f4\u6539");
+            }
+            string log = InstallShared.LogPath(appName);
+            return new UpdateProblem(en + " (code " + code + "; details in the installer's log: " + log + ")",
+                                     zh + "\uff08\u4ee3\u7801 " + code + "\uff1b\u8be6\u7ec6\u60c5\u51b5\u89c1\u5b89\u88c5\u7a0b\u5e8f\u7684\u65e5\u5fd7\uff1a" + log + "\uff09");
         }
 
         // ---- the check ----
@@ -639,8 +688,10 @@ namespace SAAControl
             }
             catch (WebException web) when (web.Response is HttpWebResponse answer && answer.StatusCode == HttpStatusCode.NotFound)
             {
-                // Repository not published yet or no releases yet: treat silently as up to date
+                // no published release of this repository (none yet, or one that is not public): nothing is known about a
+                // newer version - a check the user asked for says so, one of the program's own says nothing
                 try { web.Response.Dispose(); } catch (Exception) { }
+                res.NoRelease = true;
                 return res;
             }
             catch (Exception error)
@@ -957,7 +1008,8 @@ namespace SAAControl
                 }
                 UpdateProblem problem = VerifyInstaller(file, update.Sha256, out FileStream held);
                 if (problem != null) return problem;
-                string arguments = "/S /RELAUNCH" + (analysisOnly ? " /ANALYSISONLY" : "");
+                // (/LANG: the window the installer shows while it updates speaks the program's language)
+                string arguments = "/S /RELAUNCH" + (analysisOnly ? " /ANALYSISONLY" : "") + " /LANG=" + (Runtime.Chinese ? "zh" : "en");
                 using (held)
                 {
                     if (cancel.IsCancellationRequested) return new UpdateProblem("the update was cancelled", "\u66f4\u65b0\u5df2\u53d6\u6d88");

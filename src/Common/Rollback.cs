@@ -6,7 +6,9 @@
 //     time: Windows starts the service again after 10, 30, 60 s), it puts the kept version back by itself and Windows'
 //     next start runs that one; System\rolled-back.json says so (the version before shows it as a problem).
 // And by hand: "<exe> --rollback" (as administrator; About > Go back to the version before): the service stopped, the kept
-// version put back, the service started again. PKHost.rollback = {"version"} when there is a version to go back to.
+// version put back, the service started again; System\went-back.json says so (a note, not a warning: a version put back
+// that does not know the file leaves it alone), and the window starts again by itself (StartAfterExit).
+// PKHost.rollback = {"version"} when there is a version to go back to.
 // Pure ASCII source.
 using System;
 using System.Collections.Generic;
@@ -21,6 +23,11 @@ namespace SAAControl
     public static class Rollback
     {
         public const string Option = "--rollback";
+        /// <summary>The "why" of a going back the user asked for (About > Go back to version ...).</summary>
+        public const string ByHand = "asked for by hand";
+        // the note for the version put back (System\): one it made by itself, one the user asked for - a file of its own,
+        // which a version put back that does not know it leaves alone (it would take it for one it made by itself)
+        const string NoteName = "rolled-back.json", ByHandNoteName = "went-back.json";
         public const int FailedStarts = 3;
         public static TimeSpan Within = TimeSpan.FromMinutes(10), ConfirmAfter = TimeSpan.FromSeconds(60);
         const string StartsName = "starts.txt", ConfirmedName = "confirmed.txt";
@@ -106,7 +113,7 @@ namespace SAAControl
                 // the version put back is the one that runs now: its "confirmed" so that it is never put back again by itself
                 File.WriteAllText(Path.Combine(Kept(programDir), ConfirmedName), to);
                 if (systemDir != null)
-                    File.WriteAllText(Path.Combine(systemDir, "rolled-back.json"),
+                    File.WriteAllText(Path.Combine(systemDir, why == ByHand ? ByHandNoteName : NoteName),
                                       Json.Serialize(new Dictionary<string, object> { ["from"] = CommandLine.ShortVersion(fromVersion), ["to"] = to, ["at"] = Clock.Now(), ["why"] = why }, ensureAscii: false),
                                       new UTF8Encoding(false));
             }
@@ -115,21 +122,54 @@ namespace SAAControl
             return back;
         }
 
-        /// <summary>The note of a going back (System\rolled-back.json) once: as a problem the page shows; the note goes.</summary>
+        /// <summary>After going back by hand the window starts again, as after an update: a hidden cmd waits until the
+        /// window's process (pid) has ended - it looks once a second, a minute at most - and then starts the program in the
+        /// folder (the version put back) as the user who runs it. The waiting is the cmd's, not the program's: the version
+        /// put back may be one that knows nothing of it.</summary>
+        public static void StartAfterExit(int pid, string exe, string arguments)
+        {
+            string system = Environment.SystemDirectory;
+            string Quote(string path) => "\"" + path + "\"";
+            string start = "start \"\" " + Quote(exe) + (string.IsNullOrEmpty(arguments) ? "" : " " + arguments);
+            string loop = "for /l %i in (1,1,60) do @(" + Quote(Path.Combine(system, "tasklist.exe")) + " /fi \"PID eq " + pid + "\" /nh 2>nul | " +
+                          Quote(Path.Combine(system, "find.exe")) + " \" " + pid + " \" >nul || (" + start + " & exit)) & ping -n 2 127.0.0.1 >nul";
+            var info = new ProcessStartInfo(Path.Combine(system, "cmd.exe"), "/d /s /c \"" + loop + "\"")
+            {
+                UseShellExecute = false,
+                CreateNoWindow = true,
+                WindowStyle = ProcessWindowStyle.Hidden,
+                WorkingDirectory = Path.GetDirectoryName(exe) ?? Path.GetTempPath(),
+            };
+            using (Process.Start(info)) { }
+        }
+
+        /// <summary>The note of a going back (System\rolled-back.json, went-back.json) once, as the page shows a problem; the
+        /// note goes. One the user asked for (why: ByHand) is told as such; one the program made by itself is a warning.</summary>
         public static void ShowNote(string systemDir)
         {
-            try
-            {
-                string path = Path.Combine(systemDir, "rolled-back.json");
-                if (!File.Exists(path) || !(Json.Parse(File.ReadAllText(path, Encoding.UTF8)) is Dictionary<string, object> note)) return;
-                string from = note.TryGetValue("from", out object f) ? f as string : "?", to = note.TryGetValue("to", out object t) ? t as string : "?";
+            foreach (string name in new[] { NoteName, ByHandNoteName })
+                try
+                {
+                    string path = Path.Combine(systemDir, name);
+                    if (File.Exists(path) && Json.Parse(File.ReadAllText(path, Encoding.UTF8)) is Dictionary<string, object> note) Show(note);
+                    if (File.Exists(path)) File.Delete(path);
+                }
+                catch (Exception) { }
+        }
+
+        static void Show(Dictionary<string, object> note)
+        {
+            string from = note.TryGetValue("from", out object f) ? f as string : "?", to = note.TryGetValue("to", out object t) ? t as string : "?";
+            if (note.TryGetValue("why", out object why) && why as string == ByHand)
+                Problems.Set("rolled-back", Problems.Info,
+                             "You went back from version " + from + " to version " + to + ". Recording goes on.",
+                             "\u5df2\u4ece\u7248\u672c " + from + " \u9000\u56de\u5230\u7248\u672c " + to + "\u3002\u8bb0\u5f55\u7167\u5e38\u8fdb\u884c\u3002",
+                             dismissible: true);
+            else
                 Problems.Set("rolled-back", Problems.Warning,
                              "Version " + from + " did not start properly, so the program went back to version " + to + " by itself. Recording goes on; the log says why.",
                              "\u7248\u672c " + from + " \u6ca1\u80fd\u6b63\u5e38\u542f\u52a8\uff0c\u7a0b\u5e8f\u5df2\u81ea\u52a8\u9000\u56de\u5230\u7248\u672c " + to + "\u3002\u8bb0\u5f55\u7167\u5e38\u8fdb\u884c\uff1b\u539f\u56e0\u89c1\u65e5\u5fd7\u3002",
                              dismissible: true);
-                File.Delete(path);
-            }
-            catch (Exception) { }
         }
     }
 }

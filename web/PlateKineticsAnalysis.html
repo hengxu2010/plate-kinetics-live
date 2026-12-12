@@ -4158,6 +4158,7 @@ const LOCALES = {
       'Update now': '立即更新',
       'Later': '稍后',
       'Already up to date (v{0})': '已是最新版本 (v{0})',
+      'No published version of this edition was found on GitHub. New versions come from whoever installed the program.': 'GitHub 上找不到这个程序已发布的版本。新版本由给你安装程序的人提供。',
       'Update check failed: {0}': '检查更新失败：{0}',
       'Saved PDF: {0}': '已保存 PDF：{0}',
       'PDF export failed: {0}': 'PDF 导出失败：{0}',
@@ -25328,8 +25329,11 @@ const DESK = {
     // a download that was cancelled: the bar goes, and says so (nothing was installed)
     if (m.cancelled) { const bar = $('#pkUpdateBar'); if (bar) bar.hidden = true; DESK.update = null; toast(L('The download was cancelled; nothing was installed.'), 4000); return; }
     if (m.state === 'downloading' || m.state === 'installing' || m.state === 'error' || m.available) DESK.showUpdateBanner(Object.assign({}, m, { error }));
-    // a check the user asked for says how it ended, also when there is nothing new
-    else if (m.manual) toast(error ? L('Update check failed: {0}', error) : L('Already up to date (v{0})', (window.PKHost || {}).version || APP.version), 4500);
+    // a check the user asked for says how it ended, also when there is nothing new; with no published release on GitHub
+    // (noRelease) whether a newer version exists is not known: never "up to date"
+    else if (m.manual) toast(error ? L('Update check failed: {0}', error)
+      : m.noRelease ? L('No published version of this edition was found on GitHub. New versions come from whoever installed the program.')
+        : L('Already up to date (v{0})', (window.PKHost || {}).version || APP.version), m.noRelease ? 7000 : 4500);
   },
   showUpdateBanner(m) {
     // (the messages about a download under way say less than the one that announced the version: what they leave out is kept)
