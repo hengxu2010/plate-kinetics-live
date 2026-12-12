@@ -28,6 +28,8 @@
 //
 // The watchers write the end of a run once. When that write fails (the .pkd is held by another program, the disk is
 // full), the run is tried again from its record at every look of the timer (WorkbookCheck) until its files are whole.
+// The workbook of a run that ends while the disk is nearly full (less than StorageStatus.LowSpace) waits: it is made at
+// the first look of the timer that finds room again.
 using System;
 using System.Collections.Generic;
 using System.Diagnostics;
@@ -299,6 +301,8 @@ namespace SAAControl
         readonly HashSet<string> leftOut = new HashSet<string>(StringComparer.OrdinalIgnoreCase);      // (logged once: folders not listed)
         // runs whose end could not be saved (the last write of their files failed): tried again from their records (SaveEndsAgain)
         readonly HashSet<string> unsavedEnds = new HashSet<string>(StringComparer.Ordinal);
+        // runs that ended while the disk was nearly full: their workbooks wait for room (MakeBooksWithRoom)
+        readonly HashSet<string> booksWaitingForRoom = new HashSet<string>(StringComparer.Ordinal);
         readonly DateTime startedUtc = DateTime.UtcNow;               // files of saves cut short are older than this
 
         /// <summary>How files go to the Recycle Bin (tests replace it): true when they went.</summary>
@@ -614,8 +618,13 @@ namespace SAAControl
                     {
                         if (Storage.Critical)
                         {
-                            Log.Warning("the disk is nearly full: the workbook " + Path.GetFileName(book) + " waits");
-                            return Relative(pk);           // (not whole: made at a later start)
+                            // (not whole: made once there is room again - MakeBooksWithRoom - or at a later start)
+                            if (booksWaitingForRoom.Add(info.RunId))
+                            {
+                                Log.Warning("the disk is nearly full: the workbook " + Path.GetFileName(book) + " waits until there is room again");
+                                StartTimer();
+                            }
+                            return Relative(pk);
                         }
                         if (info.RunSha256 == null)
                         {
@@ -1645,7 +1654,9 @@ namespace SAAControl
                 catch (Exception error)
                 {
                     Storage.Failed(AnalysisPath(runId), error);
-                    throw new ApiError(500, "the analysis could not be saved (" + error.Message + ")");
+                    var (why, whyZh) = FileProblem.Reason(error);
+                    // "\u5206\u6790\u6ca1\u80fd\u4fdd\u5b58\uff08<reason>\uff09"
+                    throw new ApiError(500, "the analysis could not be saved (" + why + ")", "\u5206\u6790\u6ca1\u80fd\u4fdd\u5b58\uff08" + whyZh + "\uff09");
                 }
                 state.AnalysisRev = rev;
                 SaveStates();
@@ -1693,7 +1704,10 @@ namespace SAAControl
                     catch (Exception error) when (!(error is ApiError))
                     {
                         Storage.Failed(pk, error);
-                        throw new ApiError(500, "the experiment file could not be saved (" + error.Message + "); the analysis is kept in the program's folder");
+                        var (why, whyZh) = FileProblem.Reason(error);
+                        // "\u5b9e\u9a8c\u6587\u4ef6\u6ca1\u80fd\u4fdd\u5b58\uff08<reason>\uff09\uff1b\u5206\u6790\u5df2\u4fdd\u5b58\u5728\u7a0b\u5e8f\u7684\u6587\u4ef6\u5939\u91cc"
+                        throw new ApiError(500, "the experiment file could not be saved (" + why + "); the analysis is kept in the program's folder",
+                                           "\u5b9e\u9a8c\u6587\u4ef6\u6ca1\u80fd\u4fdd\u5b58\uff08" + whyZh + "\uff09\uff1b\u5206\u6790\u5df2\u4fdd\u5b58\u5728\u7a0b\u5e8f\u7684\u6587\u4ef6\u5939\u91cc");
                     }
                 }
                 if (workbook == WorkbookNow) xlsx = MakeWorkbook(runId, explicitly: true);
@@ -1752,10 +1766,49 @@ namespace SAAControl
             {
                 try { SaveEndsAgain(); }
                 catch (Exception error) { Log.Warning("saving the ends of runs that wait failed (" + error.Message + ")"); }
+                try { MakeBooksWithRoom(); }
+                catch (Exception error) { Log.Warning("making the workbooks that waited for room failed (" + error.Message + ")"); }
                 FlushWorkbooks();
             }
             catch (Exception error) { Log.Warning("making the workbooks that wait failed (" + error.Message + ")"); }
             finally { Monitor.Exit(flushGate); }
+        }
+
+        /// <summary>The workbooks of runs that ended while the disk was nearly full (Write leaves them out then) are made once
+        /// there is room again: from the runs' records, as a start makes what a run lacks (Prepare). A run leaves the list
+        /// when its workbook is made, when its watcher writes its files again, when its record or its files are gone, or when
+        /// the workbook cannot be made (the next start tries again). Returns how many were made.</summary>
+        int MakeBooksWithRoom()
+        {
+            List<string> runs;
+            lock (gate) runs = booksWaitingForRoom.ToList();
+            if (runs.Count == 0 || Storage.Critical) return 0;
+            int count = 0;
+            foreach (string runId in runs)
+            {
+                try
+                {
+                    if (live(runId)) continue;                           // (asked outside the gate, as Prepare does)
+                    lock (gate)
+                    {
+                        if (!booksWaitingForRoom.Remove(runId)) continue;
+                        EnsureIndex();
+                        if (made.Contains(runId) || PkOf(runId) == null || !SafeRunId(runId) || !File.Exists(Path.Combine(Layout.Runs, runId + ".json"))) continue;
+                        Dictionary<string, object> record = ReadRecord(runId);
+                        if (record == null) { booksWaitingForRoom.Add(runId); continue; }     // (it cannot be read just now: at the next look)
+                        ExperimentInfo info = DescribeRecord(record);
+                        if (info == null || info.RunId != runId || !ExperimentInfo.IsFinal(info.Status)) continue;
+                        Write(info, xlsx: true, onlyIfNew: true, force: false);
+                        if (made.Contains(runId))
+                        {
+                            count++;
+                            Log.Info("there is room on the disk again: the workbook of " + runId + " was made");
+                        }
+                    }
+                }
+                catch (Exception error) { Log.Warning("the workbook of " + runId + " could not be made (" + error.Message + ")"); }
+            }
+            return count;
         }
 
         /// <summary>The runs whose end could not be saved (Write) get their files from their records now, as the watcher's
@@ -2444,7 +2497,7 @@ namespace SAAControl
         public object Rename(string file, string name)
         {
             string fresh = SettingsStore.Plain(name, 200);
-            if (Naming.Clean(fresh).Length == 0) throw new ApiError(400, "the new name is empty");
+            if (Naming.Clean(fresh).Length == 0) throw new ApiError(400, "the new name is empty", "\u65b0\u540d\u5b57\u662f\u7a7a\u7684");
             lock (gate)
             {
                 EnsureIndex();
@@ -2468,7 +2521,9 @@ namespace SAAControl
                 catch (Exception error) when (error is IOException || error is UnauthorizedAccessException)
                 {
                     Storage.Failed(pk, error);
-                    throw new ApiError(500, "the experiment file could not be changed (" + error.Message + ")");
+                    var (why, whyZh) = FileProblem.Reason(error);
+                    // "\u5b9e\u9a8c\u6587\u4ef6\u6ca1\u80fd\u4fee\u6539\uff08<reason>\uff09"
+                    throw new ApiError(500, "the experiment file could not be changed (" + why + ")", "\u5b9e\u9a8c\u6587\u4ef6\u6ca1\u80fd\u4fee\u6539\uff08" + whyZh + "\uff09");
                 }
                 var instrument = read.Info.TryGetValue("instrument", out object i) ? i as Dictionary<string, object> : null;
                 string Field(Dictionary<string, object> d, string key) => d != null && d.TryGetValue(key, out object v) ? v as string : null;
@@ -2544,7 +2599,10 @@ namespace SAAControl
             string pk = ExistingPk(file);
             if (pk == null) return null;
             var files = Companions(pk);
-            if (!Recycler(files)) throw new ApiError(500, "the files could not be moved to the Recycle Bin");
+            // (the shell says "The files could not be moved to the Recycle Bin: <this>")
+            if (!Recycler(files))
+                throw new ApiError(500, "Windows did not move them: is one of them open in another program (Excel?)",
+                                   "Windows \u6ca1\u6709\u79fb\u52a8\u5b83\u4eec\uff1a\u662f\u4e0d\u662f\u6709\u6587\u4ef6\u6b63\u88ab\u522b\u7684\u7a0b\u5e8f\uff08\u6bd4\u5982 Excel\uff09\u6253\u5f00\u7740\uff1f");
             Log.Info("moved to the Recycle Bin: " + string.Join(", ", files.Select(Path.GetFileName)));
             return new Dictionary<string, object> { ["ok"] = true };
         }

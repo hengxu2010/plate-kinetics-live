@@ -384,6 +384,18 @@ const ZH = {
     'The last backup failed ({0}): {1}': '上次备份失败（{0}）：{1}',
     'Last good backup: {0}.': '上一次成功的备份：{0}。',
     'Next backup: {0}.': '下次备份：{0}。',
+    'Not backed up ({0}): not complete experiment files (damaged, half written, or changed by another program)': '没有备份（{0}）：不是完整的实验文件（损坏、没写完，或者被别的程序改过）',
+    'Damaged copies in the backup ({0}): this PC has no complete file to make them again': '备份里损坏的份（{0}）：电脑上没有完整的原文件可以重新复制',
+    'Advanced': '高级',
+    'Every copy in the backup is read again and compared with its checksum; a copy that is not right is made again from the file. The backup does this by itself once a week, when no experiment is measuring.':
+      '把备份里的每一份重新读一遍，和它的校验值核对；不对的一份从原来的文件重新复制。备份每周自己做一次，在没有实验测量的时候。',
+    'Check the backup now': '立即核对备份',
+    'The check of the backup has started.': '已开始核对备份。',
+    'The backup has started; the check of every copy follows once no experiment is measuring.': '已开始备份；等没有实验测量时再核对每一份。',
+    'The check of the backup could not be started: {0}': '核对备份没能开始：{0}',
+    'The check waits until no experiment is measuring.': '核对要等到没有实验测量的时候。',
+    'Every copy was last checked {0}.': '上次核对全部备份：{0}。',
+    'Not checked yet: the next backup checks every copy, when no experiment is measuring.': '还没有核对过：下一次备份会核对每一份（在没有实验测量的时候）。',
     'Restore an experiment from the backup': '从备份恢复实验',
     'Search the backup': '在备份里查找',
     'The backup could not be read: {0}': '备份没能读取：{0}',
@@ -2691,6 +2703,14 @@ function backupLine(status, zh) {
   const good = status.lastOkAt ? ' ' + say('Last good backup: {0}.', whenText(status.lastOkAt)) : '';
   return say('The last backup failed ({0}): {1}', whenText(status.lastAt), msg) + good + next;
 }
+/** When every copy in the backup was last read again and compared with its checksum (status: /api/state "backup"; its
+    "checkedAt" and "checkWaits"); '' for a backup that is off, or a program without that check. */
+function backupCheckLine(status) {
+  if (!isObj(status) || !status.enabled || !('checkedAt' in status)) return '';
+  if (status.checkWaits) return say('The check waits until no experiment is measuring.');
+  return status.checkedAt ? say('Every copy was last checked {0}.', whenText(status.checkedAt))
+    : say('Not checked yet: the next backup checks every copy, when no experiment is measuring.');
+}
 /** The readings the instrument left out of a run (its "missingReads": the numbers of the reads), in a line; '' for none.
     zh: the numbers joined the Chinese way. */
 function missingLine(run, zh) {
@@ -2952,7 +2972,7 @@ const logic = { ZH, PROGRAM, PROGRAMS, ME, say: (fmt, ...args) => say(fmt, ...ar
   problemLines, instrumentProblems, eventKey, newEvents, PROBLEM_KINDS, problemEvents, eventTitle, eventText, wanted, runOfDataset, isRunId, stableJson, analysisSig, analysisSigV1, SIG_VERSION, analysisView, hasSettings, analysisToSave,
   layoutNames, namesAnalysis, xlsxText, SYNC, textHash, revKey, versionOf, baseRevOf, conflictOf, KEEPALIVE_BYTES, keepaliveFits, sameAnnotation, createSync, syncTexts,
   FOLD_MS, runStartMs, datasetEndMs, foldable,
-  wellId, wellPos, plateWells, wellRange, newLayout, editLayout, layoutTaken, layoutGroups, layoutMeta, settingsOf, settingsChanges, nextText, backupOf, sameDisk, backupLine, missingLine,
+  wellId, wellPos, plateWells, wellRange, newLayout, editLayout, layoutTaken, layoutGroups, layoutMeta, settingsOf, settingsChanges, nextText, backupOf, sameDisk, backupLine, backupCheckLine, missingLine,
   NOTIFY_GROUPS, NOTIFY_LABELS, NOTIFY_NOTES, eventGroup, SETTINGS_MERGED: MERGED, settingsDefaults, settingsHas, settingAt, settingWith, settingDefault, settingsApplied, isTime, settingWords, settingFound,
   minutesOf, inQuiet, NOTIFY_REPEAT_MS, noticeKey, notifyPlan, inboxWith, PROGRAM_SECTIONS, programItem, checkLines, editionText, fileNameOf,
   updateTaken, UPDATE_ACTIONS, updateBanner, updateLine, shortVersion, compareVersions, newSince, timeZoneText, protocolView };

@@ -2477,7 +2477,10 @@ async function loadMove() {
     sections again: each instrument has its own controls). */
 function settingsFollow() {
   if (mode !== 'shell' || online) return;
-  const sig = readers().map(i => i.key + ':' + i.state).join(',') + '|' + (state && state.backup && state.backup.zip ? JSON.stringify(state.backup.zip) : '');
+  // (and the backup's zip and the files it names: the backup's section shows them; the line of its check follows by
+  // itself - liveBit - so that its Advanced part stays open)
+  const b = state && state.backup;
+  const sig = readers().map(i => i.key + ':' + i.state).join(',') + '|' + (b ? JSON.stringify([b.zip, b.skipped, b.damaged]) : '');
   if (sig === ps.sig) return;
   ps.sig = sig;
   if (ps.center) { addSections(); settingsChanged(); } else if (view === 'settings') fbRender();
@@ -2735,12 +2738,24 @@ function renderBackupStatus(box) {
   // everything as one zip file (a program that has it: the one with "backup.every"); how far it is
   const zipOn = ps.has.has('backup.every'), zip = h('p', { cls: 'hint', translate: 'no', role: 'status' }, zipLine(st && st.zip));
   liveBit(zip, () => zipLine(state && state.backup && state.backup.zip));
-  box.append(findable(h('div', { cls: 'saa-set-block', translate: 'no' }, h('h3', null, say('Last backup')), line, zipOn ? zip : null,
+  // the files the last backup left out (not complete experiment files) and the copies found damaged, by name
+  const named = (count, list, title) => (count > 0 ? h('details', { cls: 'saa-recent-log', translate: 'no' }, h('summary', null, title),
+    h('pre', { cls: 'saa-path' }, (Array.isArray(list) ? list : []).map(String).join(LF) + (count > (Array.isArray(list) ? list.length : 0) ? LF + '…' : ''))) : null);
+  const skipped = st ? named(st.skippedCount, st.skipped, say('Not backed up ({0}): not complete experiment files (damaged, half written, or changed by another program)', st.skippedCount)) : null;
+  const damaged = st ? named(st.damagedCount, st.damaged, say('Damaged copies in the backup ({0}): this PC has no complete file to make them again', st.damagedCount)) : null;
+  // the check of every copy (a program that has it: its status has "checkedAt"), rarely needed: under Advanced
+  const checkOn = !!(st && 'checkedAt' in st), check = h('p', { cls: 'hint', translate: 'no', role: 'status' }, X.backupCheckLine(st));
+  liveBit(check, () => X.backupCheckLine(state && state.backup));
+  box.append(findable(h('div', { cls: 'saa-set-block', translate: 'no' }, h('h3', null, say('Last backup')), line, zipOn ? zip : null, skipped, damaged,
     h('div', { cls: 'saa-card-actions' },
       dataButton(say('Back up now'), () => backupNow(), 'sm'),
       dataButton(say('Restore from backup…'), () => restoreFromBackup(), 'sm'),
       zipOn ? dataButton(say('Save everything as one zip file…'), () => zipBackup(), 'sm ghost') : null)),
-    'program.backup.now', ['Back up now', 'Restore from backup', 'Backup', 'Save everything as one zip file']));
+    'program.backup.now', ['Back up now', 'Restore from backup', 'Backup', 'Save everything as one zip file']),
+  ...(checkOn ? [findable(h('details', { cls: 'saa-set-block saa-recent-log', translate: 'no' }, h('summary', null, say('Advanced')),
+    h('p', { cls: 'hint' }, say('Every copy in the backup is read again and compared with its checksum; a copy that is not right is made again from the file. The backup does this by itself once a week, when no experiment is measuring.')),
+    check, h('div', { cls: 'saa-card-actions' }, dataButton(say('Check the backup now'), () => checkBackup(), 'sm'))),
+  'program.backup.check', ['Check the backup now', 'Backup'], 'checksum verify')] : []));
 }
 /** How far the zip of everything is (/api/state backup.zip: { state: idle | running | done | failed, done, total, file,
     message, messageZh }); '' when there is none. */
@@ -3051,6 +3066,15 @@ async function backupNow() {
     toast(say('The backup has started.'));
     setTimeout(poll, 1500);
   } catch (e) { failNote(say('The backup could not be started: {0}', e.message), e); }
+}
+/** "Check the backup now": a backup that reads every copy again (POST /api/backup/check); while an experiment is
+    measuring, the backup goes on as usual and the check follows once none is. */
+async function checkBackup() {
+  try {
+    await api('/api/backup/check', { method: 'POST', body: {} });
+    toast(readers().some(i => i.state === 'measuring') ? say('The backup has started; the check of every copy follows once no experiment is measuring.') : say('The check of the backup has started.'));
+    setTimeout(poll, 1500);
+  } catch (e) { failNote(say('The check of the backup could not be started: {0}', e.message), e); }
 }
 
 /** "Restore from backup…": what the backup holds (to search and look at first); one that is missing here goes back

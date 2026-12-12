@@ -14,8 +14,12 @@
 //                                          "current" (the data folder in use), "oldFolder" (kept after a move)}
 //   POST /api/data/move/cancel             stops the copy; the new folder (only what the move made) is removed
 //   POST /api/data/move/delete-old {"folder", "confirm": true}   the old folder, once the user agreed (never the one in
-//                                          use, never while an instrument measures)
+//                                          use, never while an instrument measures, never while it holds experiments
+//                                          recorded after the move)
 // A move that is cut short (a power cut) leaves the old folder in use: data-location.txt is written only at the end.
+// When the moved folder cannot be found at a start (a disk missing), the program records in the folder beside it
+// meanwhile (Host); at a later start in the moved folder, what was recorded there is told ("data-left-behind",
+// TellLeftBehind), not copied.
 // Pure ASCII source (Chinese texts as \u escapes).
 using System;
 using System.Collections.Generic;
@@ -389,6 +393,85 @@ namespace SAAControl
         static bool SamePath(string a, string b) =>
             string.Equals(Path.GetFullPath(a).TrimEnd('\\'), Path.GetFullPath(b).TrimEnd('\\'), StringComparison.OrdinalIgnoreCase);
 
+        static string Counted(int n) => n == 1 ? "1 experiment" : n + " experiments";
+
+        /// <summary>The experiment files (.pkd) of another data folder - folder: the one beside the program, where the
+        /// program records while the moved one cannot be found at a start - written after the move to the data folder in
+        /// use (its System\data-move.json "at") and not in the data folder in use as they are (the same file at the same
+        /// place); their places in that folder's Experiments ('/' between folders). None when the data folder in use was
+        /// not moved, or folder is the data folder in use.</summary>
+        public static List<string> LeftBehind(DataLayout layout, string folder)
+        {
+            var left = new List<string>();
+            try
+            {
+                if (string.IsNullOrEmpty(folder) || SamePath(folder, layout.Root)) return left;
+                string path = Path.Combine(layout.SystemDir, StateFile);
+                if (!File.Exists(path) || !(Json.Parse(File.ReadAllText(path, Encoding.UTF8)) is Dictionary<string, object> moved)) return left;
+                DateTime? at = Clock.Local(moved.TryGetValue("at", out object a) ? a as string : null);
+                string experiments = Path.Combine(folder, InstallShared.ExperimentsFolder);
+                if (at == null || !Directory.Exists(experiments)) return left;
+                DateTime since = at.Value.ToUniversalTime();
+                string root = Path.GetFullPath(experiments).TrimEnd('\\') + "\\";
+                var found = new List<string>();
+                SafeFile.ListFiles(experiments, "*" + PkFile.Extension, found);
+                foreach (string file in found.OrderBy(f => f, StringComparer.OrdinalIgnoreCase))
+                {
+                    string name = Path.GetFileName(file), full = Path.GetFullPath(file);
+                    if (!name.EndsWith(PkFile.Extension, StringComparison.OrdinalIgnoreCase) || name.StartsWith(".", StringComparison.Ordinal)
+                        || !full.StartsWith(root, StringComparison.OrdinalIgnoreCase) || File.GetLastWriteTimeUtc(full) <= since) continue;
+                    string relative = full.Substring(root.Length);
+                    if (SameFile(full, Path.Combine(layout.Experiments, relative))) continue;      // (copied in by hand already)
+                    left.Add(relative.Replace('\\', '/'));
+                }
+            }
+            catch (Exception error) { Log.Warning("the folder " + folder + " could not be looked through for experiments recorded after the move (" + error.Message + ")"); }
+            return left;
+        }
+
+        /// <summary>Whether two files hold the same bytes (false when one is not there or cannot be read).</summary>
+        static bool SameFile(string a, string b)
+        {
+            try
+            {
+                if (!File.Exists(a) || !File.Exists(b) || new FileInfo(a).Length != new FileInfo(b).Length) return false;
+                using (var sha = SHA256.Create())
+                using (var x = new FileStream(a, FileMode.Open, FileAccess.Read, FileShare.ReadWrite | FileShare.Delete))
+                using (var y = new FileStream(b, FileMode.Open, FileAccess.Read, FileShare.ReadWrite | FileShare.Delete))
+                    return sha.ComputeHash(x).SequenceEqual(sha.ComputeHash(y));
+            }
+            catch (Exception) { return false; }
+        }
+
+        /// <summary>At a start in a moved data folder: the experiments recorded in folder (the one beside the program) while
+        /// the moved one could not be found are told - the problem "data-left-behind", with how many and where they are.
+        /// Nothing is copied: the user copies them in (and the old folder is not deleted while it holds them: DeleteOld).
+        /// Returns how many there are.</summary>
+        public static int TellLeftBehind(DataLayout layout, string folder)
+        {
+            List<string> left = LeftBehind(layout, folder);
+            if (left.Count == 0)
+            {
+                Problems.Clear("data-left-behind");
+                return 0;
+            }
+            string there = Path.Combine(folder, InstallShared.ExperimentsFolder), here = Path.Combine(layout.Root, InstallShared.ExperimentsFolder);
+            Log.Warning(Counted(left.Count) + " recorded in " + there + " while the data folder " + layout.Root + " could not be found: " +
+                        string.Join(", ", left.Take(10)) + (left.Count > 10 ? ", ..." : "") + " (they stay there; nothing is copied)");
+            bool one = left.Count == 1;
+            Problems.Set("data-left-behind", Problems.Warning,
+                         Counted(left.Count) + (one ? " was" : " were") + " recorded in " + there + " while the data folder " + layout.Root + " could not be found. " +
+                         (one ? "It is" : "They are") + " still there and not in the list of experiments: copy " + (one ? "it" : "them") +
+                         " (with " + (one ? "its month folder" : "their month folders") + ") into " + here + ", and the program finds " + (one ? "it" : "them") + " by itself.",
+                         // "\u6570\u636e\u6587\u4ef6\u5939 <root> \u627e\u4e0d\u5230\u7684\u65f6\u5019\uff0c\u6709 <n> \u4e2a\u5b9e\u9a8c\u8bb0\u5f55\u5728\u4e86 <there>\u3002\u5b83\u4eec\u8fd8\u5728\u90a3\u91cc\uff0c\u4e0d\u5728\u5b9e\u9a8c\u5217\u8868\u91cc\uff1a
+                         //  \u8bf7\u628a\u5b83\u4eec\uff08\u8fde\u540c\u6708\u4efd\u6587\u4ef6\u5939\uff09\u590d\u5236\u5230 <here>\uff0c\u7a0b\u5e8f\u4f1a\u81ea\u5df1\u627e\u5230\u3002"
+                         "\u6570\u636e\u6587\u4ef6\u5939 " + layout.Root + " \u627e\u4e0d\u5230\u7684\u65f6\u5019\uff0c\u6709 " + left.Count + " \u4e2a\u5b9e\u9a8c\u8bb0\u5f55\u5728\u4e86 " + there +
+                         "\u3002\u5b83\u4eec\u8fd8\u5728\u90a3\u91cc\uff0c\u4e0d\u5728\u5b9e\u9a8c\u5217\u8868\u91cc\uff1a\u8bf7\u628a\u5b83\u4eec\uff08\u8fde\u540c\u6708\u4efd\u6587\u4ef6\u5939\uff09\u590d\u5236\u5230 " + here +
+                         "\uff0c\u7a0b\u5e8f\u4f1a\u81ea\u5df1\u627e\u5230\u3002",
+                         dismissible: true);
+            return left.Count;
+        }
+
         /// <summary>POST /api/data/move/delete-old: the old folder of the last move, once the user agreed.</summary>
         public Dictionary<string, object> DeleteOld(string folder, bool confirmed)
         {
@@ -402,6 +485,14 @@ namespace SAAControl
                 throw new ApiError(409, "an instrument is measuring: the old folder is deleted later", "\u6709\u4eea\u5668\u6b63\u5728\u6d4b\u91cf\uff0c\u7a0d\u540e\u518d\u5220\u9664\u65e7\u6587\u4ef6\u5939");
             if (!File.Exists(Path.Combine(old, "README.txt")) && !Directory.Exists(Path.Combine(old, InstallShared.SystemFolder)))
                 throw new ApiError(409, "that folder does not look like a data folder: it is not deleted", "\u90a3\u4e2a\u6587\u4ef6\u5939\u770b\u8d77\u6765\u4e0d\u50cf\u6570\u636e\u6587\u4ef6\u5939\uff0c\u6ca1\u6709\u5220\u9664");
+            // (experiments recorded there after the move - while the data folder could not be found - are in no other place)
+            int left = LeftBehind(layout, old).Count;
+            if (left > 0)
+                throw new ApiError(409, "the old folder holds " + Counted(left) + " recorded after the move, while the data folder could not be found: " +
+                                        "copy " + (left == 1 ? "it" : "them") + " into the Experiments folder of " + layout.Root + " first",
+                                   // "\u65e7\u6587\u4ef6\u5939\u91cc\u6709 <n> \u4e2a\u642c\u79fb\u4ee5\u540e\u8bb0\u5f55\u7684\u5b9e\u9a8c\uff08\u5f53\u65f6\u627e\u4e0d\u5230\u6570\u636e\u6587\u4ef6\u5939\uff09\uff1a\u8bf7\u5148\u628a\u5b83\u4eec\u590d\u5236\u5230 <root> \u7684 Experiments \u6587\u4ef6\u5939\u91cc"
+                                   "\u65e7\u6587\u4ef6\u5939\u91cc\u6709 " + left + " \u4e2a\u642c\u79fb\u4ee5\u540e\u8bb0\u5f55\u7684\u5b9e\u9a8c\uff08\u5f53\u65f6\u627e\u4e0d\u5230\u6570\u636e\u6587\u4ef6\u5939\uff09\uff1a" +
+                                   "\u8bf7\u5148\u628a\u5b83\u4eec\u590d\u5236\u5230 " + layout.Root + " \u7684 Experiments \u6587\u4ef6\u5939\u91cc");
             try { Directory.Delete(old, true); }
             catch (Exception error)
             {

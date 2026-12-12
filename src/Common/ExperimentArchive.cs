@@ -2,8 +2,9 @@
 // of Experiments (yyyy-MM) is packed into Experiments\Archive\yyyy-MM.zip once
 //   - every file in it is older than the setting's days, and the month is not this one nor the one before;
 //   - no experiment in it is measuring (each .pkd says its status);
-//   - the automatic backup is on and its last good backup came after the newest file of that month: the experiments are
-//     in the backup before they leave the folder;
+//   - the automatic backup is on, its last good backup came after the newest file of that month, and the backup holds
+//     every experiment file of it as it is now (BackupJob.NotInBackup): the experiments are in the backup before they
+//     leave the folder; the month's zip is backed up too, with its workbooks;
 // then every entry of the zip is read back with the SHA-256 of its file, the experiments are noted in
 // System\archive.json (run id, name, start, instrument, month), and only then the month's files are removed. The
 // experiment list shows them as "archived" (not as deleted by the user: GET /api/experiments "archived"), and
@@ -33,6 +34,17 @@ namespace SAAControl
         static string IndexPath(DataLayout layout) => Path.Combine(layout.SystemDir, IndexName);
         public static string ZipOf(DataLayout layout, string month) => Path.Combine(layout.Experiments, FolderName, month + ".zip");
 
+        /// <summary>The zips of the archived months (Archive\yyyy-MM.zip), in the order of the months; none without an
+        /// Archive folder. Throws IOException or UnauthorizedAccessException when the folder cannot be listed.</summary>
+        public static List<string> Zips(DataLayout layout)
+        {
+            string folder = Path.Combine(layout.Experiments, FolderName);
+            if (!Directory.Exists(folder)) return new List<string>();
+            return Directory.GetFiles(folder, "*.zip")
+                            .Where(p => p.EndsWith(".zip", StringComparison.OrdinalIgnoreCase) && Month.IsMatch(Path.GetFileNameWithoutExtension(p)))
+                            .OrderBy(p => p, StringComparer.OrdinalIgnoreCase).ToList();
+        }
+
         /// <summary>archive.json: {"months": {"yyyy-MM": {"file", "at", "runs": [{"runId", "name", "startedAt", "instrument", "file"}]}}}.</summary>
         public static Dictionary<string, object> ReadIndex(DataLayout layout)
         {
@@ -60,8 +72,11 @@ namespace SAAControl
             return runs;
         }
 
-        /// <summary>Why a month folder is not archived now; null: it may be.</summary>
-        public static (string En, string Zh)? Held(DataLayout layout, string month, int afterDays, DateTime now, DateTime? lastGoodBackup, bool backupOn)
+        /// <summary>Why a month folder is not archived now; null: it may be. backupTarget: the program's folder in the backup
+        /// (BackupJob.TargetOf): a month is not archived while the backup does not hold every experiment file of it as it
+        /// is now (after archiving, the backup and the month's zip are the only places of an experiment).</summary>
+        public static (string En, string Zh)? Held(DataLayout layout, string month, int afterDays, DateTime now, DateTime? lastGoodBackup, bool backupOn,
+                                                   string backupTarget = null)
         {
             string folder = Path.Combine(layout.Experiments, month);
             if (!Month.IsMatch(month) || !Directory.Exists(folder)) return ("not a month folder", "\u4e0d\u662f\u6708\u4efd\u6587\u4ef6\u5939");
@@ -87,6 +102,19 @@ namespace SAAControl
             if (lastGoodBackup == null || lastGoodBackup.Value < newest)
                 return ("the last good backup is older than these experiments: archived after the next backup",
                         "\u6700\u8fd1\u4e00\u6b21\u6210\u529f\u7684\u5907\u4efd\u6bd4\u8fd9\u4e9b\u5b9e\u9a8c\u65e7\uff1a\u7b49\u4e0b\u4e00\u6b21\u5907\u4efd\u4ee5\u540e\u518d\u5f52\u6863");
+            if (backupTarget != null)
+            {
+                List<string> missing = BackupJob.NotInBackup(backupTarget, layout, month);
+                if (missing.Count > 0)
+                {
+                    string names = string.Join(", ", missing.Take(3)) + (missing.Count > 3 ? ", ..." : "");
+                    // "\u5907\u4efd\u91cc\u8fd8\u6ca1\u6709\u8fd9\u4e2a\u6708 <n> \u4e2a\u5b9e\u9a8c\u7684\u5f53\u524d\u7248\u672c\uff08<names>\uff09\uff1a\u7b49\u5907\u4efd\u4e86\u5b83\u4eec\u4ee5\u540e\u518d\u5f52\u6863"
+                    return ("the backup does not hold " + (missing.Count == 1 ? "1 experiment" : missing.Count + " experiments") + " of this month as " +
+                            (missing.Count == 1 ? "it is" : "they are") + " now (" + names + "): archived once the backup has " + (missing.Count == 1 ? "it" : "them"),
+                            "\u5907\u4efd\u91cc\u8fd8\u6ca1\u6709\u8fd9\u4e2a\u6708 " + missing.Count + " \u4e2a\u5b9e\u9a8c\u7684\u5f53\u524d\u7248\u672c\uff08" + names +
+                            "\uff09\uff1a\u7b49\u5907\u4efd\u4e86\u5b83\u4eec\u4ee5\u540e\u518d\u5f52\u6863");
+                }
+            }
             return null;
         }
 
@@ -236,18 +264,27 @@ namespace SAAControl
         public void Look(DateTime now, bool force = false)
         {
             int days = settings.ArchiveAfterDays;
-            if (days <= 0 || (!force && now < nextLook)) return;
+            // (a next look more than an hour ahead: the PC's clock was set back - looked at now, not once the clock is there again)
+            if (days <= 0 || (!force && now < nextLook && nextLook - now <= Every)) return;
             nextLook = now + Every;
             var backup = BackupSettings.From(settings.Get().TryGetValue("backup", out object b) ? b : null);
             DateTime? lastGood = null;
-            try { if (BackupRunner.Current?.Status() is Dictionary<string, object> status && status["lastOkAt"] is string ok) lastGood = Clock.Local(ok); }
+            string target = null;
+            try
+            {
+                if (BackupRunner.Current?.Status() is Dictionary<string, object> status)
+                {
+                    if (status["lastOkAt"] is string ok) lastGood = Clock.Local(ok);
+                    target = status["target"] as string;
+                }
+            }
             catch (Exception) { }
             var stillHeld = new List<object>();
             foreach (string folder in Directory.Exists(layout.Experiments) ? Directory.GetDirectories(layout.Experiments).OrderBy(d => d, StringComparer.Ordinal) : Enumerable.Empty<string>())
             {
                 string month = Path.GetFileName(folder);
                 if (!Regex.IsMatch(month, @"^\d{4}-\d{2}$")) continue;
-                var why = ExperimentArchive.Held(layout, month, days, now, lastGood, backup.Enabled && backup.Folder.Length > 0);
+                var why = ExperimentArchive.Held(layout, month, days, now, lastGood, backup.Enabled && backup.Folder.Length > 0, target);
                 if (why != null)
                 {
                     if (why.Value.En != "this month and the one before stay")
