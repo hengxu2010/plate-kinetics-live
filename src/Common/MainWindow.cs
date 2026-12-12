@@ -2105,6 +2105,9 @@ namespace SAAControl
                         {
                             ["kind"] = "data", ["name"] = name, ["path"] = full,
                             ["dataBase64"] = Convert.ToBase64String(bytes),
+                            // the file's own date (milliseconds since 1970): the page records it as the date of the
+                            // source; the File it makes of the bytes would carry the moment of the import
+                            ["modified"] = new DateTimeOffset(File.GetLastWriteTimeUtc(full)).ToUnixTimeMilliseconds(),
                         });
                     }
                     RememberRecent(full);
