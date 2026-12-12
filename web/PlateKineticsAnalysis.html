@@ -10799,10 +10799,15 @@ function layerFacetsExport(ds, data, col, z) {
   const W = z ? z.w : Math.round(S.view.exportW) || 1000, n = data.panels.length, fc = n > 1 ? 2 : 1, rows = Math.ceil(n / fc);
   const pw = Math.floor(W / fc), ph = Math.max(260, Math.round((z ? z.h : Math.round(S.view.exportH) || 680) / Math.min(rows, 2)));
   const dom = chartDomain({ t: data.t, series: data.series, bands: data.bands, reps: data.reps }, ph - 140, pw - 140);
-  const parts = data.panels.map((p, i) => `<g transform="translate(${(i % fc) * pw} ${Math.floor(i / fc) * ph})">${drawChart({ W: pw, H: ph, data: p, col, markers: false, ds, forExport: true, title: p.title, dom, noEnds: true, noLeg: true }).svg}</g>`);
+  // the title typed in "Axes…" (an exported figure only): once above the small charts, made smaller where it is longer
+  // than the figure is wide; the page's own title is not drawn here (each small chart has its own)
+  const own = z && S.view.exportTitle !== false ? String(S.view.exportTitleText || '').trim() : '', th = own ? 44 : 0;
+  const tfs = own ? Math.max(10, Math.min(18, Math.floor(18 * (W - 56) / (textUnits(own) * 9.9)))) : 0;
+  const parts = data.panels.map((p, i) => `<g transform="translate(${(i % fc) * pw} ${Math.floor(i / fc) * ph + th})">${drawChart({ W: pw, H: ph, data: p, col, markers: false, ds, forExport: true, title: p.title, dom, noEnds: true, noLeg: true }).svg}</g>`);
+  if (own) parts.unshift(`<text x="40" y="30" font-size="${tfs}" font-weight="700" fill="${col.ink}" translate="no">${esc(own)}</text>`);
   const seen = new Map();
   for (const s of data.series) if (!s.faint && !seen.has(s.id)) seen.set(s.id, s);
-  const items = [...seen.values()], per = Math.max(1, Math.floor(W / 220)), top = rows * ph + 18;
+  const items = [...seen.values()], per = Math.max(1, Math.floor(W / 220)), top = rows * ph + 18 + th;
   const leg = items.map((s, k) => { const x = 40 + (k % per) * 220, y = top + Math.floor(k / per) * 24; return `<line x1="${x}" x2="${x + 24}" y1="${y}" y2="${y}" stroke="${s.color}" stroke-width="3"${s.dash ? ` stroke-dasharray="${s.dash === '7 4' ? '5 3' : s.dash}"` : ''}/><text x="${x + 30}" y="${y + 5}" font-size="14" fill="${col.ink}" translate="no">${esc(s.label)}</text>`; }).join('');
   const H = top + Math.ceil(items.length / per) * 24 + 10;
   return { svg: `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${W} ${H}" width="${Math.round(W * k)}" height="${Math.round(H * k)}" font-family='${EXPORT_FONT}'><rect width="${W}" height="${H}" fill="${col.surface}"/>${parts.join('')}${leg}</svg>`, W: Math.round(W * k), H: Math.round(H * k) };
@@ -14694,12 +14699,12 @@ function drawChart(o) {
     const y = sy(oneLevel.v);
     if (y >= m.t - 0.5 && y <= m.t + ph + 0.5) {
       P.push(`<line class="tb-own" x1="${m.l}" x2="${m.l + pw}" y1="${y.toFixed(1)}" y2="${y.toFixed(1)}" stroke="${col.muted}" stroke-width="1" stroke-dasharray="6 4"/>`);
-      P.push(`<text class="tb-own" x="${m.l + pw - 6}" y="${(y - 5).toFixed(1)}" text-anchor="end" font-size="${fsLab - 1}" fill="${col.muted}">${esc(tr('Threshold'))} ${esc(tagText(oneLevel.v))}</text>`);
+      P.push(`<text class="tb-own" x="${m.l + pw - 6}" y="${(y - 5).toFixed(1)}" text-anchor="end" font-size="${fsLab - 1}" fill="${col.muted}" stroke="${col.surface}" stroke-width="3" stroke-linejoin="round" paint-order="stroke">${esc(tr('Threshold'))} ${esc(tagText(oneLevel.v))}</text>`);
     }
   }
   if (o.markers && mkOn('cut') && S.set.cutoff != null) {
     const x = sx(S.set.cutoff * tf);
-    P.push(`<line class="tb-own" x1="${x.toFixed(1)}" x2="${x.toFixed(1)}" y1="${m.t}" y2="${m.t + ph}" stroke="${col.muted}" stroke-width="1" stroke-dasharray="6 4"/><text class="tb-own" x="${(x + 4).toFixed(1)}" y="${m.t + 12}" font-size="${fsLab - 1}" fill="${col.muted}">${esc(tr('Cut-off'))} ${esc(cutText(S.set.cutoff))}</text>`);
+    P.push(`<line class="tb-own" x1="${x.toFixed(1)}" x2="${x.toFixed(1)}" y1="${m.t}" y2="${m.t + ph}" stroke="${col.muted}" stroke-width="1" stroke-dasharray="6 4"/><text class="tb-own" x="${(x + 4).toFixed(1)}" y="${m.t + 12}" font-size="${fsLab - 1}" fill="${col.muted}" stroke="${col.surface}" stroke-width="3" stroke-linejoin="round" paint-order="stroke">${esc(tr('Cut-off'))} ${esc(cutText(S.set.cutoff))}</text>`);
   }
   if (ds && data.kind === 'well' && o.markers && data.series.length <= 12) {
     const single = data.series.length === 1;
@@ -15773,7 +15778,7 @@ function mkButton() {
 /** How many of the options shown in the panel are not at their default. */
 function chartOptsChanged() {
   const v = S.view, d = DEFAULT_VIEW, grp = v.source === 'groups';
-  return [v.logY !== d.logY, v.smooth !== d.smooth, !MK_KEYS.every(mkOn), v.labels !== d.labels, curShape() !== 'wide',
+  return [v.logY !== d.logY, S.set.smooth !== 'none' && v.smooth !== d.smooth, !MK_KEYS.every(mkOn), v.labels !== d.labels, curShape() !== 'wide',
     !!spliceOf(curDS()) && v.joins === false, grp && v.band !== d.band, grp && v.reps !== d.reps].filter(Boolean).length;
 }
 function chartOptsButton() {
