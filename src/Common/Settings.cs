@@ -1,5 +1,6 @@
 // The program's settings (System\settings.json, GET/POST /api/settings) and the plate layouts people prepare before a
-// run (System\layouts\<id>.json, /api/layouts), with the import of a layout from an Excel sheet that holds a plate grid.
+// run (System\layouts\<id>.json, /api/layouts), with the import of a layout from an Excel sheet that holds a plate grid,
+// and the analysis presets of the page beside them (System\analysis-presets.json, /api/presets: PresetStore).
 //
 // settings.json:
 //   {"instruments": {"<key>": {"displayName": "Reader 1"}},          names shown on screen only (never in file names)
@@ -469,6 +470,77 @@ namespace SAAControl
                 }
                 return taken;
             }
+        }
+    }
+
+    /// <summary>The analysis presets of the page (its menu "Presets", 3.25: named sets of the analysis settings), kept by
+    /// the program beside the plate layouts so that everyone who uses it on this PC has the same ones:
+    /// System\analysis-presets.json {"presets": [{"name", "set"}], "updatedAt"} (GET/POST /api/presets). The page sends
+    /// the whole list at each change and makes every value safe where it is used (cleanPresets); here only the shape and
+    /// the size are checked.</summary>
+    public sealed class PresetStore
+    {
+        readonly string path;
+        readonly object gate = new object();
+        /// <summary>The most presets kept (the page keeps 50; a settings file can bring more in) and the largest list (its JSON text, characters).</summary>
+        public const int MaxCount = 500, MaxText = 2000000;
+
+        public PresetStore(string path) { this.path = path; }
+
+        /// <summary>GET /api/presets: {"presets": [...]}, by the order kept; none when none is kept or the file cannot be read.</summary>
+        public Dictionary<string, object> Get()
+        {
+            List<object> list = null;
+            lock (gate)
+            {
+                try
+                {
+                    if (File.Exists(path) && Json.Parse(new UTF8Encoding(false, true).GetString(SafeFile.ReadAll(path))) is Dictionary<string, object> raw)
+                        list = Clean(raw, false);
+                }
+                catch (Exception) { list = null; }
+            }
+            return new Dictionary<string, object> { ["presets"] = list ?? new List<object>() };
+        }
+
+        /// <summary>POST /api/presets {"presets": [{"name", "set"}]}: the whole list in place of the one kept.</summary>
+        public Dictionary<string, object> Save(Dictionary<string, object> posted)
+        {
+            if (posted == null) throw new ApiError(400, "send {\"presets\": [...]}");
+            var list = Clean(posted, true);
+            lock (gate)
+            {
+                try { SafeFile.WriteJson(path, new Dictionary<string, object> { ["presets"] = list, ["updatedAt"] = Clock.Now() }); }
+                catch (Exception error) when (error is IOException || error is UnauthorizedAccessException)
+                {
+                    throw new ApiError(500, "the presets could not be saved (" + error.Message + ")");
+                }
+            }
+            return new Dictionary<string, object> { ["ok"] = true, ["count"] = (long)list.Count };
+        }
+
+        /// <summary>The presets of `raw`: each a name (plain text, at most 60 characters) and its settings (an object; a
+        /// name twice is left to the page, which keeps the first). strict: wrong values are refused (ApiError 400), else left out.</summary>
+        static List<object> Clean(Dictionary<string, object> raw, bool strict)
+        {
+            void Refuse(string message) { if (strict) throw new ApiError(400, message); }
+            var list = new List<object>();
+            if (!(raw.TryGetValue("presets", out object p) && p is List<object> given)) { Refuse("presets must be a list"); return list; }
+            if (given.Count > MaxCount) Refuse("at most " + MaxCount + " presets");
+            foreach (object item in given.Take(MaxCount))
+            {
+                var preset = item as Dictionary<string, object>;
+                string name = preset != null ? SettingsStore.Plain(preset.TryGetValue("name", out object n) ? n as string : null, 60) : "";
+                var set = preset != null && preset.TryGetValue("set", out object s) ? s as Dictionary<string, object> : null;
+                if (name.Length == 0 || set == null) { Refuse("a preset needs a name and its settings {\"name\", \"set\"}"); continue; }
+                list.Add(new Dictionary<string, object> { ["name"] = name, ["set"] = set });
+            }
+            if (Json.Serialize(list).Length > MaxText)
+            {
+                Refuse("the presets are too large (at most " + MaxText / 1000000 + " MB)");
+                return new List<object>();
+            }
+            return list;
         }
     }
 
