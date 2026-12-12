@@ -4317,7 +4317,7 @@ const LOCALES = {
       'Import notes of “{0}”': '“{0}”的导入说明',
       'The export notes and the report list them too.': '导出说明和报告里也会列出这些内容。',
       'The notes stay with the dataset: “Import notes” in its menu shows them again, and the export notes list them.': '导入说明会随数据集保留：在数据集的菜单里点“导入说明”可以再看，导出说明里也会列出。',
-      'If the times were read wrongly: with this dataset in front, import the file again, choose the right reading under “Time unit” and tick “Apply the plate layout of …” (it keeps the names, groups, colours and excluded wells); then close this dataset.': '如果时间读得不对：让这个数据集保持为当前数据集，重新导入该文件，在“时间单位”里选择正确的读法，并勾选“套用当前数据集…的孔板布局”（名称、分组、颜色和排除的孔都会保留）；然后关闭这个数据集。',
+      'If the times were read wrongly: with this dataset open, import the file again, choose the right reading under “Time unit” and tick “Apply the plate layout of …” (it keeps the names, groups, colours and excluded wells); then close this dataset.': '如果时间读得不对：让这个数据集保持为当前数据集，重新导入该文件，在“时间单位”里选择正确的读法，并勾选“套用当前数据集…的孔板布局”（名称、分组、颜色和排除的孔都会保留）；然后关闭这个数据集。',
       ': {~0}': '：{~0}',
       '{0} of {1} wells did not rise; the median counts them as later than the end of their run': '{1} 孔中 {0} 孔没有起峰，按晚于观察终点计入中位数',
       'Create groups': '建立分组',
@@ -5681,7 +5681,8 @@ const LOCALES = {
       'Threshold: factor': '阈值：倍数',
       'For “Baseline × factor”: threshold = factor × F0.': '用于“每孔基线 × 倍数”：阈值 = 倍数 × F0。',
       'Threshold: percent': '阈值：百分比',
-      'For “Baseline + % of max amplitude”.': '用于“基线 + 全板最大增幅 × %”。',
+      'For “Baseline + % of max amplitude”.': '用于“基线 + 全板最大振幅 × %”。',
+      'Skipped, as they have no wells in the chosen range: {0:dataset}': '已跳过所选范围内没有孔的数据集：{0} 个',
       'Threshold: fixed value': '阈值：固定值',
       'For “Fixed value”: the signal a curve has to cross.': '用于“固定值”：曲线要越过的信号值。',
       'Lag time: percent of the amplitude': '起峰时间：振幅百分比',
@@ -12865,8 +12866,8 @@ WARRANTIES OF MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEM
 COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR
 OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.`;
 /** What About is called where the page is: "About" in a program that has its own (S.openAbout: the instrument program),
-    "Updates & About" in the desktop program, and on the website the page's own, which offers the copy for offline use. */
-const aboutLabel = () => (typeof S.openAbout === 'function' ? 'About' : deskHost() && window.PKHost.standalone ? 'Updates & About' : 'About and offline copy…');
+    "Updates and about" in the desktop program, and on the website the page's own, which offers the copy for offline use. */
+const aboutLabel = () => (typeof S.openAbout === 'function' ? 'About' : deskHost() && window.PKHost.standalone ? 'Updates and about' : 'About and offline copy…');
 /** How to cite the app in a paper (About: "Copy citation"), with the version that runs. */
 const citation = () => 'hx_mao (2026). Plate Kinetics Analysis (Version ' + shortVer(String(APP.version || '').replace(/^v/i, '')) + ') [Computer software]. https://doi.org/10.13140/RG.2.2.10226.06081';
 function openAbout(history) {
@@ -15119,7 +15120,7 @@ let noticeDismissed = new Set(), unitHintOff = new Set();
     layout of this one, which keeps the work done on it. */
 function timeUnitHint(ds) {
   const ti = ds && ds.timeInfo;
-  return ti && (ti.guessed || ti.unitBy === 'assumed') ? L('If the times were read wrongly: with this dataset in front, import the file again, choose the right reading under “Time unit” and tick “Apply the plate layout of …” (it keeps the names, groups, colours and excluded wells); then close this dataset.') : '';
+  return ti && (ti.guessed || ti.unitBy === 'assumed') ? L('If the times were read wrongly: with this dataset open, import the file again, choose the right reading under “Time unit” and tick “Apply the plate layout of …” (it keeps the names, groups, colours and excluded wells); then close this dataset.') : '';
 }
 /** The import notes of a dataset once more (its menu): what the import assumed or changed. */
 function showImportNotes(ds) {
@@ -20788,7 +20789,7 @@ function openExport() {
         if (stopped()) return;
         if (o.format === 'xlsx') await saveFile(base + '.xlsx', new Blob([await C.buildXlsxAsync(sheets)], { type: MIME.xlsx }));
         else await saveFile(base + '.zip', new Blob([await C.zipDeflate(csvFiles(sheets))], { type: MIME.zip }));
-        if (jobs.length < S.ds.length) toast(L('{0} dataset(s) had no wells in the chosen range and were skipped', S.ds.length - jobs.length), 4500);
+        if (jobs.length < S.ds.length) toast(L('Skipped, as they have no wells in the chosen range: {0:dataset}', S.ds.length - jobs.length), 4500);
         return;
       }
       if (!all) {
