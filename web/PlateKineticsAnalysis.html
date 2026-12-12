@@ -951,16 +951,30 @@ svg.chart:not(.chart-ov) .tb-neg { opacity: .28; }
 .tab:hover { color: var(--ink); }
 .tab.on { color: var(--ink); font-weight: var(--fw-strong); border-bottom-color: var(--accent); }
 .res-tools { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; padding: 6px 0; }
+/* buttons that belong together (Copy image / PNG / SVG …) wrap onto the next row together, never one of them alone */
+.bset { display: inline-flex; align-items: center; gap: var(--sp-2); flex: none; }
 .res-body { min-height: 200px; }
 .table-wrap { max-height: 560px; overflow: auto; }
+/* wider than its box: a shade at the right edge says that more columns follow, while it can scroll right (tableMore) */
+.table-wrap.more { box-shadow: inset -14px 0 12px -12px color-mix(in srgb, var(--ink) 30%, transparent); }
 table.data { border-collapse: separate; border-spacing: 0; width: 100%; font-size: var(--fs-3); }
 table.data th {
   position: sticky; top: 0; z-index: 1; background: var(--surface-2); color: var(--ink-2);
-  font-weight: var(--fw-regular); text-align: right; padding: 7px 10px; border-bottom: 1px solid var(--hair); white-space: nowrap; cursor: pointer; vertical-align: bottom;
+  font-weight: var(--fw-regular); text-align: right; padding: 7px 10px; border-bottom: 1px solid var(--hair); white-space: nowrap; vertical-align: bottom;
 }
 table.data th .u { display: block; font: var(--fs-1) var(--font-mono); color: var(--muted); }
 table.data th.txt { text-align: left; }
-table.data th:hover { color: var(--ink); }
+/* only the headers that sort look and act like buttons (the mouse and the keyboard) */
+table.data th[data-k] { cursor: pointer; }
+table.data th[data-k]:hover { color: var(--ink); }
+table.data th[data-k]:focus-visible { outline-offset: -2px; }
+/* the group statistics: compact, so that more parameters fit; a header's words and a value's spread go onto a second
+   line before the table needs to scroll */
+table.data.gt th, table.data.gt td { padding-left: var(--sp-1); padding-right: var(--sp-2); }
+table.data.gt th:first-child, table.data.gt td:first-child { padding-left: var(--sp-3); }
+table.data.gt th { white-space: normal; }
+table.data.gt th .u, table.data.gt td .dim { white-space: nowrap; }
+table.data.gt td:not(.txt) { white-space: normal; }
 table.data th .ar { color: var(--accent); }
 table.data td {
   padding: 5px 10px; border-bottom: 1px solid var(--hair); text-align: right; white-space: nowrap;
@@ -1667,8 +1681,8 @@ html.setc-on, html.setc-on body { overflow: hidden; }
           <option value="at">Wells: value at a time</option>
           <option value="call">Wells: positive / negative</option>
         </select>
-        <button class="btn sm ghost" id="btnPlateNotes" type="button" title="Open experiment notes editor">Notes</button>
-        <button class="btn sm" id="btnPlateExport" type="button" aria-haspopup="true" title="Export plate layout as image, PDF, Excel (with bracket lines) or CSV">Export ▾</button>
+        <span class="bset"><button class="btn sm ghost" id="btnPlateNotes" type="button" title="Open experiment notes editor">Notes</button>
+        <button class="btn sm" id="btnPlateExport" type="button" aria-haspopup="true" title="Export plate layout as image, PDF, Excel (with bracket lines) or CSV">Export ▾</button></span>
       </div>
       <div class="plate-bar" id="plateBar" hidden></div>
       <div class="card-body">
@@ -1750,9 +1764,9 @@ html.setc-on, html.setc-on body { overflow: hidden; }
         <span class="spacer"></span>
         <button class="btn sm" id="btnZoomReset" type="button" hidden>Reset zoom</button>
         <button class="btn sm" id="btnReplay" type="button" hidden></button> <button class="btn sm" id="btnAxes" type="button" title="Fix the X / Y axis ranges and ticks; grid lines, data points, labels and export size">Axes…</button>
-        <button class="btn sm" id="btnChartCopy" type="button" title="Copy the chart to the clipboard as an image, ready to paste into slides or a document">Copy image</button>
+        <span class="bset"><button class="btn sm" id="btnChartCopy" type="button" title="Copy the chart to the clipboard as an image, ready to paste into slides or a document">Copy image</button>
         <button class="btn sm" id="btnChartPng" type="button" title="Export a PNG image (its resolution: Settings → Export)">PNG</button>
-        <button class="btn sm" id="btnChartSvg" type="button" title="Export an SVG vector graphic (editable in Illustrator / Inkscape)">SVG</button>
+        <button class="btn sm" id="btnChartSvg" type="button" title="Export an SVG vector graphic (editable in Illustrator / Inkscape)">SVG</button></span>
       </div>
       <div class="chart-tools">
         <div class="seg" id="srcSeg" role="group" aria-label="Curve source">
@@ -3985,7 +3999,7 @@ const LOCALES = {
       'Delete “': '删除“',
       '” and its groups? Well names and data are kept. You can undo this.': '”及其中的分组？孔的名称和数据保留。可以撤销。',
       'each group vs “{0}”': '各组与“{0}”比较',
-      '{0} (mean ± SD)': '{0}（均值 ± SD）',
+      '{0} ({1})': '{0}（{1}）',
       'Select column {0}': '选择第 {0} 列',
       'Sample 1&#9;Sample 1&#9;Sample 2&#9;…': '样品 1&#9;样品 1&#9;样品 2&#9;…',
       'The first reading time must be zero or positive.': '首个读数时间须为 0 或正数。',
@@ -4022,11 +4036,11 @@ const LOCALES = {
       'Save version': '保存版本',
       'This run lasts <b>{0}</b>; times are shown in minutes.': '这次测量全程 <b>{0}</b>，时间现在按分钟显示。',
       'At least two groups (shown in the plot) are needed for a comparison.': '至少要有两个（图中显示的）分组才能比较。',
-      ' Copied and exported tables always contain mean, SD, SEM and n.': '复制和导出的表格始终包含均值、SD、SEM 和 n。',
+      ' Copied and exported tables always contain mean, SD, SEM, CV, n, median, minimum and maximum.': '复制和导出的表格始终包含均值、SD、SEM、CV、n、中位数、最小值和最大值。',
       'Well, time / cycle, and signal must be three distinct columns.': '孔位、时间 / 循环、信号值须选择三个不同的列。',
       'I have checked the wells, signal values and time meaning in the preview': '已核对预览中的孔位、信号值和时间含义',
       'No groups yet. Select wells on the plate and click any coloured “+” below it to make a group; or use “Quick groups…” to build them all from the replicate layout, or “Group by name” when the wells already have names.': '还没有分组。在孔板上框选孔，再点孔板下方任意一个彩色“+”就建好一组；也可以点“快速分组…”按复孔排布一次建好，孔已有名称时点“按名称分组”。',
-      '{0} · {1} (mean ± SD)': '{0} · {1}（均值 ± SD）',
+      '{0} · {1} ({2})': '{0} · {1}（{2}）',
       'Create room link': '创建协作链接',
       'Overall difference ({0}, {1} groups): {2}, {3}.': '总体差异（{0}，{1} 组）：{2}，{3}。',
       'Mean, with the coefficient of variation (CV = SD / mean) in parentheses': '均值，括号内为变异系数（CV = SD / 均值）',
@@ -4045,6 +4059,9 @@ const LOCALES = {
       'The browser blocked clipboard access. The text is selected: press Ctrl+C (⌘C) to copy it.': '浏览器拒绝了剪贴板访问。内容已全选，按 Ctrl+C（⌘C）复制。',
       'Copy the table of test results as tab-separated text': '把检验结果表复制为制表符分隔文本',
       'Copy test results': '复制检验结果',
+      'Copy values': '复制数值',
+      'Copy the plotted values: one column per group, one row per well, ready to paste into a Prism column table or Excel': '复制图中的数值：每组一列、每孔一行，可直接粘贴到 Prism 的列表（Column table）或 Excel',
+      'What the line and the bars of the plot show: the mean with ± SD or ± SEM, or the median with the range (lowest to highest value)': '图中横线和竖线表示什么：均值 ± SD 或 ± SEM，或中位数加范围（最小值到最大值）',
       'Move the cursor (click the plate first); hold Shift to extend the selection': '移动光标（先点一下孔板）；按住 Shift 扩展选区',
       'You can pass the file on to colleagues or keep it on a shared drive of the lab.': '可以把这个文件发给同事，或放在实验室的共享盘里。',
       'Duplicate well {0}. Narrow the range or read channels separately.': '孔位 {0} 重复，请缩小孔位范围或分别读取不同通道。',
@@ -4101,8 +4118,13 @@ const LOCALES = {
       'Cells are tinted with the colour of the well or its group; “+” marks positive wells; struck-out wells are excluded from the analysis.': '底色为孔或所在分组的颜色；“+” 为阳性孔；带删除线的孔已排除，不参与分析。',
       '{0:well} × {1} time points · {2} – {3}{4}{5}': '{0} 个孔 × {1} 个时间点 · {2} – {3}{4}{5}',
       '△ = wells that did not rise ({0}): they have no {1} and are not part of the mean.': '△ = 没有起峰的孔（共 {0} 个）：没有{1}，不进入均值。',
+      '△ = wells that did not rise ({0}): the median counts them as later than the end of their run, and the bar of the range reaches up to them.': '△ = 没有起峰的孔（共 {0} 个）：按晚于观察终点计入中位数，范围竖线一直延伸到它们。',
+      'A group without a line: half of its wells or more did not rise, so its median is later than the end of the run.': '没有横线的组：一半或更多的孔没有起峰，中位数晚于观察终点。',
+      'did not rise, watched until {0}': '没有起峰，观察到 {0}',
       'This browser does not let the page store data (private mode, or no space left), so autosave is unavailable. Use “Save project”.': '这个浏览器不允许网页在本机保存数据（例如隐私模式或空间不足），自动保存不可用。请用“保存项目”。',
       'Each dot is one well; line = mean, error bars = ± SD; the numbers under the axis are “wells with a value / all valid wells”.': '每个点是一个孔；横线 = 均值，误差线 = ± SD；轴下数字为“有数值的孔 / 全部有效孔”。',
+      'Each dot is one well; line = mean, error bars = ± SEM; the numbers under the axis are “wells with a value / all valid wells”.': '每个点是一个孔；横线 = 均值，误差线 = ± SEM；轴下数字为“有数值的孔 / 全部有效孔”。',
+      'Each dot is one well; line = median, bars = range (lowest to highest value); the numbers under the axis are “wells with a value / all valid wells”.': '每个点是一个孔；横线 = 中位数，竖线 = 范围（最小值到最大值）；轴下数字为“有数值的孔 / 全部有效孔”。',
       'Palette': '调色板',
       'Colour {0}{~1}': '颜色 {0}{~1}',
       'Only the {0} wells selected for this export (group statistics and significance tests are computed from them)': '只含导出时选中的 {0} 孔（分组统计和显著性检验都按这些孔计算）',
@@ -4111,8 +4133,9 @@ const LOCALES = {
       'Anyone with the link can edit. Data, groups, names, colours, exclusions and analysis settings are shared. Everyone follows the same selected wells and current dataset; zoom, language and page view remain personal.': '持链接者均可编辑，共享数据、分组、名称、颜色、排除标记和分析参数。所有人跟随同一组选中孔和当前数据集，缩放、语言和页面视图仍各自控制。',
       'Changes synchronize automatically. When two people change the same thing, your draft is kept and you choose. While disconnected the draft exists on this page only, so download it before closing. Undo applies to your own synchronized steps.': '修改自动同步；同一处发生冲突时保留你的草稿，由你选择。断线时草稿仅保留在本页，关闭前请下载。撤销只针对自己已同步的操作。',
       'A room keeps using the app version it was created with, and the initial data is saved as the initial version. After 7 days all room data and saved versions are deleted; download the project to keep it.': '房间固定使用创建时的程序版本，初始数据另存为初始版本。7 天后删除全部房间数据与保存版本，需要长期保存时请下载项目。',
-      'When ticked, the per-well table, the group statistics and the comparison plot use only the wells selected on the plate; all wells while nothing is selected': '勾选后，每孔参数、分组统计和参数对比图只用孔板上选中的孔；没有选孔时用全部孔',
+      'When ticked, the per-well table, the group statistics, the comparison plot and the raw data use only the wells selected on the plate; all wells while nothing is selected': '勾选后，每孔参数、分组统计、参数对比图和原始数据只用孔板上选中的孔；没有选孔时用全部孔',
       '; previewing the first {0} wells and {1} rows, copy or export to get everything': '；这里只预览前 {0} 孔、{1} 行，复制或导出可得到全部数据',
+      '; {0:excluded well} left out': '；另有 {0} 个已排除的孔未列入',
       '{0} · {1} (two-sided) · {2} · ns p > 0.05, * p ≤ 0.05, ** ≤ 0.01, *** ≤ 0.001, **** ≤ 0.0001': '{0} · {1}（双侧）· {2} · ns p > 0.05，* p ≤ 0.05，** ≤ 0.01，*** ≤ 0.001，**** ≤ 0.0001',
       'export|Grouping set': '按哪套分组',
       'The columns (or the rows, when the curves run along rows) are placed into A1, A2 … in order, with their titles as names; the preview has to be checked before importing': '按列（曲线沿行排列时按行）的顺序放入 A1、A2…，标题作为名称；导入前需要核对预览',
@@ -4270,7 +4293,7 @@ const LOCALES = {
       'One well per row with the times in a row above (exports of Tecan, BMG and others); several measurements one under the other give one data block each; the well may also be given in two columns, row and column, or as a number 1–96': '每行一个孔，时间写在上方的一行（Tecan、BMG 等的导出）；几项测量上下排列时各成一个数据块；孔位也可以分成“行”“列”两栏，或写成 1–96 的编号',
       'Selected only': '仅选中孔',
       'Seconds, minutes, hours, days or milliseconds (with the unit in the heading, as in Time [s] or time_s); h:mm:ss, date and time, or text such as “0 h 15 min”. With only cycle or reading numbers, the reading interval has to be entered': '秒、分钟、小时、天、毫秒（单位写在标题里，如 Time [s]、time_s、时间/min）；h:mm:ss、日期时间、“0 h 15 min”这样的文字。只有循环数或读数序号时，需要填写读数间隔',
-      'When ticked, the per-well table, group statistics and comparison plot use only the wells selected on the plate (all wells while nothing is selected). A click on a table row then leaves the selection alone; hold {0} and click to take wells out or put them back': '勾选后，每孔参数、分组统计和参数对比图只用孔板上选中的孔（没有选孔时用全部孔）。这时点表格行不会改变选择，按住 {0} 点击可把孔移出或加回',
+      'When ticked, the per-well table, group statistics, comparison plot and raw data use only the wells selected on the plate (all wells while nothing is selected). A click on a table row then leaves the selection alone; hold {0} and click to take wells out or put them back': '勾选后，每孔参数、分组统计、参数对比图和原始数据只用孔板上选中的孔（没有选孔时用全部孔）。这时点表格行不会改变选择，按住 {0} 点击可把孔移出或加回',
       'Time column in seconds': '时间列是 秒',
       'Time column in minutes': '时间列是 分钟',
       'Time column in hours': '时间列是 小时',
@@ -4292,7 +4315,7 @@ const LOCALES = {
       '. The means of lag time, time to plateau and T50 use only the wells that rose; (n=…) is their number. To count the wells that did not rise as well, see “Median” or 1/lag time (0 for a well that did not rise). Group call: positive when ≥ {0}% of its replicates are positive. ': '；起峰时间、达到平台期时间和 T50 的均值只统计起峰的孔，(n=…) 为有数值的孔数；要把没有起峰的孔也算进去，请看“中位数”或 1/起峰时间（没有起峰记为 0）。组判定：组内 ≥ {0}% 复孔阳性即为阳性。',
       '. Wells that did not rise have no lag time, T50 or time to plateau; the median counts them as later than the end of their run and reads “> end time” when half of the wells or more did not rise, with (n = wells that rose / all wells). Group call: positive when ≥ {0}% of its replicates are positive. ': '；没有起峰的孔没有起峰时间、T50 和达到平台期时间，中位数把它们按“晚于观察终点”计入：过半的孔没有起峰时写作“> 终点时间”，(n=起峰孔数/全部孔数)。组判定：组内 ≥ {0}% 复孔阳性即为阳性。',
       'Reads QPS, QPSX, Bio-Rad PCRD and BMG RUC native data, plus XLSX, XLSM, XLSB, legacy XLS, ODS and text tables. Locates wells, channels and time; select each channel separately. Ordinary analysis stays in your browser. Data is temporarily saved on the server only when creating or editing a shared room.': '直接读取 QPS、QPSX、Bio-Rad PCRD 和 BMG RUC 原始数据；兼容 XLSX、XLSM、XLSB、旧版 XLS、ODS 和文本表格。自动查找孔位、通道与时间；不同通道分别选择。普通分析在本机处理；创建或编辑共享房间时，相关数据会临时保存到服务器。',
-      'Which measure of spread the table shows beside the mean; copied and exported tables always contain mean, SD, SEM and n': '表格里均值旁边显示哪一种离散程度；复制和导出始终包含均值、SD、SEM 和 n',
+      'Which measure of spread the table shows beside the mean; copied and exported tables always contain mean, SD, SEM, CV, n, median, minimum and maximum': '表格里均值旁边显示哪一种离散程度；复制和导出始终包含均值、SD、SEM、CV、n、中位数、最小值和最大值',
       'Show': '显示',
       'Close {0}': '关闭 {0}',
       'The shared room has been created and will be deleted on {0}.': '协作房间已创建，将于 {0} 删除。',
@@ -4517,6 +4540,10 @@ const LOCALES = {
       '{~0} SD': '{~0} SD',
       '{~0} SEM': '{~0} SEM',
       '{~0} n': '{~0} n',
+      '{~0} CV (%)': '{~0} CV（%）',
+      '{~0} median': '{~0} 中位数',
+      '{~0} minimum': '{~0} 最小值',
+      '{~0} maximum': '{~0} 最大值',
       '{~0} median (wells without a rise as later than the end)': '{~0} 中位数（未起峰计为晚于终点）',
       'Lag time: {0} · plateau: {1} · threshold: {2} (sustained {3} pts){4} · T50: {5} · smoothing: {6}': '起峰时间：{0} · 平台期：{1} · 阈值：{2}（持续 {3} 点）{4} · T50：{5} · 平滑：{6}',
       'start': '开始',
@@ -4967,7 +4994,7 @@ const LOCALES = {
       'All layers': '全部叠层',
       'Subdivide each group by another grouping layer': '按另一个分组层（或全部叠层）细分对比图中的每个分组',
       'Subdivided by “{0}”.': '按“{0}”叠层细分。',
-      '{0} · {1} ({2}, mean ± SD)': '{0} · {1}（{2}，均值 ± SD）',
+      '{0} · {1} ({2}, {3})': '{0} · {1}（{2}，{3}）',
       'Display': '显示',
       'Splice points': '拼接点',
       'Show splice points (dashed lines) on chart': '在曲线图上显示拼接点（虚线）',
@@ -9201,12 +9228,12 @@ const DEFAULT_VIEW = {
   source: 'selected', yMode: 'sig', logY: false, smooth: false, markers: true, band: 'sd', reps: false, winShade: true, joins: true,
   plateMode: 'spark', plateT: null, heatPal: 'blue', heatRev: false, showName: false, timeUnit: 'h', sigLabel: 'Fluorescence (RFU)', tab: 'wells', onlySel: true, cmpParam: 'lag',
   cols: ['lag', 't50', 'Fmax', 'tPlateau', 'maxSlope', 'tMaxSlope', 'sMaxSlope', 'auc'], xcols: ['lag'], colsVer: COLS_VER,
-  // group table: which spread to show beside the mean; comparison plot: significance testing
-  gstat: 'sd', stat: { mode: 'none', test: 'welch', adjust: 'holm', ctrl: '' }
+  // group table: which spread to show beside the mean; comparison plot: what its line and bars show, significance testing
+  gstat: 'sd', cmpStat: 'sd', stat: { mode: 'none', test: 'welch', adjust: 'holm', ctrl: '' }
 };
 const VIEW_ENUMS = {
   source: ['selected', 'all', 'groups'], yMode: ['sig', 'base', 'norm', 'fold'], band: ['sd', 'sem', 'none'],
-  labels: ['end', 'below', 'none'], timeUnit: ['h', 'min'], tab: ['wells', 'groups', 'compare', 'raw'], gstat: ['sd', 'sem', 'cv', 'median']
+  labels: ['end', 'below', 'none'], timeUnit: ['h', 'min'], tab: ['wells', 'groups', 'compare', 'raw'], gstat: ['sd', 'sem', 'cv', 'median'], cmpStat: ['sd', 'sem', 'median']
 };
 const VIEW_FLAGS = ['grid', 'symbols', 'logY', 'smooth', 'markers', 'reps', 'onlySel', 'winShade', 'heatRev', 'showName', 'joins'];
 const STAT_ENUMS = { mode: ['none', 'ctrl', 'pairs'], test: ['welch', 'mwu', 'fisher'], adjust: ['holm', 'bonferroni', 'none'] };
@@ -12747,7 +12774,7 @@ function rectIds(ds, a, b) {
 }
 function afterSel() {
   inv('platesel', 'sel', 'chart'); // every chart source depends on the selection (shown wells, emphasis, group means)
-  if (S.view.onlySel || S.view.tab === 'raw') inv('results'); else markTableSel();
+  if (S.view.onlySel) inv('results'); else markTableSel();
 }
 function selectIds(ids, additive) {
   const ds = curDS();
@@ -16437,7 +16464,13 @@ function groupStatsList(ds, si, dark, scope, layered) {
 function groupStatRows(ds, keys, allSets, scope, noFilt) {
   const multi = allSets && ds.sets.length > 1;
   const head = (multi ? ['Grouping layer'] : []).concat(['Group', 'Valid wells', 'Positive wells', 'Positive rate (%)', 'Positive rate, 95% CI lower (%)', 'Positive rate, 95% CI upper (%)', L('Group call (≥{0}% of replicates positive)', S.set.grpPosPct)]);
-  keys.forEach(k => { const u = punit(k) ? ' (' + punit(k) + ')' : ''; head.push(L('{~0} mean', PARAMS[k].label) + u, L('{~0} SD', PARAMS[k].label), L('{~0} SEM', PARAMS[k].label), L('{~0} n', PARAMS[k].label)); if (PARAMS[k].ev) head.push(L('{~0} median (wells without a rise as later than the end)', PARAMS[k].label) + u, L('{~0} wells without a rise', PARAMS[k].label)); });
+  // per parameter: mean, SD, SEM, CV, n, median, minimum, maximum (what the table can show); a time to an event has its
+  // one median, the table's (the wells without a rise as later than the end of their run), and their number
+  keys.forEach(k => {
+    const u = punit(k) ? ' (' + punit(k) + ')' : '', lb = PARAMS[k].label;
+    head.push(L('{~0} mean', lb) + u, L('{~0} SD', lb), L('{~0} SEM', lb), L('{~0} CV (%)', lb), L('{~0} n', lb), (PARAMS[k].ev ? L('{~0} median (wells without a rise as later than the end)', lb) : L('{~0} median', lb)) + u, L('{~0} minimum', lb) + u, L('{~0} maximum', lb) + u);
+    if (PARAMS[k].ev) head.push(L('{~0} wells without a rise', lb));
+  });
   const rows = [head];
   const num = v => (isFinite(v) ? +v.toPrecision(10) : null);
   // every layer (exports): the groups of each one (the excluded wells are the plate's: the same in every layer), then,
@@ -16451,7 +16484,13 @@ function groupStatRows(ds, keys, allSets, scope, noFilt) {
   for (const [tag, list] of blocks) {
     for (const g of list) {
       const row = (multi ? [tag] : []).concat([g.gid ? (g.label ? ud(g.label) : { v: '', nt: 1, fill: g.fill }) : g.label, g.n, g.pos, g.n ? +(g.pos / g.n * 100).toFixed(1) : null, g.n ? +(g.ci.lo * 100).toFixed(1) : null, g.n ? +(g.ci.hi * 100).toFixed(1) : null, g.n ? (g.gpos ? 'Positive' : 'Negative') : '']);
-      keys.forEach(k => { const st = g.st[k], e = g.ev[k]; row.push(num(st.mean), num(st.sd), num(st.sem), st.n); if (e) row.push(!e.n ? null : e.reached ? num(e.median) : ud('> ' + +e.after.toPrecision(10)), e.n - e.events); });
+      keys.forEach(k => {
+        const st = g.st[k], e = g.ev[k];
+        row.push(num(st.mean), num(st.sd), num(st.sem), num(st.cv), st.n);
+        // (with wells that did not rise the largest value is only known to be later than the end of the longest run)
+        if (e) row.push(!e.n ? null : e.reached ? num(e.median) : ud('> ' + +e.after.toPrecision(10)), num(st.min), e.n > e.events ? ud('> ' + +e.beyond.toPrecision(10)) : num(st.max), e.n - e.events);
+        else row.push(num(st.median), num(st.min), num(st.max));
+      });
       rows.push(row);
     }
   }
@@ -16469,7 +16508,7 @@ function renderResults() {
   $$('.tabs .tab').forEach(b => { const on = b.dataset.tab === S.view.tab; b.classList.toggle('on', on); b.setAttribute('aria-selected', String(on)); });
   const tools = $('#resTools');
   const tab = S.view.tab;
-  const onlySelBox = `<label class="chk" title="${L('When ticked, the per-well table, the group statistics and the comparison plot use only the wells selected on the plate; all wells while nothing is selected')}"><input type="checkbox" id="onlySel"${S.view.onlySel ? ' checked' : ''}> Selected only</label>`;
+  const onlySelBox = `<label class="chk" title="${L('When ticked, the per-well table, the group statistics, the comparison plot and the raw data use only the wells selected on the plate; all wells while nothing is selected')}"><input type="checkbox" id="onlySel"${S.view.onlySel ? ' checked' : ''}> Selected only</label>`;
   if (tab === 'wells') {
     tools.innerHTML = `${onlySelBox}
       <button class="btn sm" type="button" data-t="cols">Columns…</button>
@@ -16479,7 +16518,7 @@ function renderResults() {
   } else if (tab === 'groups') {
     const isCross = layerStack(ds) && lvOf(ds).statv === 'cross';
     const colTip = isCross ? ` title="${esc(L('Choose which parameters appear in each cell of the cross table (defaults to lag time only)'))}"` : '';
-    tools.innerHTML = `${onlySelBox}${layerStatTools(ds)}<label class="lbl" title="Which measure of spread the table shows beside the mean; copied and exported tables always contain mean, SD, SEM and n">Show <select id="gstat">${GSTAT.map(([v, t]) => `<option value="${v}"${v === S.view.gstat ? ' selected' : ''}>${t}</option>`).join('')}</select></label>
+    tools.innerHTML = `${onlySelBox}${layerStatTools(ds)}<label class="lbl" title="Which measure of spread the table shows beside the mean; copied and exported tables always contain mean, SD, SEM, CV, n, median, minimum and maximum">Show <select id="gstat">${GSTAT.map(([v, t]) => `<option value="${v}"${v === S.view.gstat ? ' selected' : ''}>${t}</option>`).join('')}</select></label>
       <button class="btn sm" type="button" data-t="cols"${colTip}>Columns…</button><button class="btn sm" type="button" data-t="copy">${ICON.copy}Copy</button><button class="btn sm" type="button" data-t="csv">${ICON.dl}CSV</button>`;
     renderGroupTable(ds);
   } else if (tab === 'compare') {
@@ -16494,15 +16533,22 @@ function renderResults() {
         + `</select></label>`
       : '';
     tools.innerHTML = `${onlySelBox}<label class="lbl">Parameter <select id="cmpParam">${PARAM_KEYS.filter(k => k !== 'thr').map(k => `<option value="${k}"${k === S.view.cmpParam ? ' selected' : ''}>${esc(PARAMS[k].label)}</option>`).join('')}</select></label>
+      <label class="lbl" title="What the line and the bars of the plot show: the mean with ± SD or ± SEM, or the median with the range (lowest to highest value)">Show <select id="cmpStat">${CMPSTAT.map(([v, t]) => `<option value="${v}"${v === S.view.cmpStat ? ' selected' : ''}>${t}</option>`).join('')}</select></label>
       ${subSel}
       <button class="btn sm${testing ? ' active' : ''}" type="button" data-t="stat" title="Run t-tests or Mann–Whitney tests between groups and mark significance on the plot">Significance tests…</button>
       ${testing ? `<button class="btn sm" type="button" data-t="statcopy" title="Copy the table of test results as tab-separated text">${ICON.copy}Copy test results</button>` : ''}
-      <button class="btn sm" type="button" data-t="imgcopy" title="Copy the chart to the clipboard as an image, ready to paste into slides or a document">Copy image</button><button class="btn sm" type="button" data-t="png">PNG</button><button class="btn sm" type="button" data-t="svg">SVG</button>`;
+      <span class="bset"><button class="btn sm" type="button" data-t="vcopy" title="Copy the plotted values: one column per group, one row per well, ready to paste into a Prism column table or Excel">${ICON.copy}Copy values</button><button class="btn sm" type="button" data-t="vcsv">${ICON.dl}CSV</button></span>
+      <span class="bset"><button class="btn sm" type="button" data-t="imgcopy" title="Copy the chart to the clipboard as an image, ready to paste into slides or a document">Copy image</button><button class="btn sm" type="button" data-t="png">PNG</button><button class="btn sm" type="button" data-t="svg">SVG</button></span>`;
     renderCompare(ds);
   } else {
-    tools.innerHTML = `<button class="btn sm" type="button" data-t="copy">${ICON.copy}Copy all</button><button class="btn sm" type="button" data-t="csv">${ICON.dl}CSV</button>`;
+    tools.innerHTML = `${onlySelBox}<button class="btn sm" type="button" data-t="copy" title="Copy as tab-separated text to paste into Excel / Prism">${ICON.copy}Copy</button><button class="btn sm" type="button" data-t="csv">${ICON.dl}CSV</button>`;
     renderRaw(ds);
   }
+  tableMore();
+}
+/** A table wider than its box: the box shows at its right edge that more columns follow (while it can scroll right). */
+function tableMore() {
+  for (const w of $$('#resBody .table-wrap')) w.classList.toggle('more', w.scrollWidth - w.scrollLeft - w.clientWidth > 1);
 }
 function sortWells(ds, ws) {
   const k = S.sort.key, dir = S.sort.dir, res = ds.res;
@@ -16525,8 +16571,8 @@ function sortWells(ds, ws) {
   });
 }
 function thHtml(key, label, unit, txt) {
-  const ar = S.sort.key === key ? `<span class="ar">${S.sort.dir > 0 ? ' ▲' : ' ▼'}</span>` : '';
-  return `<th class="${txt ? 'txt' : ''}" data-k="${key}" title="${esc(PARAMS[key] ? PARAMS[key].tip : 'Click to sort')}">${esc(label)}${ar}${unit != null ? `<span class="u" translate="no">${esc(unit || ' ')}</span>` : ''}</th>`;
+  const on = S.sort.key === key, ar = on ? `<span class="ar">${S.sort.dir > 0 ? ' ▲' : ' ▼'}</span>` : '';
+  return `<th class="${txt ? 'txt' : ''}" data-k="${key}" tabindex="0" aria-sort="${on ? (S.sort.dir > 0 ? 'ascending' : 'descending') : 'none'}" title="${esc(PARAMS[key] ? PARAMS[key].tip : 'Click to sort')}">${esc(label)}${ar}${unit != null ? `<span class="u" translate="no">${esc(unit || ' ')}</span>` : ''}</th>`;
 }
 function methodNote(ds) {
   const s = S.set;
@@ -16559,14 +16605,21 @@ function renderWellTable(ds) {
   $('#resBody').innerHTML = ws.length
     ? `<div class="table-wrap">${wellTableHtml(ds, ws, paramCols(), isDark())}</div><div class="res-foot">${L('{0} wells · {1} positive', ws.length, pos)} · <span translate="no">${esc(methodNote())}</span></div>`
     : `<div class="empty">${S.view.onlySel ? L('No data in the selected wells (or all are excluded)') : Lc('empty', 'No data')}</div>`;
+  const th = sortFocus ? $(`#resBody th[data-k="${sortFocus}"]`) : null;      // (sorted from the keyboard: it stays there)
+  sortFocus = null;
+  if (th) th.focus();
 }
 function markTableSel() {
   const ds = curDS();
   if (!ds || S.view.tab !== 'wells') return;
   $$('#resBody tbody tr[data-w]').forEach(tr => tr.classList.toggle('sel', ds.sel.has(tr.dataset.w)));
 }
-/* Group table: which spread accompanies the centre value (S.view.gstat). Copy / export always carry mean, SD, SEM and n. */
+/* Group table: which spread accompanies the centre value (S.view.gstat). Copy / export always carry mean, SD, SEM, CV, n, median, minimum and maximum. */
 const GSTAT = [['sd', 'mean ± SD'], ['sem', 'mean ± SEM'], ['cv', 'mean (CV%)'], ['median', 'median [range]']];
+/* Comparison plot: what its line and bars show (S.view.cmpStat), a choice of its own in its toolbar: the figure never
+   changes with a choice made on another tab. */
+const CMPSTAT = [['sd', 'mean ± SD'], ['sem', 'mean ± SEM'], ['median', 'median [range]']];
+const cmpStatName = v => tr((CMPSTAT.find(x => x[0] === v) || CMPSTAT[0])[1]);
 /** The group statistics table as markup, plus the sentence explaining it (the screen table and the report share both). */
 function groupTableHtml(ds, keys, dark, scope) {
   const list = groupStatsList(ds, null, dark, scope, true);
@@ -16598,23 +16651,30 @@ function groupTableHtml(ds, keys, dark, scope) {
   const note = what + (mode === 'median'
     ? L('. Wells that did not rise have no lag time, T50 or time to plateau; the median counts them as later than the end of their run and reads “> end time” when half of the wells or more did not rise, with (n = wells that rose / all wells). Group call: positive when ≥ {0}% of its replicates are positive. ', S.set.grpPosPct)
     : L('. The means of lag time, time to plateau and T50 use only the wells that rose; (n=…) is their number. To count the wells that did not rise as well, see “Median” or 1/lag time (0 for a well that did not rise). Group call: positive when ≥ {0}% of its replicates are positive. ', S.set.grpPosPct));
-  return { table: `<table class="data"><thead><tr>${head}</tr></thead><tbody>${body}</tbody></table>`, note };
+  return { table: `<table class="data gt"><thead><tr>${head}</tr></thead><tbody>${body}</tbody></table>`, note };
 }
 function renderGroupTable(ds) {
   if (layerStack(ds) && lvOf(ds).statv === 'cross') { $('#resBody').innerHTML = crossTableHtml(ds); return; }
   const t = groupTableHtml(ds, paramCols(), isDark()), scope = statScope(ds);
   if (!t) { $('#resBody').innerHTML = `<div class="empty">${scope ? L('No data in the selected wells (or all are excluded)') : Lc('empty', 'No data')}</div>`; return; }
   const only = (scope ? L('Selected wells only ({0}). ', scopeCount(ds, scope)) : '') + esc(layerFilterNote(ds));
-  $('#resBody').innerHTML = `<div class="table-wrap">${t.table}</div><div class="res-foot" translate="no">${only}${t.note}${L(' Copied and exported tables always contain mean, SD, SEM and n.')}${ds.sets.length > 1 ? L('  Grouping layer: ') + esc(ds.sets[ds.gs].name) : ''}</div>`;
+  $('#resBody').innerHTML = `<div class="table-wrap">${t.table}</div><div class="res-foot" translate="no">${only}${t.note}${L(' Copied and exported tables always contain mean, SD, SEM, CV, n, median, minimum and maximum.')}${ds.sets.length > 1 ? L('  Grouping layer: ') + esc(ds.sets[ds.gs].name) : ''}</div>`;
+}
+/** The wells of the raw data: every well with data, or with "Selected only" the selected ones (as the other tabs);
+    excluded wells are left out (out: how many of them). */
+function rawWells(ds) {
+  const scope = statScope(ds), all = ds.order.filter(id => (!scope || scope.has(id)) && ds.wells[id].y).map(id => ds.wells[id]);
+  const ws = all.filter(w => !w.excluded);
+  return { ws, scope, out: all.length - ws.length };
 }
 function renderRaw(ds) {
-  const ws = (ds.sel.size ? ds.order.filter(id => ds.sel.has(id)) : ds.order).map(id => ds.wells[id]).filter(w => w.y && !w.excluded);
+  const { ws, scope, out } = rawWells(ds);
   const show = ws.slice(0, 36), maxRows = 400, tf = TF();
   const head = `<th>Time<span class="u">${TU()}</span></th>` + show.map(w => `<th title="${esc(w.name)}" translate="no">${w.id}<span class="u">${esc((w.name || '').slice(0, 14) || ' ')}</span></th>`).join('');
   let body = '';
   for (let i = 0; i < Math.min(ds.t.length, maxRows); i++) body += `<tr><td>${esc(+(ds.t[i] * tf).toFixed(4))}</td>` + show.map(w => `<td${isFinite(w.y[i]) ? '' : ' class="na"'}>${isFinite(w.y[i]) ? esc(+w.y[i].toPrecision(8)) : '—'}</td>`).join('') + '</tr>';
   $('#resBody').innerHTML = `<div class="table-wrap"><table class="data"><thead><tr>${head}</tr></thead><tbody>${body}</tbody></table></div>
-    <div class="res-foot" translate="no">${(ds.sel.size ? L('Selected {0} wells × {1} time points (raw readings, no blank subtraction)', ws.length, ds.t.length) : L('All {0} wells × {1} time points (raw readings, no blank subtraction)', ws.length, ds.t.length))}${ws.length > show.length || ds.t.length > maxRows ? L('; previewing the first {0} wells and {1} rows, copy or export to get everything', show.length, Math.min(ds.t.length, maxRows)) : ''}</div>`;
+    <div class="res-foot" translate="no">${(scope ? L('Selected {0} wells × {1} time points (raw readings, no blank subtraction)', ws.length, ds.t.length) : L('All {0} wells × {1} time points (raw readings, no blank subtraction)', ws.length, ds.t.length))}${out ? L('; {0:excluded well} left out', out) : ''}${ws.length > show.length || ds.t.length > maxRows ? L('; previewing the first {0} wells and {1} rows, copy or export to get everything', show.length, Math.min(ds.t.length, maxRows)) : ''}</div>`;
 }
 
 /* ---------- comparison dot plot ---------- */
@@ -16663,8 +16723,18 @@ function drawDots(o) {
   m.b += capH;
   const H = o.H + extraTop + capH;
   const pw = W - m.l - m.r, ph = Math.max(60, H - m.t - m.b), bw = pw / Math.max(1, G);
+  // the line and the bars of each group (o.show): mean ± SD, mean ± SEM, or the median with the range; for a time to an
+  // event with wells that did not rise, the group table's median (they count as later than the end of their run: none
+  // when half of the wells or more did not rise) and a range that reaches up to their triangles (top: Infinity)
+  const show = o.show === 'sem' || o.show === 'median' ? o.show : 'sd';
+  const summ = it => {
+    const s = it.st, e = it.ev;
+    if (show !== 'median') { const d = show === 'sem' ? s.sem : s.sd, two = s.n > 1 && isFinite(d); return { c: s.mean, lo: two ? s.mean - d : NaN, hi: two ? s.mean + d : NaN }; }
+    if (e && e.n > e.events) return { c: e.reached ? e.median : NaN, lo: s.n ? s.min : NaN, hi: s.n ? Infinity : NaN };
+    return { c: s.median, lo: s.n > 1 ? s.min : NaN, hi: s.n > 1 ? s.max : NaN };
+  };
   let lo = Infinity, hi = -Infinity;
-  items.forEach(it => { it.vals.forEach(p => { if (p.v < lo) lo = p.v; if (p.v > hi) hi = p.v; }); const s = it.st; if (isFinite(s.mean) && isFinite(s.sd)) { lo = Math.min(lo, s.mean - s.sd); hi = Math.max(hi, s.mean + s.sd); } });
+  items.forEach(it => { it.vals.forEach(p => { if (p.v < lo) lo = p.v; if (p.v > hi) hi = p.v; }); const z = summ(it); for (const v of [z.c, z.lo, z.hi]) if (isFinite(v)) { lo = Math.min(lo, v); hi = Math.max(hi, v); } });
   if (!isFinite(lo)) { lo = 0; hi = 1; }
   if (lo > 0 && lo < hi * 0.6) lo = 0;
   const pad = (hi - lo) * 0.08 || 1;
@@ -16690,13 +16760,14 @@ function drawDots(o) {
   const pts = [];
   items.forEach((it, i) => {
     const cx = m.l + bw * (i + 0.5), jw = Math.min(bw * 0.24, 16);
-    const s = it.st;
-    if (isFinite(s.mean)) {
-      const ym = sy(s.mean), hw = Math.min(bw * 0.32, 26);
-      if (isFinite(s.sd) && s.n > 1) {
-        const a = sy(s.mean + s.sd), b = sy(s.mean - s.sd);
-        P.push(`<line x1="${cx}" x2="${cx}" y1="${a.toFixed(1)}" y2="${b.toFixed(1)}" stroke="${col.ink}" stroke-width="1.3"/><line x1="${cx - 6}" x2="${cx + 6}" y1="${a.toFixed(1)}" y2="${a.toFixed(1)}" stroke="${col.ink}" stroke-width="1.3"/><line x1="${cx - 6}" x2="${cx + 6}" y1="${b.toFixed(1)}" y2="${b.toFixed(1)}" stroke="${col.ink}" stroke-width="1.3"/>`);
-      }
+    const z = summ(it);
+    if (isFinite(z.lo) && (isFinite(z.hi) || z.hi === Infinity)) {
+      // (open at the top when it reaches up to the wells that did not rise: no cap there)
+      const a = z.hi === Infinity ? m.t + 8 : sy(z.hi), b = sy(z.lo);
+      P.push(`<line x1="${cx}" x2="${cx}" y1="${a.toFixed(1)}" y2="${b.toFixed(1)}" stroke="${col.ink}" stroke-width="1.3"/>${z.hi === Infinity ? '' : `<line x1="${cx - 6}" x2="${cx + 6}" y1="${a.toFixed(1)}" y2="${a.toFixed(1)}" stroke="${col.ink}" stroke-width="1.3"/>`}<line x1="${cx - 6}" x2="${cx + 6}" y1="${b.toFixed(1)}" y2="${b.toFixed(1)}" stroke="${col.ink}" stroke-width="1.3"/>`);
+    }
+    if (isFinite(z.c)) {
+      const ym = sy(z.c), hw = Math.min(bw * 0.32, 26);
       P.push(`<line x1="${(cx - hw).toFixed(1)}" x2="${(cx + hw).toFixed(1)}" y1="${ym.toFixed(1)}" y2="${ym.toFixed(1)}" stroke="${col.ink}" stroke-width="2.2" stroke-linecap="round"/>`);
     }
     for (const p of it.vals) {
@@ -16708,6 +16779,7 @@ function drawDots(o) {
     (it.cens || []).forEach((c, k) => {
       const x = cx + ((k + 0.5) / it.cens.length * 2 - 1) * Math.min(jw, it.cens.length * 6);
       P.push(`<path d="M${(x - 4.2).toFixed(1)},${m.t + 8}L${x.toFixed(1)},${m.t + 0.5}L${(x + 4.2).toFixed(1)},${m.t + 8}Z" fill="${col.surface}" stroke="${it.color}" stroke-width="1.6" stroke-linejoin="round"/>`);
+      pts.push({ x, y: m.t + 5, wid: c.wid, cens: c.t, label: it.label, nt: it.nt, color: it.color });      // (found by the pointer too)
     });
     const lcs = Array.from(it.label), lab = lcs.length > 28 ? lcs.slice(0, 27).join('') + '…' : it.label;      // (cut by character)
     if (showN) P.push(`<text x="${cx.toFixed(1)}" y="${m.t + ph + 14}" text-anchor="middle" font-size="10.5" fill="${col.muted}">${it.vals.length}/${it.nAll}</text>`);
@@ -16780,6 +16852,17 @@ function compareItems(ds, key, dark, scope) {
     });
   }
   return out;
+}
+/** The values of the comparison plot as a table to paste into a Prism column table or Excel: one column per group of
+    the plot (with "Subdivide" its combinations), one row per well with a value, the wells the plot has ("Selected
+    only" too); blank cells below a group with fewer values. null when no group has a value. */
+function compareValueRows(ds, key) {
+  const items = compareItems(ds, key);
+  if (!items.some(it => it.vals.length)) return null;
+  const rows = [items.map(it => (it.gid ? (it.label ? ud(it.label) : { v: '', nt: 1, fill: it.fill }) : it.label))];
+  const n = Math.max(...items.map(it => it.vals.length));
+  for (let i = 0; i < n; i++) rows.push(items.map(it => (i < it.vals.length ? +it.vals[i].v.toPrecision(10) : null)));
+  return rows;
 }
 
 /* ---------- significance tests between groups ---------- */
@@ -16971,16 +17054,22 @@ function renderCompare(ds) {
   body.innerHTML = '<div class="cmp-box" id="cmpBox"></div><div id="cmpStat"></div><div class="res-foot" id="cmpFoot"></div>';
   const box = $('#cmpBox');
   const W = Math.max(320, box.clientWidth - 8);
-  const d = drawDots({ W, H: 400, items, col: chartColors(false), key, sig });
+  const show = S.view.cmpStat, d = drawDots({ W, H: 400, items, col: chartColors(false), key, sig, show });
   box.innerHTML = d.svg;
   CMP.points = d.pts;
   CMP.svg = $('svg', box);
   CMP.W = W; CMP.H = d.H;
   const subKeys = compareSubKeys(ds);
   const subNote = subKeys.length > 1 ? `<span translate="no">${esc(L('Subdivided by “{0}”.', subKeys.map(i => ds.sets[i].name).join(' × ')))} </span>` : '';
-  let foot = (scope ? `<span>${L('Selected wells only ({0}).', scopeCount(ds, scope))} </span>` : '') + subNote + '<span>Each dot is one well; line = mean, error bars = ± SD; the numbers under the axis are “wells with a value / all valid wells”.</span>';
+  const drawn = show === 'median' ? L('Each dot is one well; line = median, bars = range (lowest to highest value); the numbers under the axis are “wells with a value / all valid wells”.')
+    : show === 'sem' ? L('Each dot is one well; line = mean, error bars = ± SEM; the numbers under the axis are “wells with a value / all valid wells”.')
+    : L('Each dot is one well; line = mean, error bars = ± SD; the numbers under the axis are “wells with a value / all valid wells”.');
+  let foot = (scope ? `<span>${L('Selected wells only ({0}).', scopeCount(ds, scope))} </span>` : '') + subNote + `<span translate="no">${esc(drawn)}</span>`;
   const nCens = items.reduce((n, it) => n + it.cens.length, 0);
-  if (nCens) foot += `<span translate="no">&emsp;${esc(L('△ = wells that did not rise ({0}): they have no {1} and are not part of the mean.', nCens, tr(PARAMS[key].label).toLowerCase()))}</span>`;
+  if (nCens && show === 'median') {
+    foot += `<span translate="no">&emsp;${esc(L('△ = wells that did not rise ({0}): the median counts them as later than the end of their run, and the bar of the range reaches up to them.', nCens))}</span>`;
+    if (items.some(it => it.ev && it.ev.n > it.ev.events && !it.ev.reached)) foot += `<span translate="no"> ${esc(L('A group without a line: half of its wells or more did not rise, so its median is later than the end of the run.'))}</span>`;
+  } else if (nCens) foot += `<span translate="no">&emsp;${esc(L('△ = wells that did not rise ({0}): they have no {1} and are not part of the mean.', nCens, tr(PARAMS[key].label).toLowerCase()))}</span>`;
   if (sig) {
     $('#cmpStat').innerHTML = statTableHtml(key, sig);
     const extra = [L('Significance: ') + statCaption(sig) + L('.'), statSmallText(sig), statOverallText(sig)];
@@ -16998,11 +17087,11 @@ function renderCompare(ds) {
 /** The comparison plot as a figure for export, the clipboard and the report. */
 function compareFigure(ds, key) {
   const items = compareItems(ds, key, false);        // exported figures use the light palette whatever the screen theme
-  const subKeys = compareSubKeys(ds);
+  const subKeys = compareSubKeys(ds), show = S.view.cmpStat;
   const title = subKeys.length > 1
-    ? L('{0} · {1} ({2}, mean ± SD)', ds.name, tr(PARAMS[key].label), subKeys.map(i => ds.sets[i].name).join(' × '))
-    : L('{0} · {1} (mean ± SD)', ds.name, tr(PARAMS[key].label));
-  return drawDots({ W: 1100, H: 700, items, col: chartColors(true), key, forExport: true, sig: compareStats(ds, key, items), title });
+    ? L('{0} · {1} ({2}, {3})', ds.name, tr(PARAMS[key].label), subKeys.map(i => ds.sets[i].name).join(' × '), cmpStatName(show))
+    : L('{0} · {1} ({2})', ds.name, tr(PARAMS[key].label), cmpStatName(show));
+  return drawDots({ W: 1100, H: 700, items, col: chartColors(true), key, forExport: true, sig: compareStats(ds, key, items), title, show });
 }
 async function exportCompare(type) {
   const ds = curDS(), key = S.view.cmpParam, items = compareItems(ds, key);
@@ -17024,10 +17113,11 @@ function colsPopover(anchor, forCross) {
   const html = `<h4>${head}</h4><div style="display:grid;gap:5px">${nameOpt}${PARAM_KEYS.map(k => `<label class="chk"><input type="checkbox" value="${k}"${cur.includes(k) ? ' checked' : ''}> ${esc(PARAMS[k].label)}${punit(k) ? ` <span class="unit" translate="no">${esc(punit(k))}</span>` : ''}</label>`).join('')}</div>`;
   openPop(anchor, html, p => {
     p.addEventListener('change', e => {
-      if (e.target && e.target.hasAttribute('data-showname')) { S.view.showName = e.target.checked; inv('results'); return; }
+      // (a sort by a column that is hidden ends: the table is back in the order of the plate, not sorted by what is not seen)
+      if (e.target && e.target.hasAttribute('data-showname')) { S.view.showName = e.target.checked; if (!S.view.showName && S.sort.key === 'name') S.sort = { key: null, dir: 1 }; inv('results'); return; }
       const picked = $$('input[value]:checked', p).map(i => i.value);
       if (forCross) S.view.xcols = picked;
-      else S.view.cols = picked;
+      else { S.view.cols = picked; if (PARAMS[S.sort.key] && !picked.includes(S.sort.key)) S.sort = { key: null, dir: 1 }; }
       inv('results');
     });
   });
@@ -17044,6 +17134,7 @@ function setupResults() {
     if (e.target.id === 'cmpParam') { S.view.cmpParam = e.target.value; inv('results'); }
     if (e.target.id === 'cmpSub') { lvOf(curDS()).cmpBy = e.target.value; inv('results'); }
     if (e.target.id === 'gstat') { S.view.gstat = e.target.value; inv('results'); }
+    if (e.target.id === 'cmpStat') { S.view.cmpStat = e.target.value; inv('results'); }
   });
   $('#resTools').addEventListener('click', e => {
     const b = e.target.closest('[data-t]');
@@ -17054,11 +17145,18 @@ function setupResults() {
     if (t === 'statcopy') return copyText(C.toTSV(trRows(statRows(ds, [S.view.cmpParam]))));
     if (t === 'imgcopy') return exportCompare('copy');
     if (t === 'png' || t === 'svg') return exportCompare(t);
+    if (t === 'vcopy' || t === 'vcsv') {
+      const key = S.view.cmpParam, vr = compareValueRows(ds, key);
+      if (!vr) { toast('No values to export'); return; }
+      const rows = trRows(vr);
+      if (t === 'vcopy') return copyText(C.toTSV(rows));
+      return saveFile(fileStem(`${ds.name}_${tr(PARAMS[key].label)}${L('_by_group')}`) + '.csv', C.toCSV(rows.concat([[], [provenanceText(ds)]])));
+    }
     let rows, name;
     if (tab === 'wells') { rows = wellParamRows(ds, sortWells(ds, tableWells(ds)), paramCols()); name = 'Per-well parameters'; }
     else if (tab === 'groups' && layerStack(ds) && lvOf(ds).statv === 'cross') { rows = crossTableRows(ds, undefined, { n: true }); name = 'Cross table'; }
     else if (tab === 'groups') { rows = groupStatRows(ds, paramCols()); name = 'Group statistics'; }
-    else { const ws = (ds.sel.size ? ds.order.filter(id => ds.sel.has(id)) : ds.order).map(id => ds.wells[id]).filter(w => w.y && !w.excluded); rows = rawRows(ds, ws); name = 'Raw data'; }
+    else { rows = rawRows(ds, rawWells(ds).ws); name = 'Raw data'; }
     rows = trRows(rows);
     if (t === 'copy') copyText(C.toTSV(rows));
     else saveFile(fileStem(`${ds.name}_${tr(name)}`) + '.csv', C.toCSV(rows.concat([[], [provenanceText(ds)]])));
@@ -17066,13 +17164,7 @@ function setupResults() {
   const body = $('#resBody');
   body.addEventListener('click', e => {
     const th = e.target.closest('th[data-k]');
-    if (th) {
-      const k = th.dataset.k;
-      if (S.sort.key === k) { if (S.sort.dir === -1) S.sort = { key: null, dir: 1 }; else S.sort.dir = -1; }
-      else S.sort = { key: k, dir: 1 };
-      inv('results');
-      return;
-    }
+    if (th) { sortBy(th.dataset.k); return; }
     // With "Selected only" in effect the selection decides what these tabs show, so a plain click in a table must
     // not replace it (the table would collapse to the clicked row); Ctrl/⌘-click still takes wells out or puts them back.
     // (This holds whenever the box is ticked, also before anything is selected: one click on a row of the full table
@@ -17080,6 +17172,7 @@ function setupResults() {
     const add = e.ctrlKey || e.metaKey;
     if (S.view.onlySel && !add) return;
     const inSel = statScope(curDS());                    // rows stand for the selected wells of their group
+    if (e.target.closest('#cmpBox')) { const p = cmpPointAt(e.clientX, e.clientY); if (p) selectIds([p.wid], add); return; }    // a dot: its well
     const tr = e.target.closest('tr[data-w]');
     if (tr) { selectIds([tr.dataset.w], add); return; }
     const tg = e.target.closest('tr[data-g]');
@@ -17093,7 +17186,17 @@ function setupResults() {
       selectIds(ids, add);
     }
   });
+  // the headers that sort: Enter or Space as a click
+  body.addEventListener('keydown', e => {
+    const th = (e.key === 'Enter' || e.key === ' ') && !e.ctrlKey && !e.metaKey && !e.altKey ? e.target.closest('th[data-k]') : null;
+    if (!th) return;
+    e.preventDefault();
+    sortBy(th.dataset.k, true);
+  });
+  // (a table wider than its box: the edge that says more columns follow comes and goes as it is scrolled)
+  body.addEventListener('scroll', e => { if (e.target.classList && e.target.classList.contains('table-wrap')) tableMore(); }, true);
   body.addEventListener('pointerover', e => {
+    if (e.target.closest('#cmpBox')) return;            // (the dots of the plot: pointermove)
     const tr = e.target.closest('tr[data-w]');
     const tp = !tr ? e.target.closest('tr[data-pair]') : null;
     const key = tr ? 'w:' + tr.dataset.w : tp && tp.dataset.pairIds ? 'p:' + tp.dataset.pairIds : null;
@@ -17121,15 +17224,40 @@ function setupResults() {
   });
   body.addEventListener('pointermove', e => {
     if (!CMP.svg || !e.target.closest('#cmpBox')) return;
-    const r = CMP.svg.getBoundingClientRect();
-    const px = (e.clientX - r.left) * CMP.W / r.width, py = (e.clientY - r.top) * CMP.H / r.height;
-    let best = null, bd = 14;
-    for (const p of CMP.points) { const d = Math.hypot(p.x - px, p.y - py); if (d < bd) { bd = d; best = p; } }
+    const best = cmpPointAt(e.clientX, e.clientY), ds = curDS();
+    // the well of the dot (or of the triangle) lights up on the plate and among the curves, as a row of a table does
+    const hov = best ? 'd:' + best.wid : null;
+    if (hov !== CH.tableHov) {
+      CH.tableHov = hov;
+      if (best && ds.wells[best.wid]) { plateLink([best.wid], wellColorHex(ds, ds.wells[best.wid], isDark())); chartHighlight(best.wid); }
+      else { plateLink([]); chartHighlight(null); }
+    }
     if (!best) { hideTip(); return; }
-    const ds = curDS(), w = ds.wells[best.wid], key = S.view.cmpParam;
+    const w = ds.wells[best.wid], key = S.view.cmpParam, u = punit(key) ? ' ' + punit(key) : '';
     const head = best.gname ? `<span translate="no">${esc(best.gname)}</span> (group mean)` : best.wid + (w && w.name ? ` · <span translate="no">${esc(w.name)}</span>` : '');
-    showTip(`<div class="th">${head}</div><div class="tr hl"><span class="tk" style="--c:${best.color}"></span><span class="tv">${esc(fmtAuto(best.v, PARAMS[key].kind))}${punit(key) ? ' ' + esc(punit(key)) : ''}</span><span class="tl"${best.nt ? ' translate="no"' : ''}>${esc(best.label)}</span></div>`, e.clientX, e.clientY);
+    const val = best.cens != null ? L('did not rise, watched until {0}', fmtAuto(best.cens, PARAMS[key].kind) + u) : fmtAuto(best.v, PARAMS[key].kind) + u;
+    showTip(`<div class="th">${head}</div><div class="tr hl"><span class="tk" style="--c:${best.color}"></span><span class="tv">${esc(val)}</span><span class="tl"${best.nt ? ' translate="no"' : ''}>${esc(best.label)}</span></div>`, e.clientX, e.clientY);
   });
+}
+/** The dot of the comparison plot nearest a point of the screen, within 14 px: a well with a value, or the triangle of a
+    well that did not rise (cens: the time it was watched for); null where there is none. */
+function cmpPointAt(x, y) {
+  if (!CMP.svg) return null;
+  const r = CMP.svg.getBoundingClientRect();
+  if (!r.width || !r.height) return null;
+  const px = (x - r.left) * CMP.W / r.width, py = (y - r.top) * CMP.H / r.height;
+  let best = null, bd = 14;
+  for (const p of CMP.points) { const d = Math.hypot(p.x - px, p.y - py); if (d < bd) { bd = d; best = p; } }
+  return best;
+}
+/** A click (or Enter / Space) on a header that sorts: ascending, descending, back to the order of the plate. key: the
+    header keeps the keyboard after the table is drawn again (sortFocus). */
+let sortFocus = null;
+function sortBy(k, key) {
+  if (S.sort.key === k) { if (S.sort.dir === -1) S.sort = { key: null, dir: 1 }; else S.sort.dir = -1; }
+  else S.sort = { key: k, dir: 1 };
+  sortFocus = key ? k : null;
+  inv('results');
 }
 
 /* ===================== dialogs: import, export, layout, gradient, project ===================== */
@@ -18708,7 +18836,7 @@ function buildExport(ds, o) {
           const rows = withSet(ds, si, () => groupStatRows(ds, keys, false, scope));
           if (rows.length > 1) {
             rows[0] = rows[0].map(v => ({ v, bold: true }));
-            sheets.push({ name: L('Stats · ') + s.name, ntName: 1, rows, freeze: { r: 1, c: 1 }, widths: [20, 9, 9, 10, 12].concat(Array(keys.length * 4).fill(12)) });
+            sheets.push({ name: L('Stats · ') + s.name, ntName: 1, rows, freeze: { r: 1, c: 1 }, widths: [20, 9, 9, 10, 12].concat(Array(rows[0].length - 5).fill(12)) });
             pushed++;
           }
         });
@@ -18719,18 +18847,18 @@ function buildExport(ds, o) {
         const rows = groupStatRows(ds, keys, false, scope, true);
         if (rows.length > 1) {
           rows[0] = rows[0].map(v => (v && typeof v === 'object' ? Object.assign({ bold: true }, v) : { v, bold: true }));
-          sheets.push({ name: 'Stats · combinations', rows, freeze: { r: 1, c: 1 }, widths: [26, 9, 9, 10, 12].concat(Array(keys.length * 4).fill(12)) });
+          sheets.push({ name: 'Stats · combinations', rows, freeze: { r: 1, c: 1 }, widths: [26, 9, 9, 10, 12].concat(Array(rows[0].length - 5).fill(12)) });
         }
       }
       if (!pushed) {
         const rows = groupStatRows(ds, keys, true, scope);
         rows[0] = rows[0].map(v => ({ v, bold: true }));
-        sheets.push({ name: 'Group statistics', rows, freeze: { r: 1, c: 2 }, widths: [16, 20, 9, 9, 10, 12].concat(Array(keys.length * 4).fill(12)) });
+        sheets.push({ name: 'Group statistics', rows, freeze: { r: 1, c: 2 }, widths: [16, 20, 9, 9, 10, 12].concat(Array(rows[0].length - 6).fill(12)) });
       }
     } else {
       const rows = groupStatRows(ds, keys, true, scope);
       rows[0] = rows[0].map(v => ({ v, bold: true }));
-      sheets.push({ name: 'Group statistics', rows, freeze: { r: 1, c: 1 }, widths: [20, 9, 9, 10, 12].concat(Array(keys.length * 4).fill(12)) });
+      sheets.push({ name: 'Group statistics', rows, freeze: { r: 1, c: 1 }, widths: [20, 9, 9, 10, 12].concat(Array(rows[0].length - 5).fill(12)) });
     }
     if (typeof withExportCross === 'function' && typeof crossTableRows === 'function') {
       // (the wells chosen in the export dialog - never the screen's "Selected only" -, no filter of the Stack view)
@@ -19087,7 +19215,7 @@ function buildReport(ds, o) {
       const items = compareItems(ds, k, false, scope);
       if (!(items.some(it => it.gid) || scope) || !items.some(it => it.vals.length)) continue;
       const sig = o.stat ? compareStats(ds, k, items) : null;
-      gh += `<figure>${drawDots({ W: 960, H: 480, items, col, key: k, forExport: true, sig, title: L('{0} (mean ± SD)', tr(PARAMS[k].label)) }).svg}</figure>`;
+      gh += `<figure>${drawDots({ W: 960, H: 480, items, col, key: k, forExport: true, sig, title: L('{0} ({1})', tr(PARAMS[k].label), cmpStatName(S.view.cmpStat)), show: S.view.cmpStat }).svg}</figure>`;
       if (sig && sig.rows.length) { tested.add(k); gh += `<div class="scroll">${statTableHtml(k, sig)}</div>` + statNoteHtml(sig); }
     }
     if (o.stat) {
@@ -23625,7 +23753,7 @@ function openHelp() {
     [L('Tables and more'), [
       [L('Click a column header'), L('Sort; again to reverse, a third time to clear'), 1],
       [L('Click a table row'), L('Select that well or group on the plate'), 1],
-      [L('“Selected only”'), L('When ticked, the per-well table, group statistics and comparison plot use only the wells selected on the plate (all wells while nothing is selected). A click on a table row then leaves the selection alone; hold {0} and click to take wells out or put them back', mod), 1],
+      [L('“Selected only”'), L('When ticked, the per-well table, group statistics, comparison plot and raw data use only the wells selected on the plate (all wells while nothing is selected). A click on a table row then leaves the selection alone; hold {0} and click to take wells out or put them back', mod), 1],
       [L('Double-click'), L('Rename a dataset tab or a grouping layer'), 1],
       [L('Drop files on the window'), L('Import data'), 1],
       [L('Working offline'), L('Use “Download app” in the top bar to save the whole app as one HTML file, and double-click that file to work offline'), 1]
