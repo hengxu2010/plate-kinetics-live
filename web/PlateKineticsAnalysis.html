@@ -597,7 +597,7 @@ body.ds-side-on.ds-rail > .topbar { margin-left: calc(-1 * var(--rail-w)); }
 .ds-side .ds-tab input { grid-column: 3; grid-row: 1; width: 100% !important; }
 .ds-side .ds-tab .mb { grid-column: 4; grid-row: 2; margin: 2px 0 0 4px; }
 .ds-side .ds-tab .mb ~ .x { grid-row: 1; }
-.ds-side-foot { flex: none; padding: 8px 12px 10px; font-size: var(--fs-1); line-height: 1.4; color: var(--muted); border-top: 1px solid var(--hair); }
+.ds-side-foot { flex: none; padding: 8px 12px 10px; font-size: var(--fs-2); line-height: 1.4; color: var(--muted); border-top: 1px solid var(--hair); }
 .ds-names { display: flex; align-items: center; flex-wrap: wrap; gap: 6px 8px; color: var(--ink-2); }
 .ds-names[hidden], .ds-side-hint[hidden] { display: none; }
 .ds-names:not([hidden]) + .ds-side-hint { margin-top: 8px; }
@@ -680,8 +680,12 @@ input[type="checkbox"], input[type="radio"] { accent-color: var(--accent); margi
 .seg button + button { border-left: 1px solid var(--hair); }
 .seg button:hover { color: var(--ink); background: var(--surface-2); }
 .seg button.on { background: var(--accent-wash-2); color: var(--accent-strong); font-weight: var(--fw-strong); }
+.seg button:focus-visible { outline-offset: -2px; }      /* (inside the button: .seg cuts off what lies outside it) */
 .seg.sm button { height: 24px; padding: 0 8px; }
 .hint { color: var(--muted); font-size: var(--fs-1); }
+/* whole sentences (a note in a popover, a menu or a dialog, the lines under the plate and the tables) are set at 12 px, the
+   lowest step of the type ramp; --fs-1 stays for units, counts, tags and the short hints inside a tool bar */
+p.hint, div.hint { font-size: var(--fs-2); }
 .unit { color: var(--muted); font: var(--fs-1) var(--font-mono); }
 .dim { color: var(--muted); }
 
@@ -743,7 +747,7 @@ input[type="checkbox"], input[type="radio"] { accent-color: var(--accent); margi
 .plate.p384 .well .wid, .plate.p384 .well .wn, .plate.p384 .well .wv, .plate.p384 .well .wcall { display: none; }
 /* 384 wells as a heat map: the value is written into the well while the wells are wide enough for it (fitPlate) */
 .plate.p384.vals .well .wv { display: grid; inset: 0; font: 600 var(--wv, 8px)/1 var(--font-sans); font-variant-numeric: tabular-nums; letter-spacing: -0.02em; }
-.plate-foot { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; margin-top: 8px; min-height: 22px; color: var(--muted); font-size: var(--fs-1); }
+.plate-foot { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; margin-top: 8px; min-height: 22px; color: var(--muted); font-size: var(--fs-2); }
 /* the switches under the plate: "Skip empty wells", "Data range only" */
 .plate-opts { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 4px 18px; margin-top: 8px; font-size: var(--fs-2); color: var(--ink-2); }
 .plate-opts[hidden] { display: none; }
@@ -766,7 +770,7 @@ input[type="checkbox"], input[type="radio"] { accent-color: var(--accent); margi
 .swi { width: 12px; height: 12px; border-radius: 3px; background: var(--c, transparent); border: 1px solid var(--swatch-edge); display: inline-block; }
 
 /* ---------- groups ---------- */
-.glist { display: flex; flex-direction: column; max-height: 420px; overflow-y: auto; }
+.glist { display: flex; flex-direction: column; max-height: clamp(260px, 55vh, 720px); overflow-y: auto; }   /* (as the window is high: more groups on a large screen, one scrollbar in a low window) */
 .grow {
   display: grid; grid-template-columns: 22px minmax(0, 1fr) auto auto; gap: 8px; align-items: center;
   padding: 5px 10px 5px 14px; border-top: 1px solid var(--hair);
@@ -931,7 +935,7 @@ svg.chart:not(.chart-ov) .tb-neg { opacity: .28; }
 .pop .mk-list { display: grid; gap: 6px; }
 .pop .mk-list .chk { margin: 0; }
 .pop .mk-sep { border-top: 1px solid var(--hair); margin: 2px 0; }
-.pop .mk-note { margin: 2px 0 0; font-size: var(--fs-1); line-height: 1.45; color: var(--muted); }
+.pop .mk-note { margin: 2px 0 0; font-size: var(--fs-2); line-height: 1.45; color: var(--muted); }
 .pop .mk-row { display: flex; gap: 6px; justify-content: flex-end; margin-top: 10px; }
 .legend { display: flex; flex-wrap: wrap; gap: 2px 10px; padding: 6px 14px 12px; min-height: 30px; }
 .lg { display: inline-flex; align-items: center; gap: 6px; padding: 2px 5px; border-radius: var(--r-ctl); color: var(--ink-2); font-size: var(--fs-2); cursor: pointer; border: 0; background: transparent; max-width: 260px; }
@@ -952,7 +956,7 @@ svg.chart:not(.chart-ov) .tb-neg { opacity: .28; }
 .tab.on { color: var(--ink); font-weight: var(--fw-strong); border-bottom-color: var(--accent); }
 .res-tools { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; padding: 6px 0; }
 .res-body { min-height: 200px; }
-.table-wrap { max-height: 560px; overflow: auto; }
+.table-wrap { max-height: clamp(320px, calc(100vh - 200px), 1200px); overflow: auto; }   /* (as the window is high; its header sticks inside it) */
 table.data { border-collapse: separate; border-spacing: 0; width: 100%; font-size: var(--fs-3); }
 table.data th {
   position: sticky; top: 0; z-index: 1; background: var(--surface-2); color: var(--ink-2);
@@ -976,7 +980,7 @@ table.data td .sw { display: inline-block; width: 10px; height: 10px; border-rad
 .call.pos { color: var(--pos); font-weight: var(--fw-strong); }
 .call.neg { color: var(--muted); }
 .call.ex { color: var(--muted); font-style: italic; }
-.res-foot { padding: 8px 14px; color: var(--muted); font-size: var(--fs-1); border-top: 1px solid var(--hair); }
+.res-foot { padding: 8px 14px; color: var(--muted); font-size: var(--fs-2); border-top: 1px solid var(--hair); }
 .btn.active { border-color: var(--accent); background: var(--accent-wash); color: var(--accent-strong); font-weight: var(--fw-strong); }
 /* the button that opens the analysis settings strip */
 .btn.set-toggle::after { content: ""; width: 6px; height: 6px; margin: -3px 1px 0 3px; border: solid currentColor; border-width: 0 1.5px 1.5px 0; transform: rotate(45deg); opacity: .7; }
@@ -1011,6 +1015,7 @@ table.data td .sw + .sw, table.data td .hint { font-family: var(--font-sans); }
 .pop {
   position: fixed; z-index: var(--z-pop); background: var(--surface); border: 1px solid var(--hair-2); border-radius: var(--r-card);
   box-shadow: var(--elev-2); padding: 10px; width: 236px;
+  max-height: calc(100vh - 16px); overflow: auto;       /* (never higher than the window: it scrolls inside, every item stays within reach) */
 }
 .pop h4 { margin: 0 0 8px; font: 600 var(--fs-1) var(--font-mono); letter-spacing: 0.08em; text-transform: uppercase; color: var(--muted); }
 .swgrid { display: grid; grid-template-columns: repeat(8, 24px); gap: 5px; margin-bottom: 10px; }
@@ -1135,7 +1140,11 @@ html.pk-wait:lang(zh)::after { content: "\6B63\5728\52A0\8F7D\2026"; }
 @media (forced-colors: active) {
   #plate, #chartFig svg, .sw, .gsw, .vq, .swi, .minigrid, .palprev i, table.data .sw { forced-color-adjust: none; }
   .seg button.on, .ds-tab.on, .cmdp-it.on, .save-split.need-save #btnSave { outline: 2px solid Highlight; outline-offset: -2px; }
+  /* (the same for what is marked by a background or a shadow alone, which these themes drop) */
+  .gset.on, .tab.on, .btn.active, .fitem.on, .grow.on, .plate-bar .pl-pill.on, .mp-card.on, table.data tbody tr.sel { outline: 2px solid Highlight; outline-offset: -2px; }
+  .setc-swatch[aria-checked="true"] { outline: 2px solid Highlight; outline-offset: 1px; }
   :focus-visible { outline: 3px solid Highlight; }
+  .nt-ta:focus, .gname:focus { outline: 2px solid Highlight; outline-offset: -2px; }
   .toast, .modal, .pop, .card { border: 1px solid CanvasText; }
   .btn:disabled { color: GrayText; }
   html.pk-wait::after { color: CanvasText; background: Canvas; }
@@ -1664,7 +1673,7 @@ html.setc-on, html.setc-on body { overflow: hidden; }
           <option value="call">Wells: positive / negative</option>
         </select>
         <button class="btn sm ghost" id="btnPlateNotes" type="button" title="Open experiment notes editor">Notes</button>
-        <button class="btn sm" id="btnPlateExport" type="button" aria-haspopup="true" title="Export plate layout as image, PDF, Excel (with bracket lines) or CSV">Export ▾</button>
+        <button class="btn sm" id="btnPlateExport" type="button" aria-haspopup="true" title="Export plate layout as image, PDF, Excel (with bracket lines) or CSV">Export<svg class="dd" data-icon="chevronDown" viewBox="0 0 16 16" aria-hidden="true"></svg></button>
       </div>
       <div class="plate-bar" id="plateBar" hidden></div>
       <div class="card-body">
@@ -1762,7 +1771,7 @@ html.setc-on, html.setc-on body { overflow: hidden; }
         </select></label>
         <label class="chk"><input type="checkbox" id="logY"> Log Y axis</label>
         <label class="chk"><input type="checkbox" id="showSmooth"> Show smoothed curves</label>
-        <button class="btn sm" id="btnMarkers" type="button" aria-haspopup="true"><span>Parameter markers</span><span class="mk-n" translate="no"></span> ▾</button>
+        <button class="btn sm" id="btnMarkers" type="button" aria-haspopup="true"><span>Parameter markers</span><span class="mk-n" translate="no"></span><svg class="dd" data-icon="chevronDown" viewBox="0 0 16 16" aria-hidden="true"></svg></button>
         <label class="chk" id="spliceJoinWrap" hidden title="Show or hide dashed vertical lines at splice points on the chart"><input type="checkbox" id="showJoins"> Splice points</label>
         <label class="lbl" for="labelMode">Curve names <select id="labelMode"><option value="end">At curve ends</option><option value="below">Legend</option><option value="none">Hidden</option></select></label>
         <div class="lbl" id="chartShapeBox" title="Shape of the plot: wide, or square (1 : 1) with the legend at its right; exported images are arranged the same way">Shape <div class="seg sm" id="chartShape" role="group" aria-label="Chart shape"><button type="button" data-v="wide"><i style="width:14px;height:8px"></i>Wide</button><button type="button" data-v="square"><i style="width:10px;height:10px"></i>Square</button></div></div>
@@ -4117,7 +4126,6 @@ const LOCALES = {
       'Cross table parameters': '交叉表显示参数',
       'Choose which parameters appear in each cell of the cross table (defaults to lag time only)': '选择交叉表每格中显示哪些参数（默认仅显示起峰时间）',
       'Notes': '实验备注',
-      'Export ▾': '导出 ▾',
       'Export plate layout': '导出孔板布局',
       'Export plate layout as image, PDF, Excel (with bracket lines) or CSV': '单独导出孔板布局（图片、PDF、带连线分组的 Excel 或 CSV）',
       'Open experiment notes editor (structured info, templates, long notes)': '打开实验备注编辑器（结构化信息、模板、长文编辑与预览）',
@@ -5073,6 +5081,7 @@ const LOCALES = {
       // easy to read: high contrast
       'High contrast': '高对比度',
       '(the system asks for it: on)': '（系统设置要求高对比度，已开启）',
+      '(not used while high contrast is on: it has its own colour)': '（高对比度开启时不使用：高对比度有自己的颜色）',
       'High contrast: on': '打开高对比度',
       'High contrast: off': '关闭高对比度',
       'cmd|High contrast: on': '高对比度 外观 看不清',
@@ -11616,9 +11625,28 @@ function showTip(html, x, y) {
 function hideTip() { tipEl().hidden = true; }
 
 let popEl = null;
-function closePop() { if (popEl) { popEl.remove(); popEl = null; } }
+/** What goes with the open popover: its anchor, where the keyboard was when it opened, whether the last thing done
+    while it is open was a key (not a click), and how to unhook it. */
+const POP = { anchor: null, back: null, key: false, off: null };
+/** Closes the popover. After a key (Escape, a pick with Enter or Space) the keyboard goes back to where it was before -
+    the button that opened it, the plate or the chart under a right-click menu; never after a click (the click says
+    where the keyboard goes), and only when the keyboard was inside the popover. */
+function closePop() {
+  if (!popEl) return;
+  const el = popEl, a = POP.anchor, back = POP.back, byKey = POP.key && el.contains(document.activeElement);
+  popEl = null;                                   // (first: a field that gives up the focus below may call this again)
+  if (POP.off) POP.off();
+  POP.anchor = POP.back = POP.off = null;
+  POP.key = false;
+  el.remove();
+  if (a && a.tagName === 'BUTTON') a.setAttribute('aria-expanded', 'false');
+  if (!byKey) return;
+  const to = [back, a].find(n => n && n !== document.body && n.isConnected && typeof n.focus === 'function');
+  if (to) try { to.focus({ preventScroll: true }); } catch (e) { /* ignore */ }
+}
 function openPop(anchor, html, onReady) {
   closePop();
+  const back = document.activeElement;
   popEl = document.createElement('div');
   popEl.className = 'pop';
   popEl.innerHTML = html;
@@ -11626,20 +11654,57 @@ function openPop(anchor, html, onReady) {
   document.body.appendChild(popEl);
   const el = popEl;
   if (onReady) onReady(el); // may widen the popover, so position afterwards
-  const r = anchor.getBoundingClientRect(), pr = el.getBoundingClientRect();
-  let x = r.left, y = r.bottom + 6;
-  if (x + pr.width > innerWidth - 8) x = innerWidth - pr.width - 8;
-  if (y + pr.height > innerHeight - 8) y = r.top - pr.height - 6;
-  el.style.left = Math.max(8, x) + 'px';
-  el.style.top = Math.max(8, y) + 'px';
-  setTimeout(() => {
-    const off = e => {
-      // a popover that was closed some other way (a pick, Escape, a newer popover) only needs to unhook
-      if (popEl !== el) { document.removeEventListener('pointerdown', off, true); return; }
-      if (!el.contains(e.target) && e.target !== anchor && !anchor.contains(e.target)) { closePop(); document.removeEventListener('pointerdown', off, true); }
-    };
-    document.addEventListener('pointerdown', off, true);
-  }, 0);
+  // below its anchor, above it where there is no room below, always inside the window (it scrolls inside when it is
+  // higher than the window: .pop); an anchor that is no longer on the page leaves the popover where it is
+  const place = again => {
+    const r = anchor.getBoundingClientRect(), pr = el.getBoundingClientRect();
+    if (again && typeof anchor.isConnected === 'boolean' && (!anchor.isConnected || (!r.width && !r.height))) return;
+    let x = r.left, y = r.bottom + 6;
+    if (x + pr.width > innerWidth - 8) x = innerWidth - pr.width - 8;
+    if (y + pr.height > innerHeight - 8) y = r.top - pr.height - 6;
+    el.style.left = Math.max(8, x) + 'px';
+    el.style.top = Math.max(8, Math.min(y, innerHeight - pr.height - 8)) + 'px';
+  };
+  place(false);
+  if (anchor.tagName === 'BUTTON') anchor.setAttribute('aria-expanded', 'true');
+  // a menu: ↑ ↓ Home End move along its items (those that can be picked), around at the ends
+  el.addEventListener('keydown', e => {
+    const k = e.key, menu = e.target.closest ? e.target.closest('[role="menu"]') : null;
+    if (!menu || e.ctrlKey || e.metaKey || e.altKey || (k !== 'ArrowDown' && k !== 'ArrowUp' && k !== 'Home' && k !== 'End')) return;
+    const items = $$('.mi', menu).filter(b => !b.disabled && !b.hidden), i = items.indexOf(e.target.closest('.mi'));
+    if (!items.length) return;
+    e.preventDefault();
+    e.stopPropagation();
+    items[k === 'Home' ? 0 : k === 'End' ? items.length - 1 : k === 'ArrowDown' ? (i + 1) % items.length : (i < 1 ? items.length : i) - 1].focus();
+  });
+  // (a menu opened with the Menu key has the keyboard in it: the key's release must not bring the browser's own menu on top)
+  el.addEventListener('keyup', e => { if (e.key === 'ContextMenu') e.preventDefault(); });
+  // a click outside closes it. While the page behind it scrolls or the window changes its size it stays at its
+  // anchor: it is not closed for that (a half-typed name or value in it would be lost)
+  const down = e => {
+    POP.key = false;
+    if (!el.contains(e.target) && e.target !== anchor && !anchor.contains(e.target)) closePop();
+  };
+  const scrolled = e => { if (!el.contains(e.target)) place(true); };
+  const resized = () => place(true);
+  const keyed = () => { POP.key = true; };
+  const later = setTimeout(() => document.addEventListener('pointerdown', down, true), 0);
+  window.addEventListener('scroll', scrolled, true);
+  window.addEventListener('resize', resized);
+  window.addEventListener('keydown', keyed, true);
+  POP.anchor = anchor; POP.back = back; POP.key = false;
+  POP.off = () => {
+    clearTimeout(later);
+    document.removeEventListener('pointerdown', down, true);
+    window.removeEventListener('scroll', scrolled, true);
+    window.removeEventListener('resize', resized);
+    window.removeEventListener('keydown', keyed, true);
+  };
+  // a menu takes the keyboard, on its first item that can be picked: its arrow keys work from there
+  if (el.getAttribute('role') === 'menu' && !el.contains(document.activeElement)) {
+    const first = $('.mi:not(:disabled)', el);
+    if (first) try { first.focus({ preventScroll: true }); } catch (e) { /* ignore */ }
+  }
   return el;
 }
 /** Color picker popover: palette slots + custom color (+ optional clear). */
@@ -12348,7 +12413,7 @@ function frameMenu(anchor, withAdd) {
     (withAdd ? `<div class="row"><button class="btn sm primary" type="button" data-fx="add"${ds.sel.size ? '' : ' disabled'}>Add frame</button>${del}</div>` : '') +
     `<div class="fr-lab">Frame colour</div><div class="swgrid">${FRAME_COLORS.map(([c, name]) => `<button class="sw${c === cur ? ' on' : ''}" type="button" data-fc="${c}" style="--c:${frameInk(c, dark)}" title="${L(name)}" aria-label="${L(name)}"></button>`).join('')}</div>
     <div class="row"><button class="btn sm${cur === 'group' ? ' active' : ''}" type="button" data-fc="group">Group colour</button><label class="lbl">Custom… <input type="color" value="${custom}"></label></div>
-    <div class="fr-lab">Thickness</div><div class="seg sm" role="group" aria-label="Thickness">${FRAME_WIDTHS.map(w => `<button type="button" data-fw="${w}"${f.width === w ? ' class="on"' : ''}>${w === 'thick' ? 'Thick' : 'Medium'}</button>`).join('')}</div>
+    <div class="fr-lab">Thickness</div><div class="seg sm" role="group" aria-label="Thickness">${FRAME_WIDTHS.map(w => `<button type="button" data-fw="${w}"${f.width === w ? ' class="on"' : ''} aria-pressed="${f.width === w}">${w === 'thick' ? 'Thick' : 'Medium'}</button>`).join('')}</div>
     <div class="fr-row"><label class="chk"><input type="checkbox" data-fg${f.groups ? ' checked' : ''}> Frame every group</label></div>
     <div class="row fr-row">${withAdd ? '' : del}<button class="btn sm ghost" type="button" data-fx="clear"${hasFrames(ds) ? '' : ' disabled'}${ds.sets.length > 1 ? ' translate="no"' : ''}>${ds.sets.length > 1 ? esc(L('Clear all frames of “{0}”', ds.sets[ds.gs].name)) : 'Clear all frames'}</button></div>
     <p class="hint fr-note">To change the colour of a frame, select the wells it goes around and pick a colour. “Remove frame” takes away only the lines on the edges of the selected wells.</p>`;
@@ -12361,7 +12426,7 @@ function frameMenu(anchor, withAdd) {
       const b = e.target.closest('[data-fc], [data-fw], [data-fx]');
       if (!b || b.disabled) return;
       if (b.dataset.fc) { pickFrameColor(b.dataset.fc); mark(); return; }
-      if (b.dataset.fw) { setFrameWidth(b.dataset.fw); $$('[data-fw]', p).forEach(x => x.classList.toggle('on', x === b)); return; }
+      if (b.dataset.fw) { setFrameWidth(b.dataset.fw); $$('[data-fw]', p).forEach(x => { x.classList.toggle('on', x === b); x.setAttribute('aria-pressed', x === b); }); return; }
       closePop();
       if (b.dataset.fx === 'add') addFrame();
       else if (b.dataset.fx === 'del') removeFrames();
@@ -12453,7 +12518,7 @@ function renderPlate() {
     + (W.crop && !split ? ' · ' + L('shown: {0}–{1}', C.wellId(W.r0, W.c0), C.wellId(W.r1, W.c1)) : '') + layerPlateInfo(ds, hk);
   $('#plateInfo').innerHTML = headParts(head);           // (in parts: it wraps between them, never cut - GB.0-6)
   fitHeads();
-  $$('#plateFmt button').forEach(b => b.classList.toggle('on', +b.dataset.v === rows * cols));
+  $$('#plateFmt button').forEach(b => { const on = +b.dataset.v === rows * cols; b.classList.toggle('on', on); b.setAttribute('aria-pressed', on); });
   $('#plateMode').value = mode;
   const foot = $('#plateFoot');
   if (split) {
@@ -13678,7 +13743,7 @@ function renderSide() {
   if (hint) hint.hidden = !showHint;
   if (names) {
     names.hidden = !showNames;
-    $$('[data-dsn]', names).forEach(b => b.classList.toggle('on', b.dataset.dsn === (UI.dsNames === 'inner' ? 'inner' : 'file')));
+    $$('[data-dsn]', names).forEach(b => { const on = b.dataset.dsn === (UI.dsNames === 'inner' ? 'inner' : 'file'); b.classList.toggle('on', on); b.setAttribute('aria-pressed', on); });
   }
   if (foot) foot.hidden = !showHint && !showNames;
   placeSide();
@@ -14695,6 +14760,7 @@ function renderChart() {
   if (COLLAB.active) S.view.source = 'selected';
   $$('#srcSeg button').forEach(b => {
     b.classList.toggle('on', b.dataset.v === S.view.source);
+    b.setAttribute('aria-pressed', b.dataset.v === S.view.source);
     b.disabled = COLLAB.active && b.dataset.v !== 'selected';
     if (COLLAB.active) b.title = L('Shared rooms use the same selected-well curves for everyone');
   });
@@ -19411,8 +19477,10 @@ function layoutMenu(anchor) {
     const b = e.target.closest('[data-lm]');
     if (!b || b.disabled) return;
     const k = b.dataset.lm;
-    if (k === 'apply') { list(); return; }
-    if (k === 'back') { el.innerHTML = main(); return; }
+    // (the item picked is gone with the old list: the keyboard goes on to the new one, the arrow keys go on working)
+    const into = sel => { const f = $(sel, el); if (f) try { f.focus({ preventScroll: true }); } catch (e) { /* ignore */ } };
+    if (k === 'apply') { list(); into('.lm-back'); return; }
+    if (k === 'back') { el.innerHTML = main(); into('[data-lm="apply"]'); return; }
     closePop();
     if (k === 'save') openSaveLayout(curDS());
     else if (k === 'new') openNewLayout(curDS() ? curDS().plate.rows : 8);
@@ -22259,7 +22327,7 @@ function pageSections() {
         set: v => { UI.density = v; saveUi(); applyTheme(); invAll(); }, words: 'density compact spacing 紧凑 宽松 密度 间距' }),
       uiItem('appearance.accent', 'accent', 'Accent colour', 'The colour of buttons, selections and marks. The colours of your groups and curves do not change.', { type: 'color', options: accentOptions(),
         get: () => (UI.accent === 'system' && !sysAccent() ? '' : UI.accent), def: () => (sysAccent() ? 'system' : ''),
-        set: v => { UI.accent = v; saveUi(); applyTheme(); }, words: 'accent colour color windows system 强调色 主题色 颜色 跟随系统' }),
+        set: v => { UI.accent = v; saveUi(); applyTheme(); }, note: () => (UI.contrast || systemContrast() ? L('(not used while high contrast is on: it has its own colour)') : ''), words: 'accent colour color windows system 强调色 主题色 颜色 跟随系统' }),
       uiItem('appearance.textFollow', 'textFollow', 'Text size of Windows', 'Text and buttons as large as Windows’ text size (Settings › Accessibility › Text size).', { type: 'toggle',
         when: () => !!sysLook(), note: () => L('Windows’ text size now: {0}', PCT(sysTextScale())), set: v => { UI.textFollow = v; saveUi(); applyTheme(); }, words: 'text size font bigger windows 字号 文字大小 字体 放大' }),
       uiItem('appearance.motion', 'motion', 'Animations', 'Fades and moves of panels and messages. “Reduce” keeps the page still.', { type: 'choice', options: [['system', 'As the system'], ['reduce', 'Reduce'], ['full', 'Show']],
@@ -22560,14 +22628,33 @@ function systemMotion() {
   if (typeof sysLook === 'function' && sysLook() && sysLook().animations === false) return true;
   try { return typeof window !== 'undefined' && !!window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches; } catch (e) { return false; }
 }
-/** The accent colour: its tokens on the root (the light and the dark one are worked out from it), none for the standard. */
+/** What an accent colour has to be read on: --surface of the light and of the dark theme; and the two colours of the
+    text on a button of the accent colour (--accent-ink of the two themes). */
+const ACCENT_ON = { light: '#fcfcfb', dark: '#171a1b', inks: ['#ffffff', '#051314'] };
+/** The contrast of two colours (WCAG: 1 to 21). */
+const contrastOf = (a, b) => { const x = relLum(a), y = relLum(b); return (Math.max(x, y) + 0.05) / (Math.min(x, y) + 0.05); };
+/** An accent colour that can be read on a surface: the colour itself when it has 4.5:1 there; else its own hue, mixed
+    with `to` (black on a light surface, white on a dark one) by as little as it takes. */
+function accentFit(hex, surface, to) {
+  let c = hex;
+  for (let f = 0.02; contrastOf(c, surface) < 4.5 && f < 1.001; f += 0.02) c = mixHex(hex, to, f);
+  return c;
+}
+/** The accent colour: its tokens on the root (the light and the dark one are worked out from it), none for the
+    standard. Any colour can come from Windows ("As Windows" is the default in a desktop program), also a light one:
+    each theme gets it dark or light enough to be read (accentFit), and the text on it white or dark, whichever is
+    read better. High contrast has its own accent: no other colour replaces it while it is on. */
 function applyAccent(root) {
   const a = UI.accent === 'system' ? sysAccent() : UI.accent;     // (as Windows: its colour; none known: the standard)
   applyTextScale(root);
   const st = root.style;
-  if (!a) { for (const p of ['--accent-l', '--accent-d']) st.removeProperty(p); root.removeAttribute('data-accent'); return; }
-  st.setProperty('--accent-l', a);
-  st.setProperty('--accent-d', mixHex(a, '#ffffff', 0.38));
+  if (!a || root.getAttribute('data-contrast') === 'more') { for (const p of ['--accent-l', '--accent-d', '--accent-ink-l', '--accent-ink-d']) st.removeProperty(p); root.removeAttribute('data-accent'); return; }
+  const l = accentFit(a, ACCENT_ON.light, '#000000'), d = accentFit(mixHex(a, '#ffffff', 0.38), ACCENT_ON.dark, '#ffffff');
+  const ink = c => (contrastOf(c, ACCENT_ON.inks[0]) >= contrastOf(c, ACCENT_ON.inks[1]) ? ACCENT_ON.inks[0] : ACCENT_ON.inks[1]);
+  st.setProperty('--accent-l', l);
+  st.setProperty('--accent-d', d);
+  st.setProperty('--accent-ink-l', ink(l));
+  st.setProperty('--accent-ink-d', ink(d));
   root.setAttribute('data-accent', '');
 }
 /** Windows' text size (in a desktop program, unless turned off): the sizes of text and of the controls that hold it
@@ -23882,7 +23969,7 @@ function applyLang() {
   document.documentElement.lang = pack ? pack.lang : 'en';
   document.title = L('Plate Kinetics Analysis') + ' · ' + APP.version;   // kept: the website's release tool stamps it
   projShow();                          // the window's title: the project's name, "●" while it has unsaved changes
-  $$('#langSeg button').forEach(b => b.classList.toggle('on', b.dataset.lang === S.lang));
+  $$('#langSeg button').forEach(b => { const on = b.dataset.lang === S.lang; b.classList.toggle('on', on); b.setAttribute('aria-pressed', on); });
   $('#langSeg').setAttribute('aria-label', L('Language'));
   if (typeof fitBar === 'function') fitBar();
   $('#brandVersion').title = L('About this app, and a copy for offline use');
@@ -24903,6 +24990,8 @@ function init() {
         e.preventDefault();
         if (ds.cursor && !ds.sel.has(ds.cursor)) selectIds([ds.cursor], false);
         frameMenu($(`#plate .well[data-w="${ds.cursor}"]`) || $('#plate'), true);
+        const first = popEl ? $('.pm-acts .mi:not(:disabled)', popEl) : null;        // (opened with a key: the keyboard goes into the menu, and back to the plate when it closes)
+        if (first) first.focus({ preventScroll: true });
         return;
       }
       if (ds && t && t.closest && t.closest('#chartFig')) { e.preventDefault(); const r = $('#chartFig').getBoundingClientRect(); chartMenu(r.left + r.width / 2, r.top + r.height / 3); return; }
