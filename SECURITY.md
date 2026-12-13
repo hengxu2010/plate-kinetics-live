@@ -10,7 +10,7 @@ Please report it **privately**, not in a public issue:
 - if that is not offered, open an issue that only says you have a security report and asks for a private way to send
   it - no details, no files.
 
-Please tell us the program and version (About shows it, e.g. 3.24.3), what an attacker can do, and the steps to see
+Please tell us the program and version (About shows it, e.g. 3.25.0), what an attacker can do, and the steps to see
 it. **Do not attach real measurement data, sample names, instrument serial numbers or a support file** of a real lab:
 a made-up example is enough. We answer as soon as we can; problems that can lose or change recorded data, or run code
 on an instrument PC, come first. Once a fix is released, the release notes say what was fixed.
@@ -19,7 +19,7 @@ on an instrument PC, come first. Once a fix is released, the release notes say w
 
 | Version | Security fixes |
 |---|---|
-| the latest release (3.24.x) | yes |
+| the latest release (3.25.x) | yes |
 | anything older | no: update to the latest release (the installer keeps the data folder and every experiment file) |
 
 The programs, the desktop analysis program and the analysis page share one version number since 3.21.1.
@@ -62,13 +62,13 @@ The programs, the desktop analysis program and the analysis page share one versi
 - 在 GitHub 上：本仓库的 **Security** 页 → **Report a vulnerability**（私下报告漏洞）；
 - 如果没有这个入口，开一个 issue，只写"有一个安全问题要报告，请给一个私下联系的方式"，不写细节、不附文件。
 
-请写明程序和版本（"关于"里有，比如 3.24.3）、别人能利用它做什么、怎么重现。**不要附真实的测量数据、样品名、仪器序列号或真实实验室的支持文件**，编一个例子就够了。我们会尽快回复；可能丢失或改动已记录数据、或者能在仪器电脑上运行代码的问题最先处理。修好发布后，发布说明里会写修了什么。
+请写明程序和版本（"关于"里有，比如 3.25.0）、别人能利用它做什么、怎么重现。**不要附真实的测量数据、样品名、仪器序列号或真实实验室的支持文件**，编一个例子就够了。我们会尽快回复；可能丢失或改动已记录数据、或者能在仪器电脑上运行代码的问题最先处理。修好发布后，发布说明里会写修了什么。
 
 ### 支持哪些版本
 
 | 版本 | 修安全问题 |
 |---|---|
-| 最新发布的版本（3.24.x） | 修 |
+| 最新发布的版本（3.25.x） | 修 |
 | 更早的 | 不修：请更新到最新版（安装程序保留数据文件夹和所有实验文件） |
 
 从 3.21.1 起，记录程序、桌面分析程序和分析页面用同一个版本号。
